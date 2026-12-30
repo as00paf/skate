@@ -84,6 +84,9 @@ object AchievementToast {
     const val WIDTH = 520f
     const val HEIGHT = 120f
     const val MARGIN = 24f
+    internal const val TITLE_HEIGHT = 36f
+    internal const val DESCRIPTION_Y = 76f
+    internal const val DESCRIPTION_HEIGHT = 32f
 
     fun create(): GameObject = GameObject(NAME).apply {
         addComponent(UICanvasComponent(sortOrder = 90, visible = false))
@@ -103,12 +106,14 @@ object AchievementToast {
                 addComponent(UITextComponent(key = HEADER_KEY, fontSize = 22f, color = Vector4f(0.9f, 0.7f, 0.2f, 1f)))
             })
             addChild(GameObject("Title").apply {
-                addComponent(UIElementComponent().placed(0f, 0f, 120f, 38f, WIDTH - 130f, 36f))
-                addComponent(UITextComponent(fontSize = 30f))
+                addComponent(UIElementComponent().placed(0f, 0f, 120f, 38f, WIDTH - 130f, TITLE_HEIGHT))
+                addComponent(UITextComponent(fontSize = 30f).apply { wrap = true })
             })
             addChild(GameObject("Description").apply {
-                addComponent(UIElementComponent().placed(0f, 0f, 120f, 76f, WIDTH - 130f, 32f))
-                addComponent(UITextComponent(fontSize = 22f, color = Vector4f(0.8f, 0.8f, 0.8f, 1f)))
+                addComponent(UIElementComponent().placed(0f, 0f, 120f, DESCRIPTION_Y, WIDTH - 130f, DESCRIPTION_HEIGHT))
+                addComponent(
+                    UITextComponent(fontSize = 22f, color = Vector4f(0.8f, 0.8f, 0.8f, 1f)).apply { wrap = true },
+                )
             })
         })
     }
@@ -117,7 +122,8 @@ object AchievementToast {
 /**
  * An [AchievementToast] overlay driven by an [AchievementToastQueue]: added to the scene while a toast shows, hidden
  * when the queue is empty, and never saved with it. [fill] writes a new toast into the panel; [place] moves the panel
- * for the current slide.
+ * for the current slide. The panel is [AchievementToast.HEIGHT] high, or higher when its title or description
+ * needs more than one line.
  */
 class ToastOverlay(
     settings: AchievementToastSettings,
@@ -163,7 +169,21 @@ class ToastOverlay(
             shown = current
         }
         canvas.visible = true
+        growToText()
         place(panelElement, queue.slide)
+    }
+
+    private fun growToText() {
+        val title = part("Title")
+        val description = part("Description")
+        val titleExtra = title.requireComponent<UITextComponent>().extraHeight
+        val descriptionExtra = description.requireComponent<UITextComponent>().extraHeight
+        title.requireComponent<UIElementComponent>().height = AchievementToast.TITLE_HEIGHT + titleExtra
+        description.requireComponent<UIElementComponent>().apply {
+            y = AchievementToast.DESCRIPTION_Y + titleExtra
+            height = AchievementToast.DESCRIPTION_HEIGHT + descriptionExtra
+        }
+        panelElement.height = AchievementToast.HEIGHT + titleExtra + descriptionExtra
     }
 
     fun detach() {
