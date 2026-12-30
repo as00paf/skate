@@ -1,8 +1,8 @@
 id: NET-43
 title: Online service: clear the scores of a board
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-online
 deps: 
 note: 
 created: 2026-12-29
