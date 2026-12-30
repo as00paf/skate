@@ -23,6 +23,9 @@ class PoseModelStore(
 ) {
     val defaultFile: File get() = File(dir(), FILE_NAME)
 
+    fun needsDownload(override: String?): Boolean =
+        override.isNullOrBlank() && !(defaultFile.isFile && defaultFile.length() >= minBytes)
+
     fun resolve(override: String?, cancel: AtomicBoolean = AtomicBoolean(false), onProgress: (Float) -> Unit = {}): File {
         if (!override.isNullOrBlank()) {
             val file = File(override)
@@ -30,7 +33,7 @@ class PoseModelStore(
             return file
         }
         val file = defaultFile
-        if (file.isFile && file.length() >= minBytes) return file
+        if (!needsDownload(null)) return file
         file.parentFile?.mkdirs()
         val part = File(file.parentFile, "$FILE_NAME.part")
         try {

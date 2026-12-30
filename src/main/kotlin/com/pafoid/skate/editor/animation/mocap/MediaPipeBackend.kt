@@ -22,6 +22,7 @@ data class SetupCheck(
     val hint: SetupHint? = null,
     val model: String? = null,
     val fallback: String? = null,
+    val modelPending: Boolean = false,
 )
 
 enum class SetupHint { INSTALL_PYTHON, INSTALL_MEDIAPIPE, MODEL_FILE, UPDATE_MEDIAPIPE, OTHER }
@@ -38,7 +39,16 @@ class MediaPipeBackend(
     private val models: PoseModelStore,
     private val script: () -> File = MocapScripts::mediaPipe,
 ) {
-    fun checkSetup(cancel: AtomicBoolean = AtomicBoolean(false), onModelProgress: (Float) -> Unit = {}): SetupCheck {
+    fun checkSetup(
+        cancel: AtomicBoolean = AtomicBoolean(false),
+        download: Boolean = true,
+        onModelProgress: (Float) -> Unit = {},
+    ): SetupCheck {
+        val tools = if (models.needsDownload(settings().modelPath)) checkTools(cancel) else null
+        return if (tools != null && (!tools.ok || !download)) tools else checkModel(cancel, onModelProgress)
+    }
+
+    private fun checkModel(cancel: AtomicBoolean, onModelProgress: (Float) -> Unit): SetupCheck {
         val (model, modelError) = model(cancel, onModelProgress)
         val result = runner.run(argv("check", modelArgs(model)), cancel = cancel)
         if (result.ok) {
@@ -56,6 +66,13 @@ class MediaPipeBackend(
         }
         val problem = withModelError(result.errorSummary(), modelError)
         return SetupCheck(false, problem = problem, hint = hintFor(problem))
+    }
+
+    private fun checkTools(cancel: AtomicBoolean): SetupCheck {
+        val result = runner.run(argv("versions", emptyList()), cancel = cancel)
+        if (!result.ok) return result.errorSummary().let { SetupCheck(false, problem = it, hint = hintFor(it)) }
+        val m = result.messages.lastOrNull() ?: JsonObject(emptyMap())
+        return SetupCheck(true, m.string("python"), m.string("mediapipe"), m.string("opencv"), modelPending = true)
     }
 
     fun probe(video: File, thumbnail: File): VideoInfo {
@@ -98,6 +115,9 @@ class MediaPipeBackend(
         onModelProgress: (Float) -> Unit = {}, range: IntRange? = null, onProgress: (Float) -> Unit,
     ): LandmarkSequence {
         output.parentFile?.mkdirs()
+        if (models.needsDownload(settings().modelPath)) {
+            checkTools(cancel).problem?.let { throw MocapException(it) }
+        }
         val (model, modelError) = model(cancel, onModelProgress)
         if (cancel.get()) throw MocapException("cancelled")
         val result = runner.run(
@@ -112,11 +132,6 @@ class MediaPipeBackend(
 
     internal fun argv(command: String, args: List<String>): List<String> =
         listOf(settings().pythonPath, script().absolutePath, command) + args
-
-    private fun rangeArgs(range: IntRange?) = range?.let {
-        require(it.first >= 0 && it.last >= it.first) { "Invalid trim range $it" }
-        listOf("--start-frame", it.first.toString(), "--end-frame", it.last.toString())
-    } ?: emptyList()
 
     private fun modelArgs(model: File?) = model?.let { listOf("--model", it.absolutePath) } ?: emptyList()
 
@@ -146,6 +161,11 @@ class MediaPipeBackend(
         }
     }
 }
+
+private fun rangeArgs(range: IntRange?) = range?.let {
+    require(it.first >= 0 && it.last >= it.first) { "Invalid trim range $it" }
+    listOf("--start-frame", it.first.toString(), "--end-frame", it.last.toString())
+} ?: emptyList()
 
 object MocapScripts {
     private const val RESOURCE = "/mocap/mediapipe_extract.py"

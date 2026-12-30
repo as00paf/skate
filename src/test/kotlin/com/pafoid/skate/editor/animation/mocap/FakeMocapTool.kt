@@ -30,6 +30,7 @@ class FakeMocapTool(
     var landmarkJson: String = "",
     var checkLine: String? = null,
     var extractError: String? = null,
+    var toolsError: String? = null,
     var mediapipe: String = "0.10.21",
     var hasSolutions: Boolean = false,
 ) : ProcessLauncher {
@@ -51,6 +52,8 @@ class FakeMocapTool(
         calls += argv
         fun arg(name: String) = argv[argv.indexOf(name) + 1]
         return when (argv[2]) {
+            "versions" -> toolsError?.let { FakeProcess(listOf(errorLine(it)), exit = 1) }
+                ?: FakeProcess(listOf("""{"python":"3.11.9","mediapipe":"$mediapipe","opencv":"4.10.0"}"""))
             "check" -> checkLine?.let { FakeProcess(listOf(it), exit = if ("\"error\"" in it) 1 else 0) } ?: run {
                 val (api, error) = api(argv)
                 if (api == null) {
