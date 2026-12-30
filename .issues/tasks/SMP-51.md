@@ -1,6 +1,6 @@
 id: SMP-51
 title: Showcase baselines and docs
-status: doing
+status: done
 priority: P3
 assignee: skate-samples
 deps: SMP-50, REN-141
