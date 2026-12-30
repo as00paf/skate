@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.animation.cutscene.CutscenePlayer
 import com.pafoid.skate.engine.animation.cutscene.CutsceneSink
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.AudioComponent
 import com.pafoid.skate.engine.ecs.components.CameraComponent
@@ -35,16 +36,25 @@ class CutsceneSystem(
     private val cameras = query(CameraComponent::class)
     private val runs = IdentityHashMap<CutsceneComponent, CutscenePlayer>()
 
+    override fun init(scene: Scene) {
+        super.init(scene)
+        resetAll()
+    }
+
     override fun update(dt: Float) {
         if (!scene.isRunning) {
-            components.forEach { go -> go.getComponent<CutsceneComponent>()?.let { reset(it) } }
-            runs.clear()
+            resetAll()
             return
         }
         if (scene.isPaused) return
         components.forEach { go ->
             go.getComponent<CutsceneComponent>()?.takeIf { it.enabled }?.let { step(go, it, dt) }
         }
+    }
+
+    private fun resetAll() {
+        components.forEach { go -> go.getComponent<CutsceneComponent>()?.let { reset(it) } }
+        runs.clear()
     }
 
     private fun pressed(action: String) = action.isNotEmpty() && reader?.wasActionPressed(action) == true

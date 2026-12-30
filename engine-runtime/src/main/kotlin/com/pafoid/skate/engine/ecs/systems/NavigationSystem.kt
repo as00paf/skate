@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.ecs.systems
 import com.pafoid.skate.engine.assets.navigation.NavAssets
 import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.NavigationComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.gameplay.navigation.NavBaker
@@ -32,6 +33,13 @@ class NavigationSystem(
     private val navigations = query(NavigationComponent::class, Transform::class)
     private val pending = ArrayDeque<NavPathRequest>()
     private var checked = false
+
+    /** A restart or a scene switch can go from one playing scene to the next with no stopped frame between them. */
+    override fun init(scene: Scene) {
+        super.init(scene)
+        checked = false
+        pending.clear()
+    }
 
     override fun update(dt: Float) {
         if (!scene.isRunning) {
