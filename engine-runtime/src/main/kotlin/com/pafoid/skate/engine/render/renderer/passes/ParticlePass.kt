@@ -117,6 +117,7 @@ class ParticlePass(
             if (program === litProgram) {
                 val radius = emitter.runtime.pool.bounds(center)
                 sceneFrame?.selectObjectLights(program, center, radius)
+                program.uploadFloat(LIT_BRIGHTNESS, emitter.litBrightness.coerceAtLeast(0f))
             }
             draw(cmd, program, vertexInput, emitter, readsDepth = sceneDepth != null)
         }
@@ -232,6 +233,7 @@ class ParticlePass(
 }
 
 internal const val SOFTNESS = "uSoftness"
+private const val LIT_BRIGHTNESS = "uLitBrightness"
 private const val DEPTH_SLOT = 1
 
 private fun depthCopyDesc(width: Int, height: Int) = RenderTargetDesc(
