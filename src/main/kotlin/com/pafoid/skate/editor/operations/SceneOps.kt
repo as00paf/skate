@@ -11,6 +11,7 @@ import com.pafoid.skate.editor.commands.project.SetSceneTestFlagCommand
 import com.pafoid.skate.editor.commands.project.TestScenes
 import com.pafoid.skate.editor.commands.project.changeSceneList
 import com.pafoid.skate.editor.commands.project.sceneFileOf
+import com.pafoid.skate.editor.commands.terrain.ClearTrailsCommand
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.utils.isValidFolderName
@@ -182,7 +183,24 @@ object SceneOps {
         }
     }
 
-    val all: List<Operation<*>> = listOf(create, rename, delete, saveAs, duplicateAsTest)
+    data class ClearMeshTrails(val name: String = "", val scene: Scene? = null)
+
+    val clearMeshTrails = object : Operation<ClearMeshTrails>(
+        "scene.clearMeshTrails",
+        "Clears the trails (ruts, footprints) of every mesh with receiveTrails in a scene; " +
+            "terrain.clearTrails clears a terrain's",
+        OpKind.EDIT, listOf(sceneParam),
+    ) {
+        override fun parse(args: OpArgs) = ClearMeshTrails(args.string("scene"))
+        override fun run(session: EditorSession, args: ClearMeshTrails): OpResult {
+            val scene = args.scene ?: session.scene(args.name)
+            val command = ClearTrailsCommand(scene.meshTrails.store, scene.name)
+            if (!command.isNoOp) session.execute(command)
+            return OpResult.Ok(buildJsonObject { put("changed", !command.isNoOp) })
+        }
+    }
+
+    val all: List<Operation<*>> = listOf(create, rename, delete, saveAs, duplicateAsTest, clearMeshTrails)
 
     private fun checkSceneName(name: String) {
         if (!isValidSceneName(name)) {

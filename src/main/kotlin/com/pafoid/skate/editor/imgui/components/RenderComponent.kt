@@ -41,14 +41,17 @@ fun RenderComponent.imgui(engine: Engine) {
     }
 
     val receiveShadowLabel = engine.stringManager.getString("component.RenderComponent.receiveShadow")
+    MImGui.nextLabelShares(InspectorLabels.sharedPrefix(engine.stringManager, javaClass, "receiveShadow"))
     if (MImGui.checkbox(receiveShadowLabel, receiveShadow, "receiveShadow")) {
         receiveShadow = !receiveShadow
     }
 
     val receiveTrailsLabel = engine.stringManager.getString("component.RenderComponent.receiveTrails")
+    MImGui.nextLabelShares(InspectorLabels.sharedPrefix(engine.stringManager, javaClass, "receiveTrails"))
     if (MImGui.checkbox(receiveTrailsLabel, receiveTrails, "receiveTrails")) {
         receiveTrails = !receiveTrails
     }
+    if (receiveTrails) meshTrailRows(engine)
 
     materialInspector(engine)
 }
