@@ -115,7 +115,7 @@ The showcase project declares its own action in `Assets/Data/input.actions.json`
 
 ## How-to-play panel in every template (TLG-64)
 
-Every game template (Skate, Feature Showcase, Marble Run, Tetris, Big Island, Parkour, Racing, FPS arena) declares a `TemplateInstructions` (`templates/TemplateInstructions.kt`): a one-line goal and its control lines. `ProjectCreator` adds it to the template's first scene as the canvas `Instructions` (panel `InstructionsPanel`: `InstructionsTitle`, `InstructionsGoal`, one `Instruction_<id>` per line) with `InstructionsController` (script `Assets/Scripts/instructions.kts`). It writes the text to `Assets/strings.properties` and `Assets/strings_fr.properties` (keys `instructions.*`), and adds the project action `instructions.toggle` (H, gamepad right stick click) to `Assets/Data/input.actions.json`.
+Every game template (Skate, Feature Showcase, Marble Run, Tetris, Big Island, Parkour, Racing, FPS arena) declares a `TemplateInstructions` (`templates/TemplateInstructions.kt`): a one-line goal and its control lines. `ProjectCreator` adds it to the template's first scene (`instructionScenes`; in Tetris also to `Game`) as the canvas `Instructions` (panel `InstructionsPanel`: `InstructionsTitle`, `InstructionsGoal`, one `Instruction_<id>` per line) with `InstructionsController` (script `Assets/Scripts/instructions.kts`). It writes the text to `Assets/strings.properties` and `Assets/strings_fr.properties` (keys `instructions.*`), and adds the project action `instructions.toggle` (H, gamepad right stick click) to `Assets/Data/input.actions.json`.
 
 - Each control line is `{action:<id>}` placeholders (GUI-35) followed by what the control does. An input two of them share is named once (the move line reads Left Stick on a gamepad). It names the bindings of the active scheme (keyboard and mouse, or gamepad), switches when the player changes device, and follows a rebind in Key Bindings and the game language. Every panel ends with `ui.pause` (pause menu) and `instructions.toggle`.
 - The panel shows when Play starts and hides after 12 s. `instructions.toggle` shows or hides it at any time; once the player has used it, the panel stays as they left it.
@@ -123,8 +123,10 @@ Every game template (Skate, Feature Showcase, Marble Run, Tetris, Big Island, Pa
 - The panel is hidden while a menu is open (`hiddenByModal` of its canvas, **Hidden by menus** in the Inspector).
 - In the Skate template, `SkateHud` with `Assets/Scripts/hud.kts` shows the prompt at a pickup, how to wear what was picked up, and the name of each landed trick.
 - The free-fly camera of Big Island and the Feature Showcase reads W A S D, E / Q, Shift and the right mouse button directly (no actions), so those two lines are fixed text.
-- The panel sits at the bottom right. In the Feature Showcase it sits at the top centre, right of the area list.
+- The panel sits at the bottom right (in Racing smaller, clear of the car). In the Feature Showcase it sits at the top centre, right of the area list.
 - The old one-line "controls" texts of the HUDs are gone. Hints that name a template's own control (restart, pause, break, throw, save, load) use placeholders too.
+
+A template declares its own texts as `TemplateText(en, fr)` and writes them with `TemplateStrings`; `ProjectCreatorTest` fails when a text of any template has no French version.
 
 `MarbleRunPlayTest` runs the real script: the panel hides after a few seconds, H shows it, and a right stick click hides it again.
 
@@ -559,7 +561,7 @@ Open `Tetris.skateproject` and press Play: the default scene is `Menu`. Three sc
 
 Controls (project actions `tetris.*` in `Assets/Data/input.actions.json`, rebindable in Key Bindings; gamepad in brackets): Left/Right move [D-pad left/right] (hold to slide: repeats after 0.16 s), Up or X rotate [A], Z rotate back [B], Down soft drop [D-pad down] (1 point per row), Space hard drop [D-pad up] (2 points per row), P pause [Back; Start opens the pause menu], R restart [Y], also on the game-over scene. Menus: Enter [A] on the focused button, arrows [D-pad] to move between buttons, or click or tap them.
 
-Touch controls: TOUCH CONTROLS on the menu shows six buttons over the game (LEFT, RIGHT and DOWN at the bottom left, ROTATE and DROP at the bottom right, PAUSE at the top right); a tap does what one key press does. They are off by default, because a script cannot tell a phone from a computer, and the choice is saved. With them on, the hints name the buttons, not keys: the menu shows the `TouchHelp` panel in place of the how-to-play panel, the pause text says to tap PAUSE, the game-over scene says to tap PLAY AGAIN, and the restart key hint is hidden.
+Touch controls: TOUCH CONTROLS on the menu shows six buttons over the game (LEFT, RIGHT and DOWN at the bottom left, ROTATE and DROP at the bottom right, PAUSE at the top right); a tap does what one key press does. They are off by default, because a script cannot tell a phone from a computer, and the choice is saved. With them on, the hints name the buttons, not keys: the menu shows the `TouchHelp` panel in place of the how-to-play panel, the game shows neither, the pause text says to tap PAUSE, the game-over scene says to tap PLAY AGAIN, and the restart key hint is hidden.
 
 Rules: pieces come from a shuffled bag of all seven; a blocked rotation tries one or two steps aside or one row up (wall and floor kicks); a piece on the ground locks after 0.5 s, and moving or rotating it restarts that wait (up to 15 times). Lines score 100, 300, 500 and 800 times the level; the level rises every 10 lines and the pieces fall faster.
 
@@ -572,7 +574,8 @@ What to look for:
 - Menu: a large yellow TETRIS title with a drop shadow, a magenta rule, three dark buttons (the focused one outlined in yellow, blue on hover) and BEST SCORE in cyan; coloured pieces slowly fall and turn behind it on the right.
 - Game: a dark violet backdrop, a dark well with a faint grid, a thin cyan frame on a magenta floor, and bevelled pieces, each type in its own colour (I cyan, O yellow, T purple, S green, Z red, J blue, L orange). A dim copy of the falling piece shows where it will land; NEXT is in a magenta-framed box at the right with the BEST card below it; SCORE, LEVEL and LINES are on a dark card at the left.
 - A line clear flashes white over the cleared rows and pops SINGLE, DOUBLE, TRIPLE or TETRIS! over the board, fading out; a new level shows LEVEL n with a rising chime. Hard drops nudge the camera; four lines shake it harder.
-- P dims the board and shows PAUSED; nothing falls until P again.
+- The how-to-play panel stands beside the well, below BEST; H [right stick click] shows or hides it.
+- P dims the board and shows PAUSED and how to resume, inside the well; nothing falls until P again.
 - When the stack reaches the top a low sound plays, the board dims and GAME OVER shows the final score and lines for 3 seconds; then `GameOver` opens. Quit and start again: the menu shows the best score.
 
 Automated: `TetrisTemplateTest` (`tools:cli`) plays a whole game from the generated project with keyboard presses only: a simple player rotates and moves each piece and hard-drops it until 20 lines are cleared (checking the popup, the flash and the level-up sound), then stacks up to game over, waits for the game-over scene and restarts. Other tests cover key repeat, wall kicks, the lock delay, pause, the ghost, and the gamepad's D-pad moving and hard-dropping. Every test reads the template's actions through the engine's action reader.

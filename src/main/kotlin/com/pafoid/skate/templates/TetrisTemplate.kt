@@ -2,7 +2,6 @@ package com.pafoid.skate.templates
 
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
-import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.input.Keys
 import com.pafoid.skate.engine.input.ProjectActionSet
@@ -57,7 +56,7 @@ object TetrisTemplate : ProjectTemplate {
     internal val SELECT_TONE = Tone(660.0, 1320.0, 0.12, 0.45f)
 
     val HUD_TEXTS = listOf("ScoreText", "LinesText", "LevelText", "BestText")
-    val OVERLAY_TEXTS = listOf("PausedText", "GameOverText", "FinalScoreText", "RestartText")
+    val OVERLAY_TEXTS = listOf("PausedText", "PausedHintText", "GameOverText", "FinalScoreText", "RestartText")
     val TOUCH_BUTTONS = listOf("TouchLeft", "TouchRight", "TouchDown", "TouchRotate", "TouchDrop", "TouchPause")
 
     const val TOUCH_HELP = "TouchHelp"
@@ -84,6 +83,7 @@ object TetrisTemplate : ProjectTemplate {
         ),
         scale = 0.7f,
     )
+    override val instructionScenes = listOf(MENU_SCENE, SCENE_NAME)
     override val ownFiles = listOf(
         "Assets/Scripts/$SCRIPT_FILE", "Assets/Scripts/$MENU_SCRIPT_FILE", "Assets/Scripts/$GAME_OVER_SCRIPT_FILE",
         "Assets/$BLOCK_TEXTURE", ProjectActionSet.DEFAULT_PATH,
@@ -108,51 +108,57 @@ object TetrisTemplate : ProjectTemplate {
     private const val PLAY_AGAIN_EN = "Press {action:$RESTART_ACTION} to play again"
     private const val PLAY_AGAIN_FR = "{action:$RESTART_ACTION} pour rejouer"
 
-    val STRINGS: Map<String, Pair<String, String>> = linkedMapOf(
-        "tetris.title" to ("TETRIS" to "TETRIS"),
-        "tetris.subtitle" to ("A Skate engine sample" to "Un exemple du moteur Skate"),
-        "tetris.play" to ("PLAY" to "JOUER"),
-        "tetris.quit" to ("QUIT" to "QUITTER"),
-        "tetris.menu.touch" to ("TOUCH CONTROLS  %s" to "COMMANDES TACTILES  %s"),
-        "tetris.on" to ("ON" to "OUI"),
-        "tetris.off" to ("OFF" to "NON"),
-        "tetris.menu.best" to ("BEST SCORE  %s" to "MEILLEUR SCORE  %s"),
-        "tetris.value" to ("%s" to "%s"),
-        "tetris.score" to ("SCORE" to "SCORE"),
-        "tetris.lines" to ("LINES" to "LIGNES"),
-        "tetris.level" to ("LEVEL" to "NIVEAU"),
-        "tetris.best" to ("BEST" to "RECORD"),
-        "tetris.next" to ("NEXT" to "SUIVANT"),
-        "tetris.paused" to
-            ("PAUSED  ({action:$PAUSE_ACTION} to resume)" to "PAUSE  ({action:$PAUSE_ACTION} pour reprendre)"),
-        "tetris.paused.touch" to ("PAUSED  (tap PAUSE)" to "PAUSE  (touchez PAUSE)"),
-        "tetris.over" to ("GAME OVER" to "PARTIE TERMINÉE"),
-        "tetris.over.score" to ("Score %s   Lines %s" to "Score %s   Lignes %s"),
-        "tetris.over.hint" to (PLAY_AGAIN_EN to PLAY_AGAIN_FR),
-        "tetris.clear.1" to ("SINGLE" to "SIMPLE"),
-        "tetris.clear.2" to ("DOUBLE" to "DOUBLE"),
-        "tetris.clear.3" to ("TRIPLE" to "TRIPLE"),
-        "tetris.clear.4" to ("TETRIS!" to "TETRIS !"),
-        "tetris.levelup" to ("LEVEL %s" to "NIVEAU %s"),
-        "tetris.gameover.title" to ("GAME OVER" to "PARTIE TERMINÉE"),
-        "tetris.gameover.stats" to ("Lines %s   Level %s" to "Lignes %s   Niveau %s"),
-        "tetris.gameover.best" to ("Best  %s" to "Record  %s"),
-        "tetris.gameover.newbest" to ("NEW BEST SCORE!" to "NOUVEAU RECORD !"),
-        "tetris.gameover.again" to ("PLAY AGAIN" to "REJOUER"),
-        "tetris.gameover.menu" to ("MAIN MENU" to "MENU PRINCIPAL"),
-        "tetris.gameover.hint" to (PLAY_AGAIN_EN to PLAY_AGAIN_FR),
-        "tetris.gameover.hint.touch" to ("Tap PLAY AGAIN for a new game" to "Touchez REJOUER pour une nouvelle partie"),
-        "tetris.help.move" to ("LEFT / RIGHT   move" to "GAUCHE / DROITE   déplacer"),
-        "tetris.help.rotate" to ("ROTATE   turn the piece" to "TOURNER   tourner la pièce"),
-        "tetris.help.down" to ("DOWN   one row down" to "BAS   descendre d'une ligne"),
-        "tetris.help.drop" to ("DROP   hard drop" to "CHUTE   faire tomber"),
-        "tetris.help.pause" to ("PAUSE   pause or resume" to "PAUSE   mettre en pause ou reprendre"),
-        "tetris.touch.left" to ("LEFT" to "GAUCHE"),
-        "tetris.touch.right" to ("RIGHT" to "DROITE"),
-        "tetris.touch.down" to ("DOWN" to "BAS"),
-        "tetris.touch.rotate" to ("ROTATE" to "TOURNER"),
-        "tetris.touch.drop" to ("DROP" to "CHUTE"),
-        "tetris.touch.pause" to ("PAUSE" to "PAUSE"),
+    private val STRINGS = mapOf(
+        "tetris.title" to TemplateText("TETRIS", "TETRIS"),
+        "tetris.subtitle" to TemplateText("A Skate engine sample", "Un exemple du moteur Skate"),
+        "tetris.play" to TemplateText("PLAY", "JOUER"),
+        "tetris.quit" to TemplateText("QUIT", "QUITTER"),
+        "tetris.menu.touch" to TemplateText("TOUCH CONTROLS  %s", "COMMANDES TACTILES  %s"),
+        "tetris.on" to TemplateText("ON", "OUI"),
+        "tetris.off" to TemplateText("OFF", "NON"),
+        "tetris.menu.best" to TemplateText("BEST SCORE  %s", "MEILLEUR SCORE  %s"),
+        "tetris.value" to TemplateText("%s", "%s"),
+        "tetris.score" to TemplateText("SCORE", "SCORE"),
+        "tetris.lines" to TemplateText("LINES", "LIGNES"),
+        "tetris.level" to TemplateText("LEVEL", "NIVEAU"),
+        "tetris.best" to TemplateText("BEST", "RECORD"),
+        "tetris.next" to TemplateText("NEXT", "SUIVANT"),
+        "tetris.paused" to TemplateText("PAUSED", "PAUSE"),
+        "tetris.paused.hint" to TemplateText(
+            "{action:$PAUSE_ACTION} to resume",
+            "{action:$PAUSE_ACTION} pour reprendre",
+        ),
+        "tetris.paused.hint.touch" to TemplateText("Tap PAUSE to resume", "Touchez PAUSE"),
+        "tetris.over" to TemplateText("GAME OVER", "PARTIE TERMINÉE"),
+        "tetris.over.score" to TemplateText("Score %s   Lines %s", "Score %s   Lignes %s"),
+        "tetris.over.hint" to TemplateText(PLAY_AGAIN_EN, PLAY_AGAIN_FR),
+        "tetris.clear.1" to TemplateText("SINGLE", "SIMPLE"),
+        "tetris.clear.2" to TemplateText("DOUBLE", "DOUBLE"),
+        "tetris.clear.3" to TemplateText("TRIPLE", "TRIPLE"),
+        "tetris.clear.4" to TemplateText("TETRIS!", "TETRIS !"),
+        "tetris.levelup" to TemplateText("LEVEL %s", "NIVEAU %s"),
+        "tetris.gameover.title" to TemplateText("GAME OVER", "PARTIE TERMINÉE"),
+        "tetris.gameover.stats" to TemplateText("Lines %s   Level %s", "Lignes %s   Niveau %s"),
+        "tetris.gameover.best" to TemplateText("Best  %s", "Record  %s"),
+        "tetris.gameover.newbest" to TemplateText("NEW BEST SCORE!", "NOUVEAU RECORD !"),
+        "tetris.gameover.again" to TemplateText("PLAY AGAIN", "REJOUER"),
+        "tetris.gameover.menu" to TemplateText("MAIN MENU", "MENU PRINCIPAL"),
+        "tetris.gameover.hint" to TemplateText(PLAY_AGAIN_EN, PLAY_AGAIN_FR),
+        "tetris.gameover.hint.touch" to TemplateText(
+            "Tap PLAY AGAIN for a new game",
+            "Touchez REJOUER pour une nouvelle partie",
+        ),
+        "tetris.help.move" to TemplateText("LEFT / RIGHT   move", "GAUCHE / DROITE   déplacer"),
+        "tetris.help.rotate" to TemplateText("ROTATE   turn the piece", "TOURNER   tourner la pièce"),
+        "tetris.help.down" to TemplateText("DOWN   one row down", "BAS   descendre d'une ligne"),
+        "tetris.help.drop" to TemplateText("DROP   hard drop", "CHUTE   faire tomber"),
+        "tetris.help.pause" to TemplateText("PAUSE   pause or resume", "PAUSE   mettre en pause ou reprendre"),
+        "tetris.touch.left" to TemplateText("LEFT", "GAUCHE"),
+        "tetris.touch.right" to TemplateText("RIGHT", "DROITE"),
+        "tetris.touch.down" to TemplateText("DOWN", "BAS"),
+        "tetris.touch.rotate" to TemplateText("ROTATE", "TOURNER"),
+        "tetris.touch.drop" to TemplateText("DROP", "CHUTE"),
+        "tetris.touch.pause" to TemplateText("PAUSE", "PAUSE"),
     )
 
     override fun writeFiles(ctx: TemplateContext) {
@@ -160,16 +166,12 @@ object TetrisTemplate : ProjectTemplate {
         copyResource(SCRIPT_RESOURCE, File(scriptsDir, SCRIPT_FILE))
         copyResource(MENU_RESOURCE, File(scriptsDir, MENU_SCRIPT_FILE))
         copyResource(GAME_OVER_RESOURCE, File(scriptsDir, GAME_OVER_SCRIPT_FILE))
-        File(ctx.assetsDir, ProjectLayout.STRINGS_FILE).appendText(STRINGS.lines { it.first })
-        File(ctx.assetsDir, Instructions.FR_STRINGS_FILE).appendText(STRINGS.lines { it.second })
+        TemplateStrings.write(ctx.assetsDir, STRINGS)
         TetrisBlockTexture.write(File(ctx.assetsDir, BLOCK_TEXTURE))
         (SFX + (SELECT_SOUND to SELECT_TONE)).forEach { (name, tone) ->
             writeTone(File(ctx.assetsDir, "Sounds/$name.wav").also { it.parentFile.mkdirs() }, tone)
         }
     }
-
-    private fun Map<String, Pair<String, String>>.lines(text: (Pair<String, String>) -> String) =
-        entries.joinToString("\n", postfix = "\n") { (key, value) -> "$key=${text(value)}" }
 
     override fun buildScenes(ctx: TemplateContext, prefabs: PrefabsGenerator): List<Scene> {
         val scriptsDir = scriptsDir(ctx)
