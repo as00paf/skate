@@ -1,6 +1,6 @@
 id: SMP-86
 title: The surfaces shot of the Showcase differs from its baseline
-status: doing
+status: done
 priority: P2
 assignee: skate-samples
 deps: 
