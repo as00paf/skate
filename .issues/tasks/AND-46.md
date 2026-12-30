@@ -1,8 +1,8 @@
 id: AND-46
 title: Trails on meshes on a phone: time and look
-status: todo
+status: doing
 priority: P3
-assignee: 
+assignee: skate-android
 deps: REN-158
 note: 
 created: 2026-12-30
