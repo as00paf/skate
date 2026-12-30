@@ -22,8 +22,7 @@ project folder. `[-2]` makes the Default layer pass through itself, `[-1]` is th
 rate is not 60 now steps at its own rate in `scene.run`, as the exported game does.
 
 Not changed: a capture uses graphics settings (quality, shadows, MSAA) that were set in its session, but not the ones a
-project already had when the session opened. Scripts' `onFixedUpdate` still runs 60 times a second whatever the
-physics rate, in the game too.
+project already had when the session opened.
 
 Checked by the agent: steps 1 and 2 by `OperationCommandsTest`, runs in a long session and online by
 `RunProjectSettingsTest`, step 4 by `SceneCaptureOpGpuTest`. Step 3 was run through the session the MCP server uses, not
