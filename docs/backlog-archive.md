@@ -597,6 +597,13 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **REN-155** `P1` Objects can turn black after a shader reload: MaterialBinder keeps its last material
   - Do: found in EDT-305. Shader hot reload rebuilds the engine shaders in place (Shader.replaceWith) about a second after a project opens, which clears their material uniforms; MaterialBinder still holds the last material as loaded and skips an identical one, so a model that shares it is drawn black. Seen in model thumbnails (bench and bowl after bank); the scene renderer uses the same binder: check it too. Make the binder forget its last material when a shader is reloaded. ThumbnailRenderer also inherits the sun, light count, fog and exposure of the last scene frame: let it set its own.
   - Done when: a GPU test (bank, reload, bench) fails before the fix and passes after it, for thumbnails and the scene renderer; a thumbnail looks the same whatever scene was drawn before
+- [x] **REN-156** `P1` Crates scattered from a prefab on Big Island are never drawn
+  - Do: (docs/audit/ux/qa-51/A9-1.md A9-2, 4 of 4 runs, exported game and editor) the 12 crates exist, have positions and can be broken, but nothing is drawn. The cause is unknown: first find it. The prefab's cube is a child object. If the cause is in the template or the scatter code, report it with the evidence and the lead moves the task.
+  - Done when: the cause is named; a crate is seen in a capture of a new Big Island project; a test covers the cause; it is stated whether other scattered prefabs were affected.
+  - 2026-12-29 cause (skate-render, temporary GPU test): prefabs spawned through PrefabFileResolver never get sceneManager.resolveReferences, so their models have no mesh; with the call the crate and its shadow are drawn. The same call is missing for projectiles, explosion prefabs and broken props (Engine.kt, read only). Moved to skate-ecs with all four places in scope.
+- [x] **REN-157** `P2` Saving a scene writes the day/night cycle's light into it
+  - Do: (docs/audit/ux/qa-51/A14.md A14-10, owner to verify) DayNightCycleSystem writes the ambient colour, its strength and the Sun's direction straight into the environment and the Sun, so a save changes values nobody edited. Keep the authored values apart from the computed ones.
+  - Done when: a test adds a cube to a new scene, runs the cycle, saves, and only the cube differs in the file; the picture is unchanged.
 
 ## Asset management — `AST` (`skate-assets`)
 
@@ -1057,6 +1064,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: found by reading the code in AST-124, not tested: after a store update that changes the file name (Table_1k.gltf to Table_2k.gltf), a model already placed in the open scene keeps the old path, so saving again before reopening the project may store that path instead of the asset ID. Renaming a file in the editor looks to have the same problem. Reproduce both with failing tests first; if they do not fail, close the task with that result. Else make loaded components and materials follow the file, also through undo and redo. Also: a store file the user renamed by hand gets a new ID when updated to a version with another file name; keep its ID if that is simple, else say why not.
   - Done when: update or rename, save, save again, reopen: the scene still refers to the asset by ID and shows the model; tests cover the update and the rename, with undo.
   - Deps: AST-124
+- [x] **AST-126** `P1` Export crashes on a scene with a long string
+  - Do: found in CB-19 (crashbang d0cde0e). project.pack dies with an uncaught StackOverflowError in java.util.regex when a script property has about 3000 characters (2500 pass); skate validate and skate run do not notice. Read in the code: ReferenceCollector.stringLiteral repeats an alternation group per character, which recurses in Java's regex. Use a pattern without that recursion (possessive quantifiers) or a small scanner, and check the other patterns of the file.
+  - Done when: a test collects references from a scene with a 100,000 character string, with and without escapes, and finds the same references as before in the existing tests.
 
 ## ECS — `ECS` (`skate-ecs`)
 
@@ -2935,6 +2945,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: the design note is approved, its slices are done, and the feature is in the Feature Showcase (rule 9).
   - Design approved 2026-12-23. Slices: 97a GPL-118, 97b ECS-86, 97c AST-112, 97d GPL-119, 97e GPL-120, 97f ECS-87, 97g SCR-73, 97h SCR-72, 97i GUI-64, 97j EDT-287, 97k CLI-66, 97l SMP-62. Close when all are done.
   - Deps: GPL-118, ECS-86, AST-112, GPL-119, GPL-120, ECS-87, SCR-73, SCR-72, GUI-64, EDT-287, CLI-66, SMP-62
+- [x] **GPL-140** `P1` A character touching a wall cannot grab its ledge or climb out of a pool
+  - Do: (docs/audit/ux/qa-51/A9-1.md A9-1, seen in a window) TraversalSensor accepts a ledge 0.28 to 0.52 m from the feet (ledgeContactDistance 0.4, tolerance 0.3; read in the code), but a character with the default radius of 0.25 m stands at 0.25 m. Accept a ledge from the character's own surface up to the far limit, for grabs and for climbOut.
+  - Done when: tests with a real character pressed against the wall show the ledge grab and the climb out of the pool; the clip still puts the hands on the ledge; the Parkour course can be finished without timing the press; docs/testing steps written.
 
 ## In-game UI — `GUI` (`skate-gameui`)
 
@@ -5703,6 +5716,12 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: batch 78 (PR 302) failed on ProjectActionHandlerFileOpsTest (AST-125), CloseSceneTabsTest (CLI-79) and EcsRefsTest (ECS-94). Batch 77 was red for the same kind of reason. The TLG-189 rule was not active yet for these landings: replay the selection for a5065b2f7, e5a88634e and 6a0631c02 with it and say which of the three it picks now. For the rest compare the cost of the options with real numbers, among them one full run of the unit tests on the merged tree before a batch is pushed, as one low-priority job that blocks no landing. Fewer red CI runs is the goal, and little extra testing the limit.
   - Done when: the report has the replay and the options with minutes per batch and a recommendation; a precise and cheap improvement is built, a costly one is only proposed
   - Deps: TLG-189
+- [x] **TLG-192** `P2` train.sh merged prints the archive command with the batch's task IDs
+  - Do: (observation 0171, three times) issues archive without IDs also archives accepted tasks that are not on master. The batch knows its tasks: print 'issues archive <IDs>' for the tasks whose landings are on master, without the ones that were reverted or landed after the snapshot.
+  - Done when: a train test with one task in the batch and one accepted outside it names only the first.
+- [x] **TLG-193** `P2` build.sh run editor: refuse a broken UI script before queueing, end the run after a failed step, projects from the branch's build
+  - Do: (observations 0291, 0284, 0237, 0243, 0248, 0289, 0181, 0227) (1) check --script before the job is queued: operations, keys, key names, duplicate shot names; exit 2 with the line. Use the rules of UiScript.kt without a second list that can drift. (2) close the window a few seconds after the script failed instead of at --seconds. (3) one command that creates a template project with the worktree's own build, for run editor and scenario. (4) a folder on the Windows disk for scripts that create or export projects, since {job} on the WSL share is too slow. (5) build.sh scenario with nine files fails with a cmd.exe error: pass short paths or split. (6) say in the help that --project takes a WSL or worktree path.
+  - Done when: a script with an unknown key is refused without a job; a failing step ends the run early; a project made by the command opens in run editor of the same worktree; nine scenario files run in one call; by builder tests, and one real window run.
 
 ## Quality — `QA` (`skate-qa`)
 
@@ -6635,6 +6654,12 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: found in PHY-104. The editor's fields refuse a value outside the field's @Range and a Collision Layer that is not exactly one layer (LayerMask single); component.set in the CLI and MCP still takes them, and only skate validate reports them. Refuse them there with a message that names the field and its range, through the same rule as the fields.
   - Done when: component.set refuses Margin 0, a negative Half Extents and two layers on Rigid Body and Character Body, names the field and what is allowed, and still repairs a bad value; by test.
   - Deps: PHY-104
+- [x] **CLI-85** `P1` An error in a batch does not say which line failed
+  - Do: (docs/audit/ux/qa-51/A14.md A14-5) skate batch gives file:line only for bad JSON. Give it for every failing operation, and refuse an unknown operation before any line has run.
+  - Done when: tests show file:line for a failing and for an unknown operation, and that nothing ran in the second case; same in the MCP batch where it applies.
+- [x] **CLI-86** `P2` skate-mcp and skate run print a physics line into their JSON output
+  - Do: (docs/audit/ux/qa-51/A14.md A14-6) 'Libbulletjme version ... initializing' comes on the standard output, likely from the native library itself, so System.setOut does not catch it. Keep it off the standard output (NEEDS PHY if the loader must change).
+  - Done when: a test on the real process shows only JSON on the standard output of skate-mcp (scene_run) and of skate run.
 
 ## Samples & templates — `SMP` (`skate-samples`)
 
