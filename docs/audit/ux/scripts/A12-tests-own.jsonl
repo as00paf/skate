@@ -1,0 +1,22 @@
+// QA-51 A12: Tests window: run the sample's own scenario "achievements", nothing else opened. --seconds 70
+{"op":"wait","seconds":4}
+{"op":"click","path":"menu/menu.view/menu.view.windows/window.scenario_tests"}
+{"op":"wait","frames":8}
+{"op":"wait","frames":10}
+{"op":"click","path":"window.scenario_tests/btn.window.maximize"}
+{"op":"wait","frames":8}
+{"op":"wait","frames":15}
+{"op":"wait","seconds":0.5}
+{"op":"click","window":"window.scenario_tests","x":300,"y":101}
+{"op":"wait","frames":8}
+{"op":"wait","frames":12}
+{"op":"shot","name":"o-sel"}
+{"op":"click","path":"window.scenario_tests/btn.scenario_tests.run"}
+{"op":"wait","frames":8}
+{"op":"wait","seconds":1}
+{"op":"wait","frames":12}
+{"op":"shot","name":"o-running"}
+{"op":"wait","seconds":25}
+{"op":"wait","frames":12}
+{"op":"shot","name":"o-done"}
+{"op":"wait","seconds":1}

@@ -1,0 +1,27 @@
+// QA-51 A12: Animation Editor: open a clip, look at the three tabs. --seconds 40
+{"op":"wait","seconds":4}
+{"op":"click","path":"menu/menu.view/menu.view.windows/window.animation_editor"}
+{"op":"wait","frames":8}
+{"op":"wait","frames":10}
+{"op":"click","path":"window.animation_editor/btn.window.maximize"}
+{"op":"wait","frames":8}
+{"op":"wait","frames":15}
+{"op":"click","window":"window.animation_editor","x":120,"y":43}
+{"op":"wait","frames":8}
+{"op":"click","x":120,"y":148}
+{"op":"wait","frames":8}
+{"op":"wait","seconds":1}
+{"op":"wait","frames":12}
+{"op":"shot","name":"c-open"}
+{"op":"click","window":"window.animation_editor","x":400,"y":230}
+{"op":"wait","frames":8}
+{"op":"wait","frames":12}
+{"op":"shot","name":"c-click"}
+{"op":"click","path":"window.animation_editor/btn.animation_editor.key_bones"}
+{"op":"wait","frames":8}
+{"op":"wait","frames":12}
+{"op":"shot","name":"c-key"}
+{"op":"click","path":"window.animation_editor/btn.window.restore"}
+{"op":"wait","frames":8}
+{"op":"wait","frames":15}
+{"op":"wait","seconds":1}
