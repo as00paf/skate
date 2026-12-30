@@ -1,10 +1,10 @@
 package com.pafoid.skate.editor.operations
 
-import com.pafoid.skate.editor.commands.project.ResetAchievementCommand
-import com.pafoid.skate.editor.commands.project.UnlockAchievementCommand
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.gameplay.achievements.AchievementDefinition
+import com.pafoid.skate.engine.gameplay.achievements.AchievementSet
 import com.pafoid.skate.engine.platform.NoOpPlatformServices
 import com.pafoid.skate.engine.platform.Platform
 import com.pafoid.skate.engine.platform.SteamAchievement
@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.platform.SteamSettings
 import com.pafoid.skate.templates.FeatureShowcaseTemplate
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.ProjectCreator
+import com.pafoid.skate.templates.showcase.FeatureShowcase
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -41,11 +42,21 @@ class AchievementOpsTest {
     private val session by lazy { headlessEditorSession(projectFile.parentFile) }
     private val previous = Platform.services
 
+    private val service get() = session.engine.achievements
+
     @BeforeEach
     fun fresh() {
         Platform.services = NoOpPlatformServices()
-        val defined = listOf(SteamAchievement("FIRST", "One"), SteamAchievement("SECOND"))
-        session.project.steam = SteamSettings(achievements = defined)
+        session.project.steam = SteamSettings(achievements = listOf(SteamAchievement("FIRST", "One")))
+        AchievementOps.file(session).writeText(
+            AchievementSet(
+                listOf(
+                    AchievementDefinition("one", "t", "d", steamName = "FIRST"),
+                    AchievementDefinition("two", "t", "d", goal = 3),
+                ),
+            ).encode(),
+        )
+        AchievementOps.service(session).reset()
     }
 
     @AfterEach
@@ -74,51 +85,87 @@ class AchievementOpsTest {
             row.getValue("id").jsonPrimitive.content to row.getValue("unlocked").jsonPrimitive.boolean
         }
 
+    private fun steamUnlocked() = Platform.services.achievements.isUnlocked("FIRST")
+
     @Test
-    fun Unlock_ChangesTheState_AndUndoes() {
-        assertEquals(mapOf("FIRST" to false, "SECOND" to false), states())
+    fun List_ShowsTheShowcaseAchievements() {
+        AchievementOps.file(session).writeText(FeatureShowcase.achievementSet().encode())
 
-        assertTrue(call(AchievementOps.unlock, """{"id":"FIRST"}""").changed)
-        assertEquals(mapOf("FIRST" to true, "SECOND" to false), states())
-        val again = call(AchievementOps.unlock, """{"id":"FIRST"}""")
-        assertFalse(again.changed, "already unlocked: nothing on the history")
-
-        assertTrue(session.undo())
-        assertEquals(mapOf("FIRST" to false, "SECOND" to false), states())
+        val ids = (ok(AchievementOps.list)["achievements"] as JsonArray)
+            .map { it.jsonObject.getValue("id").jsonPrimitive.content }
+        assertEquals(listOf("showcase.stars", "showcase.trophy"), ids)
     }
 
     @Test
-    fun Reset_LocksOneOrAll_AndUndoesAsOneStep() {
-        ok(AchievementOps.unlock, """{"id":"FIRST"}""")
-        ok(AchievementOps.unlock, """{"id":"SECOND"}""")
+    fun Define_ChangesTheRunningGameAndTheFile_AndUndoes() {
+        service.report("two", 2)
+        assertTrue(call(AchievementOps.define, """{"set":{"achievements":[{"id":"renamed","titleKey":"t",
+            "descriptionKey":"d","goal":2}]}}""").changed)
+        service.report("renamed", 2)
+        assertTrue(service.isUnlocked("renamed"))
+        val written = AchievementSet.decode(AchievementOps.file(session).readText())
+        assertEquals(listOf("renamed"), written.achievements.map { it.id })
 
-        assertTrue(call(AchievementOps.reset, """{"id":"FIRST"}""").changed)
-        assertEquals(mapOf("FIRST" to false, "SECOND" to true), states())
+        assertTrue(session.undo())
+        assertEquals(mapOf("one" to false, "two" to false), states())
+        assertEquals(2, service.progress("two"), "progress the edit dropped comes back")
+    }
+
+    @Test
+    fun Define_RefusesARepeatedId_AndKeepsTheFile() {
+        val before = AchievementOps.file(session).readText()
+        val twice = """{"id":"a","titleKey":"t","descriptionKey":"d"}"""
+        assertTrue(call(AchievementOps.define, """{"set":{"achievements":[$twice,$twice]}}""") is OpResult.Failed)
+        assertEquals(before, AchievementOps.file(session).readText())
+    }
+
+    @Test
+    fun Unlock_UnlocksTheLinkedSteamAchievement_AndUndoesBoth() {
+        assertTrue(call(AchievementOps.unlock, """{"id":"one"}""").changed)
+        assertEquals(mapOf("one" to true, "two" to false), states())
+        assertTrue(steamUnlocked())
+        assertFalse(call(AchievementOps.unlock, """{"id":"one"}""").changed, "already unlocked: no undo step")
+
+        assertTrue(session.undo())
+        assertEquals(mapOf("one" to false, "two" to false), states())
+        assertFalse(steamUnlocked())
+    }
+
+    @Test
+    fun Undo_KeepsASteamAchievementUnlockedBefore() {
+        Platform.services.achievements.unlock("FIRST")
+        ok(AchievementOps.unlock, """{"id":"one"}""")
+        assertTrue(session.undo())
+        assertTrue(steamUnlocked())
+    }
+
+    @Test
+    fun Reset_ClearsOneOrAll_AndUndoesAsOneStep() {
+        ok(AchievementOps.unlock, """{"id":"one"}""")
+        service.report("two", 2)
 
         assertTrue(call(AchievementOps.reset).changed)
-        assertEquals(mapOf("FIRST" to false, "SECOND" to false), states())
+        assertEquals(0, service.progress("two"))
+        assertFalse(steamUnlocked())
         assertFalse(call(AchievementOps.reset).changed)
 
         assertTrue(session.undo())
-        assertEquals(mapOf("FIRST" to false, "SECOND" to true), states())
+        assertEquals(2, service.progress("two"))
+        assertTrue(steamUnlocked())
+
+        assertTrue(call(AchievementOps.reset, """{"id":"two"}""").changed)
+        assertEquals(mapOf("one" to true, "two" to false), states())
+    }
+
+    @Test
+    fun GameUnlock_UnlocksTheLinkedSteamAchievement() {
+        service.report("one")
+        assertTrue(steamUnlocked())
     }
 
     @Test
     fun UnknownAchievement_IsRefusedWithTheDefinedOnes() {
         val result = call(AchievementOps.unlock, """{"id":"NOPE"}""")
-        assertTrue(result is OpResult.Failed && "FIRST" in result.message, result.toString())
-        assertTrue(call(AchievementOps.unlock) is OpResult.Failed)
-    }
-
-    @Test
-    fun Commands_OnlyTouchWhatDiffers() {
-        val achievements = Platform.services.achievements
-        achievements.unlock("A")
-        val unlock = UnlockAchievementCommand(achievements, listOf("A", "B"))
-        unlock.execute()
-        unlock.undo()
-        assertTrue(achievements.isUnlocked("A"), "A was unlocked before the command and stays so")
-        assertFalse(achievements.isUnlocked("B"))
-        assertTrue(ResetAchievementCommand(achievements, listOf("B")).isNoOp)
+        assertTrue(result is OpResult.Failed && "one, two" in result.message, result.toString())
     }
 }

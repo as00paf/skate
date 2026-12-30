@@ -5,6 +5,7 @@ import com.pafoid.skate.editor.assetimport.osm.map.OsmMapServices
 import com.pafoid.skate.editor.help.HelpArticleLoader
 import com.pafoid.skate.editor.help.HelpArticleSource
 import com.pafoid.skate.editor.help.HelpRouter
+import com.pafoid.skate.editor.operations.AchievementOps
 import com.pafoid.skate.editor.operations.AssetOps
 import com.pafoid.skate.editor.operations.CurrencyOps
 import com.pafoid.skate.editor.operations.QuestOps
@@ -115,7 +116,7 @@ class WindowRegistry(
         RenderGraphWindow(engine),
         PostProcessWindow(engine, hasProject = projectManager::hasProject),
         PlacementWindow(engine, hasProject = projectManager::hasProject),
-        AchievementsWindow(engine, hasProject = projectManager::hasProject),
+        AchievementsWindow(engine, hasProject = projectManager::hasProject) { AchievementOps.service(session) },
         QuestsWindow(engine, hasProject = projectManager::hasProject) { QuestOps.service(session) },
         SkillsWindow(engine, hasProject = projectManager::hasProject) { SkillOps.service(session) },
         CurrenciesWindow(engine, hasProject = projectManager::hasProject) { CurrencyOps.service(session) },

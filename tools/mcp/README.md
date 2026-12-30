@@ -51,9 +51,10 @@ completes later.
 
 | Tool | Kind | Description | Arguments |
 |------|------|-------------|-----------|
-| `achievements_list` | query | The project's achievements (id, note) with whether each is unlocked, and the platform that holds the state |  |
-| `achievements_reset` | edit | Locks a defined achievement again, or every defined achievement when no id is given; one undo step | `id` (string): Achievement id; omit to reset all |
-| `achievements_unlock` | edit | Unlocks a defined achievement on the current platform services; one undo step | `id`* (string): Achievement id, as listed by achievements.list |
+| `achievements_define` | edit | Replaces the game's achievement definitions with a whole achievement set ({"achievements": [{id, titleKey, descriptionKey, icon, hidden, goal, stat, points, steamName}]}, as the .achievements file holds it) and writes the file; refused when invalid; one undo step | `set`* (object): The whole achievement set |
+| `achievements_list` | query | The game's achievements with their progress and whether each is unlocked; also the Steam achievements of the project settings, which an achievement links to by steamName, and the platform that holds their state |  |
+| `achievements_reset` | edit | Clears the progress of an achievement and locks it again, with the Steam achievement it links to, or every achievement when no id is given; one undo step | `id` (string): Achievement id; omit to reset all |
+| `achievements_unlock` | edit | Unlocks an achievement of the game, as game code would, with the Steam achievement it links to; one undo step | `id`* (string): Achievement id, as listed by achievements.list |
 
 ### animation
 
