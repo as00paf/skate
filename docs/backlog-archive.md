@@ -2127,6 +2127,12 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **ANI-84** `P1` A character's first frame shows the T-pose, then blends for 0.4 s
   - Do: found by skate-tooling in TLG-191 (exported skate-game, right after the splash): the first simulated frame shows the bind pose, which then blends into the first state for about 0.4 s. Since TLG-191 this is the first thing a player sees. Start in the pose of the first state, without a blend, at scene start, after Restart and for a character spawned later.
   - Done when: a test shows the first evaluated pose is the first state's, in all three cases; seen in a window right after the splash.
+- [x] **ANI-85** `P2` Traversal moves play twice: the clip's own movement is added to the body's
+  - Do: found in ANI-83. In the vault, step up, climb up, wall climb and ladder the root movement of the clip is played in the pose while the body moves as well (root motion is off on the Parkour runner), and climb clips go on playing while he holds still: on the climbing wall the hips go up and down 1.1 m and the hands come off by up to 27 cm. Say in a short note which of the two should move him in each state, and wait for approval: the look of every parkour move changes.
+  - Done when: a test holds hips and hands still (within 5 cm) while he holds still on the wall and the ladder, and the hips follow the body once in each move; before and after shots of each move.
+  - Design approved by the lead (docs/design/ANI-85.md, bbab739be): slice a first, then slice b. The three durations (running vault, climb up, shimmy) wait for the human's answer and only touch slice b.
+  - Human, 2026-12-29: running vault 0.35 s; climb up 1.2 s in Parkour, the Showcase Walker and the skater's climb out (engine default stays 0.7 s); shimmy 0.8 m/s in Parkour.
+  - 2026-12-29: slice a reviewed and accepted (6c968ea60, agents/animation), not landed: slice b follows, both land together.
 
 ## Audio — `AUD` (`skate-audio`)
 
@@ -5023,6 +5029,15 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **EDT-359** `P2` Inspector tests take a looked-up label for a drawn row
   - Do: since EDT-349 InspectorLabels looks up the labels of all saved fields before the first row, so tests that only check that a key was asked for (Follow Camera, Cloud Layer, Streaming Focus and others) pass even when the row is not drawn. Record the drawn rows with InspectorLayout.probe, as WaterInspectorTest does since e658bc66d, best in the shared test helper.
   - Done when: those tests check drawn rows, and one of them is shown to fail when its row is removed.
+- [x] **EDT-363** `P1` The Achievements window does not show the game's own achievements
+  - Do: (docs/audit/ux/qa-51/A11.md A11-1) the window lists only the Steam names of the project settings and says No achievements yet for the Feature Showcase, whose Assets/Data/game.achievements has two. List and edit that file as the Quests window does, and keep the Steam names as a link on each achievement.
+  - Done when: the two achievements of the Showcase show, an edit can be undone and is seen in Play, and an empty project says how to add the first one; by test and seen in a window.
+- [x] **EDT-369** `P1` Console: Ctrl+C does not copy the selected rows
+  - Do: (docs/audit/ux/qa-51/A12.md A12-2) the shortcut asks for the focus of the window, and a click on a row gives it to the list inside; the clipboard keeps its old text.
+  - Done when: a click on a row, Ctrl+C and a paste give that row; the same for several rows; by test.
+- [x] **EDT-370** `P1` Animator: low frame rate while another controller than the character's is open
+  - Do: (docs/audit/ux/qa-51/A12.md A12-3) from about 80 to 40 frames per second, and 6 to 11 after Play. Measure first; the likely cause is that canUseOnPreview reads the controller file from the disk on every frame. Look the controller up when it changes.
+  - Done when: the steps of A12-3 give the same frame count for each controller, and a test shows no file read per frame.
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -6144,6 +6159,38 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **QA-94** `P0` Two tests fail since EDT-356: strict mocks of UndoRedoManager
   - Do: batch 85 is red: WeatherPresetRowTest and PostProcessCommandsTest mock UndoRedoManager without relaxed, and EditorSession now sets writeScene on it (landing 4aae4a0d7).
   - Done when: both classes pass and the fix is on landing.
+- [x] **QA-51** `P1` Full autonomous QA pass of the editor and a test game
+  - Do: (phase 61, docs/plans/phase-61.md) plan then run: agents drive the real editor and game on this machine (screenshots, input), log every defect as an owner task. Create or install the agents and skills it needs (find-skills).
+  - Done when: the plan is approved, the pass has run, and every defect is filed.
+  - Human 2026-12-23: before other tasks. SMP-3 is no longer a dependency. Step 1: the plan in docs/plans/QA-51.md (skate-ux-reviewer), approved by the lead; step 2: the pass.
+  - Plan approved by the lead 2026-12-23 (docs/plans/QA-51.md, agents/ux-reviewer 12e109c27), answers A, A, A: the two script steps first, internet allowed (online service read only), phone left for the human's list. Order: A4 first (needs no new tool), then A1 to A3 when rounds 68q and 68r are on master.
+  - 2026-12-24: A4 session 1 done (ca90da79a): 5 of 6 checks pass, 7 defects filed (CB, GUI, CLI, TLG), 923 s GPU, 10 runs.
+  - 2026-12-24: A3 done (d43d1ce5b): 6 checks pass, 2 fail, 9 defects filed. The .exe itself cannot run on this PC (Smart App Control). Check in A2/A12: the editor log repeats ALSOFT WaitForSingleObjectEx error 0x102 in Play.
+  - 2026-12-24: A1 dispatched to skate-ux-reviewer, A8 to skate-qa.
+  - 2026-12-24: A1 done (a8fe9f51b): 5 checks pass, 2 fail, 7 defects (3 P0 already EDT-300, EDT-301, ECS-91; 4 new). Retest: A1-clash.jsonl once ECS-91 is on master.
+  - 2026-12-24: A2 dispatched to skate-ux-reviewer.
+  - 2026-12-24: A8 done by skate-qa (1e46c5c4a): 3 checks pass, 4 fail, 12 defects filed (EDT-307 to EDT-315, SCR). Retest check 6 (SCR-80) now that it is on master.
+  - 2026-12-24: A8 check 6 passes with SCR-80 on master (4b7ddce80).
+  - 2026-12-24: A2 done (ea341734e): 5 checks pass, 2 in part, 8 defects filed (EDT, PHY). Remarks U3 and U4 of A2 go with EDT-311 and EDT-312. Sessions pause until the finished fixes are on master (lead).
+  - 2026-12-24: the fixes are on master (rounds 72 to 75); sessions resume with A5 (skate-ux-reviewer), order A5, A6, A7.
+  - 2026-12-24: A5 done (a61ddcc55): 4 checks pass, 3 fail, 9 defects filed (EDT-328, EDT-329, AST-122 P0; EDT-330, EDT-331, AST-123 P1; EDT-332, EDT-333, AST-124 P2). Next: A6.
+  - 2026-12-24: A6 done (7f5dd78c3): 1 check passes, 6 fail, terrain brushes not run in a window; 14 defects filed as EDT-336 to EDT-342 (EDT) and ECS-94. A7 waits for EDT-336.
+  - A7 done 2026-12-24 (d0ac33945), its defects are filed; next: A9 onward
+  - 2026-12-25: A9 first half (Tetris, Marble Run, Big Island, Parkour) dispatched to skate-ux-reviewer; Racing, FPS and Skate are the second half.
+  - 2026-12-25: A14 dispatched to skate-qa.
+  - 2026-12-25: A9 first half done (36baf6cec): 19 of 24 checks pass, 3 in part, 2 fail; 8 defects and 4 remarks filed (GPL, REN, EDT, TLG, SMP). Second half (Racing, FPS, Skate) not started.
+  - 2026-12-25: A14 done (4bf266e36): 3 of 7 checks pass, 4 fail; 11 defects filed (EDT-353 P0, the others EDT, CLI, REN).
+  - 2026-12-25: paused (human: stop after batch 81). Reports A9-1 and A14 are on master. Left: A9 second half (Racing, FPS, Skate; build/qa/a9 holds the projects) and the sessions of docs/plans/QA-51.md without a report in docs/audit/ux/qa-51.
+  - 2026-12-29: resumed (human). A9 second half (Racing, FPS, Skate) dispatched to skate-ux-reviewer.
+  - 2026-12-29: A9 second half done (c42b22d44): 10 of 18 checks pass, 6 in part, 2 fail; 8 defects and 5 remarks filed (GPL, PHY, SMP). Next: A10 (Feature Showcase), then A11 to A13, after the waiting work has landed.
+  - 2026-12-29: A10 (Feature Showcase) dispatched to skate-ux-reviewer.
+  - 2026-12-29: A10 done (ec36698d2): 3 of 6 checks pass, 2 in part, 1 fails; 7 defects and 5 remarks filed (NET, SMP, GUI). Next: A11 to A13.
+  - 2026-12-29: A11 (game data windows) dispatched to skate-ux-reviewer.
+  - 2026-12-29: A11 done (fafc4b425): 3 of 5 checks pass, 2 in part; 5 defects and 6 remarks filed (EDT). Next: A12, A13.
+  - 2026-12-29: A10 and A11 done and landed (2544dd7b3, e84c7fa05), findings filed. A12 dispatched to skate-ux-reviewer; then A13.
+  - 2026-12-29: A12 done (4f3fa56de): 3 of 6 checks pass, 2 in part, 1 fails; 1 P0, 3 P1, 3 P2 and the remarks filed. A13 dispatched to skate-ux-reviewer.
+  - 2026-12-29: A13 done (af38d7ab0): 2 of 7 checks pass, 3 in part, 2 fail; 6 defects and the remarks filed (EDT). It was the last session. Not reached by scripts: rebinding an editor shortcut (EDT-377), dragging, docking and floating windows, a restart with a changed layout.
+  - Deps: EDT-195, CB-3
 
 ## Vulkan — `VK` (`skate-vulkan`)
 
@@ -6762,6 +6809,16 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: a test shows the save is refused after an outside change, and that both ways on work.
   - EDT-353 is accepted (12f4cc058): set session.disk.ask, see DiskChanges.kt. While ask is null the session overwrites as before. Edits that write the project file at once must not fail midway. Review the EDT-353 changes to EditorSession, SaveOps, SceneOps, AudioOps and InputSettingsOps at the same time.
   - Deps: EDT-353
+- [x] **CLI-89** `P2` skate online clear-board: delete the times of one leaderboard
+  - Do: (human, 2026-12-29) an operation online.clearBoard beside online.syncBoards, with the alias skate online clear-board <project> <board>, that calls the admin route of NET-43. It takes the token only from SKATE_ONLINE_ADMIN_TOKEN, needs an explicit confirmation argument, and says how many scores went. The kit skill skate-online says that the human runs it, never an agent.
+  - Done when: a test against a fake service shows the request, the refusal without the confirmation and the refusal without the token; docs/cli.md names it.
+  - Deps: NET-43
+- [x] **CLI-88** `P3` A dry run reports image files that are gone afterwards
+  - Do: (found in CB-27) with --dry-run, scene.capture (and scene.record) with an --out folder inside the project but outside Captures/ reports success and names images that do not exist afterwards: skate op scene.capture . --scene Bluebird --frames 2 --out .work/x --dry-run, then ls .work/x. The same with skate batch --dry-run. Keep the files, as in Captures/ and Builds/, or refuse the folder with a message.
+  - Done when: a test shows that every file a dry run names exists afterwards, or that the run refuses the folder.
+- [x] **CLI-90** `P0` Running a scenario in the Tests window closes the editor
+  - Do: (docs/audit/ux/qa-51/A12.md A12-1) a scenario of the Feature Showcase, run from the Tests window, aborts the JVM: No context is current, DebrisSystem.uploadLooks > RuntimeMeshPool.upload > glGenBuffers on the thread scenario-tests. PieceMeshUploads.POOL.available only asks whether a graphics device exists. Make sure that headless runs inside the editor never make GL calls, for every upload path and not only broken pieces (CLI-29 fixed the same for skate test); check scene.run and the MCP server of a running editor too.
+  - Done when: Run All on a fresh Feature Showcase finishes in the Tests window, and a test runs a breaking scene off the render thread with a device present.
 
 ## Samples & templates — `SMP` (`skate-samples`)
 
@@ -7041,6 +7098,19 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **SMP-75** `P2` Parkour: falling off the side restarts the whole course
   - Do: (docs/audit/ux/qa-51/A9-1.md U1) running off the side sends the runner back to the start from any station; only the pits after the pool put him back nearby. Put him back at the last station reached. Same template: the 14 hints that name keyboard keys use {action:...} (A9-5), and the gamepad line does not name the stick twice (U2).
   - Done when: a test shows a fall from the shimmy wall ends at the last station; the hints name the buttons of the device in use and follow a changed key.
+- [x] **SMP-80** `P2` FPS arena: the first wave kills a player who reads the instructions, and gamepad lines are wrong
+  - Do: (docs/audit/ux/qa-51/A9-2.md U1, U2, A9-15) (1) the panel stays 12 s, a player who stands still is dead after 9 s: send wave 1 when the panel closes or at the first move; (2) the panel covers the end texts; (3) with a gamepad the lines 'LT run' and '1 / 2 / 3 / 4' are wrong: LT only aims and LB is the next weapon. The look line is in SMP-69. GPL-143 may change what R does: name the actions with {action:...}.
+  - Done when: a test shows no enemy attacks before the panel closes or the player moves; the gamepad panel names only what a gamepad can do; seen in the exported game.
+- [x] **SMP-79** `P2` Skate: the instructions miss the board, tricks on a gamepad, and the hat
+  - Do: (docs/audit/ux/qa-51/A9-2.md A9-12, A9-13, A9-14, U4, U5) (1) the skater starts on foot and no line names E (gamepad Y) to get on the board or R to call it; (2) with a gamepad three tricks show keyboard keys, because Flick-it has no button for them: name the stick moves, also in the other control schemes; (3) the two cubes with hat and glasses have no prompt (prompt.pickup has no text) and no visible result; (4) hide the panel while a menu such as Customize is open; (5) show the name of a landed trick.
+  - Done when: a new player can follow the panel from the start to a trick and the hat, with keys and with a gamepad: tests for the texts and the prompt, seen in the exported game with both.
+- [x] **SMP-77** `P3` Marble Run, Big Island and Parkour have no French game texts
+  - Do: (docs/audit/ux/qa-51/A9-1.md A9-7) the marble.*, bigisland.* and parkour.* texts are missing from the French strings: add them.
+  - Done when: a test fails when a template text has no French version, and the three games show French after Language: Français.
+  - Also Racing (docs/audit/ux/qa-51/A9-2.md A9-16): the 8 racing.* texts are missing from strings_fr.properties. And its panel covers the right half of the car for 12 s (U3): place it in a corner clear of the car.
+- [x] **SMP-76** `P3` Tetris: instructions, a cut-off French title and a pause text that is too wide
+  - Do: (docs/audit/ux/qa-51/A9-1.md A9-6, A9-7, U3) H shows the instructions during a game, not only in the menu; PARTIE TERMINÉE fits on the game-over screen; the gamepad pause text fits in the well.
+  - Done when: seen in captures of a new Tetris project in English and French.
 
 ## CrashBang! game (separate repo, built as an engine user) — `CB` (`skate-gamedev`)
 
