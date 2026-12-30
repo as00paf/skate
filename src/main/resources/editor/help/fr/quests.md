@@ -4,7 +4,13 @@ La fenêtre Quêtes modifie les quêtes du jeu, enregistrées dans `Assets/Data/
 
 ## Modifier les quêtes
 
-**Ajouter une quête** en crée une. Ouvrez une quête pour régler les clés de son titre et de sa description (clés de textes, traduites par votre jeu), les quêtes qu'elle **exige** (identifiants séparés par des virgules), et si elle est **Dans l'ordre**, en **Démarrage auto** ou **Masquée**. **Ajouter un objectif** crée un objectif avec un but chiffré, un nom de compteur facultatif qui alimente sa progression, et les options **Facultatif** ou **Masquée**. **Monter**, **Descendre** et **Supprimer** réorganisent et suppriment les quêtes. Chaque modification est **une étape que vous pouvez annuler** avec Ctrl+Z. Un ensemble invalide (identifiants vides ou répétés, but inférieur à 1, prérequis inconnus ou circulaires) est refusé et la raison est écrite dans la console.
+**Ajouter une quête** en crée une. Ouvrez une quête pour régler son **Id** (son nom dans les scripts), les clés de son titre et de sa description (clés de textes, traduites par votre jeu), les quêtes qu'elle **exige** (identifiants séparés par des virgules), et si elle est **Dans l'ordre**, en **Démarrage auto** ou **Masquée**. **Ajouter un objectif** crée un objectif avec son propre id, un but chiffré, un nom de compteur facultatif qui alimente sa progression, et les options **Facultatif** ou **Masquée**. **Monter**, **Descendre** et **Supprimer** réorganisent et suppriment les quêtes. Chaque modification est **une étape que vous pouvez annuler** avec Ctrl+Z. Un ensemble invalide (identifiants vides ou répétés, but inférieur à 1, prérequis inconnus ou circulaires) est refusé et la raison est écrite dans la console.
+
+Les quêtes et les compétences qui exigent une quête suivent le changement de son **Id**. Les scripts non : la console nomme ceux qui utilisent encore l'ancien id. Il en est de même pour les ids des objectifs. Arrêtez le jeu avant de changer un id.
+
+## Récompenses
+
+**Ajouter une récompense** ajoute ce que la quête donne quand elle est terminée. Le moteur donne lui-même les **Points de compétence** et l'**XP**, aux compétences du joueur ou au **Profil de compétences** indiqué. **Autre** est pour le code de votre dossier `Code` : donnez-lui un type, un id et une quantité, et lisez-les dans l'événement `QuestCompleted`.
 
 ## Essayer une quête
 
@@ -12,4 +18,4 @@ Pendant l'édition, **Démarrer**, **Terminer l'objectif**, **Échouer** et **R�
 
 ## En ligne de commande
 
-Les mêmes actions existent comme opérations pour la CLI et le MCP : `quests.list`, `quests.define`, `quests.start`, `quests.complete`, `quests.fail` et `quests.reset`.
+Les mêmes actions existent comme opérations pour la CLI et le MCP : `quests.list`, `quests.define`, `quests.rename`, `quests.start`, `quests.complete`, `quests.fail` et `quests.reset`.

@@ -136,6 +136,7 @@ completes later.
 | `currency_add` | edit | Adds to the player's balance, up to the currency's max; one undo step | `currency`* (string): Currency id, as currency.list shows it<br>`amount`* (string): Whole amount, in minor units |
 | `currency_define` | edit | Replaces the game's currency definitions with a whole set ({"currencies": [...]}, as the .currencies file holds it) and writes the file; refused when invalid; one undo step | `set`* (object): The whole currency set |
 | `currency_list` | query | The game's currencies with the player's balance of each |  |
+| `currency_rename` | edit | Changes the id of a currency, and the shop prices and the wallets in scenes and prefabs that use it. Scripts are not changed: the result lists those that still name the old id; one undo step | `currency`* (string): Currency id, as currency.list shows it<br>`id`* (string): The new id, not used yet |
 | `currency_reset` | edit | Puts every balance back to its initial value; one undo step |  |
 | `currency_set` | edit | Sets the player's balance, clamped to the currency's bounds; one undo step | `currency`* (string): Currency id, as currency.list shows it<br>`amount`* (string): Whole amount, in minor units |
 | `currency_spend` | edit | Takes from the player's balance; refused when it would go under the currency's min; one undo step | `currency`* (string): Currency id, as currency.list shows it<br>`amount`* (string): Whole amount, in minor units |
@@ -318,7 +319,8 @@ completes later.
 | `quests_complete` | edit | Completes an objective of an active quest; the quest completes with its last required objective; one undo step | `quest`* (string): Quest id, as quests.list shows it<br>`objective`* (string): Objective id of the quest |
 | `quests_define` | edit | Replaces the game's quest definitions with a whole quest set ({"quests": [...]}, as the .quests file holds it) and writes the file; refused when invalid; one undo step | `set`* (object): The whole quest set |
 | `quests_fail` | edit | Fails an active quest; one undo step | `quest`* (string): Quest id, as quests.list shows it |
-| `quests_list` | query | The game's quests with their state (LOCKED\|AVAILABLE\|ACTIVE\|COMPLETED\|FAILED) and objective progress |  |
+| `quests_list` | query | The game's quests with their state (LOCKED\|AVAILABLE\|ACTIVE\|COMPLETED\|FAILED), objective progress and rewards |  |
+| `quests_rename` | edit | Changes the id of a quest, or of one of its objectives, and the quests and skills that require it. Scripts are not changed: the result lists those that still name the old id; one undo step | `quest`* (string): Quest id, as quests.list shows it<br>`id`* (string): The new id, not used yet<br>`objective` (string): Objective id; omit to rename the quest |
 | `quests_reset` | edit | Clears the state and progress of a quest, or of every quest when no id is given; one undo step | `quest` (string): Quest id; omit to reset all |
 | `quests_start` | edit | Starts an available quest; one undo step | `quest`* (string): Quest id, as quests.list shows it |
 
@@ -375,6 +377,7 @@ completes later.
 |------|------|-------------|-----------|
 | `shop_define` | edit | Replaces the game's shops with a whole set ({"shops": [...]}, as the .shops file holds it) and writes the file; refused when invalid; one undo step | `set`* (object): The whole shop set |
 | `shop_list` | query | The game's shops with their entries: item, price, stock left and sell-back share |  |
+| `shop_rename` | edit | Changes the id of a shop, and the shop widgets in scenes and prefabs that show it. Scripts are not changed: the result lists those that still name the old id; one undo step | `shop`* (string): Shop id, as shop.list shows it<br>`id`* (string): The new id, not used yet |
 
 ### skills
 
@@ -427,3 +430,4 @@ completes later.
 | `weapon_define` | edit | Replaces the game's weapon definitions with a whole set ({"weapons": [...]}, as the .weapons file holds it) and writes the file; refused when invalid; one undo step | `set`* (object): The whole weapon set |
 | `weapon_give` | edit | Adds a defined weapon to the entity's WeaponHolder (its magazine starts full); no change when it already has it; one undo step | `scene`* (string): Scene name<br>`entity`* (string): Entity path, Parent/Child<br>`weapon`* (string): Weapon id, as weapon.list shows it |
 | `weapon_list` | query | The game's weapons; with scene and entity, also the weapons that entity carries with the rounds loaded and the reserve ammo of each | `scene` (string): Scene name<br>`entity` (string): Entity path; with scene, adds its loadout |
+| `weapon_rename` | edit | Changes the id of a weapon, and the holders, pickups and held models in scenes and prefabs that use it. Scripts are not changed: the result lists those that still name the old id; one undo step | `weapon`* (string): Weapon id, as weapon.list shows it<br>`id`* (string): The new id, not used yet |

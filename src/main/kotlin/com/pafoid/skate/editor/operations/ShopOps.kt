@@ -1,6 +1,8 @@
 package com.pafoid.skate.editor.operations
 
 import com.pafoid.skate.editor.commands.project.EditShopsCommand
+import com.pafoid.skate.editor.commands.project.IdChange
+import com.pafoid.skate.editor.commands.project.SceneIds
 import com.pafoid.skate.engine.gameplay.currency.ShopService
 import com.pafoid.skate.engine.gameplay.currency.ShopSet
 import kotlinx.serialization.json.add
@@ -11,15 +13,11 @@ import kotlinx.serialization.json.putJsonObject
 import java.io.File
 
 object ShopOps {
-    const val FILE_NAME = "game.shops"
-
-    fun file(session: EditorSession): File = CurrencyOps.dataFile(session, FILE_NAME)
-
-    fun load(session: EditorSession): ShopSet = CurrencyOps.read(file(session), ::ShopSet) { ShopSet.decode(it) }
+    fun file(session: EditorSession): File = ShopSetFile.of(session)
 
     fun service(session: EditorSession): ShopService {
         val shops = session.engine.shops
-        val set = load(session)
+        val set = ShopSetFile.loadValid(file(session))
         if (shops.all != set.shops) shops.define(set)
         return shops
     }
@@ -68,10 +66,34 @@ object ShopOps {
     fun replace(session: EditorSession, set: ShopSet): OpResult {
         val problems = set.validate()
         if (problems.isNotEmpty()) throw OpFailure("Invalid shops: ${problems.joinToString("; ")}")
-        val before = load(session)
-        val command = EditShopsCommand(file(session), session.engine.shops, before, set)
+        val file = file(session)
+        val command = EditShopsCommand(file, session.engine.shops, ShopSetFile.load(file).set, set)
         return session.edit(command.takeUnless { it.isNoOp })
     }
 
-    val all: List<Operation<*>> = listOf(list, define)
+    data class RenameArgs(val shop: String, val id: String)
+
+    val rename = object : Operation<RenameArgs>(
+        "shop.rename",
+        "Changes the id of a shop, and the shop widgets in scenes and prefabs that show it. " +
+            "${DefinitionRename.SCRIPTS_DOC}; one undo step",
+        OpKind.EDIT,
+        listOf(
+            OpParam("shop", OpParamType.STRING, required = true, doc = "Shop id, as shop.list shows it"),
+            DefinitionRename.newIdParam,
+        ),
+    ) {
+        override fun parse(args: OpArgs) = RenameArgs(args.string("shop"), args.string("id"))
+
+        override fun run(session: EditorSession, args: RenameArgs): OpResult {
+            val change = IdChange(args.shop, args.id)
+            val file = file(session)
+            val before = ShopSetFile.loadValid(file)
+            val after = ShopSet(before.shops.map { it.copy(id = change.of(it.id)) })
+            return DefinitionRename("Shop", change, before.shops.map { it.id }, SceneIds.SHOP)
+                .run(session, listOf(ShopSetFile.change(file, before, after, session.engine.shops::define)))
+        }
+    }
+
+    val all: List<Operation<*>> = listOf(list, define, rename)
 }

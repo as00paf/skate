@@ -14,6 +14,8 @@ La fenêtre Armes modifie les armes du jeu, enregistrées dans `Assets/Data/game
 
 **Monter**, **Descendre** et **Supprimer** réorganisent et suppriment les armes. Chaque modification est **une étape que vous pouvez annuler** avec Ctrl+Z. Un ensemble invalide (identifiants vides ou répétés, cadence, chargeur, dégâts ou zoom de visée à 0 ou moins, objet de munition inconnu) est refusé et la raison est écrite dans la console.
 
+Les composants Porte-armes, Ramassage d'arme et Arme tenue des scènes et des prefabs suivent le changement de l'**Id**. Les scripts non : la console nomme ceux qui utilisent encore l'ancien id.
+
 ## Classes d'armes
 
 La **Classe** est un pistolet, un pistolet-mitrailleur, un fusil, un fusil à pompe, un fusil de précision, un lanceur ou un objet à lancer. Elle décide de l'**Emplacement** affiché en dessous. En jeu, **1** prend la prochaine arme principale (fusil, pistolet-mitrailleur, fusil à pompe, fusil de précision), **2** la prochaine arme de poing (pistolet), **3** la prochaine arme lourde (lanceur) et **4** le prochain objet à lancer.
@@ -55,4 +57,4 @@ Chaque explosion montre un éclair, une boule de feu, des étincelles et de la f
 
 ## En ligne de commande
 
-Les mêmes actions existent comme opérations pour la CLI et le MCP : `weapon.list` et `weapon.define`.
+Les mêmes actions existent comme opérations pour la CLI et le MCP : `weapon.list`, `weapon.define` et `weapon.rename`.

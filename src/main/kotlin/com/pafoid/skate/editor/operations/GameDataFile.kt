@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.operations
 
+import com.pafoid.skate.editor.commands.project.DefinitionSetChange
 import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import kotlinx.serialization.SerializationException
@@ -51,6 +52,9 @@ internal open class GameDataFile<T>(private val format: GameDataFormat<T>) {
         file.writeText(format.encode(set))
         last = loaded(file, set)
     }
+
+    fun change(file: File, before: T, after: T, define: (T) -> Unit) =
+        DefinitionSetChange(file, before, after, format.encode, define)
 
     fun forget() {
         last = null
