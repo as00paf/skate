@@ -24,6 +24,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptMountRider
 import com.pafoid.skate.engine.scripting.api.ScriptParticleEmitter
 import com.pafoid.skate.engine.scripting.api.ScriptRagdoll
 import com.pafoid.skate.engine.scripting.api.ScriptWorldText
+import org.joml.Vector3f
 import org.joml.Vector4f
 
 /** Switches [RagdollComponent.state]; the physics and ragdoll systems carry it out on their next step. */
@@ -52,6 +53,40 @@ internal class ParticleEmitterFacade(private val emitter: ParticleEmitter) : Scr
     override var emissionRate: Float
         get() = emitter.emissionRate
         set(value) { if (value.isFinite() && value >= 0f) emitter.emissionRate = value }
+    override var startColor: Vector4f
+        get() = Vector4f(emitter.startColor)
+        set(value) = setColor(emitter.startColor, value)
+    override var endColor: Vector4f
+        get() = Vector4f(emitter.endColor)
+        set(value) = setColor(emitter.endColor, value)
+    override var startSize: Float
+        get() = emitter.startSize
+        set(value) { if (value.isFinite()) emitter.startSize = value }
+    override var endSize: Float
+        get() = emitter.endSize
+        set(value) { if (value.isFinite()) emitter.endSize = value }
+    override var speedMin: Float
+        get() = emitter.speedMin
+        set(value) { if (value.isFinite()) emitter.speedMin = value }
+    override var speedMax: Float
+        get() = emitter.speedMax
+        set(value) { if (value.isFinite()) emitter.speedMax = value }
+    override var endSpeedScale: Float
+        get() = emitter.endSpeedScale
+        set(value) { if (value.isFinite()) emitter.endSpeedScale = value }
+    override var lifetimeMin: Float
+        get() = emitter.lifetimeMin
+        set(value) { if (value.isFinite()) emitter.lifetimeMin = value }
+    override var lifetimeMax: Float
+        get() = emitter.lifetimeMax
+        set(value) { if (value.isFinite()) emitter.lifetimeMax = value }
+    override var gravity: Vector3f
+        get() = Vector3f(emitter.gravity)
+        set(value) { if (value.isFinite) emitter.gravity.set(value) }
+
+    private fun setColor(color: Vector4f, value: Vector4f) {
+        if (value.isFinite) color.set(value).max(NO_COLOR).min(FULL_COLOR)
+    }
 
     override fun play() = emitter.play()
     override fun stop() = emitter.stop()
@@ -63,6 +98,11 @@ internal class ParticleEmitterFacade(private val emitter: ParticleEmitter) : Scr
         val runtime = emitter.runtime
         runtime.pendingBurst = (runtime.pendingBurst.toLong() + count).coerceAtMost(cap.toLong()).toInt()
         return true
+    }
+
+    private companion object {
+        val NO_COLOR = Vector4f(0f)
+        val FULL_COLOR = Vector4f(1f)
     }
 }
 
