@@ -16,7 +16,7 @@ La fenêtre montre un aperçu du clip sur un personnage, la liste des os, la lig
 ## Comment l'utiliser
 
 1. Ouvrez-la avec **Vue > Fenêtres > Ressources**. Choisissez un clip dans la liste **Clip**, ou cliquez sur **Ouvrir...** pour choisir un fichier d'animation. Un clip FBX ou glTF s'ouvre en copie `.skanim` modifiable.
-2. Choisissez le **Squelette** de l'aperçu : le skateur, ou l'objet sélectionné s'il a un squelette.
+2. Choisissez le **Squelette** de l'aperçu : le skateur, ou l'objet sélectionné s'il a un squelette. L'aperçu est sous la feuille, ou à côté quand la fenêtre est basse. Le bouton en forme d'œil après les onglets le masque ou l'affiche, pour laisser plus de place aux clés.
 3. Cliquez sur la règle pour déplacer la tête de lecture. Utilisez **Lecture** (ou **Espace**), **Image précédente** et **Image suivante** (**Gauche** et **Droite**), et **Au début** et **À la fin** (**Origine** et **Fin**). **Boucle**, **Vitesse** et **Magnétisme** changent la lecture.
 4. Cliquez sur une clé pour la sélectionner ; **Ctrl**+clic ajoute des clés ; tracez un cadre pour en sélectionner plusieurs. Faites glisser les clés sélectionnées pour les déplacer dans le temps. **Ctrl+A** sélectionne toutes les clés.
 5. Avec des clés sélectionnées, utilisez **Échelle** avec un **Facteur**, **Copier** (**Ctrl+C**), **Coller** (**Ctrl+V**) et **Supprimer les clés** (**Suppr**).

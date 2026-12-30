@@ -7,7 +7,6 @@ import com.pafoid.skate.editor.animation.clipeditor.widestFrameNumber
 import com.pafoid.skate.editor.animation.mocap.TargetRig
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.MImGui
-import com.pafoid.skate.editor.imgui.NumberFields
 import com.pafoid.skate.editor.imgui.SaveKey
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.data.Icons
@@ -19,8 +18,6 @@ import com.pafoid.skate.engine.animation.edit.KeyRef
 import com.pafoid.skate.engine.animation.edit.SKANIM_EXTENSION
 import com.pafoid.skate.engine.animation.edit.SkClip
 import com.pafoid.skate.engine.animation.edit.SkWarpWindow
-import com.pafoid.skate.engine.animation.edit.eulerDegToQuat
-import com.pafoid.skate.engine.animation.edit.quatToEulerDeg
 import com.pafoid.skate.engine.assets.data.models.animations.AnimationPath
 import com.pafoid.skate.engine.core.Engine
 import imgui.ImGui
@@ -29,11 +26,7 @@ import imgui.flag.ImGuiKey
 import imgui.flag.ImGuiMouseButton
 import imgui.flag.ImGuiTabItemFlags
 import imgui.flag.ImGuiWindowFlags
-import imgui.type.ImFloat
-import imgui.type.ImInt
 import imgui.type.ImString
-import org.joml.Quaternionf
-import org.joml.Vector3f
 import org.lwjgl.system.MemoryStack
 import org.lwjgl.util.tinyfd.TinyFileDialogs
 import java.io.File
@@ -51,31 +44,23 @@ class AnimationEditorWindow(
 
     private val strings = engine.stringManager
     private val clipTimeline = ClipTimeline(controller)
-    private val curveEditor = AnimationCurveEditor(controller, strings, clipTimeline)
-    private val ikCurveEditor = AnimationIkCurveEditor(controller, strings, clipTimeline)
-    private val cleanup = AnimationCleanupTools(controller, strings)
-    private val posePreview = AnimationPosePreview(engine, controller, strings)
+    private val ui = AnimatorUi(strings)
+    private val curveEditor = AnimationCurveEditor(controller, strings, clipTimeline, ui)
+    private val ikCurveEditor = AnimationIkCurveEditor(controller, strings, clipTimeline, ui)
+    private val clipInspector = AnimationClipInspector(controller, strings, ui)
+    private val posePreview = AnimationPosePreview(engine, controller, strings, ui)
     private val filter = ImString(128)
-    private val eventName = ImString(128)
-    private val scaleFactor = ImFloat(1f)
-    private val durationField = ImFloat(1f)
-    private val fpsField = ImFloat(30f)
-    private val valueField = FloatArray(3)
-    private val keyFrameField = ImInt(0)
-    private var editedKey: KeyRef? = null
     private var boxStart: FloatArray? = null
     private var keyDragStartX = 0f
     private var eventDragging = false
     private var warpDragging = false
     private var warpPressX = 0f
-    private val warpName = ImString(64)
-    private val warpStartField = ImInt(0)
-    private val warpEndField = ImInt(0)
-    private var editedWarp: SkWarpWindow? = null
 
     private enum class SheetTab { DOPE, CURVES, IK }
 
     private var requestedTab: SheetTab? = null
+    private var shownTab = SheetTab.DOPE
+    private var previewShown = true
 
     fun showCurves(curves: Boolean = true) { requestedTab = if (curves) SheetTab.CURVES else SheetTab.DOPE }
 
@@ -93,37 +78,82 @@ class AnimationEditorWindow(
             } else {
                 shortcuts()
                 saveKey()
-                val avail = ImGui.getContentRegionAvailY()
-                val previewH = (avail * 0.4f).coerceIn(140f, 360f)
-                val inspectorW = 260f
-                if (ImGui.beginChild("##anim_sheet", ImGui.getContentRegionAvailX() - inspectorW - 8f, avail - previewH - 8f, false, ImGuiWindowFlags.NoScrollbar)) {
-                    if (ImGui.beginTabBar("##anim_sheet_tabs")) {
-                        val pick = requestedTab
-                        requestedTab = null
-                        fun flags(tab: SheetTab) = if (pick == tab) ImGuiTabItemFlags.SetSelected else 0
-                        if (ImGui.beginTabItem(strings.label("lbl.animation_editor.tab_dope"), flags(SheetTab.DOPE))) { dopeSheet(clip); ImGui.endTabItem() }
-                        if (ImGui.beginTabItem(strings.label("lbl.animation_editor.tab_curves"), flags(SheetTab.CURVES))) { curveEditor.render(clip); ImGui.endTabItem() }
-                        if (ImGui.beginTabItem(strings.label("lbl.animation_editor.tab_ik"), flags(SheetTab.IK))) { ikCurveEditor.render(clip); ImGui.endTabItem() }
-                        ImGui.endTabBar()
-                    }
-                }
-                ImGui.endChild()
-                ImGui.sameLine()
-                if (ImGui.beginChild("##anim_inspector", inspectorW, avail - previewH - 8f, true)) inspector(clip)
-                ImGui.endChild()
-                if (ImGui.beginChild("##anim_preview", 0f, 0f, true, ImGuiWindowFlags.NoScrollbar or ImGuiWindowFlags.NoScrollWithMouse)) posePreview.render()
-                ImGui.endChild()
+                panels(clip)
             }
         }
         ImGui.end()
+    }
+
+    private fun panels(clip: SkClip) {
+        val width = ImGui.getContentRegionAvailX()
+        val layout = AnimationEditorLayout.of(width, ImGui.getContentRegionAvailY(), previewShown)
+        val flags = ImGuiWindowFlags.NoScrollbar
+        if (ImGui.beginChild("##anim_sheet", layout.sheetWidth, layout.sheetHeight, false, flags)) sheet(clip)
+        ImGui.endChild()
+        if (layout.placement == PreviewPlacement.BESIDE) {
+            ImGui.sameLine(0f, AnimationEditorLayout.GAP)
+            preview(layout)
+        }
+        ImGui.sameLine(0f, AnimationEditorLayout.GAP)
+        if (ImGui.beginChild("##anim_inspector", AnimationEditorLayout.INSPECTOR_W, layout.sheetHeight, true)) {
+            clipInspector.render(clip)
+        }
+        ImGui.endChild()
+        if (layout.placement == PreviewPlacement.BELOW) preview(layout)
+    }
+
+    private fun preview(layout: AnimationEditorLayout) {
+        val flags = ImGuiWindowFlags.NoScrollbar or ImGuiWindowFlags.NoScrollWithMouse
+        if (ImGui.beginChild("##anim_preview", layout.previewWidth, layout.previewHeight, true, flags)) {
+            posePreview.render()
+        }
+        ImGui.endChild()
+    }
+
+    private fun sheet(clip: SkClip) {
+        val tabsY = ImGui.getCursorScreenPosY()
+        var tabsEndX = ImGui.getCursorScreenPosX()
+        if (ImGui.beginTabBar("##anim_sheet_tabs")) {
+            tab(SheetTab.DOPE, strings.label("lbl.animation_editor.tab_dope"))
+            tab(SheetTab.CURVES, strings.label("lbl.animation_editor.tab_curves"))
+            tab(SheetTab.IK, strings.label("lbl.animation_editor.tab_ik"))
+            requestedTab = null
+            previewToggle()
+            tabsEndX = ImGui.getItemRectMaxX()
+            ImGui.endTabBar()
+        }
+        when (shownTab) {
+            SheetTab.DOPE -> {
+                dopeTools(tabsEndX, tabsY)
+                dopeSheet(clip)
+            }
+            SheetTab.CURVES -> curveEditor.render(clip)
+            SheetTab.IK -> ikCurveEditor.render(clip)
+        }
+    }
+
+    private fun tab(tab: SheetTab, label: String) {
+        if (ImGui.beginTabItem(label, if (requestedTab == tab) ImGuiTabItemFlags.SetSelected else 0)) {
+            shownTab = tab
+            ImGui.endTabItem()
+        }
+    }
+
+    private fun previewToggle() {
+        val icon = if (previewShown) Icons.EYE else Icons.EYE_SLASH
+        val key = if (previewShown) "btn.animation_editor.hide_preview" else "btn.animation_editor.show_preview"
+        val flags = ImGuiTabItemFlags.Trailing or ImGuiTabItemFlags.NoTooltip
+        val clicked = ImGui.tabItemButton("$icon###anim_preview_toggle", flags)
+        if (strings.tippedWith(clicked, key)) previewShown = !previewShown
     }
 
     private fun toolbar() {
         val clip = controller.clip
         val doc = controller.document
         val current = doc?.let { (if (it.dirty) "* " else "") + it.file.name } ?: strings.getString("lbl.animation_editor.choose_clip")
+        val clipLabel = labelIf(ImGui.getContentRegionAvailX() >= WIDE_TOOLBAR, "lbl.animation_editor.clip")
         ImGui.setNextItemWidth(200f)
-        if (ImGui.beginCombo(strings.label("lbl.animation_editor.clip"), current)) {
+        if (ImGui.beginCombo(clipLabel, current)) {
             val clips = projectClips()
             if (clips.isEmpty()) MImGui.textDisabled(strings.getString("lbl.animation_editor.no_project_clips"))
             for (f in clips) if (ImGui.selectable(f.name, f.absolutePath == doc?.file?.path)) controller.open(f)
@@ -163,15 +193,21 @@ class AnimationEditorWindow(
         if (ImGui.sliderFloat(strings.label("lbl.animation_editor.speed"), speed, 0.1f, 2f, "%.2fx")) controller.speed = speed[0]
         Tooltips.text(strings.getString("lbl.animation_editor.speed.tooltip"))
         ImGui.sameLine()
-        ImGui.setNextItemWidth(130f)
+        val rigRoom = ImGui.getContentRegionAvailX()
+        val rigTextWidth = ImGui.calcTextSize(strings.getString("lbl.animation_editor.rig")).x
+        val rigFits = rigRoom >= RIG_W + rigTextWidth + ImGui.getStyle().itemInnerSpacingX
+        val rigLabel = labelIf(rigFits, "lbl.animation_editor.rig")
+        ImGui.setNextItemWidth(rigRoom.coerceIn(1f, RIG_W))
         val rigs = TargetRig.entries
         val rigKeys = mapOf(TargetRig.SKATER to "lbl.mocap.target.skater", TargetRig.SELECTED to "lbl.mocap.target.selected")
-        if (ImGui.beginCombo(strings.label("lbl.animation_editor.rig"), strings.getString(rigKeys.getValue(controller.rig)))) {
+        if (ImGui.beginCombo(rigLabel, strings.getString(rigKeys.getValue(controller.rig)))) {
             for (r in rigs) if (ImGui.selectable(strings.getString(rigKeys.getValue(r)), r == controller.rig)) controller.rig = r
             ImGui.endCombo()
         }
         Tooltips.text(strings.getString("lbl.animation_editor.rig.tooltip"))
     }
+
+    private fun labelIf(shown: Boolean, key: String) = if (shown) strings.label(key) else "###$key"
 
     private var frameLabelWidth = 0f
     private var frameLabelFor: Any? = null
@@ -200,14 +236,25 @@ class AnimationEditorWindow(
         return tracks.map { Row(it.bone, it.path, it.bone != last).also { _ -> last = it.bone } }
     }
 
-    private fun dopeSheet(clip: SkClip) {
-        ImGui.setNextItemWidth(NAME_W - 8f)
+    private fun dopeTools(tabsEndX: Float, tabsY: Float) {
+        val keyBones = strings.getString("btn.animation_editor.key_bones")
+        val spacing = ImGui.getStyle().itemSpacingX
+        val buttons = ui.buttonWidth(keyBones) + ui.buttonWidth(Icons.EXPAND) + spacing * 2f
+        val room = ui.rowRight() - tabsEndX - spacing * 2f - buttons
+        val belowX = ImGui.getCursorScreenPosX()
+        val belowY = ImGui.getCursorScreenPosY()
+        val besideTabs = room >= MIN_FILTER_W
+        if (besideTabs) ImGui.setCursorScreenPos(tabsEndX + spacing * 2f, tabsY)
+        ImGui.setNextItemWidth(if (besideTabs) room.coerceAtMost(NAME_W) else NAME_W - spacing)
         ImGui.inputTextWithHint("##anim_filter", strings.getString("lbl.animation_editor.filter_hint"), filter)
         ImGui.sameLine()
-        if (strings.tipped(ImGui.button(strings.getString("btn.animation_editor.key_bones")), "btn.animation_editor.key_bones")) controller.keySelectedBones()
+        if (strings.tipped(ImGui.button(keyBones), "btn.animation_editor.key_bones")) controller.keySelectedBones()
         ImGui.sameLine()
         if (strings.tippedWith(ImGui.button(Icons.EXPAND), "btn.animation_editor.fit")) clipTimeline.refit()
+        if (besideTabs) ImGui.setCursorScreenPos(belowX, belowY)
+    }
 
+    private fun dopeSheet(clip: SkClip) {
         val draw = ImGui.getWindowDrawList()
         val x0 = ImGui.getCursorScreenPosX()
         val y0 = ImGui.getCursorScreenPosY()
@@ -425,148 +472,6 @@ class AnimationEditorWindow(
         }
     }
 
-    private fun inspector(clip: SkClip) {
-        val key = controller.singleKey
-        if (key != null) {
-            keyInspector(clip, key)
-        } else if (controller.selection.size > 1) {
-            ImGui.text(strings.getString("lbl.animation_editor.keys_selected", controller.selection.size))
-            ImGui.setNextItemWidth(100f)
-            ImGui.inputFloat(strings.label("lbl.animation_editor.scale_factor"), scaleFactor, 0.1f, 0.5f, "%.2f")
-            Tooltips.text(strings.getString("lbl.animation_editor.scale_factor.tooltip"))
-            ImGui.sameLine()
-            if (strings.tipped(ImGui.button(strings.getString("btn.animation_editor.scale")), "btn.animation_editor.scale")) controller.scaleSelection(scaleFactor.get())
-        }
-        if (controller.selection.isNotEmpty()) {
-            if (strings.tippedWith(ImGui.button(Icons.COPY), "btn.animation_editor.copy")) controller.copySelection()
-            ImGui.sameLine()
-            if (strings.tippedWith(ImGui.button(Icons.TRASH), "btn.animation_editor.delete_keys")) controller.deleteSelectedKeys()
-            ImGui.sameLine()
-        }
-        ImGui.beginDisabled(!controller.canPaste)
-        if (strings.tippedWith(ImGui.button(Icons.PASTE), "btn.animation_editor.paste")) controller.paste()
-        ImGui.endDisabled()
-        ImGui.separator()
-        eventInspector(clip)
-        ImGui.separator()
-        warpInspector(clip)
-        ImGui.separator()
-        clipInspector(clip)
-        cleanup.render(clip)
-    }
-
-    private fun keyInspector(clip: SkClip, ref: KeyRef) {
-        val track = clip.track(ref.bone, ref.path) ?: return
-        val k = track.keys.firstOrNull { abs(it.time - ref.time) < 1e-4f } ?: return
-        if (editedKey != ref || !ImGui.isAnyItemActive()) {
-            editedKey = ref
-            keyFrameField.set(Math.round(ref.time * clip.fps))
-            if (ref.path == AnimationPath.ROTATION) {
-                val e = quatToEulerDeg(Quaternionf(k.value[0], k.value[1], k.value[2], k.value[3]))
-                valueField[0] = e.x; valueField[1] = e.y; valueField[2] = e.z
-            } else {
-                for (i in 0 until 3) valueField[i] = k.value[i]
-            }
-        }
-        ImGui.text("${ref.bone} ${PATH_LETTER.getValue(ref.path)}")
-        ImGui.setNextItemWidth(120f)
-        ImGui.inputInt(strings.label("lbl.animation_editor.key_frame"), keyFrameField)
-        Tooltips.text(strings.getString("lbl.animation_editor.key_frame.tooltip"))
-        if (ImGui.isItemDeactivatedAfterEdit()) controller.setKeyTime(ref, keyFrameField.get() / clip.fps)
-        ImGui.setNextItemWidth(-1f)
-        val valueKey = if (ref.path == AnimationPath.ROTATION) "lbl.animation_editor.key_rotation" else "lbl.animation_editor.key_value"
-        val speed = if (ref.path == AnimationPath.ROTATION) 0.5f else 0.01f
-        NumberFields.dragFloat3(strings.label(valueKey), valueField, speed)
-        Tooltips.text(strings.getString("$valueKey.tooltip"))
-        if (ImGui.isItemDeactivatedAfterEdit()) {
-            val v = if (ref.path == AnimationPath.ROTATION) {
-                val q = eulerDegToQuat(Vector3f(valueField[0], valueField[1], valueField[2]))
-                floatArrayOf(q.x, q.y, q.z, q.w)
-            } else {
-                valueField.copyOf()
-            }
-            controller.setKeyValue(ref, v)
-        }
-    }
-
-    private fun eventInspector(clip: SkClip) {
-        val selected = controller.selectedEvent?.let { clip.events.getOrNull(it) }
-        ImGui.setNextItemWidth(140f)
-        ImGui.inputTextWithHint("##anim_event_name", strings.getString("lbl.animation_editor.event_hint"), eventName)
-        ImGui.sameLine()
-        if (strings.tipped(ImGui.button(strings.getString("btn.animation_editor.add_event")), "btn.animation_editor.add_event")) {
-            controller.addEvent(eventName.get())
-        }
-        val index = controller.selectedEvent
-        if (selected != null && index != null) {
-            ImGui.text(strings.getString("lbl.animation_editor.event_at", selected.name, Math.round(selected.time * clip.fps)))
-            if (strings.tipped(ImGui.button(strings.getString("btn.animation_editor.rename_event")), "btn.animation_editor.rename_event")) controller.renameEvent(index, eventName.get())
-            ImGui.sameLine()
-            if (strings.tippedWith(ImGui.button(Icons.TRASH), "btn.animation_editor.delete_event")) controller.deleteEvent(index)
-        }
-    }
-
-    private fun warpInspector(clip: SkClip) {
-        val w = controller.selectedWarpWindow()
-        if (w == null) {
-            if (strings.tipped(ImGui.button(strings.getString("btn.animation_editor.warp.add")), "btn.animation_editor.warp.add")) controller.addWarpWindow()
-            MImGui.textDisabled(strings.getString("lbl.animation_editor.warp.none"))
-            return
-        }
-        if (editedWarp != w || !ImGui.isAnyItemActive()) {
-            editedWarp = w
-            warpName.set(w.name)
-            warpStartField.set(Math.round(w.start * clip.fps))
-            warpEndField.set(Math.round(w.end * clip.fps))
-        }
-        ImGui.text(strings.getString("lbl.animation_editor.warp.title", w.name))
-        ImGui.setNextItemWidth(120f)
-        ImGui.inputText("##anim_warp_name", warpName)
-        Tooltips.text(strings.getString("lbl.animation_editor.warp.name.tooltip"))
-        ImGui.sameLine()
-        if (strings.tipped(ImGui.button(strings.getString("btn.animation_editor.warp.rename")), "btn.animation_editor.warp.rename")) controller.renameWarpWindow(w.name, warpName.get())
-        ImGui.sameLine()
-        if (strings.tippedWith(ImGui.button("${Icons.TRASH}##anim_warp_delete"), "btn.animation_editor.warp.delete.tooltip")) { controller.removeWarpWindow(w.name); return }
-        ImGui.setNextItemWidth(100f)
-        ImGui.inputInt(strings.label("lbl.animation_editor.warp.start"), warpStartField)
-        Tooltips.text(strings.getString("lbl.animation_editor.warp.start.tooltip"))
-        if (ImGui.isItemDeactivatedAfterEdit()) controller.setWarpRange(w.name, warpStartField.get() / clip.fps, w.end)
-        ImGui.setNextItemWidth(100f)
-        ImGui.inputInt(strings.label("lbl.animation_editor.warp.end"), warpEndField)
-        Tooltips.text(strings.getString("lbl.animation_editor.warp.end.tooltip"))
-        if (ImGui.isItemDeactivatedAfterEdit()) controller.setWarpRange(w.name, w.start, warpEndField.get() / clip.fps)
-        fun axis(key: String, value: Boolean, next: (Boolean) -> Unit) {
-            if (ImGui.checkbox(strings.label("lbl.animation_editor.warp.$key"), value)) next(!value)
-            Tooltips.text(strings.getString("lbl.animation_editor.warp.$key.tooltip"))
-        }
-        axis("horizontal", w.horizontal) { controller.setWarpAxes(w.name, it, w.vertical, w.yaw) }
-        axis("vertical", w.vertical) { controller.setWarpAxes(w.name, w.horizontal, it, w.yaw) }
-        axis("yaw", w.yaw) { controller.setWarpAxes(w.name, w.horizontal, w.vertical, it) }
-        val offset = floatArrayOf(controller.warpPreviewOffset.x, controller.warpPreviewOffset.y, controller.warpPreviewOffset.z)
-        ImGui.setNextItemWidth(-1f)
-        if (ImGui.dragFloat3(strings.label("lbl.animation_editor.warp.preview"), offset, 0.01f, -3f, 3f, "%.2f")) controller.warpPreviewOffset.set(offset[0], offset[1], offset[2])
-        Tooltips.text(strings.getString("lbl.animation_editor.warp.preview.tooltip"))
-        val turn = floatArrayOf(controller.warpPreviewTurn)
-        ImGui.setNextItemWidth(120f)
-        if (ImGui.sliderFloat(strings.label("lbl.animation_editor.warp.turn"), turn, -90f, 90f, "%.0f")) controller.warpPreviewTurn = turn[0]
-        Tooltips.text(strings.getString("lbl.animation_editor.warp.turn.tooltip"))
-        if (controller.warpPath()?.moves == false) MImGui.warningText(strings.getString("lbl.animation_editor.warp.no_root_motion"))
-    }
-
-    private fun clipInspector(clip: SkClip) {
-        if (!ImGui.isAnyItemActive()) { durationField.set(clip.duration); fpsField.set(clip.fps) }
-        ImGui.setNextItemWidth(100f)
-        ImGui.inputFloat(strings.label("lbl.animation_editor.duration"), durationField, 0.1f, 1f, "%.3f")
-        Tooltips.text(strings.getString("lbl.animation_editor.duration.tooltip"))
-        if (strings.tipped(ImGui.button(strings.getString("btn.animation_editor.retime")), "btn.animation_editor.retime")) controller.retimeClip(durationField.get())
-        ImGui.sameLine()
-        if (strings.tipped(ImGui.button(strings.getString("btn.animation_editor.trim")), "btn.animation_editor.trim")) controller.setDuration(durationField.get())
-        ImGui.setNextItemWidth(100f)
-        ImGui.inputFloat(strings.label("lbl.animation_editor.fps"), fpsField, 1f, 10f, "%.0f")
-        Tooltips.text(strings.getString("lbl.animation_editor.fps.tooltip"))
-        if (ImGui.isItemDeactivatedAfterEdit()) controller.setFps(fpsField.get())
-    }
-
     private fun projectClips(): List<File> {
         val dir = projectManager.getProjectDirectory()?.let { File(it, "Assets") } ?: return emptyList()
         return dir.walkTopDown().filter { it.isFile && it.extension.equals(SKANIM_EXTENSION, ignoreCase = true) }.sortedBy { it.name.lowercase() }.take(500).toList()
@@ -591,5 +496,11 @@ class AnimationEditorWindow(
         const val ROW_H = 20f
 
         const val EDGE = 5f
+
+        const val WIDE_TOOLBAR = 1150f
+
+        const val RIG_W = 130f
+
+        const val MIN_FILTER_W = 110f
     }
 }

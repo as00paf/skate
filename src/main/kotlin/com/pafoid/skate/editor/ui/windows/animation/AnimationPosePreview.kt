@@ -27,6 +27,7 @@ class AnimationPosePreview(
     private val engine: Engine,
     private val controller: AnimationEditorController,
     private val strings: StringManager,
+    private val ui: AnimatorUi,
 ) {
     private val preview = SkeletonPreview()
     private val skinned = SkinnedPosePreview(
@@ -38,7 +39,7 @@ class AnimationPosePreview(
 
     fun render() {
         val (rig, locals) = controller.pose() ?: run {
-            MImGui.textDisabled(strings.getString("lbl.animation_editor.no_rig"))
+            ui.wrapped { MImGui.textDisabled(strings.getString("lbl.animation_editor.no_rig")) }
             return
         }
         val w = ImGui.getContentRegionAvailX()

@@ -41,6 +41,7 @@ class AnimationCurveEditor(
     private val controller: AnimationEditorController,
     private val strings: StringManager,
     private val clipTimeline: ClipTimeline,
+    private val ui: AnimatorUi,
 ) {
     private val curveView = CurveViewport()
     private var curveFitFor: Any? = null
@@ -160,7 +161,7 @@ class AnimationCurveEditor(
         val current = track?.let { t -> controller.selectedIndices(t).takeIf { it.isNotEmpty() }?.let { CurveEditing.currentTangent(t, it) } }
         ImGui.beginDisabled(controller.selection.isEmpty())
         for ((tangent, key) in TANGENT_KEYS) {
-            ImGui.sameLine()
+            ui.flow(ui.buttonWidth(strings.getString(key)))
             val active = tangent == current
             if (active) ImGui.pushStyleColor(ImGuiCol.Button, ImGui.getStyle().getColor(ImGuiCol.ButtonActive))
             if (strings.tipped(ImGui.button(strings.label(key)), key)) controller.setTangent(tangent)

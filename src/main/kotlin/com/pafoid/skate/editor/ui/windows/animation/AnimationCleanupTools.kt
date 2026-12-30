@@ -6,7 +6,6 @@ import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
-import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.engine.animation.edit.ReductionTolerance
 import com.pafoid.skate.engine.animation.edit.SkClip
 import com.pafoid.skate.engine.core.StringManager
@@ -15,7 +14,11 @@ import imgui.flag.ImGuiCol
 import imgui.flag.ImGuiTreeNodeFlags
 import imgui.type.ImFloat
 
-class AnimationCleanupTools(private val controller: AnimationEditorController, private val strings: StringManager) {
+class AnimationCleanupTools(
+    private val controller: AnimationEditorController,
+    private val strings: StringManager,
+    private val ui: AnimatorUi,
+) {
     private val resampleFps = ImFloat(30f)
     private val reduceDeg = ImFloat(0.25f)
     private val reduceMm = ImFloat(1f)
@@ -27,86 +30,99 @@ class AnimationCleanupTools(private val controller: AnimationEditorController, p
     fun render(clip: SkClip) {
         val key = "lbl.animation_editor.cleanup"
         if (!MImGui.collapsingHeader(key, strings.label(key), ImGuiTreeNodeFlags.DefaultOpen)) return
-        val fps = clip.fps
+        range(clip)
+        ImGui.separator()
+        resampleAndReduce()
+        ImGui.separator()
+        smooth()
+        ImGui.separator()
+        footLock()
+        ImGui.separator()
+        mirrorAndLoop()
+    }
+
+    private fun range(clip: SkClip) {
         val r = controller.toolRange()
-        ImGui.text(strings.getString("lbl.animation_editor.range", Math.round(r.start * fps), Math.round(r.endInclusive * fps)))
+        val first = Math.round(r.start * clip.fps)
+        val last = Math.round(r.endInclusive * clip.fps)
+        ui.textWrapped(strings.getString("lbl.animation_editor.range", first, last))
         Tooltips.text(strings.getString("lbl.animation_editor.range.tooltip"))
-        if (strings.tipped(ImGui.button(strings.label("btn.animation_editor.range_in")), "btn.animation_editor.range_in")) controller.setRangeStartAtPlayhead()
-        ImGui.sameLine()
-        if (strings.tipped(ImGui.button(strings.label("btn.animation_editor.range_out")), "btn.animation_editor.range_out")) controller.setRangeEndAtPlayhead()
+        if (ui.button("btn.animation_editor.range_in")) controller.setRangeStartAtPlayhead()
+        if (ui.flowButton("btn.animation_editor.range_out")) controller.setRangeEndAtPlayhead()
         ImGui.beginDisabled(controller.selection.isEmpty())
-        if (strings.tipped(ImGui.button(strings.label("btn.animation_editor.range_selection")), "btn.animation_editor.range_selection")) controller.setRangeFromSelection()
+        if (ui.button("btn.animation_editor.range_selection")) controller.setRangeFromSelection()
         ImGui.endDisabled()
-        ImGui.sameLine()
         ImGui.beginDisabled(controller.range == null)
-        if (strings.tipped(ImGui.button(strings.label("btn.animation_editor.range_clear")), "btn.animation_editor.range_clear")) controller.clearRange()
+        if (ui.flowButton("btn.animation_editor.range_clear")) controller.clearRange()
         ImGui.endDisabled()
         val bones = controller.selectedBones.size
-        MImGui.textDisabled(if (bones > 0) strings.getString("lbl.animation_editor.cleanup_scope_bones", bones) else strings.getString("lbl.animation_editor.cleanup_scope_all"))
-        ImGui.separator()
+        val scope = when (bones) {
+            0 -> strings.getString("lbl.animation_editor.cleanup_scope_all")
+            else -> strings.getString("lbl.animation_editor.cleanup_scope_bones", bones)
+        }
+        ui.wrapped { MImGui.textDisabled(scope) }
+    }
 
-        ImGui.setNextItemWidth(70f)
-        ImGui.inputFloat(strings.label("lbl.animation_editor.resample_fps"), resampleFps, 0f, 0f, "%.0f")
-        Tooltips.text(strings.getString("lbl.animation_editor.resample_fps.tooltip"))
-        ImGui.sameLine()
-        if (strings.tipped(ImGui.button(strings.label("btn.animation_editor.resample")), "btn.animation_editor.resample")) controller.resample(resampleFps.get())
-
-        ImGui.setNextItemWidth(70f)
-        ImGui.inputFloat(strings.label("lbl.animation_editor.reduce_deg"), reduceDeg, 0f, 0f, "%.2f")
-        Tooltips.text(strings.getString("lbl.animation_editor.reduce_deg.tooltip"))
-        ImGui.setNextItemWidth(70f)
-        ImGui.inputFloat(strings.label("lbl.animation_editor.reduce_mm"), reduceMm, 0f, 0f, "%.1f")
-        Tooltips.text(strings.getString("lbl.animation_editor.reduce_mm.tooltip"))
-        if (strings.tipped(ImGui.button(strings.label("btn.animation_editor.reduce")), "btn.animation_editor.reduce")) {
+    private fun resampleAndReduce() {
+        if (ui.fieldWithButton("lbl.animation_editor.resample_fps", "btn.animation_editor.resample") { number(it, resampleFps, "%.0f") }) {
+            controller.resample(resampleFps.get())
+        }
+        field("lbl.animation_editor.reduce_deg", reduceDeg, "%.2f")
+        field("lbl.animation_editor.reduce_mm", reduceMm, "%.1f")
+        if (ui.button("btn.animation_editor.reduce")) {
             val mm = reduceMm.get().coerceAtLeast(0f) / 1000f
             controller.reduceKeys(ReductionTolerance(translationMetres = mm, rotationDeg = reduceDeg.get().coerceAtLeast(0f), scale = mm))
         }
-        ImGui.separator()
+    }
 
-        ImGui.setNextItemWidth(110f)
+    private fun smooth() {
         val filterKeys = mapOf(SmoothFilter.GAUSSIAN to "lbl.animation_editor.smooth_gaussian", SmoothFilter.ONE_EURO to "lbl.animation_editor.smooth_one_euro")
-        if (ImGui.beginCombo(strings.label("lbl.animation_editor.smooth_filter"), strings.getString(filterKeys.getValue(smoothFilter)))) {
+        if (ImGui.beginCombo(ui.labeled("lbl.animation_editor.smooth_filter"), strings.getString(filterKeys.getValue(smoothFilter)))) {
             for ((f, k) in filterKeys) if (ImGui.selectable(strings.getString(k), f == smoothFilter)) smoothFilter = f
             ImGui.endCombo()
         }
         Tooltips.text(strings.getString("lbl.animation_editor.smooth_filter.tooltip"))
-        ImGui.setNextItemWidth(70f)
-        ImGui.inputFloat(strings.label("lbl.animation_editor.smooth_strength"), smoothStrength, 0f, 0f, "%.1f")
-        Tooltips.text(strings.getString("lbl.animation_editor.smooth_strength.tooltip"))
-        ImGui.sameLine()
-        if (strings.tipped(ImGui.button(strings.label("btn.animation_editor.smooth")), "btn.animation_editor.smooth")) controller.smooth(smoothFilter, smoothStrength.get())
-        ImGui.separator()
+        if (ui.fieldWithButton("lbl.animation_editor.smooth_strength", "btn.animation_editor.smooth") { number(it, smoothStrength, "%.1f") }) {
+            controller.smooth(smoothFilter, smoothStrength.get())
+        }
+    }
 
-        ImGui.setNextItemWidth(70f)
-        ImGui.inputFloat(strings.label("lbl.animation_editor.foot_blend"), footBlend, 0f, 0f, "%.0f")
-        Tooltips.text(strings.getString("lbl.animation_editor.foot_blend.tooltip"))
+    private fun footLock() {
+        field("lbl.animation_editor.foot_blend", footBlend, "%.0f")
         val left = controller.legChain(left = true)
         val right = controller.legChain(left = false)
         ImGui.beginDisabled(left == null)
-        if (strings.tipped(ImGui.button(strings.label("btn.animation_editor.foot_lock_left")), "btn.animation_editor.foot_lock_left")) controller.footLock(true, footBlend.get())
+        if (ui.button("btn.animation_editor.foot_lock_left")) controller.footLock(true, footBlend.get())
         ImGui.endDisabled()
-        ImGui.sameLine()
         ImGui.beginDisabled(right == null)
-        if (strings.tipped(ImGui.button(strings.label("btn.animation_editor.foot_lock_right")), "btn.animation_editor.foot_lock_right")) controller.footLock(false, footBlend.get())
+        if (ui.flowButton("btn.animation_editor.foot_lock_right")) controller.footLock(false, footBlend.get())
         ImGui.endDisabled()
-        if (left == null || right == null) MImGui.textDisabled(strings.getString("lbl.animation_editor.no_legs"))
-        ImGui.separator()
+        if (left == null || right == null) {
+            ui.wrapped { MImGui.textDisabled(strings.getString("lbl.animation_editor.no_legs")) }
+        }
+    }
 
+    private fun mirrorAndLoop() {
         ImGui.beginDisabled(controller.previewRig() == null)
         val mirrored = controller.mirrored
         if (mirrored) ImGui.pushStyleColor(ImGuiCol.Button, ImGui.getColorU32(ImGuiCol.ButtonActive))
-        val mirrorLabel = if (mirrored) "${Icons.CHECK} ${strings.getString("btn.animation_editor.mirror")}###mirror" else "${strings.getString("btn.animation_editor.mirror")}###mirror"
-        if (strings.tipped(ImGui.button(mirrorLabel), "btn.animation_editor.mirror")) controller.mirror()
+        if (ui.button("btn.animation_editor.mirror", if (mirrored) Icons.CHECK else null)) controller.mirror()
         if (mirrored) ImGui.popStyleColor()
         ImGui.endDisabled()
-        ImGui.sameLine()
         ImGui.beginDisabled(controller.range == null)
-        if (strings.tipped(ImGui.button(strings.label("btn.animation_editor.trim_range")), "btn.animation_editor.trim_range")) controller.trimToRange()
+        if (ui.flowButton("btn.animation_editor.trim_range")) controller.trimToRange()
         ImGui.endDisabled()
-        ImGui.setNextItemWidth(70f)
-        ImGui.inputFloat(strings.label("lbl.animation_editor.seam_frames"), seamFrames, 0f, 0f, "%.0f")
-        Tooltips.text(strings.getString("lbl.animation_editor.seam_frames.tooltip"))
-        ImGui.sameLine()
-        if (strings.tipped(ImGui.button(strings.label("btn.animation_editor.loop_seam")), "btn.animation_editor.loop_seam")) controller.loopSeam(seamFrames.get())
+        if (ui.fieldWithButton("lbl.animation_editor.seam_frames", "btn.animation_editor.loop_seam") { number(it, seamFrames, "%.0f") }) {
+            controller.loopSeam(seamFrames.get())
+        }
+    }
+
+    private fun field(key: String, value: ImFloat, format: String) {
+        number(ui.labeled(key), value, format)
+        Tooltips.text(strings.getString("$key.tooltip"))
+    }
+
+    private fun number(label: String, value: ImFloat, format: String) {
+        ImGui.inputFloat(label, value, 0f, 0f, format)
     }
 }
