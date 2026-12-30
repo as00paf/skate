@@ -1809,6 +1809,11 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **PHY-105** `P2` Racing: the same start is up to a quarter slower, by chance
   - Do: (docs/audit/ux/qa-51/A9-2.md A9-11) with W pressed at one frame and held, the car covers 25.3 m in 3 s (frame 300), 22.8 m (301) or 18.6 m (180); the same frame always gives the same result. Find what differs at the start (wheel contact, suspension, sleeping body, gear or an assist) and make it even. If it is the driver assists, say so: GPL. SCR-86 changes when scripts run before physics, so measure on landing with it.
   - Done when: over 25 start frames the distance after 3 s stays within 3 percent, by test.
+- [x] **PHY-106** `P2` The default car starts up to a quarter slower by chance on Bullet
+  - Do: (found by PHY-105) The preset car with driver assists on covers 19.3 to 23.8 m in 3 s over 25 start frames on Bullet (23 % spread). At the default limitedSlipRatio of 1.4 the differential sends all torque to the wheel that was slower one step earlier, so it swaps sides every step. With a ratio of 5 the spread is 0.9 %. Raise the default to about 5, or fix the overshoot in the solver (tried in PHY-105: Bullet cars then spin their wheels much less than on Jolt, two tests failed). Check how the preset car corners before and after, and say what changes for cars on the default. Drop the extra setting in templates/RacingCar.kt when the default covers it.
+  - Done when: over 25 start frames the preset car's distance after 3 s stays within 3 percent on Bullet and Jolt, by test, and the existing vehicle tests pass.
+  - Lead: the lower bound of the grass grip check goes from 50 to 49 percent of asphalt (GPL-102d said 50 to 70); the car measures 49.4 on Bullet and 49.8 on Jolt.
+  - Deps: PHY-105
 
 ## Animation — `ANI` (`skate-animation`)
 
@@ -2966,6 +2971,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **GPL-144** `P1` After a scene restart, enemies never move
   - Do: (docs/audit/ux/qa-51/A9-2.md A9-9, 5 of 5 restarts, exported game and editor Play, not headless) after R or pause menu > Restart in the FPS arena all enemies stand still. Likely cause, read in the code and not proven: NavigationSystem bakes the grid once per Play and clears 'checked' only when the scene is not running, so a restarted scene has no grid. Prove it first, and find out why a run without a window does not show it. Check a scene switch during Play as well.
   - Done when: a test that fails today shows enemies find paths after a restart and after a scene switch, in the way the windowed game restarts; seen in an exported FPS arena after R.
+- [x] **GPL-145** `P1` Follow camera stays beside the car after a reset in a corner
+  - Do: (docs/audit/ux/qa-51/A9-2.md A9-10) R in a corner leaves the camera 45 to 60 degrees off for the rest of the race: it swings back only below Auto Align Max Angle (40), and a teleport by script does not reset it. Let a teleport of the target put the camera behind it at once. Check a hand-brake spin, which turns the car past 40 degrees too, and set the Racing template's angle if that needs it.
+  - Done when: tests show the camera behind the car after a teleport at 60 degrees and some seconds after a spin past 40 degrees while driving on; seen in the exported Racing.
 
 ## In-game UI — `GUI` (`skate-gameui`)
 
@@ -3709,6 +3717,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: Reported by CB-6. (1) Privacy: the computer's user name is sent to other players as the player name and a joining game cannot set it: never send it by default, and let the script set the name when hosting and joining; (2) net.failed and net.disconnected give English sentences only: add a stable code per cause; (3) a saved online identity that the service refuses (401) is never renewed and is not tied to the service address, so codes and leaderboards stay off: tie it to the address and get a new one on refusal, without losing a valid identity on a temporary error.
   - Done when: a test per point; no code path sends the operating system's user name; the kit documents the name, the codes and the renewal.
   - From NET-39: the player name defaults to platform.localUserName; the session's join calls accept a name but the script join and joinAddress do not pass one; net.failed and net.disconnected carry only a text.
+- [x] **NET-42** `P1` Hosting a game drops the frame rate from 64 to 7
+  - Do: (docs/audit/ux/qa-51/A10.md A10-1) in the Feature Showcase, Play, Systems > Online, click Host with nobody joining: 64 frames per second before, 5 to 7 until Leave, 74 after (2 of 2, in the editor; not tried in the exported game). Find the cause by measuring (a wait on the main thread, the discovery or relay, replication every frame), and check the exported game too.
+  - Done when: hosting alone costs under 10 percent of the frame rate, measured before and after in a window, and a test catches the cause.
 
 ## Editor — `EDT` (`skate-editor`)
 
@@ -4978,6 +4989,17 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **EDT-355** `P1` Resolve Conflicts does not open after a merge, closes after each scene, and Commit hides Abort Merge
   - Do: (docs/audit/ux/qa-51/A14.md A14-3 and A14-9) the window opens by itself after a merge with conflicts and stays open while files are left (likely cause: the project reload closes it); the merge line in Commit wraps so that Abort Merge is visible at the default size.
   - Done when: a merge with two conflicting files is solved in one opening of the window, by test and seen in a window; Abort Merge is visible.
+- [x] **EDT-361** `P1` Saving a prefab in its own tab removes what another program changed in it
+  - Do: EDT-353 checks scenes and the project file, but DiskChanges.document skips a scene with a prefabSource, so an open prefab is written over without a question. Give it the same check: load it when nothing is unsaved, else ask.
+  - Done when: with a prefab open in its tab, a change by skate op or another program ends with the reload or the question, for Save and Save all, by test.
+  - Deps: EDT-353
+- [x] **EDT-362** `P2` Undo after an outside change: input edits do nothing, a scene rename overwrites the other version
+  - Do: (found by CLI-84, read in the code, not reproduced) After "Load theirs" on the project file, or project.reload, undo of an older dead-zone, rumble or binding edit changes nothing, because the command still holds the replaced InputMappings. In the editor, undo and redo of a scene rename overwrite what another program changed without asking (RenameSceneCommand.beforeWrite only refuses in headless sessions). Reproduce both first. Goes well with EDT-361.
+  - Done when: tests show that undo changes the settings that are in use after a reload, and that undo and redo of a rename ask before they replace another program's version.
+  - Deps: CLI-84
+- [x] **EDT-356** `P1` An error raised by Enter closes in the same frame and is never seen
+  - Do: (docs/audit/ux/qa-51/A14.md A14-4) Enter in the branch search with unsaved scenes closes the list and says nothing. Likely cause: the error window opens in the frame of the same Enter press, and DialogFooter takes it as OK. Fix it in the shared dialog, so that every error raised by Enter is shown.
+  - Done when: a test opens a dialog from an Enter press and it stays; the branch search shows the message.
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -6088,6 +6110,14 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **QA-92** `P2` EditorResponsivenessTimingTest fails on a slow CI machine
   - Do: batch 80 (run 51813149799, shard 5) went red: Play capture took 529.7 ms, budget 500 ms, best of 5. The machine was about twice as slow on code the batch did not touch (asphalt.png decode 167 ms against 45 to 57 ms in runs 51709394342, 51716554432, 51720052508; capture there 159 to 271 ms).. Make the budgets hold on a slow runner, for example against a fixed reference workload timed in the same test, without losing a real slowdown.
   - Done when: the budgets scale with the machine's speed or the test measures work instead of time, and a doubled capture cost still fails it, by test.
+- [x] **QA-93** `P2` The nightly coverage job runs into its 45 minute limit
+  - Do: nightly run 51800223507 (2026-12-25, commit 4d3b794af, after QA-89's fix) was cancelled at the job's timeout-minutes 45 in the step Build, test and coverage. Earlier nights took 28 to 42 minutes, failing for the reason QA-89 fixed. Find out whether one task hangs or the whole suite is slow under jacoco (the PR run splits the same tests over five shards), then split or trim the job; raise the limit only if the measurement supports it.
+  - Done when: an on-demand run of the coverage job is green with at least 10 minutes to spare.
+  - 2026-12-29: the job is split over the PR's shards (e858d38b9); on-demand run 52655886336 on agents/qa started by the lead.
+  - 2026-12-29: run 52655886336 green in 15 min 39 s; the longest job took 9 min 52 s of its 20, coverage 83 s; lines 85.10 percent (last night 85.00).
+- [x] **QA-94** `P0` Two tests fail since EDT-356: strict mocks of UndoRedoManager
+  - Do: batch 85 is red: WeatherPresetRowTest and PostProcessCommandsTest mock UndoRedoManager without relaxed, and EditorSession now sets writeScene on it (landing 4aae4a0d7).
+  - Done when: both classes pass and the fix is on landing.
 
 ## Vulkan — `VK` (`skate-vulkan`)
 
