@@ -1,6 +1,6 @@
 id: SMP-82
 title: Feature Showcase: Weapons and Swim give the wrong character
-status: doing
+status: done
 priority: P3
 assignee: skate-samples
 deps: 
