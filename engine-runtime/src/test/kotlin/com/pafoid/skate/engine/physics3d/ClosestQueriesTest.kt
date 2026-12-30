@@ -13,6 +13,8 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
  * Bullet's closest-hit ray and the shape cast reuse their scratch state (result lists, transforms, probe
@@ -55,6 +57,51 @@ class ClosestQueriesTest {
         assertEquals(listOf("Excluded", "Layer 2", "Target", "Behind"), all)
         assertSame(otherLayer, physics.raycast(from, to, layerMask = 2).orFail().gameObject)
         assertNull(physics.raycast(from, Vector3f(1f, 0f, 0f)), "a ray that ends before the first box")
+    }
+
+    @Test
+    fun raycast_ShortOntoALargeBox_HitsItsSurfaceWithinAMillimetre() {
+        box("Ground", 0f, half = 200f)
+        physics.step(1f / 60f)
+
+        val heights = List(200) { i ->
+            val x = 20f + 0.37f * i
+            physics.raycast(Vector3f(x, 200.7f, 0.31f * i), Vector3f(x, 199.8f, 0.31f * i)).orFail().point.y
+        }
+
+        assertEquals(200f, heights.min(), 1e-3f)
+        assertEquals(200f, heights.max(), 1e-3f)
+    }
+
+    @Test
+    fun raycast_OntoATurnedAndScaledBox_HitsWhereJoltDoes() {
+        val jolt = PhysicsBackends.create(PhysicsBackend.JOLT).apply { setGravity(Vector3f()) }
+        val turned = Transform(
+            translation = Vector3f(3f, 1f, -2f),
+            scale = Vector3f(2f, 1f, 0.5f),
+            rotation = Vector3f(20f, 30f, 10f),
+        )
+        for (world in listOf(physics, jolt)) {
+            world.add(
+                GameObject("Box").apply {
+                    addComponent(turned.copy())
+                    addComponent(RigidBody3D(0f))
+                    addComponent(BoxCollider3D(Vector3f(0.5f, 1f, 0.7f)))
+                },
+            )
+            world.step(1f / 60f)
+        }
+
+        for (i in 0 until 40) {
+            val angle = 0.157f * i
+            val start = Vector3f(8f * cos(angle), 5f * sin(2.3f * angle), 8f * sin(angle)).add(turned.translation)
+            val end = Vector3f(start).lerp(turned.translation, 1.5f)
+            val expected = jolt.raycast(start, end).orFail()
+            val hit = physics.raycast(start, end).orFail()
+            assertEquals(0f, expected.point.distance(hit.point), 1e-3f, "point of ray $i")
+            assertEquals(0f, expected.normal.distance(hit.normal), 1e-3f, "normal of ray $i")
+        }
+        jolt.destroy()
     }
 
     @Test
