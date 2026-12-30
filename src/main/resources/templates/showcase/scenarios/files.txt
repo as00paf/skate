@@ -7,6 +7,7 @@ areas/city.scenario.json
 areas/clouds.scenario.json
 areas/coop.scenario.json
 areas/currency.scenario.json
+areas/weapons-take-control.scenario.json
 areas/weapons.scenario.json
 areas/worldtext.scenario.json
 areas/destruction.scenario.json
@@ -30,6 +31,7 @@ areas/shadows.scenario.json
 areas/skills.scenario.json
 areas/stats.scenario.json
 areas/surfaces.scenario.json
+areas/swim-take-control.scenario.json
 areas/swim.scenario.json
 areas/terrain.scenario.json
 areas/vehicle-brake.scenario.json
