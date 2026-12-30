@@ -40,6 +40,7 @@ class EditorSession(
     private val writeResults = ConcurrentLinkedQueue<() -> Unit>()
 
     init {
+        undoRedo.writeScene = { scene, step -> disk.writeScene(scene, write = step) }
         if (savesOnlyChanges) engine.sceneManager.mainThreadPoster = { writeResults += it }
     }
 

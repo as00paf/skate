@@ -271,6 +271,39 @@ class DiskChangesTest {
     }
 
     @Test
+    fun UndoAndRedoOfARename_AskBeforeTheyReplaceTheirScene() {
+        ok(SceneOps.rename, """{"scene":"$main","newName":"Renamed"}""")
+        finishWrites()
+        val renamed = File(sceneFile.parentFile, "Renamed.scene")
+        fun otherAdds(name: String, scene: String) =
+            otherProgram { ok(EntityOps.create, """{"scene":"$scene","name":"$name"}""", it) }
+
+        otherAdds("FromCli", "Renamed")
+        session.undoRedo.undo()
+        assertEquals(renamed, conflicts.current?.file)
+        assertTrue("\"FromCli\"" in renamed.readText() && !sceneFile.exists())
+        conflicts.cancel()
+        assertEquals("Renamed", session.scenes.single().name)
+
+        session.undoRedo.undoTo(0)
+        conflicts.loadTheirs()
+        session.undoRedo.undo()
+        finishWrites()
+        assertNull(conflicts.current)
+        assertTrue(onDisk("FromCli") && !renamed.exists())
+
+        otherAdds("Later", main)
+        session.undoRedo.redoTo(0)
+        assertEquals(sceneFile, conflicts.current?.file)
+        assertTrue(onDisk("Later") && !renamed.exists())
+        conflicts.keepMine()
+        finishWrites()
+        assertEquals("Renamed", session.scenes.single().name)
+        assertTrue("\"FromCli\"" in renamed.readText() && "\"Later\"" !in renamed.readText())
+        assertFalse(sceneFile.exists())
+    }
+
+    @Test
     fun SaveAll_AsksForEachFile_ThenTheCloseGoesOn() {
         val projects = session.projects
         val registry = UnsavedAssetRegistry()

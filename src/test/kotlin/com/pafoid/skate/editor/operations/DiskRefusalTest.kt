@@ -4,6 +4,7 @@ import com.pafoid.skate.editor.project.ProjectFileReader
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.ecs.systems.InputSystem
 import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.templates.EmptyTemplate
 import com.pafoid.skate.templates.NewProjectSettings
@@ -14,6 +15,7 @@ import kotlinx.serialization.json.jsonObject
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -238,6 +240,30 @@ class DiskRefusalTest {
         create("After", scene = tab)
         session.save()
         assertTrue(holds("After"))
+    }
+
+    @Test
+    fun UndoAfterAProjectReload_ChangesTheInputSettingsInUse() {
+        fun mappings() = session.project.gameplaySettings.inputMappings
+        val confirm = mappings().bindings.overrides["ui.confirm"]
+        val rumble = mappings().rumbleProfiles
+        ok(InputSettingsOps.setDeadZones, """{"deadZones":{"leftStick":{"inner":0.31}}}""")
+        ok(InputSettingsOps.setRumbleProfiles, """{"profiles":[{"id":"hit"}]}""")
+        ok(InputSettingsOps.editBindings, """{"kind":"clear","action":"ui.confirm"}""")
+        otherProgram { setFps(30, it) }
+        ok(SaveOps.reloadProject, "{}")
+        assertTrue(mappings().bindings.overrides["ui.confirm"] != confirm)
+
+        session.undo()
+        assertEquals(confirm, mappings().bindings.overrides["ui.confirm"])
+        session.undo()
+        assertEquals(rumble, mappings().rumbleProfiles)
+        session.undo()
+        assertEquals(0.15f, mappings().deadZones.leftStick.inner)
+        assertSame(mappings(), session.engine.systemManager.getSystem<InputSystem>()?.mappings)
+        session.redo()
+        assertEquals(0.31f, mappings().deadZones.leftStick.inner)
+        assertEquals(30, session.project.targetFps)
     }
 
     @Test

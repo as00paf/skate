@@ -62,9 +62,7 @@ object SceneOps {
             checkSceneName(args.newName)
             val sceneManager = session.engine.sceneManager
             val events = session.engine.eventSystem
-            val rename = RenameSceneCommand(
-                scene, args.newName, session.projects, sceneManager, events, session.disk::refuseIfChanged,
-            )
+            val rename = RenameSceneCommand(scene, args.newName, session.projects, sceneManager, events)
             session.disk.writeScene(scene) {
                 session.execute(rename)
                 session.finishHeadlessWrites(listOf(scene))
