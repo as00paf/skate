@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.assets.defaults.clips
 
+import com.pafoid.skate.engine.animation.RootBone
 import com.pafoid.skate.engine.animation.edit.ClipEditing
 import com.pafoid.skate.engine.animation.edit.Reduction
 import com.pafoid.skate.engine.animation.edit.RootMotionBake
@@ -8,12 +9,15 @@ import com.pafoid.skate.engine.animation.edit.SkClip
 import com.pafoid.skate.engine.animation.edit.SkIkCurve
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.data.models.animations.AnimationPath
+import com.pafoid.skate.engine.assets.data.models.animations.InterpolationType
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.loaders.AnimationLoader
 import com.pafoid.skate.engine.assets.loaders.AssimpLoader
 import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
+import org.joml.Matrix4f
+import org.joml.Quaternionf
 import org.joml.Vector3f
 import java.io.File
 import java.util.Locale
@@ -74,7 +78,8 @@ object MixamoClipBuild {
         val start = if (spec.fromApex) apexTime(clip) else spec.keep.start * baked.duration
         val end = spec.keep.endInclusive * baked.duration
         val kept = if (start == 0f && spec.keep.endInclusive == 1f) baked else ClipEditing.trim(baked, start, end)
-        val flat = if (spec.flatHips) flatHips(kept) else kept
+        val facing = if (spec.turnAround) turnAround(kept, target) else kept
+        val flat = if (spec.flatHips) flatHips(facing) else facing
         val swung = if (spec.pingPong) pingPong(flat) else flat
         val base = Reduction.reduce(if (spec.duration > 0f) ClipEditing.retimeClip(swung, spec.duration) else swung)
         val d = base.duration
@@ -109,6 +114,24 @@ object MixamoClipBuild {
         val y = hips.keys.first().value[1]
         val flat = hips.keys.map { k -> k.copy(value = listOf(k.value[0], y, k.value[2])) }
         return clip.withTrack(hips.copy(keys = flat))
+    }
+
+    fun turnAround(clip: SkClip, skeleton: Skeleton): SkClip {
+        val root = RootBone.resolve(skeleton).orFail()
+        val bind = Matrix4f(root.parentModel).mul(root.bindLocal).getNormalizedRotation(Quaternionf())
+        val turn = Quaternionf(bind).conjugate().rotateY(Math.PI.toFloat()).mul(bind)
+        return clip.mapTracks { track ->
+            if (track.bone != root.name || track.path == AnimationPath.SCALE) return@mapTracks track
+            check(track.interpolation == InterpolationType.LINEAR) { "${clip.name}: the hips' tangents are not turned" }
+            track.copy(keys = track.keys.map { k ->
+                val v = k.value
+                k.copy(value = if (track.path == AnimationPath.ROTATION) {
+                    Quaternionf(turn).mul(Quaternionf(v[0], v[1], v[2], v[3])).let { listOf(it.x, it.y, it.z, it.w) }
+                } else {
+                    turn.transform(Vector3f(v[0], v[1], v[2])).let { listOf(it.x, it.y, it.z) }
+                })
+            })
+        }
     }
 
     /** Twice as long: the keys, then the same keys mirrored in time (tangents reversed). */

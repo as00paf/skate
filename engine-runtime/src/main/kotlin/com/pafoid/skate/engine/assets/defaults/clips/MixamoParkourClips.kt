@@ -33,6 +33,8 @@ object MixamoParkourClips {
         val groundFeet: Boolean = false,
         /** In place: the hips keep the first frame's height all along. */
         val flatHips: Boolean = false,
+        /** The source faces backward (-Z): turned to face +Z like every other clip. */
+        val turnAround: Boolean = false,
         /** The kept part plays forward then backward: a seamless loop of a swing. */
         val pingPong: Boolean = false,
         /** Seconds of the authored clip, 0 keeps the source's pace. */
@@ -114,7 +116,10 @@ object MixamoParkourClips {
         Spec("StepUp.fbx", "parkour_step_up.skanim", state = "STEP_UP", windows = listOf(SkWarpWindow(TOP, 0.3f, 0.85f, vertical = true))),
         Spec("Climbing Up Wall.fbx", "parkour_wall_up.skanim", state = "WALL_CLIMB", loop = true, curves = ON_WALL),
         Spec("Climbing Down Wall.fbx", "parkour_wall_down.skanim", state = "WALL_CLIMB_DOWN", loop = true, curves = ON_WALL),
-        Spec("Climbing Ladder.fbx", "parkour_ladder.skanim", state = "LADDER", loop = true, curves = ON_WALL),
+        Spec(
+            "Climbing Ladder.fbx", "parkour_ladder.skanim", state = "LADDER", loop = true, turnAround = true,
+            curves = ON_WALL,
+        ),
         Spec(
             "Sprint To Wall Climb.fbx", "parkour_wall_run_climb.skanim", state = "WALL_RUN",
             windows = listOf(SkWarpWindow(LEDGE, 0.1f, 0.45f, vertical = true), SkWarpWindow(TOP, 0.45f, 0.9f, vertical = true)),

@@ -1,58 +1,34 @@
 package com.pafoid.skate.templates
 
-import com.pafoid.skate.editor.operations.OpResult
-import com.pafoid.skate.editor.operations.ProjectLifecycleOps
-import com.pafoid.skate.editor.operations.ScenePlayer
-import com.pafoid.skate.editor.operations.emptyHeadlessEditorSession
 import com.pafoid.skate.engine.animation.retarget.HumanoidBone
 import com.pafoid.skate.engine.ecs.GameObject
-import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.TraversalComponent
-import com.pafoid.skate.engine.ecs.systems.InputSystem
 import com.pafoid.skate.engine.gameplay.CharacterActions
 import com.pafoid.skate.engine.gameplay.traversal.TraversalState
-import com.pafoid.skate.engine.input.InputTimeline
 import com.pafoid.skate.engine.input.ScriptedActions
 import com.pafoid.skate.engine.requireComponent
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
+import com.pafoid.skate.templates.ParkourCoursePlayer.Companion.forward
+import com.pafoid.skate.templates.ParkourCoursePlayer.Companion.jump
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
-import kotlin.io.path.createTempDirectory
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.sign
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ParkourTouchingWallTest {
-    private val dir = createTempDirectory("skate-parkour-touch").toFile()
-    private val session = emptyHeadlessEditorSession { _, _ -> }
+    private val course = ParkourCoursePlayer()
 
     private class Frame(val feet: Vector3f, val state: TraversalState, val hands: List<Vector3f>)
 
-    @BeforeAll
-    fun create() {
-        val created = ProjectLifecycleOps.create.invoke(session, buildJsonObject {
-            put("name", "ParkourTouch")
-            put("folder", dir.path)
-            put("template", ParkourTemplate.ID)
-            put("copyEngineDefaults", false)
-        })
-        assertTrue(created is OpResult.Ok, "$created")
-    }
-
     @AfterAll
-    fun cleanup() {
-        session.close()
-        runCatching { dir.deleteRecursively() }
-    }
+    fun cleanup() = course.close()
 
     private fun handsOf(runner: GameObject): List<Vector3f> {
         val pose = runner.requireComponent<SkeletonComponent>().pose
@@ -94,35 +70,15 @@ class ParkourTouchingWallTest {
     private fun play(
         from: Vector3f, frames: Int, input: List<String>, each: (Frame, ScriptedActions) -> Unit = { _, _ -> },
     ): List<Frame> {
-        val serializer = session.engine.serializer
-        val source = session.scene(ParkourTemplate.SCENE_NAME)
-        val scene = ScenePlaySnapshot.capture(source, serializer).decode(serializer)
-        val placed = requireNotNull(scene.findFirstByName(ParkourTemplate.RUNNER))
-        placed.requireComponent<Transform>().translation.set(from)
-        val timeline = InputTimeline.parse(input.joinToString("\n"))
-        val host = session.playEngine()
         val seen = ArrayList<Frame>()
-        val played = host.play(scene.name, ScenePlaySnapshot.capture(scene, serializer)) { world ->
-            ScenePlayer(1f / 60f, timeline).play(world, frames) { frame ->
-                val runner = host.engine.sceneManager.currentScene?.findFirstByName(ParkourTemplate.RUNNER)
-                if (frame > 1 && runner != null) {
-                    val feet = runner.requireComponent<Transform>().worldMatrix.getTranslation(Vector3f())
-                    val now = Frame(feet, runner.requireComponent<TraversalComponent>().state, handsOf(runner))
-                    seen += now
-                    each(now, requireNotNull(host.engine.systemManager.getSystem<InputSystem>()).scripted)
-                }
-            }
+        course.play(from, frames, input) { runner, scripted ->
+            val feet = runner.requireComponent<Transform>().worldMatrix.getTranslation(Vector3f())
+            val now = Frame(feet, runner.requireComponent<TraversalComponent>().state, handsOf(runner))
+            seen += now
+            each(now, scripted)
         }
-        assertEquals(emptyList<Any>(), played.scriptErrors)
         return seen
     }
-
-    private fun forward(from: Int, to: Int) = """
-        {"frame": $from, "action": "moveY", "value": 1}
-        {"frame": $to, "action": "moveY", "value": 0}
-    """.trimIndent()
-
-    private fun jump(at: Int) = """{"frame": $at, "action": "jump", "tap": true}"""
 
     private fun assertPressed(frame: Frame, faceZ: Float) =
         assertEquals(ParkourTemplate.RUNNER_RADIUS, frame.feet.z - faceZ, 0.03f, "pressed against the wall")
