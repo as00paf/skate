@@ -1073,6 +1073,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **AST-128** `P3` The back of the runner's head shows a piece of the face
   - Do: found in ANI-83, seen in shot-15s.png of job 20261229-190931-animation-3af8 (editor, Parkour, runner from behind): skin and beard show on the back of his head. Find out whether the model, its UVs, the texture or a mesh drawn from the wrong side causes it.
   - Done when: the cause is named and the head looks right from behind in a window shot, or the report says that the source model is made like this.
+- [x] **AST-129** `P3` The default skater's eyelashes are solid black strips
+  - Do: (found in AST-128) the conversion of james.glb also lost the transparent material of his eyelashes, so they draw as black strips around the eyes. Give them their material back in tools/scripts/james_materials.py.
+  - Done when: a close window shot of his face shows eyelashes with a see-through edge, and the image baselines that show him still pass.
+  - Deps: AST-128
 
 ## ECS — `ECS` (`skate-ecs`)
 
@@ -3587,6 +3591,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **SCR-87** `P2` Scripts cannot read the rewards of a completed quest
   - Do: (found in EDT-364) the Quests window now edits rewards, a custom kind included, but the script event quest.completed carries only the quest id, so a script cannot pay a custom reward; only code in Code/ can. Give scripts the rewards (kind, id, amount), in the event or through ctx.quests, in every script language. Check in the same place whether scripts can read an achievement's goal (SMP-85 needs it) and add that when it is missing.
   - Done when: a script test pays a custom reward after a quest is completed and reads an achievement's goal; docs/scripting-api.md and the kit skill name both.
+- [x] **SCR-88** `P2` Scripts cannot set a particle emitter's colour, size or speed
+  - Do: (found in CB-14) ScriptParticleEmitter has only the emission rate and burst, so a game needs one prefab per variant. Add the start colour, size and speed (and what else the inspector has that a game changes while it runs), with the same limits as the inspector, in every script language.
+  - Done when: a script test per language changes each value and new particles have it; docs/scripting-api.md and the kit skill name them.
 
 ## Networking & platform — `NET` (`skate-online`)
 
@@ -5071,6 +5078,25 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (docs/audit/ux/qa-51/A11.md A11-3, A11-4, U2, U3) Shops accepts an item and a currency that do not exist, Weapons a dropped prefab. Values that cannot be read come back as the old value without a word (Price, Stock, Sell-back, Damage, Cost). Say it beside the field, as Skills does, clear the message at the next valid edit, and offer a list to pick items and currencies from. Add tooltips to Quests, Shops and Currencies.
   - Done when: the steps of A11-3 and each row of A11-4 give a message in the window, by test.
   - EDT-363 made DefinitionFields.checkedText and FieldRefusals (a message below the field until the next valid edit): use them; whole() and decimal() still drop unreadable values.
+- [x] **EDT-371** `P1` Animation Editor cannot be used at its docked size
+  - Do: (docs/audit/ux/qa-51/A12.md A12-5, U4) the 3D preview takes the height and no row of keys shows. Share the height, let the preview be folded, wrap the texts of the side panel.
+  - Done when: a shot at 1177x295 shows at least five rows of keys, and no text of the side panel is cut.
+  - docs/audit/ux/qa-51/A13.md A13-5: check in French too; six buttons and two hints of the side panel are cut there.
+- [x] **EDT-380** `P1` Search opens windows
+  - Do: (docs/audit/ux/qa-51/A13.md A13-2, U3) Search lists only actions with a description, and the 26 window actions have none. List them in both languages, name the object of a component, update the Help article.
+  - Done when: quests and quêtes list the Quests window and Enter opens it; by test.
+- [x] **EDT-373** `P2` Animation Editor: Key bones does nothing after a click in the sheet
+  - Do: (docs/audit/ux/qa-51/A12.md A12-6, U5) keep the selected bones when the playhead moves; disable Key bones with a reason when no bone is selected; selecting a key moves the playhead to it.
+  - Done when: the steps of A12-6 add a key, by test.
+- [x] **EDT-374** `P2` Profiler: Freeze does not stop every figure
+  - Do: (docs/audit/ux/qa-51/A12.md A12-7, U8) the average, the memory and the thread table go on while FROZEN shows. Remove the line System timing data not available, or show the timings.
+  - Done when: every figure stays the same while frozen, by test.
+- [x] **EDT-366** `P2` New game data entries show !!key!! in the game, because their text does not exist
+  - Do: (docs/audit/ux/qa-51/A11.md U1) a new currency, shop, quest or skill gets a text key without a text, and the player sees !!currency.currency_1!!. Show the text beside its key, a warning while it is missing, and a way to write it there.
+  - Done when: a new currency shows the warning until its text exists, and the text can be written in the window; by test.
+- [x] **EDT-372** `P2` Animator: adding a state moves the others
+  - Do: (docs/audit/ux/qa-51/A12.md A12-4, U3, U6) store the places of all states at the first edit; mark the engine's controllers in the list; show the controller again when the selection is gone after an undo.
+  - Done when: adding a state moves no other state and the saved file holds all places, by test.
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
