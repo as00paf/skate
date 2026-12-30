@@ -107,12 +107,9 @@ def sample(times, values, t):
     return values[-1]
 
 
-def build(paths, clips, out, generator, bind_relative=False):
+def build(paths, clips, out, generator):
     """
     [clips] are (index in [paths], clip name). The rig, mesh and skin come from the last file.
-
-    [bind_relative] writes each rotation key as `rest⁻¹ * key`: the engine plays a key as `bindLocal * key`
-    (`Animation.update`), which applies the mannequin's rest rotations twice otherwise.
     """
     sources = [read_glb(p) for p in paths]
     j, data = sources[-1]
@@ -190,9 +187,6 @@ def build(paths, clips, out, generator, bind_relative=False):
         channels, samplers = [], []
 
         def emit(node, path, times, values):
-            if bind_relative and path == "rotation":
-                rest_inverse = tuple(-c for c in nodes[node].get("rotation", (0, 0, 0, 1))[:3]) + (nodes[node].get("rotation", (0, 0, 0, 1))[3],)
-                values = [qnorm(qmul(rest_inverse, v)) for v in values]
             comps = len(values[0])
             inp = add_floats([(x,) for x in times], 1, "SCALAR", with_minmax=True)
             outp = add_floats(values, comps, "VEC4" if comps == 4 else "VEC3")
