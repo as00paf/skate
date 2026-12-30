@@ -2,6 +2,7 @@ package com.pafoid.skate.mcp
 
 import com.pafoid.skate.editor.operations.EditorOperations
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -52,7 +53,9 @@ class SkateMcpServerTest {
             val schema = tools.single { it.text("name") == toolName(op) }.obj("inputSchema")
             val properties = schema.obj("properties")
             op.params.forEach { p ->
-                assertEquals(p.type.jsonType, properties.obj(p.name).text("type"), "${op.id}.${p.name}")
+                val type = properties.obj(p.name).getValue("type")
+                val types = (type as? JsonArray ?: listOf(type)).map { it.jsonPrimitive.content }
+                assertEquals(p.jsonTypes, types, "${op.id}.${p.name}")
             }
             assertTrue("project" in properties)
             val required = schema.getValue("required").jsonArray.map { it.jsonPrimitive.content }
