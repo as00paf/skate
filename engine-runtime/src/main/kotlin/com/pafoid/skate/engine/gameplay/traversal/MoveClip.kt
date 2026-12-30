@@ -63,6 +63,12 @@ class MoveClip(
         return if (cut && first != null && last != null) first.start..last.end else 0f..duration
     }
 
+    /** From where the clip has only [metres] left to climb; the whole clip when it never climbs that much. */
+    fun lastRise(metres: Float): ClosedFloatingPointRange<Float> {
+        val from = path.last().position.y - metres
+        return (path.firstOrNull { it.position.y >= from }?.time ?: 0f)..duration
+    }
+
     /** Only [part] of the clip, from the origin, in [seconds]. */
     fun fitted(part: ClosedFloatingPointRange<Float>, seconds: Float): MoveClip {
         val from = part.start

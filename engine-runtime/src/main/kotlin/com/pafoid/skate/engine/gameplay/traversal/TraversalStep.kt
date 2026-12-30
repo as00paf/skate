@@ -63,7 +63,8 @@ data class TraversalInput(
 /**
  * All state is in the [TraversalComponent]. Each frame on the ground and not in a move, the sensor reads ahead:
  *
- * - a VAULT starts on a jump press or, with `autoVault`, at `autoVaultSpeed`; it leaves with the run-up's speed;
+ * - a VAULT starts on a jump press or, with `autoVault`, at `autoVaultSpeed`; it leaves with the run-up's speed. Too
+ *   close to the box for its clip, a jump press climbs onto the box instead (CLIMB_UP);
  * - a LEDGE is grabbed on a jump press, then HANGs kinematic on the edge. The stick sideways SHIMMIES, the jump or the
  *   stick toward the wall climbs up when there is room on the top, crouch or the stick away DROPs;
  * - a low step STEPs UP; a jump at a ledge at `wallRunSpeed` runs up the wall; a jump at a climbable wall or ladder
@@ -124,6 +125,8 @@ class TraversalStep(internal val queries: ScenePhysicsQueries) {
             reading?.move == TraversalMove.STEP && c.stepUp && reading.height >= c.climbTuning.stepUpMinHeight &&
                 input.speed <= c.climbTuning.stepUpMaxSpeed && (input.jumpPressed || towards(input, Vector3f(input.forward).negate(), c)) ->
                 startStepUp(c, body, input, reading)
+            reading == null && c.vault && input.jumpPressed && c.lastReading.refusal == TraversalRefusal.TOO_NEAR ->
+                startClimbUp(c, body, input, c.lastReading, overBox = true)
             else -> TraversalEvent.NONE
         }
     }
@@ -180,10 +183,11 @@ class TraversalStep(internal val queries: ScenePhysicsQueries) {
     }
 
     /** On the clip's path when it reaches the top. Null when there is no room to stand there. */
-    private fun climbPath(c: TraversalComponent, hold: LedgeHold, input: TraversalInput): MovePath? {
+    private fun climbPath(c: TraversalComponent, hold: LedgeHold, input: TraversalInput, low: Boolean = false): MovePath? {
         val built = LedgePlanner.climb(hold, c.ledgeTuning, queries, input.layerMask, input.exclude) ?: return null
         val clip = clipFor(c, TraversalState.CLIMB_UP.name, loop = false)
-        val onClip = clip?.let { LedgePlanner.climbOn(it, hold, built, c.climbTuning.limits, c.ledgeTuning.wallGap) }
+        val limits = c.climbTuning.limits
+        val onClip = clip?.let { LedgePlanner.climbOn(it, hold, built, limits, c.ledgeTuning.wallGap, low) }
         return onClip ?: built
     }
 
@@ -276,19 +280,24 @@ class TraversalStep(internal val queries: ScenePhysicsQueries) {
             ?: return TraversalEvent.NONE
         if (reading.move != TraversalMove.LEDGE) return TraversalEvent.NONE
         if (reading.height < minHeight || reading.height > maxHeight) return TraversalEvent.NONE
+        return startClimbUp(c, body, input, reading, overBox = false)
+    }
+
+    /** Onto the top from where the character is, without a grab or a hang. [overBox]: he stands at it, chest high. */
+    private fun startClimbUp(
+        c: TraversalComponent, body: TraversalBody, input: TraversalInput, reading: TraversalResult, overBox: Boolean,
+    ): TraversalEvent {
         val grab = LedgePlanner.grab(body.feet, reading, c.ledgeTuning, queries, input.layerMask, input.exclude)
-        c.lastLedgeRefusal = grab.refusal
-        val hold = grab.hold ?: return TraversalEvent.REFUSED
-        val path = climbPath(c, hold, input)
-        if (path == null) {
-            c.lastLedgeRefusal = LedgeRefusal.NO_ROOM
-            return TraversalEvent.REFUSED
-        }
+        val hold = grab.hold
+        val path = hold?.let { climbPath(c, it, input, low = overBox) }
+        c.lastLedgeRefusal = grab.refusal ?: LedgeRefusal.NO_ROOM.takeIf { path == null }
+        if (hold == null || path == null) return TraversalEvent.REFUSED
         c.hold = hold
-        c.path = path.startingAt(body.feet, CLIMB_OUT_JOIN)
+        val joined = path.startingAt(body.feet, CLIMB_JOIN, bodyToo = overBox)
+        c.path = joined
         c.state = TraversalState.CLIMB_UP
         c.time = 0f
-        c.placedFeet = path.at(0f)
+        c.placedFeet = joined.at(0f)
         body.kinematic = true
         body.face(hold.yaw)
         return TraversalEvent.STARTED
@@ -462,8 +471,8 @@ class TraversalStep(internal val queries: ScenePhysicsQueries) {
         /** Metres. */
         const val GROUND_REACH = 0.05f
 
-        /** Seconds from a swimmer's place to the climb. */
-        const val CLIMB_OUT_JOIN = 0.25f
+        /** Seconds from the character's place to the climb's path. */
+        const val CLIMB_JOIN = 0.25f
 
         /** Metres: a body this far from where its move put it last frame was moved by something else. */
         const val TELEPORT_DISTANCE = 1.5f
