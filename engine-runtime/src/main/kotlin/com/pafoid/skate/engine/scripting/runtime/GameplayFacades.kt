@@ -83,6 +83,7 @@ internal class ParticleEmitterFacade(private val emitter: ParticleEmitter) : Scr
     override var gravity: Vector3f
         get() = Vector3f(emitter.gravity)
         set(value) { if (value.isFinite) emitter.gravity.set(value) }
+    override var lit: Boolean by emitter::lit
 
     private fun setColor(color: Vector4f, value: Vector4f) {
         if (value.isFinite) color.set(value).max(NO_COLOR).min(FULL_COLOR)
