@@ -75,6 +75,9 @@ The export validates first and stops on errors, so a failed export usually means
 use your own for release. Achievement ids must match the ones set up in Steamworks. Development runs also need a
 `steam_appid.txt` in the working folder; the game writes it there when it starts with Steam on.
 
+A script unlocks an achievement of the game (`achievements.define`, `ctx.achievements.unlock`), not the Steam one: set
+the `steamName` of the game's achievement to the Steam id, and both unlock together.
+
 ## Online games
 
 Network and Online settings, join codes, port forwarding, leaderboards and the board sync are in skate-online. Before

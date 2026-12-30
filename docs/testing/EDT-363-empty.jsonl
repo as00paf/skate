@@ -1,0 +1,8 @@
+// EDT-363: an empty project says how to add the first achievement, and the button adds it. Setup and command: EDT-363.md
+{"op":"click","path":"menu/menu.view/menu.view.windows/window.achievements"}
+{"op":"wait","frames":20}
+{"op":"shot","name":"empty"}
+{"op":"click","path":"window.achievements/achievements.add"}
+{"op":"click","path":"window.achievements/achievement_0"}
+{"op":"expect","path":"window.achievements/achievements.field.id","text":"achievement_1"}
+{"op":"shot","name":"first"}
