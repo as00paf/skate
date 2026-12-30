@@ -1,8 +1,8 @@
 id: GUI-75
 title: Exported games load the scene before the game strings, so keys are reported missing
-status: todo
+status: doing
 priority: P3
-assignee: 
+assignee: skate-gameui
 deps: 
 note: 
 created: 2026-12-30

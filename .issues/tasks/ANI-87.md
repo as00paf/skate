@@ -1,8 +1,8 @@
 id: ANI-87
 title: The six Quaternius parkour clips play folded or upside down
-status: todo
+status: doing
 priority: P1
-assignee: 
+assignee: skate-animation
 deps: SMP-84
 note: 
 created: 2026-12-30
