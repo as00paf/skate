@@ -15,6 +15,7 @@ internal object AreaLooks {
         lifetimeMin = 3f, lifetimeMax = 4f, speedMin = 0.05f, speedMax = 0.3f,
         startSize = radius * 0.5f, endSize = radius,
         startColor = Vector4f(0.72f, 0.73f, 0.75f, 0.85f), endColor = Vector4f(0.62f, 0.63f, 0.65f, 0f),
+        lit = true,
     )
 
     private fun fire(radius: Float) = ParticleEmitter(

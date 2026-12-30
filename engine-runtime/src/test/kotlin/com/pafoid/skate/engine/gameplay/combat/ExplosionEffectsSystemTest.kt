@@ -174,7 +174,7 @@ class ExplosionEffectsSystemTest {
         scene.addChild(GameObject("Armed").addComponent(Transform()).addComponent(WeaponHolderComponent()))
         start()
         val prepared = named("Explosion:prepare").map { it.requireComponent<ParticleEmitter>() }
-        assertEquals(setOf(false, true), prepared.map { it.additive }.toSet())
+        assertEquals(setOf(false to true, true to false), prepared.map { it.additive to it.lit }.toSet())
         assertTrue(prepared.all { it.startSize == 0f && it.endSize == 0f && it.runtime.pool.count == 1 })
         assertEquals(listOf(PREFAB), spawned)
         assertTrue(named("Custom").single().requireComponent<Transform>().translation.y < -1000f)

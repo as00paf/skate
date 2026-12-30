@@ -87,7 +87,7 @@ class ExplosionEffectsSystem(
         prepared = scene
         for (additive in listOf(false, true)) {
             val burst = bursts.acquire() ?: return
-            UNSEEN.copy(additive = additive).applyTo(burst.emitter, 1f, seed++)
+            UNSEEN.copy(additive = additive, lit = !additive).applyTo(burst.emitter, 1f, seed++)
             bursts.start(scene, burst, "prepare", Vector3f())
             burst.emitter.play()
         }

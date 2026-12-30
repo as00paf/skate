@@ -31,10 +31,11 @@ class ParticlePassTest {
     private val scene = Scene()
 
     private val litShader = mockk<Shader>(relaxed = true)
+    private var litAsked = 0
     private val frame = mockk<SceneFrame>(relaxed = true) { every { began } returns true }
 
     private fun pass(useFbo: Boolean = true) = ParticlePass(
-        shader = shader, useFbo = useFbo, sceneFrame = frame, litShader = { litShader },
+        shader = shader, useFbo = useFbo, sceneFrame = frame, litShader = { litShader.also { litAsked++ } },
         cameraManager = cameras, device = { device },
         frameBuffer = mockk(relaxed = true) { every { target } returns device.Target(RenderTargetDesc(8, 8)) },
     ) { null }
@@ -90,6 +91,16 @@ class ParticlePassTest {
             shader.stop()
         }
         verify(exactly = 0) { frame.prepare(shader) }
+    }
+
+    @Test
+    fun Execute_OncePlayStarts_AsksForTheLitProgramBeforeAnyParticles() {
+        val pass = pass()
+        pass.execute(scene)
+        assertEquals(0, litAsked)
+        scene.isRunning = true
+        repeat(3) { pass.execute(scene) }
+        assertEquals(1, litAsked)
     }
 
     @Test
