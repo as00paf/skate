@@ -204,6 +204,7 @@ class TraversalSystem(
             if (skeleton == null) null else go.getComponent<Animator>()?.rootBone(skeleton) ?: RootBone.resolve(skeleton)
         },
         scale = { go.getComponent<Transform>()?.scale?.y ?: 1f },
+        skeleton = { go.getComponent<SkeletonComponent>()?.pose?.skeleton },
     )
 
     /**

@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.animation.MotionWarp
 import com.pafoid.skate.engine.animation.RootAxes
 import com.pafoid.skate.engine.animation.WarpPoint
 import com.pafoid.skate.engine.ecs.components.TraversalComponent
+import org.joml.Vector3f
 import kotlin.math.abs
 import kotlin.math.floor
 
@@ -16,8 +17,8 @@ object TraversalPose {
 
     /**
      * What the body does itself, so the clip must not do it again. Over a box and onto a ledge the pose keeps to the
-     * clip's path, wherever the body is; on a swing it leans about the bar. [footOffset]: the object's origin over the
-     * feet.
+     * clip's path, wherever the body is; under a bar it hangs from the clip's own hands. [footOffset]: the object's
+     * origin over the feet.
      */
     fun bodyMoves(c: TraversalComponent, clip: MoveClip, footOffset: Float = 0f): RootAxes {
         val plan = c.plan
@@ -27,9 +28,25 @@ object TraversalPose {
             c.state == TraversalState.VAULT && plan != null && vault != null ->
                 along(vault, c.time, footOffset + landingCrouch(plan, c, clip))
             c.state == TraversalState.CLIMB_UP && climb != null -> along(climb, c.time, footOffset)
-            c.state == TraversalState.SWING -> ALL.copy(lean = -(c.barHold?.angle ?: 0f))
+            c.state == TraversalState.BARS -> RootAxes(place = underBar(c, clip))
+            c.state == TraversalState.SWING -> {
+                val lean = -(c.barHold?.angle ?: 0f)
+                val place = underBar(c, clip, lean)
+                if (place == null) ALL.copy(lean = lean) else SIDE.copy(lean = lean, place = place)
+            }
             else -> bodyMoves(c.state)
         }
+    }
+
+    /** Swinging about the hands, not about the hips: a shoulder that swings away takes the hand off the bar. */
+    private fun underBar(c: TraversalComponent, clip: MoveClip, lean: Float = 0f): Vector3f? {
+        val bar = c.barHold
+        val hands = clip.hands
+        if (bar == null || hands == null) return null
+        val reach = c.overheadTuning.handReach
+        val at = hands.middle(clipTime(c, clip).takeUnless { it.isNaN() } ?: 0f)
+        val off = Vector3f(0f, reach - at.y, -at.z).rotateX(lean).rotateY(bar.yaw)
+        return bar.feet(reach).add(off)
     }
 
     private fun along(hips: List<WarpPoint>, time: Float, up: Float) =
@@ -63,7 +80,8 @@ object TraversalPose {
             TraversalState.VAULT -> c.plan?.let { along(c.time / it.duration, clip, c.state) } ?: Float.NaN
             TraversalState.GRAB, TraversalState.CLIMB_UP ->
                 c.path?.let { along(c.time / it.duration, clip, c.state) } ?: Float.NaN
-            TraversalState.WALL_CLIMB, TraversalState.LADDER -> wrapped(c.time, clip)
+            TraversalState.WALL_CLIMB, TraversalState.LADDER, TraversalState.BARS, TraversalState.SWING ->
+                wrapped(c.time, clip)
             TraversalState.SHIMMY -> {
                 val cycle = abs(clip.sideTravel)
                 if (cycle < MIN_CYCLE) Float.NaN else wrapped(c.time / cycle * clip.duration, clip)

@@ -57,6 +57,7 @@ internal fun TraversalStep.onBars(
     val hold = c.barHold ?: return finish(c, body, null, null)
     val t = c.overheadTuning
     val stick = Vector3f(input.move).setComponent(1, 0f)
+    c.time += dt
     val moving = stick.length() >= c.ledgeTuning.stickThreshold
     val next = Vector3f(hold.hands).fma(t.barsSpeed * dt, if (moving) stick.normalize() else stick)
     val bar = if (moving) OverheadPlanner.barsAt(next, probeOf(input)) else null
