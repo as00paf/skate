@@ -97,8 +97,8 @@ You rarely need to. Clear it when:
 - **you need the disk space**, for example on a large project you no longer export often;
 - **an imported model looks wrong after you fixed its source or its import settings** and Reimport did not help (for
   example, a source file restored with an old modification time);
-- **you are sending the project folder to someone** without version control: delete `.skate/` first to make the copy
-  smaller (they rebuild their own cache);
+- **you are sending the project folder to someone** without version control: delete `.skate/` in the copy to make it
+  smaller (they rebuild their own cache, and your editor cameras and favorites stay with you);
 - **you are measuring** how long a first open or a clean export takes.
 
 You do not need to clear it after renaming or moving assets, after changing import settings, or after updating the

@@ -72,10 +72,12 @@ class VcsStatusModelTest {
 
     @Test
     fun ActionRefusal_BlocksPlayAndFileRewritesWithUnsavedScenes() {
-        assertEquals("vcs.error.playing", VcsStatusModel.actionRefusal(changesFiles = false, playing = true, unsavedScenes = false))
-        assertEquals("vcs.error.unsaved_scenes", VcsStatusModel.actionRefusal(changesFiles = true, playing = false, unsavedScenes = true))
-        assertNull(VcsStatusModel.actionRefusal(changesFiles = false, playing = false, unsavedScenes = true))
-        assertNull(VcsStatusModel.actionRefusal(changesFiles = true, playing = false, unsavedScenes = false))
+        fun refusal(changesFiles: Boolean = false, playing: Boolean = false, unsaved: Boolean = false) =
+            VcsStatusModel.actionRefusal(changesFiles, playing, unsaved)
+        assertEquals("vcs.error.playing", refusal(playing = true))
+        assertEquals("vcs.error.unsaved_changes", refusal(changesFiles = true, unsaved = true))
+        assertNull(refusal(unsaved = true))
+        assertNull(refusal(changesFiles = true))
     }
 
     @Test

@@ -29,19 +29,15 @@ class BranchStatusButton(
     private val modals: VcsModals,
     private val hasProject: () -> Boolean,
     private val playing: () -> Boolean,
-    private val unsavedScenes: () -> Boolean,
+    private val unsavedChanges: () -> Boolean,
 ) {
     private val search = ImString(64)
     private var focusSearch = false
-    private var hadUnsavedScenes = false
     private val conflictPrompt = ConflictPrompt()
 
     fun update() {
         if (!hasProject()) return
         session.followProject()
-        val unsaved = unsavedScenes()
-        if (hadUnsavedScenes && !unsaved) session.requestRefresh()
-        hadUnsavedScenes = unsaved
         val state = session.state
         if (state.loaded && !state.busy && conflictPrompt.shouldOpen(state.conflicts)) {
             EditorViews.windows.show(VcsWindows.CONFLICTS)
@@ -163,17 +159,19 @@ class BranchStatusButton(
         val mark = if (row.current) "${Icons.CHECK} " else "    "
         if (!ImGui.beginMenu("$mark${row.name}##vcs_branch_${row.name}")) return
         if (!row.current) {
-            val refusal = BranchPopupModel.checkoutRefusal(state, playing(), unsavedScenes())
+            val refusal = BranchPopupModel.checkoutRefusal(state, playing(), unsavedChanges())
             if (strings.tipped(ImGui.menuItem(strings.label("vcs.popup.checkout", "${Icons.CODE_BRANCH} "), null, false, refusal == null), "vcs.popup.checkout")) {
                 checkout(row.name)
             }
             refusal?.let { Tooltips.always(strings.getString(it)) }
             val current = BranchButtonModel.branchName(state)
-            val mergeRefusal = BranchPopupModel.mergeRefusal(state, row.name, playing(), unsavedScenes())
+            val mergeRefusal = BranchPopupModel.mergeRefusal(state, row.name, playing(), unsavedChanges())
             val mergeLabel = "${Icons.CODE_MERGE} " + strings.getString("vcs.popup.merge_into", current)
             if (strings.tippedWith(ImGui.menuItem("$mergeLabel##vcs_merge_into", null, false, mergeRefusal == null), "vcs.popup.merge_into.tooltip")) {
                 val branch = row.name
-                modals.confirmMerge(branch) { BranchPopupModel.mergeRefusal(session.state, branch, playing(), unsavedScenes()) }
+                modals.confirmMerge(branch) {
+                    BranchPopupModel.mergeRefusal(session.state, branch, playing(), unsavedChanges())
+                }
                 ImGui.closeCurrentPopup()
             }
             mergeRefusal?.let { Tooltips.always(strings.getString(it)) }
