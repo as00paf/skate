@@ -14,18 +14,18 @@ import java.nio.ByteBuffer
  */
 internal class VkRegionUploads(private val core: VkCore, private val frames: VkFrameResources) {
     private lateinit var loop: VkFrameLoop
-    private lateinit var inPass: () -> Boolean
+    private lateinit var commands: VkCommandList
     private var group: VkRhiTexture? = null
     private val written = UploadRects()
 
-    fun attach(loop: VkFrameLoop, inPass: () -> Boolean) {
+    fun attach(loop: VkFrameLoop, commands: VkCommandList) {
         this.loop = loop
-        this.inPass = inPass
+        this.commands = commands
     }
 
     /** False when nothing was recorded: no frame is open, or a pass is, and a pass cannot hold copies. */
     fun record(texture: VkRhiTexture, rect: IntRect, bytes: ByteBuffer, size: Int): Boolean {
-        if (!::loop.isInitialized || !loop.isOpen || inPass()) return false
+        if (!::loop.isInitialized || !loop.isOpen || commands.inPass) return false
         val cmd = loop.recordingBuffer
         if (group !== texture) {
             finish(cmd)
@@ -57,11 +57,13 @@ internal class VkRegionUploads(private val core: VkCore, private val frames: VkF
         texture.transition(cmd, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, texture.sampledLayout)
     }
 
-    /** Before a one-shot on [texture]: it would run ahead of the regions the open frame still holds. */
+    /**
+     * Before a one-shot on [texture]: it would run ahead of the regions the open frame still holds. Submits what the
+     * frame has so far, an open pass included, and waits.
+     */
     fun settle(texture: VkRhiTexture) {
         if (texture.recordedIn <= core.submissions.submitted) return
-        check(!inPass()) { "A texture with regions uploaded earlier this frame cannot change inside a pass" }
-        loop.flushAndWait()
+        commands.interruptPass(loop::flushAndWait)
     }
 }
 

@@ -83,6 +83,8 @@ internal class VkCommandList(
     var inPass = false
         private set
 
+    private var passLayer = 0
+    private var passViewport: IntRect? = null
     private var passWidth = 0
     private var passHeight = 0
     private var passColors = 0
@@ -112,6 +114,8 @@ internal class VkCommandList(
         this.cmd = cmd
         val t = target as VkRhiRenderTarget?
         this.target = t
+        passLayer = layer
+        passViewport = viewport
         inPass = true
         boundPipeline = VK_NULL_HANDLE
         passBackbuffer = t == null
@@ -164,6 +168,15 @@ internal class VkCommandList(
         }
         vkCmdEndRenderPass(passCommands())
         if (passBackbuffer) frames.backbufferLayout = PRESENT_LAYOUT
+    }
+
+    /** Runs [block], which may submit the frame, outside the pass, then goes on with the pass where it was. */
+    fun interruptPass(block: () -> Unit) {
+        if (!inPass) return block()
+        val target = target
+        endPass()
+        block()
+        beginPass(target, passLayer, clear = null, passViewport)
     }
 
     override fun setPipeline(pipeline: RhiPipeline) {

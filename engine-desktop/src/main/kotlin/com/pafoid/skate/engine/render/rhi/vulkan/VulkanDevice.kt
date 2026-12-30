@@ -63,7 +63,7 @@ class VulkanDevice private constructor(
         ::onFrameSlotReady,
     ).also {
         commands.attach(it)
-        resources.uploads.attach(it) { commands.inPass }
+        resources.uploads.attach(it, commands)
     }
     internal val readbacks = VkReadbackPool(core, resources.allocator, frames) {
         commands.requireNoPass("Reading a readback of the open frame")
