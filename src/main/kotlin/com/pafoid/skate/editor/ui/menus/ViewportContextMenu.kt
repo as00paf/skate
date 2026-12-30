@@ -2,7 +2,7 @@ package com.pafoid.skate.editor.ui.menus
 
 import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.data.EditorShortcuts
-import com.pafoid.skate.editor.imgui.EditorInteraction
+import com.pafoid.skate.editor.imgui.ContextMenu
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.data.UiConstants.CONTENT_AREA_START_Y
 import com.pafoid.skate.editor.imgui.data.UiConstants.TOOLBAR_HEIGHT
@@ -34,8 +34,7 @@ class ViewportContextMenu(
 
         ImGui.setCursorPos(windowPos.x, windowPos.y + TOOLBAR_HEIGHT)
 
-        if (ImGui.beginPopupContextWindow(POPUP_ID)) {
-            EditorInteraction.closeMenuOnEscape()
+        if (ContextMenu.beginWindow(POPUP_ID)) {
             if (ImGui.isWindowAppearing()) openedAt = scene?.let(placeUnderMouse)
             ImGui.text(stringManager.getString("context.viewport.title"))
             ImGui.separator()

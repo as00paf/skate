@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.ui.windows.debug
 
 import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.events.CodeEvent
+import com.pafoid.skate.editor.imgui.ContextMenu
 import com.pafoid.skate.editor.imgui.CopyKey
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.EmptyState
@@ -317,7 +318,7 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
         val selectAll = ImGui.isWindowFocused() && ImGui.getIO().keyCtrl && WindowKeys.pressed(ImGuiKey.A)
         if (selectAll) selection.selectAll(filteredLogs)
 
-        if (ImGui.beginPopupContextWindow()) {
+        if (ContextMenu.beginWindow("console_output_context")) {
             if (stringManager.tipped(ImGui.menuItem(
                     "${Icons.COPY} ${stringManager.getString("context.console.copy_selected")}",
                     stringManager.getString("shortcut.copy"), false, !selection.isEmpty

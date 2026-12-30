@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.ui.windows.vcs
 
 import com.pafoid.skate.editor.data.EditorShortcuts
+import com.pafoid.skate.editor.imgui.ContextMenu
 import com.pafoid.skate.editor.imgui.EnterField
 import com.pafoid.skate.editor.imgui.ImGuiIds
 import com.pafoid.skate.editor.imgui.Tooltips
@@ -81,7 +82,7 @@ class BranchStatusButton(
         ImGui.setNextWindowPos(anchorX, anchorY, ImGuiCond.Appearing, 1f, 1f)
         val em = ImGui.getFontSize()
         ImGui.setNextWindowSizeConstraints(POPUP_WIDTH_EM * em, 0f, POPUP_WIDTH_EM * 1.6f * em, POPUP_MAX_HEIGHT_EM * em)
-        if (ImGui.beginPopup(POPUP_ID)) {
+        if (ContextMenu.begin(POPUP_ID)) {
             popup()
             ImGui.endPopup()
         }

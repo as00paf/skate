@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.ui.windows.vcs
 
 import com.pafoid.skate.editor.data.EditorShortcuts
+import com.pafoid.skate.editor.imgui.ContextMenu
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.EmptyState
 import com.pafoid.skate.editor.imgui.Tooltips
@@ -22,7 +23,6 @@ import com.pafoid.skate.editor.vcs.VcsWindows
 import com.pafoid.skate.engine.core.Engine
 import imgui.ImGui
 import imgui.flag.ImGuiFocusedFlags
-import imgui.flag.ImGuiPopupFlags
 import imgui.flag.ImGuiSelectableFlags
 import imgui.flag.ImGuiStyleVar
 import imgui.flag.ImGuiTableColumnFlags
@@ -236,7 +236,7 @@ class VersionControlWindow(
     }
 
     private fun commitMenu(commit: VcsCommit) {
-        if (!ImGui.beginPopupContextItem("vcs_log_commit_${commit.id}")) return
+        if (!ContextMenu.beginItem("vcs_log_commit_${commit.id}")) return
         select(commit)
         val busy = session.state.busy
         if (strings.tipped(ImGui.menuItem(strings.label("vcs.log.menu.new_branch", "${Icons.PLUS} "), null, false, !busy), "vcs.log.menu.new_branch")) {
@@ -251,7 +251,7 @@ class VersionControlWindow(
     }
 
     private fun listMenu() {
-        if (!ImGui.beginPopupContextWindow("##vcs_log_space", ImGuiPopupFlags.MouseButtonRight or ImGuiPopupFlags.NoOpenOverItems)) return
+        if (!ContextMenu.beginEmptySpace("##vcs_log_space")) return
         if (strings.tipped(ImGui.menuItem(strings.label("vcs.popup.commit", "${Icons.CHECK} "), EditorShortcuts.VCS_COMMIT.display(), false, true), "vcs.popup.commit", EditorShortcuts.VCS_COMMIT)) {
             EditorViews.windows.show(VcsWindows.COMMIT)
         }
@@ -264,7 +264,7 @@ class VersionControlWindow(
     }
 
     private fun fileMenu(commit: VcsCommit, path: String) {
-        if (!ImGui.beginPopupContextItem("vcs_log_file_$path")) return
+        if (!ContextMenu.beginItem("vcs_log_file_$path")) return
         if (strings.tipped(ImGui.menuItem(strings.label("vcs.log.menu.show_diff", "${Icons.FILE_TEXT} ")), "vcs.log.menu.show_diff")) showFile(commit, path)
         ImGui.separator()
         if (strings.tipped(ImGui.menuItem(strings.label("vcs.menu.copy_path", "${Icons.COPY} ")), "vcs.menu.copy_path")) ImGui.setClipboardText(path)

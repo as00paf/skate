@@ -6,6 +6,7 @@ import com.pafoid.skate.editor.animation.controllereditor.ClipSource
 import com.pafoid.skate.editor.animation.controllereditor.ControllerGraphView
 import com.pafoid.skate.editor.animation.controllereditor.ControllerGraphView.Companion.NODE_H
 import com.pafoid.skate.editor.animation.controllereditor.ControllerGraphView.Companion.NODE_W
+import com.pafoid.skate.editor.imgui.ContextMenu
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
@@ -279,7 +280,7 @@ class AnimatorCanvas(
     }
 
     private fun contextMenu() {
-        if (!ImGui.beginPopup("##animator_context")) return
+        if (!ContextMenu.begin("##animator_context")) return
         val doc = controller.document ?: run { ImGui.endPopup(); return }
         val asset = doc.asset
         val node = contextNode
