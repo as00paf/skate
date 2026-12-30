@@ -24,6 +24,7 @@ import com.pafoid.skate.engine.net.online.OnlineBoard
 import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.scripting.modules.CODE_DIR
 import com.pafoid.skate.templates.showcase.FeatureShowcase
+import com.pafoid.skate.templates.showcase.ShowcaseBoards
 import com.pafoid.skate.templates.showcase.ShowcaseCloth
 import com.pafoid.skate.templates.showcase.ShowcaseClouds
 import com.pafoid.skate.templates.showcase.ShowcaseReplay
@@ -90,6 +91,8 @@ object FeatureShowcaseTemplate : ProjectTemplate {
         "Assets/Data/${SkillSet.FILE_NAME}",
         "Assets/Scripts/${ShowcaseSkills.SCRIPT}",
         "Assets/Scripts/${ShowcaseSigns.SCRIPT}",
+        "Assets/Scripts/${ShowcaseBoards.SCRIPT}",
+        "Assets/Scripts/${FeatureShowcase.PANELS_SCRIPT}",
         "Assets/Scripts/${ShowcaseSettings.SCRIPT}",
         "Assets/Scripts/${ShowcaseClouds.SCRIPT}",
         "Assets/Scripts/${ShowcaseReplay.SCRIPT}",

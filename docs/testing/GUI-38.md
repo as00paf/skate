@@ -54,7 +54,7 @@ ratio presets (EDT-208) and the Feature Showcase station (SMP-25) come with thei
    `FeatureShowcase` scene.
 2. In the legend (top left) click **Screen ratios: between Particles and PostFX**: the camera flies to the `Ratios`
    pad, between the Particles pad and the PostFX pad. You see a white 16:9 board with a red (top left), blue (top
-   right), green (bottom left) and yellow (bottom right) block in its corners, and a sign at the pad's right edge.
+   right), green (bottom left) and yellow (bottom right) block in its corners, and a sign at the pad's front edge.
 
 ## In the editor
 
