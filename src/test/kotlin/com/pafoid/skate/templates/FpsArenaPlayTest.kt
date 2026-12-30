@@ -56,6 +56,7 @@ class FpsArenaPlayTest {
         val scene = ScenePlaySnapshot.capture(session.scene(FpsArenaTemplate.SCENE_NAME), serializer).decode(serializer)
         val name = FpsArenaTemplate.enemyName(1, 0)
         scene.children.filter { it.name.startsWith("Enemy_") && it.name != name }.forEach { scene.removeChild(it) }
+        scene.startArenaAtOnce()
         edit(scene)
 
         val host = session.playEngine()

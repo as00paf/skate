@@ -82,6 +82,7 @@ class FpsArenaEnemySoundsTest {
         val serializer = session.engine.serializer
         val saved = ScenePlaySnapshot.capture(session.scene(FpsArenaTemplate.SCENE_NAME), serializer)
         return saved.decode(serializer).also {
+            it.startArenaAtOnce()
             val health = checkNotNull(it.findFirstByName(FpsArenaTemplate.PLAYER)).requireComponent<HealthComponent>()
             health.max = 10_000f
             health.current = health.max
