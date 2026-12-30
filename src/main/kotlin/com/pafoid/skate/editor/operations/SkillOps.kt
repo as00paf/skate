@@ -1,7 +1,10 @@
 package com.pafoid.skate.editor.operations
 
 import com.pafoid.skate.editor.commands.project.EditSkillsCommand
+import com.pafoid.skate.editor.commands.project.IdChange
+import com.pafoid.skate.editor.commands.project.SceneIds
 import com.pafoid.skate.editor.commands.project.SkillProgressCommand
+import com.pafoid.skate.editor.commands.project.definingFrom
 import com.pafoid.skate.engine.gameplay.skills.DEFAULT_SKILL_PROFILE
 import com.pafoid.skate.engine.gameplay.skills.PRIVATE_SKILL_PROFILE
 import com.pafoid.skate.engine.gameplay.skills.SkillDefinition
@@ -132,6 +135,35 @@ object SkillOps {
         return session.edit(command.takeUnless { it.isNoOp })
     }
 
+    data class RenameArgs(val skill: String, val id: String)
+
+    val rename = object : Operation<RenameArgs>(
+        "skills.rename",
+        "Changes the id of a skill, the skills that require or exclude it, and the starting skills and slots of the " +
+            "Skills components in scenes and prefabs. ${DefinitionRename.SCRIPTS_DOC}; one undo step",
+        OpKind.EDIT,
+        listOf(skillParam, DefinitionRename.newIdParam),
+    ) {
+        override fun parse(args: OpArgs) = RenameArgs(args.string("skill"), args.string("id"))
+
+        override fun run(session: EditorSession, args: RenameArgs): OpResult {
+            val change = IdChange(args.skill, args.id)
+            val skills = service(session)
+            val before = skills.set
+            val after = before.copy(skills = before.skills.map { it.renamed(change) })
+            return DefinitionRename("Skill", change, before.skills.map { it.id }, SceneIds.SKILL).run(
+                session,
+                listOf(SkillSetFile.change(file(session), before, after, skills.definingFrom(before))),
+            )
+        }
+
+        private fun SkillDefinition.renamed(change: IdChange) = copy(
+            id = change.of(id),
+            requires = requires.map { it.copy(skill = change.of(it.skill)) },
+            excludes = change.of(excludes),
+        )
+    }
+
     val unlock = object : Operation<SkillArgs>(
         "skills.unlock",
         "Buys the next rank of a skill with a profile's points, under the rules of the game; one undo step",
@@ -231,5 +263,5 @@ object SkillOps {
         }
     }
 
-    val all: List<Operation<*>> = listOf(list, define, unlock, refund, reset, grant)
+    val all: List<Operation<*>> = listOf(list, define, rename, unlock, refund, reset, grant)
 }

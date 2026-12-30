@@ -24,8 +24,10 @@ import com.pafoid.skate.engine.gameplay.quests.QuestDefinition
 import com.pafoid.skate.engine.gameplay.quests.QuestReward
 import com.pafoid.skate.engine.gameplay.quests.QuestSet
 import com.pafoid.skate.engine.gameplay.skills.SkillDefinition
+import com.pafoid.skate.engine.gameplay.skills.SkillRequirement
 import com.pafoid.skate.engine.gameplay.skills.SkillSet
 import com.pafoid.skate.engine.gameplay.skills.SkillTree
+import com.pafoid.skate.engine.gameplay.skills.SkillsComponent
 import com.pafoid.skate.engine.gameplay.weapons.WeaponDefinition
 import com.pafoid.skate.engine.gameplay.weapons.WeaponSet
 import com.pafoid.skate.engine.getComponent
@@ -189,6 +191,59 @@ class DefinitionRenameTest {
         assertTrue(session.undo())
         assertEquals("weapon_1", open.getComponent<WeaponHolderComponent>()?.activeId)
         assertTrue("weapon_1" in prefabFile.readText())
+    }
+
+    @Test
+    fun Skill_StaysWithTheCharactersThatHaveIt_AndUndoes() {
+        fun skill(id: String, column: Int) = SkillDefinition(id, "tree", "n", "d", column = column)
+        val set = SkillSet(
+            listOf(SkillTree("tree", "n")),
+            listOf(
+                skill("dash", 0),
+                skill("dash_2", 1).copy(requires = listOf(SkillRequirement("dash"))),
+                skill("block", 2).copy(excludes = listOf("dash")),
+            ),
+        )
+        SkillOps.file(session).writeText(set.encode())
+        File(root, "Assets/Scripts/uses.lua").apply { parentFile.mkdirs() }.writeText("ctx.skills.use('dash')")
+        fun player(name: String) = GameObject(name).apply {
+            val slots = mutableListOf("dash=dash", "skill.slot2=dash_2")
+            addComponent(SkillsComponent(granted = mutableListOf("dash_2", "dash"), slots = slots))
+        }
+        val open = addOpen(player("Open"))
+        val prefabFile = File(ProjectLayout.assetsDir(root), "Prefabs/Guard.prefab")
+        PrefabStore(serializer).save(PrefabService(serializer).createAsset("Guard", player("Guard")), prefabFile)
+        val overrides = mutableMapOf(
+            "|SkillsComponent#0|slots" to Json.parseToJsonElement("""["skill.slot1=dash"]"""),
+            "|SkillsComponent#0|granted" to Json.parseToJsonElement("""["dash"]"""),
+        )
+        writeClosed(player("Closed").apply { addComponent(PrefabInstance("Guard", overrides)) })
+        val filesBefore = listOf(closed, prefabFile).map { it.readText() }
+
+        val result = changed(SkillOps.rename, """{"skill":"dash","id":"rush"}""") as OpResult.Ok
+
+        val scripts = result.data.jsonObject.getValue("scripts").jsonArray.map { it.jsonPrimitive.content }
+        assertEquals(listOf("Assets/Scripts/uses.lua"), scripts)
+        val saved = SkillSet.decode(SkillOps.file(session).readText()).skills
+        assertEquals(listOf("rush", "dash_2", "block"), saved.map { it.id })
+        assertEquals("rush", saved[1].requires.single().skill)
+        assertEquals(listOf("rush"), saved[2].excludes)
+        val guard = PrefabService(serializer).instantiate(PrefabStore(serializer).load(prefabFile))
+        val character = readClosed().single()
+        for (go in listOf(open, character, guard)) {
+            val skills = requireNotNull(go.getComponent<SkillsComponent>())
+            assertEquals(listOf("dash_2", "rush"), skills.granted.toList(), go.name)
+            assertEquals(listOf("dash=rush", "skill.slot2=dash_2"), skills.slots.toList(), go.name)
+        }
+        val renamedOverrides = character.getComponent<PrefabInstance>()?.overrides?.values?.map { it.toString() }
+        assertEquals(listOf("""["skill.slot1=rush"]""", """["rush"]"""), renamedOverrides)
+
+        assertTrue(session.undo())
+        val restored = requireNotNull(open.getComponent<SkillsComponent>())
+        assertEquals(listOf("dash_2", "dash"), restored.granted.toList())
+        assertEquals(listOf("dash=dash", "skill.slot2=dash_2"), restored.slots.toList())
+        assertEquals(filesBefore, listOf(closed, prefabFile).map { it.readText() })
+        assertEquals(set, SkillOps.service(session).set)
     }
 
     @Test

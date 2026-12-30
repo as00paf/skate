@@ -6,6 +6,7 @@ The Skills window edits the game's skill trees, saved in `Assets/Data/game.skill
 
 **Add Tree** adds a tree; each tree is a tab. **Add Skill** puts a skill in the first empty cell, and a double-click on an empty cell puts one there. **Drag** a skill to move it; dropped on another skill, the two change places. Click a skill to edit it in the **Skill** tab:
 
+- **ID:** the name that scripts use. When you change it, the skills that need or exclude it follow, and so do the **Skills** components in scenes and prefabs. Scripts do not: the Console names those that still use the old id. Stop the game first.
 - **To unlock it:** its ranks, its cost in skill points, and the level, quests and skills it needs first. An arrow goes from a required skill to the one that needs it. A red line joins two skills that exclude each other.
 - **Permanent bonuses:** changes to the stats of the character, once for each rank. The object needs a **Stats** component with that stat. The engine itself reads the stats `moveSpeed` and `jumpHeight`; declare them with a base of 1.
 - **When used:** turn on **Active skill** for one the player triggers. Each use can cost a stat and give bonuses for a time. The effect itself, such as a dash, is a script that listens to `skill.activated`.
@@ -26,4 +27,4 @@ The **Text** field under a key holds what the player reads, in the game's curren
 
 ## From the command line
 
-The same actions exist as operations for the CLI and MCP: `skills.list`, `skills.define`, `skills.unlock`, `skills.refund`, `skills.reset` and `skills.grant`. `text.list` lists these texts and those that are missing, and `text.set` writes one.
+The same actions exist as operations for the CLI and MCP: `skills.list`, `skills.define`, `skills.rename`, `skills.unlock`, `skills.refund`, `skills.reset` and `skills.grant`. `text.list` lists these texts and those that are missing, and `text.set` writes one.

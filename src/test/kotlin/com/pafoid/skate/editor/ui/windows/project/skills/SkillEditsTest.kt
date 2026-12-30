@@ -41,15 +41,6 @@ class SkillEditsTest {
     }
 
     @Test
-    fun UpdateSkill_ANewId_IsFollowedByRequirementsAndExclusions() {
-        val first = SkillEdits.updateSkill(set, "a", set.of("a").copy(id = "x"))
-        val edited = SkillEdits.updateSkill(first, "d", set.of("d").copy(id = "y"))
-        assertEquals("x", edited.of("b").requires.single().skill)
-        assertEquals(listOf("y"), edited.of("c").excludes)
-        assertValid(edited)
-    }
-
-    @Test
     fun UpdateSkill_AnotherTree_KeepsItsCellOnlyWhenFree() {
         val edited = SkillEdits.updateSkill(set, "a", set.of("a").copy(tree = "mind"))
         assertEquals(SkillCell(1, 0), edited.of("a").cell)

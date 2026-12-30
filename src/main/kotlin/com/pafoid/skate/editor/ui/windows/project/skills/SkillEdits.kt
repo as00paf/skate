@@ -1,7 +1,6 @@
 package com.pafoid.skate.editor.ui.windows.project.skills
 
 import com.pafoid.skate.engine.gameplay.skills.SkillDefinition
-import com.pafoid.skate.engine.gameplay.skills.SkillRequirement
 import com.pafoid.skate.engine.gameplay.skills.SkillSet
 import com.pafoid.skate.engine.gameplay.skills.SkillTree
 
@@ -41,7 +40,7 @@ object SkillEdits {
         val there = at(set, skill.tree, skill.cell)?.takeIf { it.id != id }
         val changedTree = skill.tree != before.tree
         val placed = if (changedTree && there != null) skill.placedAt(freeCell(set, skill.tree)) else skill
-        val replaced = set.copy(
+        return set.copy(
             skills = set.skills.map {
                 when (it.id) {
                     id -> placed
@@ -50,8 +49,6 @@ object SkillEdits {
                 }
             },
         )
-        if (skill.id == id) return replaced
-        return replaced.copy(skills = replaced.skills.map { it.renamed(id, skill.id) })
     }
 
     fun removeSkill(set: SkillSet, id: String): SkillSet = set.copy(
@@ -93,11 +90,6 @@ object SkillEdits {
         set.skills.firstOrNull { it.tree == tree && it.cell == cell }
 
     private fun SkillDefinition.placedAt(cell: SkillCell) = copy(column = cell.column, row = cell.row)
-
-    private fun SkillDefinition.renamed(from: String, to: String) = copy(
-        requires = requires.map { if (it.skill == from) SkillRequirement(to, it.rank) else it },
-        excludes = excludes.map { if (it == from) to else it },
-    )
 
     private fun unique(prefix: String, taken: Set<String>) =
         generateSequence(1) { it + 1 }.map { "${prefix}_$it" }.first { it !in taken }
