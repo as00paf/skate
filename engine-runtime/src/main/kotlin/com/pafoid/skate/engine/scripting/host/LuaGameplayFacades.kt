@@ -71,6 +71,7 @@ internal class LuaGameplayFacades(
             "lifetimeMin" -> num(p.lifetimeMin)
             "lifetimeMax" -> num(p.lifetimeMax)
             "lit" -> bool(p.lit)
+            "litBrightness" -> num(p.litBrightness)
             else -> super.get(key)
         }
 
@@ -88,6 +89,7 @@ internal class LuaGameplayFacades(
                 "lifetimeMin" -> p.lifetimeMin = value.checkdouble().toFloat()
                 "lifetimeMax" -> p.lifetimeMax = value.checkdouble().toFloat()
                 "lit" -> p.lit = value.checkboolean()
+                "litBrightness" -> p.litBrightness = value.checkdouble().toFloat()
                 else -> super.set(key, value)
             }
         }

@@ -271,7 +271,7 @@ open class FeatureShowcaseSmokeTest {
     @Order(1)
     fun Showcase_Particles_EveryEmitterHasLiveParticlesAfterHalfASecond() {
         val emitters = area("Particles").filter { it.getComponent<ParticleEmitter>() != null }
-        assertEquals(6, emitters.size, "particle emitters: ${emitters.map { it.name }}")
+        assertEquals(7, emitters.size, "particle emitters: ${emitters.map { it.name }}")
         val dead = emitters.filter { (particleCounts[it.name] ?: 0) == 0 }.map { it.name }
         assertTrue(dead.isEmpty(), "emitters with no live particles 0.5 s into Play: $dead ($particleCounts)")
         val looping = emitters.filter { it.name != "[Particles] Sparks" }

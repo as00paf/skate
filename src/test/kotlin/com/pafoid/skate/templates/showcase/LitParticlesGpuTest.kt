@@ -49,16 +49,17 @@ class LitParticlesGpuTest {
         RhiContext.device = null
     }
 
-    private fun puff(lit: Boolean) = ParticleEmitter(
+    private fun puff(lit: Boolean, brightness: Float = 1f) = ParticleEmitter(
         shape = EmissionShape.POINT, emissionRate = 0f, burstCount = 1, looping = false, seed = 1, softness = 0f,
-        lit = lit,
+        lit = lit, litBrightness = brightness,
         lifetimeMin = 100f, lifetimeMax = 100f, speedMin = 0f, speedMax = 0f, startSize = 2f, endSize = 2f,
         startColor = Vector4f(1f), endColor = Vector4f(1f),
     )
 
-    private fun powder(lit: Boolean) = ParticleEmitter(
+    private fun powder(lit: Boolean, brightness: Float = 1f) = ParticleEmitter(
         shape = EmissionShape.SPHERE, shapeRadius = 0.7f, emissionRate = 45f, seed = 5, lit = lit,
         lifetimeMin = 1f, lifetimeMax = 2f, speedMin = 0.1f, speedMax = 0.6f, startSize = 0.4f, endSize = 1.5f,
+        litBrightness = brightness,
         startColor = Vector4f(1f, 1f, 1f, 0.85f), endColor = Vector4f(1f, 1f, 1f, 0f),
     )
 
@@ -121,13 +122,17 @@ class LitParticlesGpuTest {
         view(SHADE) { stage(NOON, puff(true), HIGH) { box(it, Vector3f(0f, 4.5f, 0f), Vector3f(6f, 0.1f, 6f)) } },
     )
 
+    private val onGround = listOf(NOON to "day", NIGHT to "night").flatMap { (hour, time) ->
+        listOf(1, 2).map { view("ground-$time-$it") { stage(hour, puff(true, it.toFloat()), LOW) } }
+    }
+
     private val pictures = listOf(NOON to "day", NIGHT to "night").flatMap { (hour, time) ->
         listOf(false to "off", true to "on").map { (lit, setting) ->
             view("powder-$time-$setting") { stage(hour, powder(lit), Vector3f(0f, 0.7f, 0f)) }
-        }
+        } + view("powder-$time-bright") { stage(hour, powder(true, 2f), Vector3f(0f, 0.7f, 0f)) }
     }
 
-    private val views = puffs + pictures
+    private val views = puffs + onGround + pictures
 
     private val cost = view("cost") {
         val scene = stage(NOON, many(), HIGH) { scene ->
@@ -218,10 +223,31 @@ class LitParticlesGpuTest {
         assertTrue(night[0] < day[0] / 2, "$backend: night $night, day $day")
         assertTrue(lamp[0] > night[0] + 60 && lamp[0] > lamp[2] + 40, "$backend: red lamp $lamp, without $night")
         assertTrue(shade[0] < day[0] - 10, "$backend: under a roof $shade, in the sun $day")
+        assertBrightness(backend, frames)
+    }
+
+    private fun assertBrightness(backend: String, frames: Map<String, ByteArray>) {
+        fun puffAndGround(view: String): Pair<Int, Int> {
+            val frame = frames.getValue(view)
+            fun at(x: Int) = pixel(frame, x, HEIGHT / 2 - 30).min()
+            return at(WIDTH / 2) to at(WIDTH * 3 / 4)
+        }
+        val seen = onGround.associate { it.name to puffAndGround(it.name) }
+        println("Lit particles on white ground, puff to ground, $backend: $seen")
+        val (dayPuff, dayGround) = seen.getValue("ground-day-2")
+        val (nightPuff, nightGround) = seen.getValue("ground-night-2")
+        assertTrue(dayPuff > dayGround + 10, "$backend: at 2 by day $seen")
+        assertTrue(seen.getValue("ground-day-1").first < dayPuff - 10, "$backend: at 1 by day $seen")
+        assertTrue(nightPuff < dayGround - 60, "$backend: at 2 by night $seen")
+        assertTrue(nightPuff > nightGround, "$backend: at 2 on the dark ground $seen")
     }
 
     private fun puffColor(frame: ByteArray): List<Int> {
-        val at = (HEIGHT * 5 / 8 * WIDTH + WIDTH / 2) * 4
+        return pixel(frame, WIDTH / 2, HEIGHT * 5 / 8)
+    }
+
+    private fun pixel(frame: ByteArray, x: Int, y: Int): List<Int> {
+        val at = (y * WIDTH + x) * 4
         return List(3) { frame[at + it].toInt() and 255 }
     }
 
@@ -240,6 +266,7 @@ class LitParticlesGpuTest {
         const val SHADE = "puff-shade-on"
         const val MAX_COST_MS = 1.0
         val HIGH = Vector3f(0f, 1.8f, 0f)
+        val LOW = Vector3f(0f, 0.9f, 0f)
         val PASSES = setOf("ShadowPass", "GeometryPass", "TransparentPass", "ParticlePass")
     }
 }

@@ -399,8 +399,11 @@ These work the same in Kotlin Script, Lua and TypeScript (Lua calls functions wi
     ignored.
   - `lit = true` lights the particles with the sun, the sky and nearby lights, so dust and smoke darken at night.
     `false` (the default) keeps their own colors, right for fire and sparks.
-  - Colors, sizes, `gravity`, `endSpeedScale` and `lit` belong to the emitter, so the live particles change with it. Two
-    colors in the air at once need two emitters. Speeds and lifetimes count for new particles only. A burst spawns on
+  - `litBrightness` multiplies that light. At 1 (the default) white particles are as bright as white ground, so they do
+    not show on it; at 2, snow powder stands out on sunlit snow and still darkens at night. It has no effect while `lit`
+    is false.
+  - Colors, sizes, `gravity`, `endSpeedScale`, `lit` and `litBrightness` belong to the emitter, so the live particles
+    change with it. Two colors in the air at once need two emitters. Speeds and lifetimes count for new particles only. A burst spawns on
     the next particle update, so two bursts in one frame share the last values set.
 - **Clouds:** `ctx.scene.clouds`, the Cloud Layer of the scene's root; null when it has none.
   - `transitionTo("CLOUDY", 20)` eases the clouds to a weather preset over 20 seconds of game time: `CLEAR_DAY`,
@@ -1646,6 +1649,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `lifetimeMax` | `var lifetimeMax: Float` | Longest life (s) of new particles. |
 | `lifetimeMin` | `var lifetimeMin: Float` | Shortest life (s) of new particles. |
 | `lit` | `var lit: Boolean` | Lights the particles with the scene's sun, sky and nearby lights; false keeps their own colors. Live particles change too. |
+| `litBrightness` | `var litBrightness: Float` | Multiplies the light of lit particles: 1 is as bright as white ground, 2 stands out on sunlit snow; no effect while lit is false. Negative, NaN or infinite values are ignored. Live particles change too. |
 | `particleCount` | `val particleCount: Int` | Particles alive now. |
 | `play` | `fun play(): Unit` | Starts emitting from the beginning (its burst, then its rate), clearing live particles. |
 | `speedMax` | `var speedMax: Float` | Highest launch speed (m/s) of new particles. |

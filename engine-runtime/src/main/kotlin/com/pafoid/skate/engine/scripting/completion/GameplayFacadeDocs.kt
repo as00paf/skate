@@ -33,6 +33,9 @@ internal val GAMEPLAY_FACADE_DOCS = mapOf(
     "ScriptParticleEmitter.lit" to
         "Lights the particles with the scene's sun, sky and nearby lights; false keeps their own colors. " +
         "Live particles change too.",
+    "ScriptParticleEmitter.litBrightness" to
+        "Multiplies the light of lit particles: 1 is as bright as white ground, 2 stands out on sunlit snow; no " +
+        "effect while lit is false. Negative, NaN or infinite values are ignored. Live particles change too.",
     "ScriptParticleEmitter.play" to
         "Starts emitting from the beginning (its burst, then its rate), clearing live particles.",
     "ScriptParticleEmitter.stop" to "Stops emitting; live particles finish their lives.",

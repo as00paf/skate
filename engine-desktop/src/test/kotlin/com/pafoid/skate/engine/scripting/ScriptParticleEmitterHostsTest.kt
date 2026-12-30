@@ -61,6 +61,7 @@ class ScriptParticleEmitterHostsTest {
         assertEquals(0.5f, emitter.endSpeedScale)
         assertEquals(Vector3f(0f, -4f, 1f), emitter.gravity)
         assertEquals(true, emitter.lit)
+        assertEquals(2.5f, emitter.litBrightness)
     }
 
     @Test
@@ -70,7 +71,8 @@ class ScriptParticleEmitterHostsTest {
         onCreate { ctx ->
             val p = ctx.scene.find("Puff")!!.getComponent<ScriptParticleEmitter>()!!
             val read = p.startSize == 0.3f && p.endSize == 0.1f && p.speedMin == 1f && p.speedMax == 2f &&
-                p.lifetimeMin == 1f && p.lifetimeMax == 2f && p.endSpeedScale == 1f && !p.lit
+                p.lifetimeMin == 1f && p.lifetimeMax == 2f && p.endSpeedScale == 1f && !p.lit &&
+                p.litBrightness == 1f
             p.startColor = Vector4f(5f, 0.5f, -1f, 1f)
             val clamped = p.startColor == Vector4f(1f, 0.5f, 0f, 1f)
             p.startColor = p.startColor.apply { w = 0.25f }
@@ -89,6 +91,9 @@ class ScriptParticleEmitterHostsTest {
             p.gravity = p.gravity.apply { z = 1f }
             p.gravity = Vector3f(0f, Float.NaN, 0f)
             p.lit = true
+            p.litBrightness = 2.5f
+            p.litBrightness = -1f
+            p.litBrightness = Float.NaN
             ctx.log.info("read " + (read && p.lit) + " " + clamped + " " + p.burst($BURST))
         }
         """.trimIndent(),
@@ -102,7 +107,7 @@ class ScriptParticleEmitterHostsTest {
           local p = ctx.scene.find("Puff").getComponent("ParticleEmitter")
           local read = math.abs(p.startSize - 0.3) < 1e-6 and math.abs(p.endSize - 0.1) < 1e-6 and p.speedMin == 1
             and p.speedMax == 2 and p.lifetimeMin == 1 and p.lifetimeMax == 2 and p.endSpeedScale == 1
-            and p.lit == false
+            and p.lit == false and p.litBrightness == 1
           p.startColor = { x = 5, y = 0.5, z = -1 }
           local c = p.startColor
           local clamped = c.x == 1 and c.y == 0.5 and c.z == 0 and c.w == 1
@@ -122,6 +127,9 @@ class ScriptParticleEmitterHostsTest {
           p.gravity.z = 1
           p.gravity = { x = 0, y = 0 / 0, z = 0 }
           p.lit = true
+          p.litBrightness = 2.5
+          p.litBrightness = -1
+          p.litBrightness = 0 / 0
           ctx.log.info("read " .. tostring(read and p.lit) .. " " .. tostring(clamped) .. " " .. tostring(p.burst($BURST)))
         end
         """.trimIndent(),
@@ -139,7 +147,7 @@ class ScriptParticleEmitterHostsTest {
                   const near = (a: number, b: number) => Math.abs(a - b) < 1e-6;
                   const read = near(p.startSize, 0.3) && near(p.endSize, 0.1) && p.speedMin === 1 && p.speedMax === 2
                     && p.lifetimeMin === 1 && p.lifetimeMax === 2 && p.endSpeedScale === 1
-                    && p.lit === false;
+                    && p.lit === false && p.litBrightness === 1;
                   p.startColor = { x: 5, y: 0.5, z: -1 };
                   const c = p.startColor;
                   const clamped = c.x === 1 && c.y === 0.5 && c.z === 0 && c.w === 1;
@@ -159,6 +167,9 @@ class ScriptParticleEmitterHostsTest {
                   p.gravity.z = 1;
                   p.gravity = { x: 0, y: NaN, z: 0 };
                   p.lit = true;
+                  p.litBrightness = 2.5;
+                  p.litBrightness = -1;
+                  p.litBrightness = NaN;
                   ctx.log.info("read " + (read && p.lit) + " " + clamped + " " + p.burst($BURST));
                 }
                 """.trimIndent(),
