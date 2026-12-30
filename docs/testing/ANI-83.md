@@ -27,3 +27,10 @@ It shows most on the brown climbing wall. It was there before.
 
 `ParkourClimbPoseTest`, the real scene with its clips, physics and IK, no window: hips, chest and head face the ladder,
 the climbing wall and the pole; hands and feet are on their own sides; on the ladder they are within 15 cm of it.
+
+## Run by the agent (2026-12-29)
+
+- Editor window, Play, the runner placed before the ladder, W for 0.9 s, then held (job
+  `20261229-190931-animation-3af8`, `shot-15s.png`): his back is to the camera, his hands and feet are on the ladder on
+  their own sides.
+- Not seen in a window: climbing down, the climbing wall and the pole (the last two are covered by the test).
