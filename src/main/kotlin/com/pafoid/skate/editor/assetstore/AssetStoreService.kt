@@ -1,24 +1,15 @@
 package com.pafoid.skate.editor.assetstore
 
-import com.pafoid.skate.editor.assetstore.providers.catalog.CatalogPackProvider.Companion.PACK_MAX_ENTRIES
 import com.pafoid.skate.editor.events.AssetStoreEvent
 import com.pafoid.skate.engine.assets.attribution.AttributionLedger
 import com.pafoid.skate.engine.utils.Hashing
 import java.io.File
-import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Semaphore
 
 interface StoreJobs {
     fun io(block: () -> Unit)
     fun main(block: () -> Unit)
-}
-
-class StoreDownload(val title: String, val cancel: CancelToken) {
-    @Volatile var done: Long = 0
-    @Volatile var total: Long? = null
-    @Volatile var converting: Boolean = false
-    val fraction: Float get() = total?.takeIf { it > 0 }?.let { (done.toFloat() / it).coerceIn(0f, 1f) } ?: 0f
 }
 
 class AssetStoreService(
@@ -73,7 +64,7 @@ class AssetStoreService(
     private val thumbnailsPending = ConcurrentHashMap.newKeySet<String>()
     private val thumbnailsFailed = ConcurrentHashMap.newKeySet<String>()
     private val thumbnailSlots = Semaphore(4)
-    private val downloader = StagingDownloader(http)
+    private val fetcher = StoreFetcher(http)
 
     val provider: AssetStoreProvider
         get() = checkNotNull(registry.get(providerId)) { "No asset store provider '$providerId'" }
@@ -152,33 +143,17 @@ class AssetStoreService(
         val project = projectDir() ?: run { downloadError = tr("assetstore.error.no_project", emptyList()); return }
         val ref = target.summary.ref
         val p = registry.get(ref.providerId) ?: return
-        val job = StoreDownload(target.summary.title, CancelToken())
+        val job = StoreDownload(target.summary.title)
         download = job
         downloadError = null
         importWarnings = emptyList()
         jobs.io {
-            val result = runCatching {
-                target.blocker?.let { throw IOException(it) }
-                StorePaths.ensureHiddenDir(project)
-                val staging = StorePaths.stagingDir(project, ref.providerId, ref.sourceId, variant.id)
-                val plan = p.resolveDownload(target, variant)
-                val staged = downloader.download(plan, staging, job.cancel) { done, total ->
-                    job.done = done
-                    job.total = total
-                }
-                if (job.cancel.isCancelled) throw StoreCancelledException()
-                job.converting = variant.format == SourceFormat.USD
-                val prepared = p.prepare(target, variant, staging, staged, job.cancel)
-                if (job.cancel.isCancelled) throw StoreCancelledException()
-                val importPlan = p.importPlan(target, variant, prepared.staged)
-                if (importPlan.entries.isEmpty()) throw IOException("Nothing importable in ${target.summary.title}")
-                StoreImportRequest(target, variant, staging, importPlan, prepared.modifications) to prepared.warnings
-            }
+            val result = runCatching { fetcher.fetch(p, target, variant, project, job) }
             jobs.main {
                 download = null
-                result.onSuccess { (request, warnings) ->
-                    importWarnings = warnings
-                    import(request)
+                result.onSuccess { fetched ->
+                    importWarnings = fetched.warnings
+                    import(fetched.request)
                 }.onFailure { if (it !is StoreCancelledException) downloadError = it.message ?: it.javaClass.simpleName }
             }
         }
@@ -199,25 +174,14 @@ class AssetStoreService(
             downloadError = tr("assetstore.error.unknown_pack", listOf(zip.name))
             return
         }
-        val job = StoreDownload(target?.summary?.title ?: ref.sourceId, CancelToken())
+        val job = StoreDownload(target?.summary?.title ?: ref.sourceId)
         download = job
         downloadError = null
         jobs.io {
-            val result = runCatching {
-                val details = target ?: p.details(ref)
-                val variant = details.variants.first()
-                StorePaths.ensureHiddenDir(project)
-                val staging = StorePaths.stagingDir(project, ref.providerId, ref.sourceId, variant.id)
-                staging.deleteRecursively()
-                val staged = StoreZip.extract(zip, staging, maxEntries = PACK_MAX_ENTRIES) { StoreFormats.isImportable(it) }
-                if (job.cancel.isCancelled) throw StoreCancelledException()
-                val plan = p.importPlan(details, variant, staged)
-                if (plan.entries.isEmpty()) throw IOException("${zip.name} has no glTF, GLB or OBJ models (FBX and Blend packs are not importable yet)")
-                StoreImportRequest(details, variant, staging, plan)
-            }
+            val result = runCatching { fetcher.unpack(p, target ?: p.details(ref), zip, project, job) }
             jobs.main {
                 download = null
-                result.onSuccess { import(it) }
+                result.onSuccess { import(it.request) }
                     .onFailure { if (it !is StoreCancelledException) downloadError = it.message ?: it.javaClass.simpleName }
             }
         }

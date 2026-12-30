@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.operations
 
+import com.pafoid.skate.editor.assetstore.AssetStores
 import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.commands.ExecutionTrackedCommand
 import com.pafoid.skate.editor.commands.ReportsFailure
@@ -9,6 +10,7 @@ import com.pafoid.skate.editor.settings.MemoryViewportAspectStore
 import com.pafoid.skate.editor.settings.ViewportAspectStore
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.UndoRedoManager
+import com.pafoid.skate.editor.systems.savedEditorSettings
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
@@ -231,6 +233,15 @@ class EditorSession(
     }
 
     var videoEncoder: VideoEncoder = FfmpegEncoder()
+
+    private var openedStores: AssetStores? = null
+
+    var assetStores: AssetStores
+        get() = openedStores
+            ?: AssetStores.online { savedEditorSettings(engine.serializer).blenderPath }.also { openedStores = it }
+        set(value) {
+            openedStores = value
+        }
 
     var gamePlayer: GamePlayer? = null
 

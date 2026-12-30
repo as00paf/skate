@@ -52,8 +52,10 @@ class CatalogPackProvider(
         return StorePage(items, end.takeIf { it < hits.size }?.toString(), hits.size)
     }
 
+    override fun pageUrl(ref: StoreAssetRef): String = pack(ref).pageUrl
+
     override fun details(ref: StoreAssetRef): StoreAssetDetails {
-        val pack = catalog.packs.firstOrNull { it.id == ref.sourceId } ?: throw NoSuchElementException("No pack ${ref.sourceId} in $id catalog")
+        val pack = pack(ref)
         return StoreAssetDetails(
             summary = summary(pack),
             description = null,
@@ -90,6 +92,9 @@ class CatalogPackProvider(
         val root = commonDir(picked)
         return ImportPlan(picked.map { ImportEntry(it, if (root.isEmpty()) it else it.removePrefix("$root/")) })
     }
+
+    private fun pack(ref: StoreAssetRef): CatalogPack = catalog.packs.firstOrNull { it.id == ref.sourceId }
+        ?: throw NoSuchElementException("No pack ${ref.sourceId} in $id catalog")
 
     private fun summary(pack: CatalogPack) = StoreAssetSummary(
         ref = StoreAssetRef(id, pack.id),

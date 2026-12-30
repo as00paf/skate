@@ -55,6 +55,8 @@ class FontsourceProvider(
         return StorePage(items, end.takeIf { it < visible.size }?.toString(), visible.size)
     }
 
+    override fun pageUrl(ref: StoreAssetRef): String = "$SITE/fonts/${ref.sourceId}"
+
     override fun details(ref: StoreAssetRef): StoreAssetDetails {
         val font = fetchFont(ref.sourceId)
         val family = font.string("family") ?: ref.sourceId
@@ -69,7 +71,7 @@ class FontsourceProvider(
             summary = summary(ref.sourceId, family, font.string("license"))
                 .copy(ref = StoreAssetRef(ID, ref.sourceId, font.string("version"))),
             description = listOfNotNull(category, subset?.let { "subset: $it" }).joinToString(", ").ifEmpty { null },
-            sourceUrl = "$SITE/fonts/${ref.sourceId}",
+            sourceUrl = pageUrl(ref),
             authors = emptyList(),
             license = license,
             variants = variants,

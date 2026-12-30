@@ -34,6 +34,7 @@ class AssetStoreServiceTest {
             return StorePage(items, if (start == 0) "2" else null, 4)
         }
 
+        override fun pageUrl(ref: StoreAssetRef) = "https://x/${ref.sourceId}"
         override fun details(ref: StoreAssetRef) = cc0Details(ref.sourceId).let { it.copy(summary = it.summary.copy(ref = ref)) }
         override fun resolveDownload(details: StoreAssetDetails, variant: StoreVariant) = DownloadPlan(listOf(DownloadItem("https://x/a.gltf", "a.gltf")))
         override fun importPlan(details: StoreAssetDetails, variant: StoreVariant, staged: List<String>) = ImportPlan(staged.map { ImportEntry(it, it) })
