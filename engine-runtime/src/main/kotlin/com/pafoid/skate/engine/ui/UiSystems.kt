@@ -194,7 +194,8 @@ class UiInputSystem(private val source: UiInputSource) : System() {
         consumedInput = hit != null || modal
 
         if (moved || f.pointerPressed) pointerActive = true
-        if (f.navigate.isNotEmpty() || f.next || f.previous || f.confirm) pointerActive = false
+        val stepped = f.next || f.previous || f.confirm
+        if (stepped || directions(f, modal).isNotEmpty()) pointerActive = false
         if (pointerActive && keyboardField == null) {
             hovered?.takeIf { it.canvas.pointerSelects }?.let { focusedId = it.go.uId }
         }
@@ -213,7 +214,7 @@ class UiInputSystem(private val source: UiInputSource) : System() {
             if (clickedNothing && textInput(byId) != null) focusedId = null
             handlePointer(hit, byId, f)
             handleTyping(byId, f)
-            handleNavigation(widgets, byId, f)
+            handleNavigation(widgets, byId, f, directions(f, modal))
 
             if (f.pause || f.cancel) {
                 val onCancel = active.lastOrNull { it.getComponent<UICanvasComponent>()?.onCancel != null }
@@ -229,6 +230,10 @@ class UiInputSystem(private val source: UiInputSource) : System() {
         publishHover(hovered?.go)
         publishFocus(byId)
     }
+
+    /** The stick belongs to the game until a modal canvas or the on-screen keyboard takes the input. */
+    private fun directions(f: UiInputFrame, modal: Boolean): Set<UiDirection> =
+        if (modal || keyboardField != null) f.navigate else f.navigateWithoutStick
 
     private fun widgetAt(widgets: List<UiNodeRef>, f: UiInputFrame): UiNodeRef? =
         widgets.lastOrNull { pxRect(it).contains(f.pointerX, f.pointerY) }
@@ -365,17 +370,15 @@ class UiInputSystem(private val source: UiInputSource) : System() {
         }
     }
 
-    private fun handleNavigation(widgets: List<UiNodeRef>, byId: Map<Int, UiNodeRef>, f: UiInputFrame) {
+    private fun handleNavigation(
+        widgets: List<UiNodeRef>,
+        byId: Map<Int, UiNodeRef>,
+        f: UiInputFrame,
+        directions: Set<UiDirection>,
+    ) {
         val candidates = focusables(widgets)
         for (d in UiDirection.values()) {
-            if (d !in f.navigate) continue
-            val current = focusedId?.let { byId[it] }
-            if (current != null && adjustInPlace(current, d)) continue
-            val from = current?.let { UiFocusable(it.go.uId, pxRect(it)) }
-            val group = current?.go?.parent?.takeIf { it.getComponent<UIElementComponent>()?.focusGroup == true }
-            val near = if (group == null) emptyList() else focusables(widgets.filter { it.go.parent === group })
-            val next = UiFocusNavigator.navigate(from, near, d) ?: UiFocusNavigator.navigate(from, candidates, d)
-            next?.let { focusedId = it }
+            if (d in directions) step(widgets, focusedId?.let { byId[it] }, d)
         }
         if (f.next) focusedId = UiFocusNavigator.cycle(focusedId, candidates, true)
         if (f.previous) focusedId = UiFocusNavigator.cycle(focusedId, candidates, false)
@@ -383,6 +386,15 @@ class UiInputSystem(private val source: UiInputSource) : System() {
             focusedId?.let { byId[it]?.go }?.let { activate(it, f.gamepad) }
         }
         if (focusedId != clickedTextId) clickedTextId = null
+    }
+
+    private fun step(widgets: List<UiNodeRef>, current: UiNodeRef?, d: UiDirection) {
+        if (current != null && adjustInPlace(current, d)) return
+        val from = current?.let { UiFocusable(it.go.uId, pxRect(it)) }
+        val group = current?.go?.parent?.takeIf { it.getComponent<UIElementComponent>()?.focusGroup == true }
+        val near = if (group == null) emptyList() else focusables(widgets.filter { it.go.parent === group })
+        val next = UiFocusNavigator.navigate(from, near, d) ?: UiFocusNavigator.navigate(from, focusables(widgets), d)
+        next?.let { focusedId = it }
     }
 
     /** Confirm on the focused widget. On a text input, gamepad confirm opens the on-screen keyboard; Enter submits. */
