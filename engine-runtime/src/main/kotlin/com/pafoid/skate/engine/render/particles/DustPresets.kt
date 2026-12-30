@@ -24,6 +24,8 @@ data class DustPreset(
     val tint: Float = 0f,
     /** 0 for chips, drops and sparks: they are too small to show a cut. */
     val softness: Float = DEFAULT_SOFTNESS,
+    /** Takes the scene's light, so it darkens at night. Off for what glows: sparks, fire and flashes. */
+    val lit: Boolean = !additive,
 ) {
     /** [scale] multiplies the count (clamped); [ground] (rgb 0..1) is mixed in by [tint]. */
     fun applyTo(emitter: ParticleEmitter, scale: Float, seed: Int, ground: Vector3f? = null) {
@@ -49,6 +51,7 @@ data class DustPreset(
         }
         emitter.additive = additive
         emitter.softness = softness
+        emitter.lit = lit
         emitter.texturePath = ""
         emitter.seed = seed
     }
@@ -79,7 +82,7 @@ object DustPresets {
     val GLASS = DustPreset(
         count = 50, speedMin = 2f, speedMax = 5f, lifetimeMin = 0.4f, lifetimeMax = 0.9f, startSize = 0.05f, endSize = 0.02f,
         gravity = 9.8f, startColor = Vector4f(0.85f, 0.95f, 1f, 0.9f), endColor = Vector4f(0.8f, 0.9f, 1f, 0f), additive = true,
-        endSpeedScale = 1f, softness = 0f,
+        endSpeedScale = 1f, softness = 0f, lit = true,
     )
     val METAL = DustPreset(
         count = 30, speedMin = 3f, speedMax = 7f, lifetimeMin = 0.25f, lifetimeMax = 0.6f, startSize = 0.04f, endSize = 0.01f,
