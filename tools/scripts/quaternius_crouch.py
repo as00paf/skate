@@ -24,5 +24,4 @@ CLIPS = [
 
 if __name__ == "__main__":
     quaternius_parkour.build([sys.argv[1]], CLIPS, sys.argv[2],
-                             "tools/scripts/quaternius_crouch.py (ANI-74) from Quaternius UAL 1 Standard, CC0 1.0",
-                             bind_relative=True)
+                             "tools/scripts/quaternius_crouch.py (ANI-74) from Quaternius UAL 1 Standard, CC0 1.0")

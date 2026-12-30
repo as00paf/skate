@@ -7,8 +7,10 @@ import com.pafoid.skate.engine.assets.data.models.animations.AnimationPath
 import com.pafoid.skate.engine.assets.data.models.animations.AnimationSampler
 import com.pafoid.skate.engine.assets.data.models.animations.InterpolationType
 import org.joml.Matrix3f
+import org.joml.Quaternionf
 import org.joml.Vector3f
 import org.lwjgl.assimp.AIAnimation
+import org.lwjgl.assimp.AIMatrix4x4
 import org.lwjgl.assimp.AINode
 import org.lwjgl.assimp.AINodeAnim
 import org.lwjgl.assimp.AIScene
@@ -31,6 +33,9 @@ fun clipName(path: String): String {
     val base = path.substringAfterLast('/').substringAfterLast('\\').substringBeforeLast('.')
     return base.substringAfter('@').ifEmpty { base }
 }
+
+private fun basisOf(m: AIMatrix4x4) =
+    Matrix3f(m.a1(), m.b1(), m.c1(), m.a2(), m.b2(), m.c2(), m.a3(), m.b3(), m.c3())
 
 class AnimationLoader {
 
@@ -62,9 +67,10 @@ class AnimationLoader {
         val sceneAnimations = scene.mAnimations() ?: throw Error("No animation found in animation file")
 
         val metres = metresPerUnit(scene, path)
+        val rests = if (AssimpLoader.isGltf(path)) nodeRests(scene.mRootNode()) else emptyMap()
         for (i in 0 until scene.mNumAnimations()) {
             val aiAnim = AIAnimation.create(sceneAnimations.get(i))
-            animations.add(processAnimation(path, name, aiAnim, HipsRest.of(scene, aiAnim), metres))
+            animations.add(processAnimation(path, name, aiAnim, HipsRest.of(scene, aiAnim), metres, rests))
         }
 
         return animations
@@ -76,6 +82,7 @@ class AnimationLoader {
         aiAnim: AIAnimation,
         hipsRest: HipsRest = HipsRest.NONE,
         metresPerUnit: Float = 1f,
+        nodeRests: Map<String, NodeRest> = emptyMap(),
     ): Animation {
         val ticksPerSecond = if (aiAnim.mTicksPerSecond() != 0.0) aiAnim.mTicksPerSecond().toFloat() else 60f
         val channels = mutableListOf<AnimationChannel>()
@@ -84,7 +91,9 @@ class AnimationLoader {
         val animationChannels = aiAnim.mChannels()
         for (i in 0 until (if (animationChannels == null) 0 else aiAnim.mNumChannels())) {
             val aiChannel = AINodeAnim.create(requireNotNull(animationChannels).get(i))
-            val nodeName = BoneNameMapper.map(aiChannel.mNodeName().dataString())
+            val sourceName = aiChannel.mNodeName().dataString()
+            val nodeName = BoneNameMapper.map(sourceName)
+            val nodeRest = nodeRests[sourceName] ?: NodeRest.NONE
             val isRoot = nodeName.equals("Hips", ignoreCase = true)
 
             if (aiChannel.mNumPositionKeys() > 0) {
@@ -99,10 +108,10 @@ class AnimationLoader {
                 }
             }
             if (aiChannel.mNumRotationKeys() > 0) {
-                channels += AnimationChannel(rotations(aiChannel, ticksPerSecond), nodeName, AnimationPath.ROTATION)
+                channels += AnimationChannel(rotations(aiChannel, ticksPerSecond, nodeRest), nodeName, AnimationPath.ROTATION)
             }
             if (aiChannel.mNumScalingKeys() > 0) {
-                channels += AnimationChannel(scales(aiChannel, ticksPerSecond), nodeName, AnimationPath.SCALE)
+                channels += AnimationChannel(scales(aiChannel, ticksPerSecond, nodeRest), nodeName, AnimationPath.SCALE)
             }
         }
 
@@ -139,24 +148,26 @@ class AnimationLoader {
         return AnimationSampler(times, values, InterpolationType.LINEAR, 3)
     }
 
-    private fun rotations(channel: AINodeAnim, ticksPerSecond: Float): AnimationSampler {
+    private fun rotations(channel: AINodeAnim, ticksPerSecond: Float, rest: NodeRest): AnimationSampler {
         val count = channel.mNumRotationKeys()
         val keys = channel.mRotationKeys()
         val times = FloatArray(count)
         val values = FloatArray(count * 4)
+        val turn = Quaternionf()
         for (k in 0 until if (keys == null) 0 else count) {
             val key = requireNotNull(keys).get(k)
             times[k] = key.mTime().toFloat() / ticksPerSecond
             val q = key.mValue()
-            values[k * 4] = q.x()
-            values[k * 4 + 1] = q.y()
-            values[k * 4 + 2] = q.z()
-            values[k * 4 + 3] = q.w()
+            rest.relative(turn.set(q.x(), q.y(), q.z(), q.w()))
+            values[k * 4] = turn.x
+            values[k * 4 + 1] = turn.y
+            values[k * 4 + 2] = turn.z
+            values[k * 4 + 3] = turn.w
         }
         return AnimationSampler(times, values, InterpolationType.LINEAR, 4)
     }
 
-    private fun scales(channel: AINodeAnim, ticksPerSecond: Float): AnimationSampler {
+    private fun scales(channel: AINodeAnim, ticksPerSecond: Float, rest: NodeRest): AnimationSampler {
         val count = channel.mNumScalingKeys()
         val keys = channel.mScalingKeys()
         val times = FloatArray(count)
@@ -164,11 +175,19 @@ class AnimationLoader {
         for (k in 0 until if (keys == null) 0 else count) {
             val key = requireNotNull(keys).get(k)
             times[k] = key.mTime().toFloat() / ticksPerSecond
-            values[k * 3] = key.mValue().x()
-            values[k * 3 + 1] = key.mValue().y()
-            values[k * 3 + 2] = key.mValue().z()
+            values[k * 3] = key.mValue().x() / rest.scale.x
+            values[k * 3 + 1] = key.mValue().y() / rest.scale.y
+            values[k * 3 + 2] = key.mValue().z() / rest.scale.z
         }
         return AnimationSampler(times, values, InterpolationType.LINEAR, 3)
+    }
+
+    private fun nodeRests(node: AINode?, out: MutableMap<String, NodeRest> = HashMap()): Map<String, NodeRest> {
+        if (node == null) return out
+        out.putIfAbsent(node.mName().dataString(), NodeRest.of(node))
+        val children = node.mChildren() ?: return out
+        for (i in 0 until node.mNumChildren()) nodeRests(AINode.create(children.get(i)), out)
+        return out
     }
 
     /** The FBX `UnitScaleFactor` (centimetres per unit) over 100. Without it, FBX is taken as centimetres (Mixamo), others as metres. */
@@ -212,6 +231,27 @@ class AnimationLoader {
     }
 
     /**
+     * A node's rest turn and scale. A glTF key replaces the node's whole local transform, rest included, and the engine
+     * plays a key on top of the bind pose, so the rest is taken out of it. FBX keys come without the bone's pre-rotation.
+     */
+    class NodeRest(rotation: Quaternionf, val scale: Vector3f) {
+        private val inverse = Quaternionf(rotation).conjugate()
+
+        fun relative(key: Quaternionf): Quaternionf = key.premul(inverse)
+
+        companion object {
+            val NONE = NodeRest(Quaternionf(), Vector3f(1f))
+
+            fun of(node: AINode): NodeRest {
+                val basis = basisOf(node.mTransformation())
+                val scale = basis.getScale(Vector3f())
+                val flat = minOf(scale.x, scale.y, scale.z) <= 0f
+                return if (flat) NONE else NodeRest(basis.getNormalizedRotation(Quaternionf()), scale)
+            }
+        }
+    }
+
+    /**
      * The hips' rest height in their parent and the parent-to-hips turn, from the clip file's own node tree. A clip's
      * hips height is `key - rest`, so a clip that crouches plays crouched on a skeleton whose bind pose stands.
      */
@@ -233,9 +273,7 @@ class AnimationLoader {
                 val hips = names.firstOrNull { BoneNameMapper.map(it).equals("Hips", ignoreCase = true) }
                 val node = hips?.let { name -> scene.mRootNode()?.let { find(it, name) } }
                 val t = node?.mTransformation()
-                val basis = t?.let {
-                    Matrix3f(it.a1(), it.b1(), it.c1(), it.a2(), it.b2(), it.c2(), it.a3(), it.b3(), it.c3())
-                }
+                val basis = t?.let(::basisOf)
                 val invertible = t != null && basis != null && basis.determinant() != 0f
                 return if (invertible) HipsRest(requireNotNull(t).b4(), requireNotNull(basis).invert()) else NONE
             }
