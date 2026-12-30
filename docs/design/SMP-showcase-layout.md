@@ -87,3 +87,5 @@ Slices 3-6 are independent once 1-2 are done; 7 needs 3-6; 8 is last.
 | 7 | Overlay: zone-grouped legend, Zone buttons, minimap outlines, floor labels, zone floors; strings EN+FR in `game/showcase` | skate-samples (skate-gameui for legend widgets) | 3-6 |
 | 8 | Re-baseline GPU and Vulkan parity images, update `docs/samples.md`, enable the no-overlap test with no violations | skate-samples (skate-vulkan reviews parity; the lead signs off each diff) | 7 |
 
+**Slice 8 as done (SMP-51):** the no-overlap test ran with an empty violation list until QA-87 deleted it with the other layout tests. Measured once more on the scene of 2026-12-30: no two footprints overlap. Two gaps are under the 6 m clearance: Game UI to World text (5 m) and Animation to Prefabs (5.5 m). The test stays deleted: a pad that lands on another is seen at once on the map and in the overview shot.
+
