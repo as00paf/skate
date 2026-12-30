@@ -125,6 +125,28 @@ class AnimationStateMachine(
         evaluate()
     }
 
+    /** False until [start]. */
+    var isStarted = false
+        private set
+
+    /**
+     * Goes to the state the parameters ask for without a crossfade, for a character that nobody has seen in the default
+     * state yet. Call it before the first [update].
+     */
+    fun start() {
+        isStarted = true
+        completeTransition()
+        val seen = hashSetOf(currentState)
+        while (true) {
+            val transition = findTransition()?.takeIf { seen.add(it.to) } ?: break
+            startTransition(transition)
+            completeTransition()
+            sourceProgress = 0f
+        }
+        layers.forEach { it.start() }
+        evaluate()
+    }
+
     /** Without a crossfade; parameters are kept. */
     fun reset() {
         currentState = asset.defaultState

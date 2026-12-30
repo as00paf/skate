@@ -37,6 +37,14 @@ class GroundStateComponent(
     @Transient
     var wasGrounded = false
 
+    /** Has stood, or jumped, since it appeared. */
+    @Transient
+    var settled = false
+
+    /** Placed a little above the ground and still dropping onto it: not a fall. */
+    val isSettling: Boolean
+        get() = !settled && ground.found && ground.walkable && ground.distance <= snapDistance
+
     /** Steep slopes count as airborne. */
     val isGrounded: Boolean get() = ground.standing
 
@@ -65,6 +73,7 @@ class GroundStateComponent(
         groundTag = null
         groundSurface = null
         climb.cancel()
+        settled = false
         wasGrounded = false
     }
 }

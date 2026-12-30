@@ -650,6 +650,7 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
             IkSetupSystem(),
             AnimationSystem(animationVisibility).also {
                 it.eventSystem = eventSystem
+                it.playing = { runtimePlaying }
                 it.ikDebugSink = DebugDrawSettings.sink(IkDebugSink { from, to, color -> debugRenderer?.addLine3D(from, to, color) })
             },
             FootIkSystem(physicsSystem.groundQueries).also {

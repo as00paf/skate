@@ -62,8 +62,9 @@ class AnimationSystemLodTest {
     fun Lod_OffscreenUsesItsRate_DisabledUpdatesEveryFrame_TimeIsNeverLost() {
         viewer.position.set(0f, 0f, 2f)
         viewer.visible = false
+        assertEquals(1, updates(1), "the first pose is never skipped")
         assertEquals(2, updates(128))
-        assertEquals(2f, animator.currentTime, 1e-6f, "skipped frames are caught up")
+        assertEquals(2f + 1f / 64f, animator.currentTime, 1e-6f, "skipped frames are caught up")
         animator.lod = animator.lod.copy(enabled = false)
         assertEquals(128, updates(128))
     }

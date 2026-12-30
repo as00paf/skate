@@ -251,6 +251,27 @@ class LocomotionSystemTest {
     }
 
     @Test
+    fun PlacedJustAboveTheGround_DoesNotFallOntoIt_ButFallsFromHigherUp_AndOnceItHasStood() {
+        val (go, _) = character()
+        chain.init(scene)
+        val ground = go.requireComponent<GroundStateComponent>()
+        val locomotion = go.requireComponent<LocomotionComponent>()
+        ground.ground = GroundInfo(found = true, distance = 0.15f)
+        repeat(20) { chain.update(dt) }
+        assertEquals(LocomotionState.IDLE, locomotion.state, "dropping the last centimetres")
+
+        ground.settled = true
+        repeat(20) { chain.update(dt) }
+        assertEquals(LocomotionState.AIR, locomotion.state, "it had stood before")
+
+        ground.reset()
+        locomotion.reset()
+        ground.ground = GroundInfo(found = false)
+        repeat(20) { chain.update(dt) }
+        assertEquals(LocomotionState.AIR, locomotion.state, "no ground near")
+    }
+
+    @Test
     fun Running_AndLanding_MakeNoisesAisHear() {
         val events = EventSystem()
         val noises = ArrayList<NoiseEvent>()
