@@ -1,0 +1,16 @@
+// EDT-357 and EDT-358: Update AI Files says in the status bar how many files were kept; Initialize shows "Working..." until the repository is there. --project <the project of EDT-357.md> --seconds 60
+{"op":"wait","path":"window.hierarchy/Camera","timeout":2400}
+{"op":"wait","seconds":2}
+{"op":"click","path":"menu/menu.file/update_ai_files"}
+{"op":"wait","seconds":1}
+{"op":"shot","name":"ai-files"}
+{"op":"key","keys":"ctrl+k"}
+{"op":"wait","seconds":1}
+{"op":"click","path":"window.vcs_commit/vcs.initialize"}
+{"op":"wait","seconds":0.5}
+{"op":"click","path":"vcs.init.title/vcs.initialize"}
+{"op":"wait","frames":20}
+{"op":"shot","name":"working"}
+{"op":"wait","path":"window.vcs_commit/vcs.refresh","timeout":6000}
+{"op":"wait","frames":10}
+{"op":"shot","name":"initialized"}

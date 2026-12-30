@@ -284,6 +284,5 @@ class JGitVcsServiceTest {
         val inner = JGitVcsService(nested)
         assertFalse(inner.isRepository())
         assertEquals("vcs.error.not_repository", assertThrows<VcsException> { inner.status() }.messageKey)
-        assertEquals(null, inner.configuredAuthor())
     }
 }

@@ -1,5 +1,9 @@
 package com.pafoid.skate.editor.vcs
 
+import com.pafoid.skate.editor.commands.vcs.CommitChangesCommand
+import com.pafoid.skate.editor.commands.vcs.InitRepositoryCommand
+import org.eclipse.jgit.lib.StoredConfig
+import org.eclipse.jgit.util.SystemReader
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -125,6 +129,62 @@ class VcsSessionTest {
         assertFalse(s.run(null))
         queued.single().invoke()
         assertFalse(s.state.busy)
+    }
+
+    @Test
+    fun Initialize_ShowsAsWorkingUntilTheRepositoryIsRead_AndARefreshDoesNot() {
+        val background = mutableListOf<() -> Unit>()
+        val main = mutableListOf<() -> Unit>()
+        val deferred = object : VcsRunner {
+            override fun background(block: () -> Unit) { background += block }
+            override fun main(block: () -> Unit) { main += block }
+        }
+        fun finish() {
+            background.removeAt(0).invoke()
+            main.removeAt(0).invoke()
+        }
+        root = dir
+        val s = VcsSession({ root }, deferred)
+        s.followProject()
+        finish()
+        s.refresh()
+        assertFalse(s.state.initializing, "reading a project without a repository is not initializing it")
+        finish()
+
+        InitRepositoryCommand(s, "first").execute()
+        assertTrue(s.state.initializing)
+        assertEquals("vcs.busy", BranchButtonModel.label(s.state, hasProject = true)?.tooltipKey)
+        background.removeAt(0).invoke()
+        assertTrue(s.state.initializing, "until the window has the new state")
+        main.removeAt(0).invoke()
+        assertFalse(s.state.initializing)
+        assertTrue(s.state.isRepository)
+    }
+
+    @Test
+    fun Initialize_CommitsWithTheGitUserName_LikeTheLaterCommits() {
+        val userConfig = object : StoredConfig() {
+            override fun load() = Unit
+            override fun save() = Unit
+        }.apply {
+            setString("user", null, "name", "Git Name")
+            setString("user", null, "email", "git@example.com")
+        }
+        val machine = SystemReader.getInstance()
+        SystemReader.setInstance(object : SystemReader.Delegate(machine) {
+            override fun getUserConfig(): StoredConfig = userConfig
+        })
+        try {
+            root = dir
+            session.followProject()
+            InitRepositoryCommand(session, "first").execute()
+            File(dir, "a.txt").writeText("a\n")
+            CommitChangesCommand(session, "second", listOf("a.txt")).execute()
+            val authors = session.state.history.map { it.message to it.author }
+            assertEquals(listOf("second" to "Git Name", "first" to "Git Name"), authors)
+        } finally {
+            SystemReader.setInstance(machine)
+        }
     }
 
     @Test

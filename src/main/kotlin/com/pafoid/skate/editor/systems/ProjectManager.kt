@@ -142,7 +142,12 @@ class ProjectManager(
         val serializer = Serializer(AssetPaths().apply { projectRoot = projectDir })
         val prefabs = engine.prefabsGenerator.referencesOnly()
         val vcs = vcsSettings
-        val creator = ProjectCreator(serializer, engineAssetCopier, vcsFor = { JGitVcsService(it, vcs) }, author = { vcs().author(configured = null) })
+        val creator = ProjectCreator(
+            serializer,
+            engineAssetCopier,
+            vcsFor = { JGitVcsService(it, vcs) },
+            author = { vcs().author(JGitVcsService(projectDir, vcs).configuredAuthor()) },
+        )
         val project = creator.finish(projectDir, name, settings, prefabs).getOrThrow()
         PreparedProject(project, decodeScenes(project, serializer), serializer.assetPaths)
     }.onFailure { logger.logEditor("Could not create project: ${it.message}", LogLevel.ERROR) }
