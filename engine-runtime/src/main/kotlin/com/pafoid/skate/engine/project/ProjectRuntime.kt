@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.assets.fracture.FractureAssetSource
 import com.pafoid.skate.engine.assets.fracture.FractureAssets
 import com.pafoid.skate.engine.assets.pack.PackSource
 import com.pafoid.skate.engine.assets.pack.PackedGuids
+import com.pafoid.skate.engine.assets.pack.PackedStrings
 import com.pafoid.skate.engine.assets.project.FileType
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.save.defaultSaveDirectory
@@ -63,9 +64,13 @@ class ProjectRuntime(
 ) {
     private val assetPaths get() = engine.serializer.assetPaths
 
-    /** False when the default scene is missing. */
+    /**
+     * The pack's string tables are in `Engine.gameStrings` before the game data and the scene load, since quests,
+     * widgets and scripts read text while they do. False when the default scene is missing.
+     */
     fun openPacked(project: Project, pack: PackSource, assetAtlas: Atlas, headerSize: Int): Boolean {
         openPack(pack, assetAtlas, headerSize)
+        loadPackedStrings()
         apply(project, packed = true)
         return openPackedScene(project, assetAtlas)
     }
@@ -108,6 +113,12 @@ class ProjectRuntime(
         ModelCpuMeshes.source = CpuMeshSource.forPack(assetPaths)
     }
 
+    private fun loadPackedStrings() {
+        if (!PackedStrings.load(engine.gameStrings, engine.assetsManager.assetsResolver)) {
+            engine.logger.logGame("The pack has no string tables; UI text shows its keys", LogLevel.WARN)
+        }
+    }
+
     private fun openPackedScene(project: Project, assetAtlas: Atlas): Boolean {
         val scene = loadPackedScene(project.defaultScene) ?: run {
             engine.logger.logEngine("Failed to load scene", LogLevel.ERROR)
@@ -137,6 +148,7 @@ class ProjectRuntime(
     fun reset() {
         postProcessConfig.projectDefaults = PostProcessProfile()
         ProjectStrings.unload(engine.gameStrings)
+        PackedStrings.unload(engine.gameStrings)
         Physics3DFactory.defaultBackend = PhysicsBackend.BULLET
         Physics3DFactory.solverIterations = SolverIterations.DEFAULT
         Physics3DFactory.collisionLayers = CollisionLayerTable()
