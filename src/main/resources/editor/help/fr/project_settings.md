@@ -8,11 +8,16 @@ Comparez avec les [Paramètres de l'éditeur](editor_settings.md) : ceux-ci conc
 
 - **Métadonnées du projet** : le nom, la version, la description et le dossier du projet, ainsi que vos projets récents.
 - **Jeu** : la **Scène de démarrage**, qui s'ouvre avec le projet et lance le jeu exporté, et la langue dans laquelle démarrent les textes du jeu.
+- **Couches de collision** : les noms des couches de vos corps, et lesquelles entrent en collision.
 - **Graphismes** : le rendu du jeu exporté : moteur graphique (OpenGL ou Vulkan), qualité globale, ombres, textures, MSAA, plein écran et synchro verticale. L'éditeur, lui, dessine toujours avec OpenGL.
 - **Physique** : combien de pas de physique sont calculés par seconde.
 - **Aléatoire** : la **Graine** des nombres aléatoires. La même graine donne les mêmes résultats « aléatoires » à chaque partie, ce qui aide à traquer un bug. **Tirer au hasard** en choisit une nouvelle.
 - **Replay** : combien de secondes de jeu garde une scène qui a un composant **Replay**, combien d'images elle enregistre par seconde, et la qualité, le HUD, le dossier et la durée des vidéos qu'on en tire.
-- **Entrées** : les réglages des commandes du jeu.
+- **Réseau** : le rythme et les limites du multijoueur, comme la fréquence des ticks et le nombre de joueurs.
+- **Steam** : l'identifiant d'application Steam et les succès du jeu sur Steam.
+- **En ligne** : le service en ligne Skate et les classements du jeu.
+- **Android** : l'identifiant du paquet et le keystore de signature des exports Android.
+- **Entrées** : les zones mortes, la sensibilité et les gâchettes de la manette. Les commandes elles-mêmes sont dans les [Raccourcis clavier](keybindings.md).
 
 ## Comment l'utiliser
 

@@ -93,7 +93,8 @@ object DialogFooter {
     }
 
     private fun hadFocusBeforeThisFrame(): Boolean {
-        if (!ImGui.isWindowFocused(ImGuiFocusedFlags.RootAndChildWindows)) return false
+        val ownWindows = ImGuiFocusedFlags.RootAndChildWindows or ImGuiFocusedFlags.NoPopupHierarchy
+        if (!ImGui.isWindowFocused(ownWindows)) return false
         val storage = ImGui.getStateStorage()
         val id = ImGui.getID("##footer_focused_frame")
         val hadFocus = storage.getInt(id, -1) == ImGui.getFrameCount() - 1
