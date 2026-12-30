@@ -16,7 +16,7 @@ import kotlin.math.sqrt
 
 object GamepadLayout {
     val buttonNames = listOf(
-        "A", "B", "X", "Y", "LB", "RB", "Back", "Start", "LS", "RS", "Guide", "DPad Up", "DPad Right", "DPad Down", "DPad Left",
+        "A", "B", "X", "Y", "LB", "RB", "Back", "Start", "LS", "RS", "DPad Up", "DPad Right", "DPad Down", "DPad Left", "Guide",
     )
     val axisNames = listOf("Left X", "Left Y", "Right X", "Right Y", "Left Trigger", "Right Trigger")
 

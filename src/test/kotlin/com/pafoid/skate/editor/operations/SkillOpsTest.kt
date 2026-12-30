@@ -70,7 +70,10 @@ class SkillOpsTest {
     @Test
     fun Registry_ListsTheSkillOperations() {
         assertEquals(
-            listOf("skills.list", "skills.define", "skills.unlock", "skills.refund", "skills.reset", "skills.grant"),
+            listOf(
+                "skills.list", "skills.define", "skills.rename", "skills.unlock", "skills.refund", "skills.reset",
+                "skills.grant",
+            ),
             EditorOperations.all.map { it.id }.filter { it.startsWith("skills.") },
         )
     }
@@ -108,6 +111,16 @@ class SkillOpsTest {
         call(SkillOps.unlock, """{"skill":"quick"}""")
         assertTrue(call(SkillOps.define, set()).changed)
         assertEquals(3, listed().number("points"))
+        assertTrue(session.undo())
+        assertEquals(1, rank("quick"))
+        assertEquals(2, listed().number("points"))
+    }
+
+    @Test
+    fun Rename_Undone_BringsTheRanksBack() {
+        call(SkillOps.grant, """{"points":3}""")
+        call(SkillOps.unlock, """{"skill":"quick"}""")
+        assertTrue(call(SkillOps.rename, """{"skill":"quick","id":"swift"}""").changed)
         assertTrue(session.undo())
         assertEquals(1, rank("quick"))
         assertEquals(2, listed().number("points"))

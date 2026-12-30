@@ -128,6 +128,20 @@ class FollowCameraLowCeilingTest {
     }
 
     @Test
+    fun HangingFromBars_ThePlayerLooksDown_TheCameraStaysUnderThemUntilHeLetsGo() {
+        val cam = camera { pitch = 60f }
+        val open = SphereProbe { _, _, _ -> null }
+        val hanging = FollowTarget(Vector3f(), 0f, barsHeight = 2.1f)
+        repeat(60) { FollowCameraRig.update(cam, hanging, dt, open, out) }
+
+        assertTrue(out.translation.y < 2.1f, "camera at ${out.translation}")
+        assertEquals(4.5f, cam.state.armLength, 1e-3f)
+
+        repeat(120) { FollowCameraRig.update(cam, FollowTarget(Vector3f(), 0f), dt, open, out) }
+        assertEquals(60f, out.rotation.x, 1e-2f)
+    }
+
+    @Test
     fun LowCeiling_OptionOff_NeverDucks() {
         val cam = camera { duckUnderCeilings = false }
         run(cam, tunnel, distance = 14f)

@@ -10,11 +10,15 @@ import com.pafoid.skate.editor.ui.windows.input.ActionBindingsModel
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.strings.StringTables
 import com.pafoid.skate.engine.core.StringManager
+import com.pafoid.skate.engine.gameplay.ActionPresets
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionMap
+import com.pafoid.skate.engine.input.BindingNames
 import com.pafoid.skate.engine.input.BindingProfile
 import com.pafoid.skate.engine.input.DeadZoneSettings
 import com.pafoid.skate.engine.input.InputMappings
+import com.pafoid.skate.engine.input.Keys
+import com.pafoid.skate.engine.input.listeners.GamepadConstants
 import com.pafoid.skate.engine.render.rhi.GraphicsBackend
 import com.pafoid.skate.engine.settings.ShadowQuality
 import io.mockk.mockk
@@ -26,6 +30,7 @@ import java.io.File
 import java.nio.file.Path
 import java.nio.file.Paths
 import kotlin.io.path.invariantSeparatorsPathString
+import kotlin.reflect.full.declaredFunctions
 
 class EditorStringKeysTest {
 
@@ -34,6 +39,7 @@ class EditorStringKeysTest {
 
     private fun strings(locale: String = "en") = StringManager(mockk(relaxed = true), "en").apply {
         loadStrings(Assets.Strings.EDITOR_STRINGS)
+        addStrings("${Assets.Strings.GAME_STRINGS}/${BindingNames.TABLE}")
         if (locale != "en") setLocale(locale)
     }
 
@@ -57,6 +63,48 @@ class EditorStringKeysTest {
             ActionBindingsModel.MOUSE_BUTTON_KEYS
         assertEquals(emptyList<String>(), keys.filterNot { it in editorKeys })
     }
+
+    @Test
+    fun CodeActions_HaveANameACategoryAndAPresetInBothLanguages() {
+        val map = ActionMap()
+        val registrars = actionRegistrars()
+        assertTrue(registrars.size >= 10, "found only ${registrars.size}")
+        registrars.forEach { it(map) }
+        val keys = map.definitions().flatMap {
+            listOf(
+                it.displayKey,
+                "lbl.keybindings.category.${it.category.lowercase()}",
+                "lbl.keybindings.context.${it.context.id}",
+            )
+        } + ActionPresets.ids.map { "lbl.keybindings.preset.${it.lowercase()}" }
+        val bindings = File(Assets.Strings.GAME_STRINGS, BindingNames.TABLE)
+        val english = editorKeys + StringTables.read(bindings).stringPropertyNames()
+        val frenchTables = File(Assets.Strings.EDITOR_STRINGS).listFiles().orEmpty()
+            .filter { it.name.endsWith("_fr.properties") } + File(StringTables.localizedName(bindings.path, "fr"))
+        val french = frenchTables.flatMapTo(HashSet()) { StringTables.read(it).stringPropertyNames() }
+        val missing = keys.distinct().flatMap { key ->
+            listOf("en" to english, "fr" to french).filterNot { key in it.second }.map { "$key (${it.first})" }
+        }
+        assertEquals(emptyList<String>(), missing, "add them to src/main/resources/editor/strings")
+    }
+
+    private fun actionRegistrars(): List<(ActionMap) -> Unit> =
+        SourceIndex.kotlinFiles(root.resolve("engine-runtime/src/main/kotlin")).map(SourceIndex::text)
+            .filter { "ActionDefinition(" in it }
+            .flatMap { text ->
+                val pkg = Regex("""(?m)^package (\S+)""").find(text)?.groupValues?.get(1)
+                REGISTRAR.findAll(text).map { fn ->
+                    val before = text.substring(0, fn.range.first)
+                    val owner = Regex("""(?m)^object (\w+)""").findAll(before).last().groupValues[1]
+                    val type = Class.forName("$pkg.$owner")
+                    val instance = type.getField("INSTANCE").get(null)
+                    val function = type.kotlin.declaredFunctions.first { it.name == fn.groupValues[1] }
+                    val register: (ActionMap) -> Unit = { map ->
+                        function.callBy(mapOf(function.parameters[0] to instance, function.parameters[1] to map))
+                    }
+                    register
+                }
+            }
 
     @Test
     fun CommandHistory_NamesAndTargetsAreTranslated() {
@@ -99,6 +147,9 @@ class EditorStringKeysTest {
         val fr = strings("fr")
         assertEquals("Souris bouton 4", ActionBindingsModel.label(ActionBinding.MouseButton(3), fr))
         assertEquals("Souris bouton 9", ActionBindingsModel.label(ActionBinding.MouseButton(8), fr))
+        val dpadUp = ActionBinding.GamepadButton(GamepadConstants.BUTTON_DPAD_UP)
+        assertEquals("Croix haut", ActionBindingsModel.label(dpadUp, fr))
+        assertEquals("Maj gauche", ActionBindingsModel.label(ActionBinding.Key(Keys.LEFT_SHIFT), fr))
         assertFalse(ActionBindingsModel.label(ActionBinding.GamepadAxis(0, -1f), fr).startsWith("!!"))
     }
 
@@ -137,6 +188,7 @@ class EditorStringKeysTest {
     companion object {
         private const val KEY = """"([A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)+)""""
         private const val PLURAL = "#plural"
+        private val REGISTRAR = Regex("""fun (bindDefaults|register)\(map: ActionMap""")
 
         private val DIRECT = Regex(
             """(?<![\w])(getString|label|tipped|tippedWith|getQuantityString|tr|EditorWindow|EditorError|ShellPreset|Action)\(\s*(?:[^()"]*?,\s*)?(?:\w+\s*=\s*)?$KEY""",

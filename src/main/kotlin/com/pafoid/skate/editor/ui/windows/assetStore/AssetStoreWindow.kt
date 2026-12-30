@@ -35,6 +35,7 @@ import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.tools.external.JdkProcessRunner
 import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 import imgui.flag.ImGuiTableFlags
 import imgui.type.ImString
@@ -329,7 +330,8 @@ class AssetStoreWindow(
         val manual = service.registry.get(details.summary.ref.providerId)?.manualDownload == true
         if (!manual) {
             ImGui.setNextItemWidth(ImGui.getContentRegionAvailX() * 0.6f)
-            choice("assetstore.variant", variants.indices.toList(), variantIndex, { variantLabel(variants[it]) }) {
+            val label = { index: Int -> variantLabel(variants[index], strings) }
+            choice("assetstore.variant", variants.indices.toList(), variantIndex, label) {
                 variantIndex = it
             }
         }
@@ -406,9 +408,9 @@ private fun catalogPacks(id: String) = CatalogPackProvider.load(
     "assetstore.provider.$id.powered_by",
 )
 
-internal fun variantLabel(variant: StoreVariant): String {
+internal fun variantLabel(variant: StoreVariant, strings: StringManager): String {
     val name = variant.resolution ?: variant.id
-    return variant.sizeBytes?.let { "$name (%.1f MB)".format(it / BYTES_PER_MB) } ?: name
+    return variant.sizeBytes?.let { "$name (${strings.getString("lbl.project.size.mb", it / BYTES_PER_MB)})" } ?: name
 }
 
 private const val NAME = "window.asset_store"

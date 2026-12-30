@@ -1,8 +1,8 @@
 id: CLI-92
 title: Agents can search the asset store and download from it
-status: todo
+status: doing
 priority: P3
-assignee: 
+assignee: skate-cli
 deps: 
 note: 
 created: 2026-12-30

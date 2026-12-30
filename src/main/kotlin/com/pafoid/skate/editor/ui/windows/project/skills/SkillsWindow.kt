@@ -116,8 +116,8 @@ class SkillsWindow(
             MImGui.wrappedText(strings.getString("skill_editor.nothing_selected"))
             return
         }
-        form.draw(set, skill) { change ->
-            if (define(SkillEdits.updateSkill(set, skill.id, change))) selectedSkill = change.id
+        form.draw(set, skill, renamed = { selectedSkill = it }) { change ->
+            define(SkillEdits.updateSkill(set, skill.id, change))
         }
         ImGui.separator()
         if (strings.tipped(ImGui.button(strings.label("skill_editor.skill.remove")), "skill_editor.skill.remove")) {

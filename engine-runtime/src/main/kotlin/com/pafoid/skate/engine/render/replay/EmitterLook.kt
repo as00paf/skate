@@ -3,7 +3,7 @@ package com.pafoid.skate.engine.render.replay
 import com.pafoid.skate.engine.ecs.components.EmissionShape
 import com.pafoid.skate.engine.ecs.components.ParticleEmitter
 
-internal const val LOOK_FLOATS = 31
+internal const val LOOK_FLOATS = 32
 
 /** Everything of a [ParticleEmitter] that decides how its particles start, move and look, as [LOOK_FLOATS] floats. */
 internal class EmitterLook {
@@ -35,6 +35,7 @@ internal class EmitterLook {
         put(if (e.additive) 1f else 0f)
         put(e.maxParticles.toFloat())
         put(e.softness)
+        put(if (e.lit) 1f else 0f)
     }
 
     fun read(from: FloatArray, at: Int, e: ParticleEmitter) {
@@ -61,6 +62,7 @@ internal class EmitterLook {
         e.additive = next() > 0f
         e.maxParticles = next().toInt()
         e.softness = next()
+        e.lit = next() > 0f
     }
 
     private fun textureIndex(path: String): Int {

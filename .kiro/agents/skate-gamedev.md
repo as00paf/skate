@@ -37,6 +37,11 @@ prints one. The tracker lives in the engine repo (`ISSUES_DIR`, set by herd.sh);
    `docs/scenarios.md`, `docs/samples.md`, `docs/user/**`, `docs/controls.md`, `docs/key-bindings.md`,
    `docs/shaders.md` in the engine repo. Nothing else in the engine repo.
 5. Game files you edit as text, as the kit allows: scripts, strings, text assets, `GAME.md`, scenario files.
+6. **`sculta`** (human, 2026-12-30): builds hard-surface models (vehicles, props) from a short script; not for characters
+   or animation. `sculta spec` is the language; `sculta eval --out part.glb --render part.png part.sculta` builds and
+   previews one. Keep the `.sculta` source in the game's `Tools/models/` and commit the exported model with it, so the
+   game never needs the tool. The version is pinned (0.6.0, `~/.local/share/sculta-3d`): never update it, and never run
+   it through `npx`; a newer one is the lead's decision. Judge a model in the engine, not only in its preview.
 
 ## What you never do
 

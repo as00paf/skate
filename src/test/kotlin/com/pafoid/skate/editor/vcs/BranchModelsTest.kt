@@ -5,7 +5,10 @@ import com.pafoid.skate.editor.ui.windows.vcs.CommitDialog
 import com.pafoid.skate.editor.ui.windows.vcs.ConflictsDialog
 import com.pafoid.skate.editor.ui.windows.vcs.VersionControlWindow
 import com.pafoid.skate.editor.vcs.BranchPopupModel.Action
+import com.pafoid.skate.engine.assets.Assets
+import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.testing.orFail
+import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -147,10 +150,11 @@ class BranchModelsTest {
         assertEquals(theme.success, DiffStyle.color(DiffStyle.Role.ADDED, theme))
         assertEquals(theme.danger, DiffStyle.color(DiffStyle.Role.REMOVED, theme))
         assertEquals(theme.accent, DiffStyle.color(DiffStyle.Role.HUNK, theme))
-        assertEquals("-", DiffStyle.size(null))
-        assertEquals("512 B", DiffStyle.size(512))
-        assertEquals("2 KB", DiffStyle.size(2048))
-        assertEquals("1.5 MB", DiffStyle.size(1024L * 1024 * 3 / 2))
+        val strings = StringManager(mockk(relaxed = true)).apply { loadStrings(Assets.Strings.EDITOR_STRINGS) }
+        assertEquals("-", DiffStyle.size(null, strings))
+        assertEquals("512 B", DiffStyle.size(512, strings))
+        assertEquals("2 KB", DiffStyle.size(2048, strings))
+        assertEquals("%.1f MB".format(1.5), DiffStyle.size(1024L * 1024 * 3 / 2, strings))
     }
 
     @Test

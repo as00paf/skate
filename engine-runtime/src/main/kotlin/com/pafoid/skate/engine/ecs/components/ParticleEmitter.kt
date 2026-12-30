@@ -64,6 +64,11 @@ class ParticleEmitter(
      * crosses a floor or wall. 0 keeps hard edges.
      */
     var softness: Float = DEFAULT_SOFTNESS,
+    /**
+     * Multiplies each particle's colour by the sun, sky and nearby lights that reach its centre, so dust, smoke and
+     * powder darken at night. Off keeps the colours as authored: right for what glows.
+     */
+    var lit: Boolean = false,
     /** 0 picks a random one each start. */
     var seed: Int = 0,
 ) : Component() {

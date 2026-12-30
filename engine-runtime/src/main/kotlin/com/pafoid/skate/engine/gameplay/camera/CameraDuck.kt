@@ -7,7 +7,9 @@ import org.joml.Vector3f
 
 /**
  * How far a follow camera has ducked below its usual pose to stay under a low ceiling: metres off the pivot, degrees
- * off the pitch. It is laid over the pose the player's orbit and settings ask for, which it never changes.
+ * off the pitch. It is laid over the pose the player's orbit and settings ask for, which it never changes. Bars the
+ * target hangs from ([FollowTarget.barsHeight]) are a ceiling without an end, so they never come between the camera and
+ * his hands.
  */
 class CameraDuck {
     var pivotDrop = 0f
@@ -38,7 +40,7 @@ class CameraDuck {
         if (arm == null || lowHeight.isNaN()) {
             release()
         } else {
-            choosePose(camera, arm, overhead = low != null)
+            choosePose(camera, arm, overhead = low != null, underBars = target.barsHeight != null)
         }
         val k = if (snap || camera.duckSharpness <= 0f) 1f else CameraMotion.smoothing(camera.duckSharpness, dt)
         pivotDrop += (wantedPivotDrop - pivotDrop) * k
@@ -51,13 +53,19 @@ class CameraDuck {
         wantedPitchDrop = 0f
     }
 
-    private fun choosePose(camera: FollowCameraComponent, arm: SphereProbe, overhead: Boolean) {
+    private fun choosePose(camera: FollowCameraComponent, arm: SphereProbe, overhead: Boolean, underBars: Boolean) {
         val s = camera.state
         val fullPivotDrop = (s.pivotHeight - lowHeight).coerceAtLeast(0f)
         val fullPitchDrop = s.pitch.coerceAtLeast(0f)
         val reaches = FloatArray(POSES + 1) { step ->
             val k = step / POSES.toFloat()
-            reach(camera, arm, if (overhead) fullPivotDrop else fullPivotDrop * k, fullPitchDrop * k)
+            val pivotDrop = if (overhead) fullPivotDrop else fullPivotDrop * k
+            val reach = reach(camera, arm, pivotDrop, fullPitchDrop * k)
+            if (underBars) {
+                minOf(reach, reachUnderBars(s.pivotHeight - pivotDrop, s.pitch - fullPitchDrop * k))
+            } else {
+                reach
+            }
         }
         val levelIsClear = reaches.last() >= s.distance
         val bestStep = if (levelIsClear) highestReachable(reaches, s.distance) else longestReach(reaches)
@@ -83,11 +91,17 @@ class CameraDuck {
         return SpringArm.clampedLength(s.distance, arm.cast(from, to, camera.probeRadius), 0f)
     }
 
+    private fun reachUnderBars(pivotHeight: Float, pitch: Float): Float {
+        val rise = -freeFlyForward(Vector3f(pitch, 0f, 0f)).y
+        return if (rise <= 0f) Float.POSITIVE_INFINITY else (lowHeight - pivotHeight).coerceAtLeast(0f) / rise
+    }
+
     private fun lowestPivot(camera: FollowCameraComponent, target: FollowTarget, probe: SphereProbe): Float? {
         val s = camera.state
         val atTarget = pivotUnder(camera, target.position, probe)
         val atPivot = pivotUnder(camera, Vector3f(s.pivot).sub(0f, s.pivotHeight, 0f), probe)
-        return listOfNotNull(atTarget, atPivot).minOrNull()
+        val underBars = target.barsHeight?.let { it - camera.probeRadius - CONTACT_MARGIN }
+        return listOfNotNull(atTarget, atPivot, underBars).minOrNull()
     }
 
     private fun pivotUnder(camera: FollowCameraComponent, feet: Vector3f, probe: SphereProbe): Float? {

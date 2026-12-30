@@ -3,6 +3,7 @@ package com.pafoid.skate.editor
 import com.pafoid.skate.editor.assetimport.blender.BlenderSync
 import com.pafoid.skate.editor.data.EditorInputState
 import com.pafoid.skate.editor.data.EditorShortcuts
+import com.pafoid.skate.editor.data.KeyNames
 import com.pafoid.skate.editor.data.ViewportFocusReport
 import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.gizmos.EditorCamera
@@ -66,6 +67,7 @@ import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.Window
 import com.pafoid.skate.engine.ecs.systems.FoliageSystem
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
+import com.pafoid.skate.engine.input.BindingNames
 import com.pafoid.skate.engine.input.PointerSource
 import com.pafoid.skate.engine.render.renderer.passes.SelectionOutline
 import com.pafoid.skate.engine.ui.replay.ReplayRequestSystem
@@ -275,6 +277,7 @@ class Editor(
     }
 
     fun init(window: Window) {
+        KeyNames.strings = engine.stringManager
         EditorShortcuts.mappings = { settingsManager.editorSettings.editorInputMappings }
         engine.cameraManager.camera = editorCamera.camera
         engine.cameraManager.transform = editorCamera.transform
@@ -285,6 +288,7 @@ class Editor(
                 engine.renderer.resizeFrameBufferWithMsaa(engine.renderer.frameBuffer.width, engine.renderer.frameBuffer.height, samples)
             }
             engine.stringManager.loadStrings(EditorResources.path("strings"))
+            engine.stringManager.addStrings(File(EngineRoot.dir, "$GAME_STRINGS/${BindingNames.TABLE}").path)
             engine.gameStrings.addStrings(File(EngineRoot.dir, GAME_STRINGS).path)
             engine.stringManager.setLocale(settingsManager.editorSettings.language)
         }
