@@ -38,6 +38,7 @@ class ActionPlaceholders(
      */
     fun keyFor(key: String): String {
         if (scheme() != InputScheme.GAMEPAD) return key
+        if (gamepadKeys.size >= MAX_GAMEPAD_KEYS) gamepadKeys.clear()
         val variant = gamepadKeys.getOrPut(key) { key + GAMEPAD_SUFFIX }
         return if (lookup(variant) != null) variant else key
     }
@@ -80,6 +81,9 @@ class ActionPlaceholders(
         const val PREFIX = "{action:"
         const val SEPARATOR = " / "
         const val GAMEPAD_SUFFIX = ".gamepad"
+
+        /** A script may set a text that changes every frame as its key, so the cached keys are bounded. */
+        private const val MAX_GAMEPAD_KEYS = 256
 
         /**
          * The placeholder pattern. Every brace is escaped: Android's java.util.regex rejects a bare `}`
