@@ -68,7 +68,7 @@ Add one with `component.add --type <Type>`, set a field with `component.set`. A 
 | `referenceHeight` | Float | `1080` | Screen height in pixels the UI was designed for, used by scale with screen mode. |
 | `match` | Float | `0.5` | With the Blend screen match: blends scaling between matching the reference width (0) and height (1); 0.5 balances both. |
 | `visible` | Boolean | `true` | Shows or hides this UI and all of its children. |
-| `modal` | Boolean | `false` | When on, this canvas captures all navigation input and keeps focus inside it. |
+| `modal` | Boolean | `false` | When on, this canvas captures all navigation input and keeps focus inside it. Turn it on for any menu: the left stick moves the focus only in a modal canvas. |
 | `pointerSelects` | Boolean | `true` | The focus moves to the button the mouse moves onto, so only one button is lit. Off: a click moves the focus, and the button under the mouse lights beside the focused one. |
 | `hiddenByModal` | Boolean | `false` | Not drawn while a modal canvas above it shows, such as the pause menu or the inventory. For a HUD or a help panel that would cover a menu. |
 | `screenMatch` | UiScreenMatch | `BLEND` | How scale with screen fits the reference size to another screen ratio: Blend mixes width and height by Match, Expand always fits the whole reference size (extra space on one side), Shrink always fills the screen (parts may go off screen). |

@@ -170,7 +170,8 @@ Each pause request (Escape, Start, Android back, going to the background) also s
   moves, A presses a key, B closes it, Start or Done submits. `text` is the player's text, not a string key. Scripts
   read `getComponent(ScriptUiTextInput::class)?.text` (Lua, TypeScript: `"UiTextInput"`) and hear `ui.text_submitted`
   (`ScriptUiTextSubmit`: `entity`, `text`).
-- A `modal` canvas takes all navigation input and traps the focus (a dialog over the game).
+- A `modal` canvas takes all navigation input and traps the focus: a dialog, a title screen, any menu. The left stick
+  moves the focus only in a modal canvas; over a HUD's buttons it stays the game's, and the d-pad moves the focus.
 - `hiddenByModal` on a HUD or help canvas hides it while a modal canvas above it shows, so it never covers a menu.
 - The focus follows the mouse, so one button at most is lit; the canvas's `pointerSelects` off keeps it until a click.
   A menu that draws its own selection listens to `ui.focus_changed`. `ui.hover_changed` (same `from`, `to`) tells what

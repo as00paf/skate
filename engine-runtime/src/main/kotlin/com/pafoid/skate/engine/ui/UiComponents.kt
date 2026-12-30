@@ -25,7 +25,7 @@ class UICanvasComponent(
     @Range(min = 1.0) var referenceHeight: Float = 1080f,
     var match: Float = 0.5f,
     var visible: Boolean = true,
-    /** A modal canvas takes all navigation input and traps focus. */
+    /** A modal canvas takes all navigation input and traps focus. Only in one does the left stick move the focus. */
     var modal: Boolean = false,
 ) : Component() {
     /**

@@ -48,6 +48,13 @@ class UiInputFrame(
     val previous: Boolean = false,
     val scrollY: Float = 0f,
 ) {
+    /** The part of [navigate] that a stick did not cause: all that moves the focus while no modal canvas is open. */
+    var navigateWithoutStick: Set<UiDirection> = navigate
+        private set
+
+    /** Sets [navigateWithoutStick]; returns the frame. */
+    fun withoutStick(directions: Set<UiDirection>) = apply { navigateWithoutStick = directions }
+
     /** Text typed this frame (Unicode, as the keyboard layout and IME produce it), for the focused text input. */
     var typed: String = ""
         private set
@@ -84,6 +91,8 @@ fun interface UiInputSource {
 
 /** GLFW key code of Backspace. */
 const val UI_KEY_BACKSPACE = 259
+
+private const val STICK_THRESHOLD = 0.5f
 
 /** Pointer sample in UI render-target pixels (top-left origin), and the left button; [touch] when it is a finger. */
 data class UiPointer(val x: Float, val y: Float, val down: Boolean, val touch: Boolean = false)
@@ -175,6 +184,7 @@ class ReaderUiInputSource(
     },
 ) : UiInputSource {
     private val repeaters = UiDirection.values().associateWith { UiNavRepeater() }
+    private val stickless = UiDirection.values().associateWith { UiNavRepeater() }
     private var wasDown = false
 
     override fun frame(dt: Float): UiInputFrame {
@@ -182,10 +192,7 @@ class ReaderUiInputSource(
         val down = p.down
         val px = p.x
         val py = p.y
-        val fired = HashSet<UiDirection>()
-        for (d in UiDirection.values()) {
-            if (repeaters.getValue(d).update(reader.isActionDown(actionOf(d)), dt)) fired.add(d)
-        }
+        val fired = repeaters.fired(dt, ::isPushed)
         val frame = UiInputFrame(
             pointerX = px,
             pointerY = py,
@@ -200,6 +207,7 @@ class ReaderUiInputSource(
             previous = reader.wasActionPressed(UiActions.PREVIOUS),
             scrollY = reader.scrollY(),
         ).withText(typed(), erase(), gamepad()).withTouch(p.touch)
+            .withoutStick(stickless.fired(dt, reader::isActionDownWithoutAxes))
         wasDown = down
         return frame
     }
@@ -207,6 +215,16 @@ class ReaderUiInputSource(
     override fun idle() {
         typed()
     }
+
+    /**
+     * [InputReader.isActionDown] ignores the sign of an axis, so a stick pushed up would hold down too: a direction
+     * needs a positive value.
+     */
+    private fun isPushed(action: String) =
+        reader.isActionDownWithoutAxes(action) || reader.actionValue(action) >= STICK_THRESHOLD
+
+    private fun Map<UiDirection, UiNavRepeater>.fired(dt: Float, held: (String) -> Boolean): Set<UiDirection> =
+        filter { (direction, repeater) -> repeater.update(held(actionOf(direction)), dt) }.keys
 
     private fun actionOf(d: UiDirection) = when (d) {
         UiDirection.UP -> UiActions.UP
