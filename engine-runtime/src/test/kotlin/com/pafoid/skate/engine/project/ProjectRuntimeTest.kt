@@ -73,6 +73,23 @@ class ProjectRuntimeTest {
     }
 
     @Test
+    fun Apply_FromTheFolder_KeepsTheSavesInTheProject_ApartFromTheGamesAndASameNamedProjects() {
+        val other = File(dir, "copy/RuntimeTest.skateproject")
+        runtime.apply(project(), packed = false)
+        val saves = requireNotNull(engine.gameSaves).store
+        assertTrue(saves.directory.startsWith(dir.absoluteFile), saves.directory.path)
+        saves.save("best", SaveGame())
+
+        runtime.apply(project().copy(projectPath = other.path), packed = false)
+        val others = requireNotNull(engine.gameSaves).store
+        assertTrue(others.directory.startsWith(other.absoluteFile.parentFile), others.directory.path)
+        assertEquals(emptyList<String>(), others.slots())
+
+        runtime.apply(project(), packed = true)
+        assertEquals(defaultSaveDirectory("RuntimeTest"), requireNotNull(engine.gameSaves).store.directory)
+    }
+
+    @Test
     fun Apply_Packed_KeepsReferencesRelative() {
         runtime.apply(project(), packed = true)
 

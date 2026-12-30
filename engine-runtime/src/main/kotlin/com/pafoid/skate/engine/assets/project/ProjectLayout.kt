@@ -36,6 +36,9 @@ object ProjectLayout {
     /** A dot folder, so hidden from `AssetRegistry.scan` and from exports. */
     const val HIDDEN_DIR = ".skate"
 
+    /** What one user's editor keeps for the project; Git ignores it. */
+    const val USER_DIR = "$HIDDEN_DIR/user"
+
     fun assetsDir(projectDir: File): File = File(projectDir, ASSETS_DIR)
 
     fun typeDir(projectDir: File, folder: AssetFolder): File = File(assetsDir(projectDir), folder.dirName)
@@ -43,6 +46,9 @@ object ProjectLayout {
     fun scenesDir(projectDir: File): File = File(projectDir, SCENES_DIR)
 
     fun buildsDir(projectDir: File): File = File(projectDir, BUILDS_DIR)
+
+    /** The slots of Play in the editor, apart from the exported game's `defaultSaveDirectory`. */
+    fun playSavesDir(projectDir: File): File = File(projectDir, "$USER_DIR/saves")
 
     /** Its `.gitignore` holds `cache/`: the ledger is committed, staging and backups are not. */
     fun ensureHiddenDir(projectDir: File): File {

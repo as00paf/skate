@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.assets.fracture.FractureAssets
 import com.pafoid.skate.engine.assets.pack.PackSource
 import com.pafoid.skate.engine.assets.pack.PackedGuids
 import com.pafoid.skate.engine.assets.project.FileType
+import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.save.defaultSaveDirectory
 import com.pafoid.skate.engine.assets.surface.ProjectSurfaces
 import com.pafoid.skate.engine.assets.terrain.TerrainAssetSource
@@ -70,8 +71,9 @@ class ProjectRuntime(
     }
 
     /**
-     * References resolve in the project folder, or stay relative when [packed]. The game data files are read here, so a
-     * packed game's pack must be open already: use [openPacked].
+     * References resolve in the project folder, or stay relative when [packed]. The save slots are the player's when
+     * [packed], else the project folder's own, so Play in the editor never touches an exported game's saves.
+     * The game data files are read here, so a packed game's pack must be open already: use [openPacked].
      */
     fun apply(project: Project, packed: Boolean) {
         postProcessConfig.projectDefaults = project.postProcess
@@ -83,13 +85,20 @@ class ProjectRuntime(
         OnlineConfig.settings = project.online
         OnlineConfig.dataDirectory = defaultSaveDirectory(project.name).parentFile
         engine.replayOptions = project.replay.normalized()
-        engine.openGameSaves(project.name)
+        engine.openGameSaves(project.name, savesDirectory(project, packed))
         engine.random.reseed(resolveSeed(project.randomSeed))
         assetPaths.projectRoot = if (packed) null else project.getProjectDirectory().absoluteFile
         if (!packed) ProjectStrings.load(engine.gameStrings, project.getProjectDirectory())
         ProjectGameData(engine).load()
         engine.systemManager.getSystem<InputSystem>()?.mappings = project.gameplaySettings.inputMappings
     }
+
+    private fun savesDirectory(project: Project, packed: Boolean) =
+        if (packed) {
+            defaultSaveDirectory(project.name)
+        } else {
+            ProjectLayout.playSavesDir(project.getProjectDirectory().absoluteFile)
+        }
 
     private fun openPack(pack: PackSource, assetAtlas: Atlas, headerSize: Int) {
         engine.assetsManager.initAssetsResolver(assetAtlas, pack, headerSize)
