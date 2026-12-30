@@ -1070,6 +1070,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **AST-127** `P1` Opening a scene searches the whole project once per missing asset
   - Do: BUG-045 in docs/bugs.md (found in QA-92): ReferenceResolver.resolve rebuilds its index, reading every .meta file of the project, for each GUID it has not seen missing before. A scene with many missing assets takes up to a minute to open (60.7 s for the Feature Showcase scene without its project's files). Search once per decode for all its unknown GUIDs; retryMisses already does that.
   - Done when: a test counts one search for a scene with many unknown GUIDs, and an asset that appears later is still found; BUG-045 is closed.
+- [x] **AST-128** `P3` The back of the runner's head shows a piece of the face
+  - Do: found in ANI-83, seen in shot-15s.png of job 20261229-190931-animation-3af8 (editor, Parkour, runner from behind): skin and beard show on the back of his head. Find out whether the model, its UVs, the texture or a mesh drawn from the wrong side causes it.
+  - Done when: the cause is named and the head looks right from behind in a window shot, or the report says that the source model is made like this.
 
 ## ECS — `ECS` (`skate-ecs`)
 
@@ -2133,6 +2136,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Design approved by the lead (docs/design/ANI-85.md, bbab739be): slice a first, then slice b. The three durations (running vault, climb up, shimmy) wait for the human's answer and only touch slice b.
   - Human, 2026-12-29: running vault 0.35 s; climb up 1.2 s in Parkour, the Showcase Walker and the skater's climb out (engine default stays 0.7 s); shimmy 0.8 m/s in Parkour.
   - 2026-12-29: slice a reviewed and accepted (6c968ea60, agents/animation), not landed: slice b follows, both land together.
+- [x] **ANI-86** `P2` Monkey bars: the hands miss the bar while he holds still
+  - Do: (docs/design/ANI-85.md, row BARS) on the monkey bars the clip is in place and the body moves him, but the hands move 27 cm while he holds still. The cause is not the doubled movement of ANI-85. Find it and keep the gripping hands on the bar, while he holds and while he moves.
+  - Done when: a test keeps each gripping hand within 5 cm of its place on the bar, holding and moving; seen in a window in Parkour.
+  - Deps: ANI-85
 
 ## Audio — `AUD` (`skate-audio`)
 
@@ -2987,6 +2994,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **GPL-141** `P3` The free-fly camera cannot be used with a gamepad
   - Do: (docs/audit/ux/qa-51/A9-1.md A9-4) it reads keyboard and mouse only, so Big Island and the Feature Showcase cannot be played with a gamepad. Left stick flies, right stick turns, up and down on buttons that do not clash with Big Island's X and Y.
   - Done when: a test flies and turns the camera with a gamepad; Big Island's instructions name the sticks (NEEDS SMP if the text is theirs); docs/samples.md is updated.
+- [x] **GPL-142** `P3` A character touching a vault box cannot vault it
+  - Do: (GPL-140, read in the code, not tried in play) a vault keeps its near limit of 0.56 m, so a player who walks slowly into the orange box of the Parkour course and stands against it is refused and must step back and run. First confirm it in play. Then let him over the box from a standstill (a climb instead of the vault clip, or a step back into the clip), without changing the vault with a run-up.
+  - Done when: it is stated whether it happens; if so, a test with a real character pressed against the box gets over it, and the vault from a run is unchanged.
 
 ## In-game UI — `GUI` (`skate-gameui`)
 
@@ -3249,6 +3259,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **GUI-72** `P3` A long quest message is cut at the end
   - Do: (docs/audit/ux/qa-51/A10.md A10-6) the message shows Collect the three orbs and bring them to the pa. Let the message wrap or grow, in both languages.
   - Done when: a test shows the whole text of a long message at 1280x720, and a shot shows it.
+- [x] **GUI-73** `P3` The left stick moves the highlight over HUD buttons while no menu is open
+  - Do: (found in GPL-141, Feature Showcase, button Reroll island) while the player flies or walks with the left stick, the focus moves across the buttons on the screen, and A then presses one. Without an open menu (no modal canvas) the left stick must leave the focus alone; the D-pad still reaches the buttons, because the Showcase's area list is used with it. In a menu both work as today.
+  - Done when: a test shows that the left stick moves no focus without a modal canvas and moves it inside one, and that the D-pad works in both.
 
 ## Scripting — `SCR` (`skate-scripting`)
 
@@ -3571,6 +3584,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **SCR-86** `P2` onFixedUpdate ignores the project's physics rate
   - Do: found by skate-cli in CLI-81 by reading the code. ScriptRuntime steps onFixedUpdate at a constant 1/60 s and ignores project.physicsFPS, in headless runs and in the exported game. Prove it first, then step it with the physics.
   - Done when: in a project at 120 Hz onFixedUpdate runs 120 times per second with dt 1/120, in a run and in the player, by test; the script docs say so.
+- [x] **SCR-87** `P2` Scripts cannot read the rewards of a completed quest
+  - Do: (found in EDT-364) the Quests window now edits rewards, a custom kind included, but the script event quest.completed carries only the quest id, so a script cannot pay a custom reward; only code in Code/ can. Give scripts the rewards (kind, id, amount), in the event or through ctx.quests, in every script language. Check in the same place whether scripts can read an achievement's goal (SMP-85 needs it) and add that when it is missing.
+  - Done when: a script test pays a custom reward after a quest is completed and reads an achievement's goal; docs/scripting-api.md and the kit skill name both.
 
 ## Networking & platform — `NET` (`skate-online`)
 
@@ -5048,6 +5064,13 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (docs/audit/ux/qa-51/A11.md A11-2) new entries keep ids such as quest_1, and no field changes them, though scripts, prices and requirements use them. Add ID fields as Weapons and Skills have; what points at an id follows a rename (also check a renamed weapon that a character carries). Show and edit the rewards of a quest. MCP and CLI use the same operations (GameEngine.md rule 15).
   - Done when: a quest with a chosen id and a reward, a shop and a currency are made without editing a file, a rename keeps its references, by test and seen in a window.
   - EDT-363 made DefinitionFields.id and FieldRefusals (id field with a message) and GameDataFile: use them.
+- [x] **EDT-379** `P1` Project Settings: Cancel puts the old values back
+  - Do: (docs/audit/ux/qa-51/A13.md A13-1, U1, U2) Cancel keeps every change, and an edit on the Input page saves the whole project (InputSettingsOps.setDeadZones). Keep the values from when the window opened, or since the last Apply, and restore them on Cancel; save only on Apply or OK; Apply is enabled only after a change; in both settings windows Enter in a field confirms the field only.
+  - Done when: a test changes one value per page and cancels, and the project and its file are unchanged.
+- [x] **EDT-365** `P1` Game data windows accept unknown items and drop unreadable values without a message
+  - Do: (docs/audit/ux/qa-51/A11.md A11-3, A11-4, U2, U3) Shops accepts an item and a currency that do not exist, Weapons a dropped prefab. Values that cannot be read come back as the old value without a word (Price, Stock, Sell-back, Damage, Cost). Say it beside the field, as Skills does, clear the message at the next valid edit, and offer a list to pick items and currencies from. Add tooltips to Quests, Shops and Currencies.
+  - Done when: the steps of A11-3 and each row of A11-4 give a message in the window, by test.
+  - EDT-363 made DefinitionFields.checkedText and FieldRefusals (a message below the field until the next valid edit): use them; whole() and decimal() still drop unreadable values.
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -7136,6 +7159,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **SMP-81** `P3` Feature Showcase: five station keys do a second thing
   - Do: (docs/audit/ux/qa-51/A10.md A10-2) first of the A10 tasks. Y (collect an orb) also opens the replay and freezes the game, V (clear stats) starts the cutscene, T (deliver) takes control of a character, H (trophy case) toggles the instructions, B starts the quest and opens the inventory; G, H and V are also the attack keys at Items and AI. Give each key one job and change the signs and panels with it.
   - Done when: a test compares the default keys of the project with each other and with the engine's and fails on a clash in the same context; the five keys are seen in a window.
+- [x] **SMP-82** `P3` Feature Showcase: Weapons and Swim give the wrong character
+  - Do: (docs/audit/ux/qa-51/A10.md A10-3) T takes the character nearest to the camera. At the Weapons viewpoint that is the Walker of the Animation area, and at Swim nobody who can swim is near. Move the viewpoints or the characters, or let the station name its character.
+  - Done when: a scenario presses T at the resting view of both stations and gets the shooter and a swimmer.
 
 ## CrashBang! game (separate repo, built as an engine user) — `CB` (`skate-gamedev`)
 
