@@ -1,6 +1,6 @@
 // Feature Showcase: Achievements station (ctx.achievements). The game declares two achievements in
 // Assets/Data/game.achievements: "Collect 3 stars" (a counter, goal 3) and "Open the trophy case" (a one-shot).
-// - G collects the next star (ctx.achievements.report), H opens the trophy case (ctx.achievements.unlock).
+// - ; collects the next star (ctx.achievements.report), ' opens the trophy case (ctx.achievements.unlock).
 // - Open "Achievements" in the area list to see the list; it reads progress and isUnlocked.
 // Progress is kept in the save slot, so stars already collected stay gone on the next Play.
 val stars = listOf("[Achievements] Star 1", "[Achievements] Star 2", "[Achievements] Star 3")

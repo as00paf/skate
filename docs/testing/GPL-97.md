@@ -31,7 +31,7 @@ nothing to create.
    - Expected: the runner is orange and twice as fast for 5 seconds (x2.5 in the panel), then x1.25 again.
 10. Press **-**.
     - Expected: every box is grey and down again, speed x1, 3 skill points.
-11. Click **Quests** in the list, then press **B**, **Y** three times and **T**. Click **Skills** again.
+11. Click **Quests** in the list, then press **F6**, **F7** three times and **F8**. Click **Skills** again.
     - Expected: one more skill point. Finishing the orb hunt pays it.
 12. With a gamepad: the **left stick button** opens the tree, **A** unlocks, **B** closes it, and d-pad **left** and
     **right** use Dash and Focus.

@@ -16,7 +16,7 @@ The game now reads script sources through its asset paths (the pack), the same w
    - Expected: the seed label at the top shows the seed and five dice rolls (`ShowcaseSeed.kts`).
    - Expected: pressing P raises the input counter label (`ShowcaseInput.kts`).
    - Expected: in the Vehicle area, I and K drive the car, J and L steer, B brakes (`ShowcaseVehicle.kts`).
-   - Expected: in the Terrain area, T lifts the crates on the mound (`ShowcasePicker.lua`, SCR-18).
+   - Expected: in the Terrain area, Backspace lifts the crates on the mound (`ShowcasePicker.lua`, SCR-18).
    - Expected: the scripts work from the first frame, with no compile pause at start.
 3. Back in the editor, edit `ShowcaseSeed.kts` (for example, add `ctx.log.info("edited")` in `onCreate`), save, and press Play.
    - Expected: the edit runs. The editor still compiles at run time and hot reloads; precompiled classes are only used
