@@ -1,0 +1,13 @@
+// QA-51 A11: Play: the shop whose item and currency do not exist. Use A11-play-unknown-keys.jsonl. --seconds 40
+{"op":"wait","seconds":4}
+{"op":"key","keys":"f12"}
+{"op":"wait","seconds":1}
+{"op":"click","x":247,"y":624}
+{"op":"wait","seconds":0.5}
+{"op":"click","x":330,"y":493}
+{"op":"wait","seconds":4}
+{"op":"wait","frames":12}
+{"op":"shot","name":"n-shop"}
+{"op":"wait","seconds":9}
+{"op":"wait","frames":12}
+{"op":"shot","name":"n-buy"}

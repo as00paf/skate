@@ -1,0 +1,44 @@
+{"t": 1.0, "code": "key.p", "tap": true}
+{"t": 2.0, "code": "key.p", "tap": true}
+{"t": 3.0, "code": "key.p", "tap": true}
+{"t": 4.0, "code": "key.p", "tap": true}
+{"t": 4.6, "code": "key.9", "tap": true}
+{"t": 5.0, "code": "key.p", "tap": true}
+{"t": 5.1, "code": "key.9", "tap": true}
+{"t": 5.6, "code": "key.9", "tap": true}
+{"t": 6.0, "code": "key.p", "tap": true}
+{"t": 6.1, "code": "key.9", "tap": true}
+{"t": 6.6, "code": "key.0", "tap": true}
+{"t": 7.0, "code": "key.p", "tap": true}
+{"t": 7.1, "code": "key.0", "tap": true}
+{"t": 8.0, "code": "key.p", "tap": true}
+{"t": 8.1, "code": "key.5", "tap": true}
+{"t": 9.0, "code": "key.p", "tap": true}
+{"t": 9.1, "code": "key.minus", "tap": true}
+{"t": 10.0, "code": "key.p", "tap": true}
+{"t": 11.0, "code": "key.p", "tap": true}
+{"t": 12.0, "code": "key.p", "tap": true}
+{"t": 13.0, "code": "key.p", "tap": true}
+{"t": 13.4, "code": "axis.left_x.pos", "player": 0, "value": 1.0}
+{"t": 14.0, "code": "key.p", "tap": true}
+{"t": 14.6, "code": "axis.left_x.pos", "player": 0, "value": 0.0}
+{"t": 14.7, "code": "axis.left_x.neg", "player": 1, "value": 1.0}
+{"t": 15.0, "code": "key.p", "tap": true}
+{"t": 15.9, "code": "axis.left_x.neg", "player": 1, "value": 0.0}
+{"t": 16.0, "code": "key.m", "tap": true}
+{"t": 16.0, "code": "key.p", "tap": true}
+{"t": 17.0, "code": "key.p", "tap": true}
+{"t": 17.5, "code": "key.escape", "tap": true}
+{"t": 18.0, "code": "key.p", "tap": true}
+{"t": 19.0, "code": "key.m", "tap": true}
+{"t": 19.0, "code": "key.p", "tap": true}
+{"t": 20.0, "code": "key.p", "tap": true}
+{"t": 21.0, "code": "key.p", "tap": true}
+{"t": 22.0, "code": "key.p", "tap": true}
+{"t": 23.0, "code": "key.p", "tap": true}
+{"t": 23.2, "code": "key.escape", "tap": true}
+{"t": 24.0, "code": "key.p", "tap": true}
+{"t": 25.0, "code": "key.p", "tap": true}
+{"t": 26.0, "code": "key.p", "tap": true}
+{"t": 27.0, "code": "key.p", "tap": true}
+{"t": 28.0, "code": "key.p", "tap": true}

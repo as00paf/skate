@@ -1,0 +1,41 @@
+{"op": "wait", "seconds": 4}
+{"op": "key", "keys": "f12"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "x": 247, "y": 592}
+{"op": "wait", "seconds": 0.5}
+{"op": "click", "x": 330, "y": 367}
+{"op": "wait", "seconds": 3.2}
+{"op": "shot", "name": "animation"}
+{"op": "wait", "seconds": 1.5}
+{"op": "shot", "name": "animation2"}
+{"op": "click", "x": 330, "y": 399}
+{"op": "wait", "seconds": 3.2}
+{"op": "shot", "name": "ai"}
+{"op": "wait", "seconds": 3}
+{"op": "shot", "name": "ai2"}
+{"op": "click", "x": 330, "y": 430}
+{"op": "wait", "seconds": 3.2}
+{"op": "shot", "name": "prefabs"}
+{"op": "click", "x": 330, "y": 462}
+{"op": "wait", "seconds": 3.2}
+{"op": "shot", "name": "weapons"}
+{"op": "wait", "seconds": 1.5}
+{"op": "shot", "name": "gun-t"}
+{"op": "wait", "seconds": 0.15}
+{"op": "shot", "name": "gun-fire"}
+{"op": "wait", "seconds": 0.4}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "gun-aim"}
+{"op": "wait", "seconds": 0.4}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "gun-reload"}
+{"op": "wait", "seconds": 1.5}
+{"op": "wait", "seconds": 2.2}
+{"op": "shot", "name": "gun-w"}
+{"op": "wait", "seconds": 1.5}
+{"op": "shot", "name": "gun-1"}
+{"op": "wait", "seconds": 1.5}
+{"op": "shot", "name": "gun-off"}
+{"op": "click", "x": 527, "y": 336}
+{"op": "wait", "seconds": 3}
+{"op": "shot", "name": "zone"}

@@ -93,7 +93,7 @@ data class VehicleDifferential(
     var leftRightSplit: Float = 0.5f,
     /** Faster / slower wheel speed ratio at which all torque goes to the slower wheel (above 1; large for an open differential). */
     @field:Range(min = 1.01, max = 1000.0, step = 0.01)
-    var limitedSlipRatio: Float = 1.4f,
+    var limitedSlipRatio: Float = 5f,
     /** Share of the engine torque this differential gets; the shares of all differentials add up to 1. */
     @field:Range(min = 0.0, max = 1.0, step = 0.01)
     var engineTorqueRatio: Float = 1f,

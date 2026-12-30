@@ -4,7 +4,9 @@ import com.pafoid.skate.editor.commands.project.OpenSceneFileCommand
 import com.pafoid.skate.editor.events.EditorError
 import com.pafoid.skate.editor.systems.PlayHistoryRebinder
 import com.pafoid.skate.editor.systems.PrePlayObjects
+import com.pafoid.skate.editor.systems.sceneOf
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 import com.pafoid.skate.engine.events.SceneAction
 import java.io.File
@@ -16,8 +18,11 @@ internal class DiskReload(private val session: EditorSession, private val onRelo
         try {
             load(document)
         } catch (e: OpFailure) {
-            val scene = document.kind == DiskConflictKind.SCENE
-            val title = if (scene) "error.open_scene.title" else "error.open_project.title"
+            val title = when (document.kind) {
+                DiskConflictKind.PROJECT -> "error.open_project.title"
+                DiskConflictKind.PREFAB -> "error.open_prefab.title"
+                else -> "error.open_scene.title"
+            }
             session.engine.eventSystem.publish(EditorError(title, e.message))
         }
     }
@@ -33,14 +38,39 @@ internal class DiskReload(private val session: EditorSession, private val onRelo
     }
 
     fun scene(file: File) {
-        val old = session.scenes.firstOrNull { it.sourceFile == file } ?: return
+        val old = session.scenes.firstOrNull { it.savedFile == file } ?: return
         val decoded = OpenSceneFileCommand.decode(file, session.engine.serializer).getOrThrow()
         val scene = requireNotNull(decoded) { "The file holds no scene" }
+        replace(old, scene) { sceneManager.replaceScene(old, scene) }
+    }
+
+    fun prefab(file: File) {
+        val old = session.scenes.firstOrNull { it.savedFile == file } ?: return
+        val stage = sceneManager.readPrefab(old.prefabSource?.file ?: file)
+        stage.guid = old.guid
+        val unsaved = session.scenes.filter { it.isDirty }
+        replace(old, stage) {
+            sceneManager.replacePrefab(old, stage).mapNotNull(::sceneOf).distinct()
+                .forEach { instancesRebuilt(it, wasUnsaved = it in unsaved) }
+        }
+    }
+
+    private fun instancesRebuilt(scene: Scene, wasUnsaved: Boolean) {
+        val edits = session.undoRedo.sceneEdits
+        if (wasUnsaved) {
+            edits?.changedOutsideHistory(scene)
+        } else {
+            scene.isDirty = false
+            edits?.reloaded(scene, scene)
+        }
+    }
+
+    private fun replace(old: Scene, scene: Scene, swap: () -> Unit) {
         ScenePlaySnapshot.keepSessionIds(old, scene)
         scene.uId = old.uId
         val objects = PrePlayObjects(listOf(old))
         val selected = old.selectedGameObjects
-        sceneManager.replaceScene(old, scene)
+        swap()
         old.isDirty = false
         val follow = objects.mapping(listOf(scene))
         scene.setSelection(selected.mapNotNull { follow(it) as? GameObject })
