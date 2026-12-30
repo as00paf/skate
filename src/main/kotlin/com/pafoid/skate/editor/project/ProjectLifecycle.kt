@@ -70,14 +70,12 @@ class ProjectLifecycle(
     private var exportTracker: LoadingRunner.Tracker? = null
     private var installRunning = false
     private var sceneSaveFailed = false
+    private var reopening = false
 
     private val onOpened: (ProjectEvent.Opened) -> Unit = { applyPhysicsRate(it.project.physicsFPS) }
     private val onCreated: (ProjectEvent.Created) -> Unit = { applyPhysicsRate(it.project.physicsFPS) }
     private val onReloaded: (ProjectEvent.Reloaded) -> Unit = { applyPhysicsRate(it.project.physicsFPS) }
-    private val onClosed: (ProjectEvent.Closed) -> Unit = {
-        EditorViews.windows.hideAll()
-        EditorViews.windows.show("window.project_wizard")
-    }
+    private val onClosed: (ProjectEvent.Closed) -> Unit = { if (!reopening) showWizard() }
 
     private val onSceneSaveFailed: (SceneAction.SaveFailed) -> Unit = { sceneSaveFailed = true }
 
@@ -326,7 +324,10 @@ class ProjectLifecycle(
             .background("loading.step.decode_assets", weight = 2f) { prepared?.let(::prefetchScenes) }
             .uploadPrefetched(prefetch)
             .main("loading.step.close_project") {
-                if (prepared != null && projectManager.hasProject()) projectManager.closeProject()
+                if (prepared != null && projectManager.hasProject()) {
+                    reopening = isOpen(file)
+                    projectManager.closeProject()
+                }
             }
             .main("loading.step.open_scenes") {
                 opened = open(prepared)
@@ -335,13 +336,23 @@ class ProjectLifecycle(
         val started = loading.run(operation, onDone = {
             prefetch.discard()
             onResult(opened)
+            endReopening()
         }, onFailed = { error ->
             prefetch.discard()
             logger.logEditor("Opening ${file.path} failed: ${error.message}", LogLevel.ERROR)
             eventSystem.publish(EditorError("error.open_project.title", error.message))
             onResult(false)
+            endReopening()
         })
         if (!started) logger.logEditor("Busy loading; ignored opening ${file.path}", LogLevel.WARN)
+    }
+
+    private fun isOpen(file: File): Boolean =
+        projectManager.currentProject?.getProjectFile()?.absoluteFile?.normalize() == file.absoluteFile.normalize()
+
+    private fun endReopening() {
+        if (reopening && !projectManager.hasProject()) showWizard()
+        reopening = false
     }
 
     private fun prefetchScenes(ready: PreparedProject) {
@@ -385,7 +396,12 @@ class ProjectLifecycle(
 
     private fun showEditorWindows() {
         EditorViews.windows.hide("window.project_wizard")
-        EditorViews.windows.showDefault()
+        if (!reopening) EditorViews.windows.showDefault()
+    }
+
+    private fun showWizard() {
+        EditorViews.windows.hideAll()
+        EditorViews.windows.show("window.project_wizard")
     }
 
     private fun reportFileResult(result: OpResult, affectedPath: String, operation: String) {

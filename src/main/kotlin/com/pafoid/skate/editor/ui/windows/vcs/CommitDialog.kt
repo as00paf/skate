@@ -83,9 +83,9 @@ class CommitDialog(
         unsavedNotice()
         mergeBanner(state)
         if (state.hasConflicts) {
-            textColored(ThemeColors.danger, "${Icons.WARNING} " + strings.getString("vcs.commit.conflicts_banner", state.conflicts.size))
-            ImGui.sameLine()
-            if (strings.tipped(ImGui.smallButton(strings.label("vcs.popup.resolve", "${Icons.WARNING} ")), "vcs.popup.resolve")) {
+            val text = "${Icons.WARNING} " + strings.getString("vcs.commit.conflicts_banner", state.conflicts.size)
+            val resolve = strings.label("vcs.popup.resolve", "${Icons.WARNING} ")
+            if (strings.tipped(bannerButton(ThemeColors.danger, text, resolve), "vcs.popup.resolve")) {
                 EditorViews.windows.show(VcsWindows.CONFLICTS)
             }
         }
@@ -101,21 +101,20 @@ class CommitDialog(
             prefilledFor = merge
             if (message.get().isBlank()) message.set(VcsStatusModel.mergeCommitMessage(merge.message))
         }
-        textColored(ThemeColors.warning, "${Icons.CODE_MERGE} " + strings.getString("vcs.commit.merge_banner", merge.theirs, BranchButtonModel.branchName(state)))
-        ImGui.sameLine()
-        ImGui.beginDisabled(state.busy)
-        if (strings.tipped(ImGui.smallButton(strings.label("vcs.popup.abort_merge", "${Icons.UNDO} ")), "vcs.popup.abort_merge")) {
+        val branch = BranchButtonModel.branchName(state)
+        val text = "${Icons.CODE_MERGE} " + strings.getString("vcs.commit.merge_banner", merge.theirs, branch)
+        val abort = strings.label("vcs.popup.abort_merge", "${Icons.UNDO} ")
+        if (strings.tipped(bannerButton(ThemeColors.warning, text, abort, !state.busy), "vcs.popup.abort_merge")) {
             modals.confirmAbortMerge()
         }
-        ImGui.endDisabled()
     }
 
     private fun unsavedNotice() {
         val dirty = engine.sceneManager.openScenes.filter { it.isDirty }
         if (dirty.isEmpty()) return
-        textColored(ThemeColors.warning, strings.getString("vcs.commit.unsaved", dirty.joinToString { it.name }))
-        ImGui.sameLine()
-        if (strings.tipped(ImGui.smallButton(strings.label("vcs.commit.save_all", "${Icons.SAVE} ")), "vcs.commit.save_all")) {
+        val text = strings.getString("vcs.commit.unsaved", dirty.joinToString { it.name })
+        val saveAll = strings.label("vcs.commit.save_all", "${Icons.SAVE} ")
+        if (strings.tipped(bannerButton(ThemeColors.warning, text, saveAll), "vcs.commit.save_all")) {
             dirty.forEach { EditorViews.scenes.save(it) }
         }
     }

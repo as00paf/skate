@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.project
 
+import com.pafoid.skate.editor.vcs.ConflictMarkers
 import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
@@ -11,7 +12,7 @@ object ProjectFileReader {
     fun read(serializer: Serializer, file: File): Project = decode(serializer, file.readText(), file)
 
     fun decode(serializer: Serializer, text: String, file: File): Project {
-        val element = serializer.json.parseToJsonElement(text)
+        val element = serializer.json.parseToJsonElement(ConflictMarkers.requireClean(file.name, text))
         val upgraded = if (element is JsonObject) serializer.migrations.upgrade(FileKind.PROJECT, element) else element
         val root = file.absoluteFile.parentFile
         val absolute = AssetPaths.absoluteProjectJson(upgraded, root)

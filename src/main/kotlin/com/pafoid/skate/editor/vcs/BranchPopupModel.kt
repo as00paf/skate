@@ -59,14 +59,14 @@ object BranchPopupModel {
 
     fun enterTarget(rows: List<BranchRow>): String? = rows.singleOrNull()?.takeIf { !it.current }?.name
 
-    fun checkoutRefusal(state: VcsSession.State, playing: Boolean, unsavedScenes: Boolean): String? = when {
+    fun checkoutRefusal(state: VcsSession.State, playing: Boolean, unsavedChanges: Boolean): String? = when {
         state.busy -> "vcs.busy"
-        else -> VcsStatusModel.actionRefusal(true, playing, unsavedScenes)
+        else -> VcsStatusModel.actionRefusal(true, playing, unsavedChanges)
     }
 
-    fun mergeRefusal(state: VcsSession.State, branch: String, playing: Boolean, unsavedScenes: Boolean): String? = when {
+    fun mergeRefusal(state: VcsSession.State, branch: String, playing: Boolean, unsavedChanges: Boolean): String? = when {
         state.busy -> "vcs.busy"
-        else -> VcsStatusModel.actionRefusal(true, playing, unsavedScenes)
+        else -> VcsStatusModel.actionRefusal(true, playing, unsavedChanges)
             ?: "vcs.error.merge_in_progress".takeIf { state.merging != null }
             ?: "vcs.error.detached".takeIf { state.branches?.detached == true }
             ?: "vcs.error.no_commits".takeIf { state.history.isEmpty() }

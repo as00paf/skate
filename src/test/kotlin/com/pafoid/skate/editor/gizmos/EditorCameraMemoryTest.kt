@@ -90,7 +90,7 @@ class EditorCameraMemoryTest {
         memory.switchTo("Level1")
         memory.flush()
         assertEquals(5f, transform.translation.x)
-        assertFalse(File(projectDir, EditorCameraMemory.DIR).exists())
+        assertFalse(sceneCamerasFile(projectDir).parentFile.exists())
     }
 
     @Test
@@ -113,7 +113,7 @@ class EditorCameraMemoryTest {
     fun CameraFile_IsEditorOnly_AndNeverExported() {
         dir = projectDir
         memory().apply { switchTo("Level1"); flush() }
-        val saved = File(File(projectDir, EditorCameraMemory.DIR), EditorCameraMemory.FILE_NAME)
+        val saved = sceneCamerasFile(projectDir)
         assertTrue(saved.isFile)
 
         val scene = File(projectDir, "Scenes/Level1.scene").apply { parentFile.mkdirs(); writeText("{}") }
@@ -155,7 +155,7 @@ class EditorCameraMemoryTest {
         EditorCameraMemory({ camera }, { transform }, { dir }).restore("Big")
         assertEquals(1500f, camera.farPlane)
 
-        File(File(projectDir, EditorCameraMemory.DIR), EditorCameraMemory.FILE_NAME).writeText(
+        sceneCamerasFile(projectDir).writeText(
             """{"scenes":{"Old":{"position":[1,2,3],"rotation":[0,0,0],"orthographic":false,"zoom":1,"fov":45}}}""",
         )
         EditorCameraMemory({ camera }, { transform }, { dir }).restore("Old")

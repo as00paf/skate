@@ -40,7 +40,7 @@ class MergeFlowTest {
         assertNull(refusal(clean.copy(changes = listOf(FileChange("notes.txt", ChangeKind.UNTRACKED)))), "untracked files are fine")
         assertEquals("vcs.busy", refusal(clean.copy(busy = true)))
         assertEquals("vcs.error.playing", refusal(clean, playing = true))
-        assertEquals("vcs.error.unsaved_scenes", refusal(clean, unsaved = true))
+        assertEquals("vcs.error.unsaved_changes", refusal(clean, unsaved = true))
         assertEquals("vcs.error.merge_in_progress", refusal(merging))
         assertEquals("vcs.error.detached", refusal(clean.copy(branches = VcsBranches(null, listOf("main", "feature"), head = "a1b2c3d"))))
         assertEquals("vcs.error.no_commits", refusal(clean.copy(history = emptyList())))
@@ -174,7 +174,7 @@ class MergeFlowTest {
         val head = session.state.branches.orFail().head
         unsaved = true
         EditorViews.vcs.merge("feature")
-        assertEquals("vcs.error.unsaved_scenes", errors.last())
+        assertEquals("vcs.error.unsaved_changes", errors.last())
         unsaved = false
         playing = true
         EditorViews.vcs.merge("feature")
