@@ -14,7 +14,8 @@ In WSL, `bin/skate`, `bin/skate-mcp` and `bin/skate-editor` of a Windows install
 through `cmd.exe` (the install's native libraries are Windows-only): absolute WSL paths in the
 arguments become Windows paths, and from a Linux folder (`/home/...`) the folder is mapped to a
 temporary drive letter, so relative paths work but the paths printed back start with that letter.
-`SKATE_NO_WSL_DELEGATE=1` runs Linux Java instead.
+A run that is stopped from WSL (`timeout`, Ctrl+C, `| head -1`) ends its Windows program
+too, within a few seconds. `SKATE_NO_WSL_DELEGATE=1` runs Linux Java instead.
 
 ## Commands
 

@@ -2727,6 +2727,19 @@ class BuilderTest(unittest.TestCase):
             self.assertEqual(1, builder.dist_install(report, ["true"], wt, say=lambda m: None))
         self.assertIn("held open", builder.format_dist(builder.read_json(report / "dist.json"))[0])
 
+    def test_dist_names_the_program_that_runs_from_the_install_and_does_not_build(self):
+        # TLG-199: it used to build for minutes and then fail on the folder, without saying who held it
+        wt = self.worktree("tooling")
+        report, built = Path(self.tmp.name) / "job", Path(self.tmp.name) / "built"
+        report.mkdir()
+        holder = {"pid": 57600, "started": "2026-12-30 16:41:22",
+                  "command": '"C:\\jdk\\bin\\java.exe"   -classpath "C:\\d\\a b.jar;C:\\d\\c.jar" com.pafoid.skate.cli.SkateCliKt test .'}
+        with unittest.mock.patch.object(builder, "install_holders", return_value=[holder]):
+            self.assertEqual(1, builder.dist_install(report, ["touch", str(built)], wt, say=lambda m: None))
+        self.assertFalse(built.exists(), "it looks before it builds")
+        text = builder.format_dist(builder.read_json(report / "dist.json"))[0]
+        self.assertIn('PID 57600, started 2026-12-30 16:41:22: "C:\\jdk\\bin\\java.exe" com.pafoid.skate.cli.SkateCliKt test .', text)
+
     def test_dist_root_is_the_override_else_local_app_data_else_the_spool(self):
         self.assertEqual(Path(self.tmp.name) / "dist" / "my_wt", builder.dist_dir(Path("/x/my wt")))
         os.environ.pop("SKATE_BUILDER_DIST")
