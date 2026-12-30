@@ -31,7 +31,9 @@ object InputSettingsOps {
         project.gameplaySettings?.inputMappings ?: throw OpFailure("The project has no input mappings")
 
     private fun EditorSession.saveProjectFile() {
-        if (!projects.saveProject()) throw OpFailure(projects.lastError ?: "Could not save the project")
+        disk.writeProject {
+            if (!projects.saveProject()) throw OpFailure(projects.lastError ?: "Could not save the project")
+        }
     }
 
     data class DeadZones(val after: DeadZoneSettings, val label: String? = null, val before: DeadZoneSettings? = null)

@@ -11,7 +11,9 @@ import com.pafoid.skate.engine.assets.data.models.animations.Bone
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.assets.loaders.AssimpLoader
 import com.pafoid.skate.engine.assets.loaders.TextureLoader
+import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
+import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
@@ -27,9 +29,13 @@ import com.pafoid.skate.templates.createDefaultScenes
 import com.pafoid.skate.templates.editorEngine
 import com.pafoid.skate.templates.showcase.FeatureShowcase
 import com.pafoid.skate.testing.orFail
+import com.sun.management.ThreadMXBean
 import io.mockk.every
 import io.mockk.mockk
+import jdk.jfr.Recording
+import jdk.jfr.consumer.RecordingFile
 import org.junit.jupiter.api.AfterAll
+import org.junit.jupiter.api.Assertions.assertAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
@@ -39,6 +45,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.TestMethodOrder
 import java.io.File
+import java.lang.management.ManagementFactory
 import java.util.Collections
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -123,26 +130,79 @@ class EditorResponsivenessTimingTest {
 
     @Test
     @Order(2)
-    fun PlayAndStop_SnapshotOfTheNewProjectScenes_StaysWithinBudget() {
+    fun PlayAndStop_SnapshotOfTheNewProjectScenes_StaysWithinItsWorkBudget() {
         val open = sceneManager.openScenes.toList()
-        var bestCapture = Double.MAX_VALUE
-        var bestRestore = Double.MAX_VALUE
-        repeat(5) {
-            val (snapshots, captureMs) = timed { open.map { ScenePlaySnapshot.capture(it, serializer) } }
-            val (_, restoreMs) = timed { snapshots.forEach { it.decode(serializer) } }
-            bestCapture = minOf(bestCapture, captureMs)
-            bestRestore = minOf(bestRestore, restoreMs)
-        }
-        record("play: capture ${open.size} open scenes (MAIN, best of 5)", bestCapture)
-        record("stop: decode ${open.size} snapshots (MAIN, best of 5)", bestRestore)
-        assertTrue(bestCapture < PLAY_CAPTURE_BUDGET_MS, "Play capture took $bestCapture ms")
-        assertTrue(bestRestore < STOP_RESTORE_BUDGET_MS, "Stop restore took $bestRestore ms")
+        val capture = { open.map { ScenePlaySnapshot.capture(it, serializer) } }
+        val snapshots = capture()
+        val restore = { snapshots.map { it.decode(serializer) } }
+        restore()
+        record("play: capture ${open.size} open scenes (MAIN, best of 5)", bestMs(capture))
+        record("stop: decode ${open.size} snapshots (MAIN, best of 5)", bestMs(restore))
+
+        val texts = open.map { serializer.encodeFile(FileKind.SCENE, it) }
+        val savedChars = texts.sumOf { it.length }
+        val namedSidecars = sidecarsNamedIn(texts)
+        assertTrue(namedSidecars.isNotEmpty(), "the open scenes name no project asset")
+        val sidecarReads = fileReads { namedSidecars.forEach { it.readText() } }
+        val captureWork = workOf(savedChars, capture)
+        val restoreWork = workOf(savedChars, restore)
+        val doubledCapture = workOf(savedChars) { repeat(2) { capture() } }
+        val doubledRestore = workOf(savedChars) { repeat(2) { restore() } }
+        report.appendLine("QA-19 work | $savedChars chars, ${namedSidecars.size} sidecars named: $sidecarReads reads")
+        report.appendLine("QA-19 work | capture $captureWork, twice $doubledCapture")
+        report.appendLine("QA-19 work | restore $restoreWork, twice $doubledRestore")
+
+        assertAll(
+            { assertTrue(captureWork.bytesPerChar < CAPTURE_BYTES_PER_CHAR, "Play capture: $captureWork") },
+            { assertTrue(captureWork.fileReads <= sidecarReads, "over $sidecarReads reads: $captureWork") },
+            { assertTrue(restoreWork.bytesPerChar < RESTORE_BYTES_PER_CHAR, "Stop restore: $restoreWork") },
+            { assertEquals(0, restoreWork.fileReads, "Stop restore read files") },
+            { assertTrue(doubledCapture.bytesPerChar > CAPTURE_BYTES_PER_CHAR, "doubled: $doubledCapture") },
+            { assertTrue(doubledCapture.fileReads > sidecarReads, "doubled: $doubledCapture") },
+            { assertTrue(doubledRestore.bytesPerChar > RESTORE_BYTES_PER_CHAR, "doubled: $doubledRestore") },
+        )
     }
+
+    private data class Work(val bytesPerChar: Double, val fileReads: Int)
+
+    private fun bestMs(block: () -> Any?): Double = (1..WORK_RUNS).minOf { timed(block).second }
+
+    private fun workOf(savedChars: Int, block: () -> Any?): Work =
+        Work((1..WORK_RUNS).minOf { allocatedBytes(block) }.toDouble() / savedChars, fileReads(block))
+
+    private fun allocatedBytes(block: () -> Any?): Long {
+        val threads = ManagementFactory.getThreadMXBean() as ThreadMXBean
+        val id = Thread.currentThread().id
+        val before = threads.getThreadAllocatedBytes(id)
+        block()
+        return threads.getThreadAllocatedBytes(id) - before
+    }
+
+    private fun fileReads(block: () -> Any?): Int {
+        val thread = Thread.currentThread().id
+        val file = File(dir, "reads.jfr").toPath()
+        Recording().use { recording ->
+            recording.enable("jdk.FileRead").withoutThreshold().withoutStackTrace()
+            recording.start()
+            block()
+            recording.stop()
+            recording.dump(file)
+        }
+        return RecordingFile.readAllEvents(file)
+            .filter { it.eventType.name == "jdk.FileRead" && it.thread?.javaThreadId == thread }
+            .count { it.getString("path")?.endsWith(".jar") == false }
+    }
+
+    private fun sidecarsNamedIn(texts: List<String>): List<File> =
+        File(dir, LAST_PROJECT).walkTopDown().filter { it.isFile && AssetMeta.isSidecar(it) }.filter { sidecar ->
+            val guid = AssetMeta.decode(sidecar.readText()).guid.value
+            texts.any { guid in it }
+        }.toList()
 
     @Test
     @Order(3)
     fun OpenAndSaveScene_ShowcaseTimings() {
-        val file = File(dir, "Timing1/Scenes/${FeatureShowcase.SCENE_NAME}.scene")
+        val file = File(dir, "$LAST_PROJECT/Scenes/${FeatureShowcase.SCENE_NAME}.scene")
         assertTrue(file.exists())
         report.appendLine("QA-19 showcase scene file: ${file.length() / 1024} KB")
         val (decoded, decodeMs) = timed { OpenSceneFileCommand.decode(file, serializer) }
@@ -212,8 +272,10 @@ class EditorResponsivenessTimingTest {
 
     private companion object {
         val SHOWCASE = NewProjectSettings(template = "feature-showcase")
-        const val PLAY_CAPTURE_BUDGET_MS = 500.0
-        const val STOP_RESTORE_BUDGET_MS = 500.0
+        const val CAPTURE_BYTES_PER_CHAR = 55.0
+        const val RESTORE_BYTES_PER_CHAR = 9.0
+        const val WORK_RUNS = 5
         const val CREATE_RUNS = 3
+        const val LAST_PROJECT = "Timing${CREATE_RUNS - 1}"
     }
 }

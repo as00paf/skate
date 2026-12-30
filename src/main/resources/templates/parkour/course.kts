@@ -2,23 +2,27 @@
 // The runner moves with the engine's own components (PlayerController, Locomotion, Traversal); this script only:
 //   - starts the clock when "Runner" leaves the start, stops it on the "Goal" pad and keeps the best time;
 //   - shows a hint for the obstacle ahead ("HintText") and the time ("TimeText", "BestText");
-//   - puts the runner back at the start on the parkour.restart action (Project Settings > Input), or when it falls
-//     off the course (below FALL_HEIGHT);
-//   - puts the runner back before the station when it falls into one of the pits past the pool (below PIT_HEIGHT),
-//     the clock still running.
+//   - puts the runner back at the start on the parkour.restart action (Project Settings > Input);
+//   - puts the runner back at the last station it reached when it falls off the course (below FALL_HEIGHT) or into one
+//     of the pits past the pool (below PIT_HEIGHT), the clock still running;
+//   - keeps that station and its time in ctx.saves.data, so a loaded save continues from there.
 // The course runs along -Z; the hints change at the Z positions in HINTS.
 
 import org.joml.Vector3f
 import kotlin.math.abs
 
 val RESTART = "parkour.restart"
+val STATION = "parkour.station"
+val STATION_TIME = "parkour.station.time"
 val START_RADIUS = 1.5f
 val GOAL_HALF = 1.5f
 val FALL_HEIGHT = -5f
 val PIT_HEIGHT = -2f
 /** The pits start past the pool, whose water is deeper than PIT_HEIGHT. */
 val PITS_FROM = -131f
-/** Hint keys by the Z the runner has passed (the course's stations, from the start). */
+/** The runner has reached a station when it passes its Z with its feet no lower than this. */
+val REACH_HEIGHT = -0.3f
+/** The stations from the start: the Z where each begins, on clear floor, and its hint. */
 val HINTS = listOf(
     -3f to "parkour.hint.vault",
     -15f to "parkour.hint.stairs",
@@ -33,7 +37,7 @@ val HINTS = listOf(
     -131f to "parkour.hint.slide",
     -143f to "parkour.hint.crawl",
     -158f to "parkour.hint.balance",
-    -173f to "parkour.hint.pole",
+    -174f to "parkour.hint.pole",
     -185f to "parkour.hint.bars",
     -201f to "parkour.hint.swing",
     -215f to "parkour.hint.sidewall",
@@ -46,6 +50,9 @@ var running = false
 var finished = false
 var time = 0f
 var best = -1f
+/** Index in HINTS of the last station reached, -1 at the start. */
+var station = -1
+var loaded = false
 
 fun text(ctx: ScriptContext, name: String) = ctx.scene.find(name)?.getComponent(ScriptUiText::class)
 
@@ -58,12 +65,35 @@ fun reset(ctx: ScriptContext) {
     running = false
     finished = false
     time = 0f
+    forgetStation(ctx)
     ctx.scene.find("Runner")?.getComponent(ScriptRigidBody::class)?.teleport(Vector3f(start), Vector3f(startRotation))
 }
 
-/** Back on the floor where the hint of the station it fell at showed. */
-fun respawn(ctx: ScriptContext, z: Float) {
-    val at = HINTS.lastOrNull { z < it.first }?.first ?: return reset(ctx)
+fun forgetStation(ctx: ScriptContext) {
+    station = -1
+    ctx.saves.data.remove(STATION)
+    ctx.saves.data.remove(STATION_TIME)
+}
+
+fun reach(ctx: ScriptContext, p: Vector3f) {
+    val at = HINTS.indexOfLast { p.z < it.first }
+    if (at <= station || p.y < REACH_HEIGHT) return
+    station = at
+    ctx.saves.data[STATION] = station
+    ctx.saves.data[STATION_TIME] = time
+}
+
+fun continueSave(ctx: ScriptContext) {
+    station = (ctx.saves.data[STATION] as? Int ?: -1).coerceIn(-1, HINTS.lastIndex)
+    time = ctx.saves.data[STATION_TIME] as? Float ?: 0f
+    running = true
+    finished = false
+    respawn(ctx)
+}
+
+/** Back on the floor where the last station begins. */
+fun respawn(ctx: ScriptContext) {
+    val at = HINTS.getOrNull(station)?.first ?: return reset(ctx)
     ctx.scene.find("Runner")?.getComponent(ScriptRigidBody::class)?.teleport(Vector3f(0f, start.y, at), Vector3f(startRotation))
 }
 
@@ -75,19 +105,30 @@ onCreate { ctx ->
     running = false
     finished = false
     time = 0f
+    loaded = STATION in ctx.saves.data
+    ctx.events.on("saves.loaded") { loaded = true }
 }
+
+/** A restarted scene starts over: the values outlive the scene. */
+onDestroy { ctx -> forgetStation(ctx) }
 
 onUpdate { ctx, dt ->
     val runner = ctx.scene.find("Runner") ?: return@onUpdate
     val p = runner.transform.position
-    if (ctx.input.wasActionPressed(RESTART) || p.y < FALL_HEIGHT) {
+    if (loaded) {
+        loaded = false
+        continueSave(ctx)
+        return@onUpdate
+    }
+    if (ctx.input.wasActionPressed(RESTART)) {
         reset(ctx)
         return@onUpdate
     }
-    if (p.y < PIT_HEIGHT && p.z < PITS_FROM) {
-        respawn(ctx, p.z)
+    if (p.y < FALL_HEIGHT || (p.y < PIT_HEIGHT && p.z < PITS_FROM)) {
+        respawn(ctx)
         return@onUpdate
     }
+    reach(ctx, p)
     if (!running && !finished && Vector3f(p.x, start.y, p.z).distance(start) > START_RADIUS) running = true
     if (running) time += dt
 

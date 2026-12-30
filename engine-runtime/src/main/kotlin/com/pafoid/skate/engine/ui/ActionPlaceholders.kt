@@ -11,7 +11,8 @@ import com.pafoid.skate.engine.input.scheme
  * string tables ([BindingNames], `binding.*` keys) in the current locale; several bindings of the scheme are joined
  * with " / ". A stick is named with its direction, except on an action that reads the whole stick. An action
  * with no binding in the active scheme shows its bindings of the other scheme; an unknown action is left as written so
- * a typo stays visible.
+ * a typo stays visible. Placeholders joined by " / " name an input they share once: the two axes of a stick read
+ * "Left Stick".
  *
  * Results are cached per action and dropped when the action map, its [ActionMap.revision], the active scheme or the
  * locale changes, so a rebind or a device switch shows on the next frame.
@@ -23,7 +24,7 @@ class ActionPlaceholders(
     private val lookup: (String) -> String?,
     private val locale: () -> String = { "" },
 ) {
-    private val cache = HashMap<String, String?>()
+    private val cache = HashMap<String, List<String>?>()
     private var cachedMap: ActionMap? = null
     private var cachedRevision = -1
     private var cachedScheme: InputScheme? = null
@@ -33,7 +34,12 @@ class ActionPlaceholders(
         if (!text.contains(PREFIX)) return text
         val map = actions() ?: return text
         invalidateIfChanged(map)
-        return PATTERN.replace(text) { m -> cache.getOrPut(m.groupValues[1]) { names(map, m.groupValues[1]) } ?: m.value }
+        return JOINED.replace(text) { joined ->
+            PATTERN.findAll(joined.value).flatMap { m ->
+                val id = m.groupValues[1]
+                cache.getOrPut(id) { names(map, id) } ?: listOf(m.value)
+            }.distinct().joinToString(SEPARATOR)
+        }
     }
 
     private fun invalidateIfChanged(map: ActionMap) {
@@ -45,13 +51,13 @@ class ActionPlaceholders(
         }
     }
 
-    private fun names(map: ActionMap, id: String): String? {
+    private fun names(map: ActionMap, id: String): List<String>? {
         if (map.definition(id) == null) return null
         val all = map.bindings(id)
         val active = scheme()
         val shown = all.filter { it.scheme() == active }.ifEmpty { all }
         val directional = !map.isAnalog(id)
-        return shown.map { BindingNames.of(it, directional).resolve(lookup) }.distinct().joinToString(SEPARATOR)
+        return shown.map { BindingNames.of(it, directional).resolve(lookup) }.distinct()
     }
 
     companion object {
@@ -63,6 +69,7 @@ class ActionPlaceholders(
          */
         const val PATTERN_SOURCE = """\{action:([A-Za-z0-9_.\-]+)\}"""
         private val PATTERN = Regex(PATTERN_SOURCE)
+        private val JOINED = Regex("$PATTERN_SOURCE(?:$SEPARATOR$PATTERN_SOURCE)*")
 
         /** The placeholder for [actionId], for code that builds UI text. */
         fun placeholder(actionId: String): String = "$PREFIX$actionId}"

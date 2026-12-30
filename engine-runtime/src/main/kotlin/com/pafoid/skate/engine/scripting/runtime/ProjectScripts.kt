@@ -361,7 +361,7 @@ internal class ProjectScriptSystem(
     private val onFailure: (Throwable) -> Unit,
 ) : System() {
     private val typeIds = requires.map { ScriptDataTypes.typeIdOf(it) }
-    private val time = ScriptTimeImpl(fixedDeltaTime = FIXED_DT)
+    private val time = ScriptTimeImpl { fixedTimeStep }
 
     /** `ctx.scene.destroy` queues here; the entities go once the body has run, so its entity list stays valid. */
     private val destroyQueue = EntityDestroyQueue({ scene }, log::error)
@@ -406,8 +406,4 @@ internal class ProjectScriptSystem(
         override val log: ScriptLog,
         override val events: ScriptEvents,
     ) : ScriptSystemContext
-
-    private companion object {
-        const val FIXED_DT = 1f / 60f
-    }
 }

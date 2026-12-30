@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.assets.data.models.animations.SkeletonPose
 import com.pafoid.skate.engine.assets.prefab.PrefabStore
 import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.serialization.FileKind
+import com.pafoid.skate.engine.assets.serialization.FileVersion
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.assets.serialization.writeFailureReason
 import com.pafoid.skate.engine.core.EventSystem
@@ -437,8 +438,10 @@ class SceneManager(
         val newScene = SceneCamera.addDefault(SceneSun.addDefaults(Scene(name)))
         if (!dir.exists()) dir.mkdirs()
         try {
-            file.writeText(serializer.encodeFile(FileKind.SCENE, newScene))
+            val text = serializer.encodeFile(FileKind.SCENE, newScene)
+            file.writeText(text)
             newScene.sourceFile = file
+            newScene.fileVersion = FileVersion(text)
             logger.log("Scene created: '$name'", LogLevel.ACTION)
         } catch (e: Exception) {
             logger.logEditor("Failed to create scene file ${file.absolutePath}: ${e.message}")
@@ -487,7 +490,9 @@ class SceneManager(
         scene.name = file.nameWithoutExtension
         try {
             captureInstanceOverrides(scene)
-            SceneWriter.writeAtomically(file, serializer.fileText(FileKind.SCENE, serializer.snapshot(scene)))
+            val text = serializer.fileText(FileKind.SCENE, serializer.snapshot(scene))
+            SceneWriter.writeAtomically(file, text)
+            scene.fileVersion = FileVersion(text)
         } catch (e: Exception) {
             scene.name = oldName
             throw e
@@ -512,8 +517,12 @@ class SceneManager(
         scene.sourceFile = file
         scene.isDirty = false
         scenesBeingWritten.incrementAndGet()
-        sceneWriter.submit(file) { serializer.fileText(FileKind.SCENE, snapshot) }.whenComplete { _, error ->
+        var text = ""
+        sceneWriter.submit(file) {
+            serializer.fileText(FileKind.SCENE, snapshot).also { text = it }
+        }.whenComplete { _, error ->
             val reason = error?.let { "${file.absolutePath}: ${writeFailureReason(it.cause ?: it)}" }
+            if (reason == null) scene.fileVersion?.record(text) ?: run { scene.fileVersion = FileVersion(text) }
             if (reason == null) failedWrites.remove(file) else failedWrites[file] = reason
             mainThreadPoster { onSceneWritten(scene, file, reason) }
         }

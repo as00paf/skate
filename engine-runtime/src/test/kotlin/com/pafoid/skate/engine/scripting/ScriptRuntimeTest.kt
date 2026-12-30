@@ -80,10 +80,12 @@ class ScriptRuntimeTest {
         val rt = runtime(FakeHost(mapOf("a.fake" to { Recorder("a", calls) })))
         val component = entity("e", "a.fake")
 
+        rt.fixedUpdate(listOf(component), 1f / 60f)
         rt.update(listOf(component), 1f / 60f)
+        rt.fixedUpdate(listOf(component), 1f / 60f)
         rt.stop()
 
-        assertEquals(listOf("a.create", "a.fixed", "a.update", "a.destroy"), calls)
+        assertEquals(listOf("a.create", "a.update", "a.fixed", "a.destroy"), calls)
     }
 
     @Test

@@ -371,6 +371,36 @@ class GameAutomationTest {
     }
 
     @Test
+    fun Frame_WhileTheSplashHoldsTheGame_StartsNothingAndCountsNoTime(@TempDir dir: File) {
+        val logger = LoggerService().apply { consoleSink = { _, _ -> } }
+        val timeline = InputTimeline.parse("""[{"t": 0, "action": "steer", "value": 1}]""")
+        var now = 0.0
+        var held = true
+        val config = config(dir, seconds = 1.0, input = timeline)
+        val automation = GameAutomation(config, logger, clock = { now }, isHeld = { held }).also { it.start() }
+        var plays = 0
+        var closes = 0
+        fun frame() = automation.frame(0.5f, { plays++ }, { emptyList() }) { closes++ }
+
+        repeat(4) {
+            frame()
+            now += 0.5
+        }
+        assertEquals(0 to 0, plays to closes)
+        held = false
+        frame()
+        now += 0.5
+        frame()
+        assertEquals(1 to 0, plays to closes, "the timeline and the play time start after the splash")
+        now += 0.5
+        frame()
+        automation.finish()
+
+        assertEquals(1 to 1, plays to closes)
+        assertEquals(3, automation.config.frameTimesFile.readLines().size, "only the frames of play are measured")
+    }
+
+    @Test
     fun `actions still undefined when the run ends are warned once`(@TempDir dir: File) {
         val logger = LoggerService().apply { consoleSink = { _, _ -> } }
         val timeline = InputTimeline.parse("""[{"t": 0, "action": "nope", "tap": true}]""")

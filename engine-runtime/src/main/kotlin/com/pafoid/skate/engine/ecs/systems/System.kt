@@ -43,6 +43,10 @@ abstract class System {
     var fixedStepAlpha = 0f
         internal set
 
+    /** Seconds per fixed step ([SystemManager.fixedTimeStep]); set by [SystemManager]. */
+    var fixedTimeStep = DEFAULT_FIXED_TIME_STEP
+        internal set
+
     var enabled = true
     private val queries = mutableListOf<ComponentQuery>()
 

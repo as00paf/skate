@@ -65,7 +65,10 @@ class ShowcaseScriptsTest {
                 onError = { e -> errors += e },
                 readSource = paths::readText,
             )
-            repeat(3) { runtime.update(components, 1f / 60f) }
+            repeat(3) {
+                runtime.fixedUpdate(components, 1f / 60f)
+                runtime.update(components, 1f / 60f)
+            }
             runtime.stop()
 
             assertEquals(emptyList<ScriptError>(), errors)

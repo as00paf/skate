@@ -17,7 +17,7 @@ popup (EDT-26) and the AI kit's `script-api.md`.
 | `ctx.input` (`isKeyDown`, `isKeyPressed`, `isKeyReleased`, `isMouseButtonDown`, `action`, `isActionDown`, `wasActionPressed`, `pushContext`, `popContext`, `player`, `playerCount`, `isConnected`) | Input; key codes are GLFW codes, e.g. Space = 32. `pushContext(id, priority, blocking)` puts an input context on the stack (`blocking`: `"none"`, `"consume"` or `"all"`) and returns a handle for `popContext`. `pushContext(id)` alone uses the priority and blocking the project sets for that context (Project Settings > Input); a context the project does not define gets `0, "consume"` (SCR-10). The runtime pops a script's contexts when it is destroyed, hot reloaded or fails (INP-10). Local multiplayer is one gamepad per player: `ctx.input.player(n)` (0-based, 0 = first gamepad) reads the same actions from that player's pad only (its key and mouse reads are always false; the keyboard stays with `ctx.input`), `isConnected` is false while their pad is unplugged (their input is then neutral) and `playerCount` counts the players with a pad (INP-34). |
 | `ctx.physics` (`gravity`, `raycast`, `raycastHit(from, to)`, `overlapBox(center, halfExtents, yawDegrees)`) | Physics queries; `raycast` returns the hit distance, `raycastHit` the hit itself (`entity`, null on terrain; `point`, `normal`, `distance`) or null (SCR-14); `overlapBox` returns the entities touching the box, nearest first (SCR-12) |
 | `ctx.events` (`on`, `emit`) | Custom string-keyed events. Scripts run `onCreate` in scene order, and an event emitted in `onCreate` is held until every script of the scene has run its first `onCreate` (one still compiling included), then sent before any `onUpdate`: a script created later still receives it if it subscribes in its own `onCreate`. Events emitted anywhere else are sent at once (SCR-54) |
-| `ctx.time` (`deltaTime`, `fixedDeltaTime`, `elapsed`) | Timing |
+| `ctx.time` (`deltaTime`, `fixedDeltaTime`, `elapsed`) | Timing, in seconds: the last frame, one physics step (1 / the project's physics rate) and since Play started. In `onFixedUpdate`, `deltaTime` is the fixed step too. See [Fixed steps](#fixed-steps-onfixedupdate) |
 | `ctx.log` (`info`, `warn`, `error`) | Writes to the console Engine tab |
 | `ctx.random` (`nextInt(until)`, `nextInt(from, until)`, `nextFloat`, `range(min, max)`, `chance(p)`, `seed`, `stream(name)`, `reseed(seed)`) | Seeded random (ECS-14). `ctx.random` itself is this script's own stream (named `script.<FileName>`); `stream(name)` is a named stream shared by every script and independent of all others. The same seed (Project Settings > Random, `-Dskate.seed`, or `randomSeed` in `game.settings.json`) replays the same values on every Play run |
 | `ctx.saves` (`save(slot)`, `load(slot)`, `exists(slot)`, `slots()`, `delete(slot)`) | Save slots of the running game (AST-60 `GameSaves`: terrain state, game clock, registered save sections). Slot names are 1 to 64 letters, digits, `-` or `_`. Slots live in the open project's save folder (`%APPDATA%\<project name>\Saves` on Windows, else `~/.<project name>/saves`), shared with the pause menu (SCR-17). `load` applies the slot at once. Failures (empty slot, another engine version's save, bad name) return false and log a warning; they never stop the script (SCR-15) |
@@ -145,6 +145,20 @@ function onUpdate(ctx, dt)
   if health and health.dead then ctx.scene.restart() end
 end
 ```
+
+## Fixed steps: `onFixedUpdate`
+
+`onFixedUpdate(ctx, dt)` runs once before each physics step, at the project's physics rate (Project Settings > Physics
+rate, 60 by default). At 120 steps per second it runs 120 times per second with `dt` 1/120; at 30, 30 times with 1/30.
+This holds in editor Play, headless runs, exported games and dedicated servers, in every script language. What it sets
+on a body (velocity, throttle, `teleport`) counts in the step that follows.
+
+- A frame has as many fixed steps as the time asks for: at 120 steps and 60 frames per second it has two, at 30 every
+  other frame has none. Read key presses (`wasActionPressed`) in `onUpdate`, or a press can be missed or seen twice.
+- After a slow frame, scripts catch up together with physics: at most 5 steps in one frame (2 on Android), and the rest
+  of the lost time is dropped, so the game slows down instead of stalling. Scripts and physics never get out of step.
+- `ctx.time.fixedDeltaTime` is `dt` everywhere, `onUpdate` included. `ctx.time.elapsed` advances once per frame.
+- A script's first `onFixedUpdate` comes after its `onCreate`. None runs while the game is paused or shows a replay.
 
 ## Spawning, enabling and reparenting (SCR-43)
 
@@ -1776,9 +1790,9 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 
 | Member | Signature | Description |
 |--------|-----------|-------------|
-| `deltaTime` | `val deltaTime: Float` | Seconds since the previous frame. |
+| `deltaTime` | `val deltaTime: Float` | Seconds since the previous frame; the fixed step in onFixedUpdate. |
 | `elapsed` | `val elapsed: Float` | Seconds since the script started. |
-| `fixedDeltaTime` | `val fixedDeltaTime: Float` | Fixed step length in seconds. |
+| `fixedDeltaTime` | `val fixedDeltaTime: Float` | Seconds per physics step: 1 / the project's physics rate. |
 
 ## `ScriptTransform`
 

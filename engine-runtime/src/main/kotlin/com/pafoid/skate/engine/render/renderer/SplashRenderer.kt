@@ -13,8 +13,9 @@ import org.joml.Vector2f
 
 /**
  * The project's splash image over the first frames of an exported game. [show] starts it; the
- * renderer then draws it over every frame, opaque and letterboxed on black, until it fades out at the end of its time
- * and the game shows. The clock starts at the first drawn frame, so a slow first frame does not eat the splash.
+ * renderer then draws it over every frame, opaque and letterboxed on black, until it fades to black at the end of its
+ * time. It never lets the frame below through: the game is held until the splash is gone, so that frame is not posed
+ * yet. The clock starts at the first drawn frame, so a slow first frame does not eat the splash.
  *
  * @param onTarget runs its draw on the presented target (the scene frame buffer), as the UI pass does.
  */
@@ -34,6 +35,7 @@ class SplashRenderer(
     private var texture: Texture? = null
     private var timeline: SplashTimeline? = null
     private var startedAt = Double.NaN
+    private var elapsed = 0f
 
     val isShowing: Boolean get() = texture != null
 
@@ -54,6 +56,7 @@ class SplashRenderer(
         texture = loadTexture(path)
         timeline = SplashTimeline(time)
         startedAt = Double.NaN
+        elapsed = 0f
         return true
     }
 
@@ -63,18 +66,23 @@ class SplashRenderer(
         startedAt = Double.NaN
     }
 
-    /** Draws this frame's splash over the presented target; ends it once its time is over. */
+    /**
+     * Once a frame, before the systems update: ends the splash when its time is over. The game then starts in the very
+     * frame that first shows it.
+     */
+    fun advance() {
+        val time = timeline ?: return
+        if (startedAt.isNaN()) return
+        elapsed = (clock() - startedAt).toFloat()
+        if (time.isOver(elapsed)) hide()
+    }
+
+    /** Draws this frame's splash over the presented target. */
     fun drawFrame() {
         val image = texture
         val time = timeline
         if (image == null || time == null) return
-        val now = clock()
-        if (startedAt.isNaN()) startedAt = now
-        val elapsed = (now - startedAt).toFloat()
-        if (time.isOver(elapsed)) {
-            hide()
-            return
-        }
+        if (startedAt.isNaN()) startedAt = clock()
         val (width, height) = targetSize()
         SplashTimeline.fit(image.width, image.height, width, height, imageScale)
         onTarget { render(shader(), image, time.progress(elapsed), time.alpha(elapsed)) }
@@ -116,7 +124,7 @@ class SplashRenderer(
     }
 }
 
-/** Opaque for [seconds], fading out over the last [fadeSeconds]; the bar fills over the whole time. */
+/** Shown for [seconds], fading to black over the last [fadeSeconds]; the bar fills over the whole time. */
 class SplashTimeline(val seconds: Float) {
     val fadeSeconds: Float = minOf(FADE_SECONDS, seconds / 2f)
 

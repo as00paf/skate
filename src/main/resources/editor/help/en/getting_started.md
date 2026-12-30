@@ -36,7 +36,7 @@ To give a tool window more room, click the **Maximize** button next to its **?**
 4. Use the [Game Viewport](game_viewport.md) to look around: hold the middle mouse button and drag, move with **W**, **A**, **S** and **D**, and press **Home** to return to the starting view.
 5. Add an object with the **+** button in the Hierarchy. Move it with the translate gizmo (**2**), rotate it with **3** and scale it with **4**.
 6. Press **F5** to play the scene. Press **F5** again to stop. Play mode is temporary: changes made while playing are not kept when you stop.
-7. Save with **Ctrl+S**. The current scene is saved inside the project.
+7. Save with **Ctrl+S**. The current scene is saved inside the project. If another program (the `skate` command, for example) changed the scene or the project file meanwhile, the editor shows the new version, or asks which one to keep when you have unsaved changes.
 
 ## When something goes wrong
 

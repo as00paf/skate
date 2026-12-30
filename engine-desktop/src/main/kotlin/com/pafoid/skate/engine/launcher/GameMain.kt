@@ -76,7 +76,7 @@ private fun startAutomation(): GameAutomation? {
         engine.logger.logError("Could not read the automation file", e, source = "game")
         exitProcess(2)
     } ?: return null
-    return GameAutomation(config, engine.logger).also { it.start() }
+    return GameAutomation(config, engine.logger, isHeld = engine::isHeldForLoading).also { it.start() }
 }
 
 private fun runGame(automation: GameAutomation?) {
@@ -116,7 +116,7 @@ private fun runGame(automation: GameAutomation?) {
     val fullscreenSwitch = GameFullscreen(settings, fullscreen, window.windowController::setFullscreen)
     engine.start(window.glfwWindow, window.device)
 
-    if (project.physicsFPS > 0) engine.systemManager.fixedTimeStep = 1f / project.physicsFPS
+    GameStartup.applyPhysicsRate(engine.systemManager, project)
     GameStartup.installFrameRate(engine.gameOptions, frameLimiter, project, settings)
     GameStartup.installFullscreen(engine.gameOptions, project, fullscreenSwitch, automation?.config)
 

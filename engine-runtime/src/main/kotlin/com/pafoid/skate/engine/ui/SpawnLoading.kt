@@ -49,8 +49,9 @@ class LoadingTimer(
 )
 
 /**
- * Holds the first simulated frame until the spawn area is loaded and the scene's scripts have compiled (or failed to),
- * identically in editor Play and in the exported game. When the scene starts playing (Play, game start) or a scene
+ * Holds the first simulated frame until the spawn area is loaded, the scene's scripts have compiled (or failed to) and
+ * the exported game's splash is gone ([splashShowing]; the loading goes on under it), identically in editor Play and in
+ * the exported game. When the scene starts playing (Play, game start) or a scene
  * loads while playing (Restart, a scene switch), it calls [prefetch] (the terrain streaming prefetch around the camera
  * and every `StreamingFocus`) once and [loadScripts] each frame, freezes the simulation through [setFrozen] and waits.
  * Frozen, only the systems that run while paused update, terrain building and streaming among them, so chunks keep
@@ -82,14 +83,18 @@ class SpawnLoadingSystem(
     val overlay: GameObject = LoadingOverlay.create().also { it.isRuntimeOnly = true }
     private val canvas = overlay.requireComponent<UICanvasComponent>()
 
+    /** The exported game's splash still covers the view. */
+    var splashShowing: () -> Boolean = { false }
+
     private var wasPlaying = false
     private var armed = false
     private var waiting: CompletableFuture<Unit>? = null
     private var waitsForScripts = false
+    private var waitsForSplash = false
     private var held = false
     private var startedAt = 0L
 
-    val isLoading: Boolean get() = waiting != null || waitsForScripts || armed
+    val isLoading: Boolean get() = waiting != null || waitsForScripts || waitsForSplash || armed
 
     val isOverlayVisible: Boolean get() = canvas.visible
 
@@ -112,12 +117,14 @@ class SpawnLoadingSystem(
             armed = false
             waiting = prefetch()
             waitsForScripts = true
+            waitsForSplash = true
             startedAt = timer.now()
         }
         if (!isLoading) return
         val elapsed = timer.now() - startedAt
         if (!waitsForTerrain(elapsed)) waiting = null
         waitsForScripts = waitsForScripts && waitsForScripts(elapsed)
+        waitsForSplash = waitsForSplash && splashShowing()
         if (isLoading) {
             held = true
             setFrozen(true)
@@ -158,6 +165,7 @@ class SpawnLoadingSystem(
         waiting?.cancel(false)
         waiting = null
         waitsForScripts = false
+        waitsForSplash = false
         armed = false
         canvas.visible = false
         overlay.parent?.removeChild(overlay)

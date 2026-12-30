@@ -6,13 +6,19 @@ import com.pafoid.skate.engine.ecs.replay.ReplayPlayback
 import java.util.Collections
 import java.util.IdentityHashMap
 
+const val DEFAULT_FIXED_TIME_STEP = 1f / 60f
+
 class SystemManager {
     private val _systems = mutableListOf<System>()
     private val pendingSystems = mutableListOf<System>()
     private var systemsNeedSort = true
     private var accumulator = 0f
 
-    var fixedTimeStep = 1f / 60f
+    var fixedTimeStep = DEFAULT_FIXED_TIME_STEP
+        set(value) {
+            field = value
+            (_systems + pendingSystems).forEach { it.fixedTimeStep = value }
+        }
     var maxFixedSteps = 5
     private var loadedScene: Scene? = null
     private var hasStarted = false
@@ -65,6 +71,7 @@ class SystemManager {
             if (!simulationFrozen) accumulator += dt
             var steps = 0
             while (!simulationFrozen && accumulator >= fixedTimeStep && steps < maxFixedSteps) {
+                notifyFixedStep()
                 runPhase(SystemPhase.FIXED_UPDATE, SystemStage.FIXED_UPDATE) { it.fixedUpdate(fixedTimeStep) }
                 accumulator -= fixedTimeStep
                 steps++
@@ -160,6 +167,13 @@ class SystemManager {
         }
     }
 
+    private fun notifyFixedStep() {
+        for (system in _systems.toTypedArray()) {
+            if (system !is FixedStepListener || !system.enabled || system in pendingRemovals) continue
+            call(system, SystemStage.FIXED_UPDATE) { system.beforeFixedStep(fixedTimeStep) }
+        }
+    }
+
     private fun isFrozen(system: System, phase: SystemPhase, replay: Boolean): Boolean = when {
         replay -> !system.runsInReplay
         else -> paused && phase != SystemPhase.RENDER && !system.runsWhilePaused
@@ -201,6 +215,7 @@ class SystemManager {
      */
     fun addSystem(system: System, isRunning: Boolean = false, onError: SystemErrorHandler? = null) {
         system.randomService = random
+        system.fixedTimeStep = fixedTimeStep
         if (onError != null) errorHandlers[system] = onError
         if (!isRunning) {
             _systems.add(system)

@@ -19,14 +19,16 @@ import com.pafoid.skate.editor.navigation.NavBakes
 import com.pafoid.skate.editor.operations.EditorServices
 import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.operations.NavigationOps
+import com.pafoid.skate.editor.operations.SaveOps
 import com.pafoid.skate.editor.project.DeleteFileConfirmation
+import com.pafoid.skate.editor.project.DiskWatch
 import com.pafoid.skate.editor.project.ProjectFilesOnFocus
 import com.pafoid.skate.editor.project.ProjectLifecycle
 import com.pafoid.skate.editor.project.SceneTabs
-import com.pafoid.skate.editor.scripting.ScriptConflicts
 import com.pafoid.skate.editor.scripting.code.CodeModuleController
 import com.pafoid.skate.editor.systems.ClipboardService
 import com.pafoid.skate.editor.systems.CloseGuard
+import com.pafoid.skate.editor.systems.DiskConflicts
 import com.pafoid.skate.editor.systems.EditorPauseActions
 import com.pafoid.skate.editor.systems.EditorResources
 import com.pafoid.skate.editor.systems.EditorSettingsManager
@@ -115,7 +117,7 @@ class Editor(
             UnsavedProject.source(
                 name = { projectManager.currentProject?.name },
                 dirty = { projectManager.isProjectDirty },
-                save = { projectManager.saveProject() },
+                save = { editorSession.run(SaveOps.saveProject, Unit) },
                 discard = { projectManager.isProjectDirty = false },
             ),
         )
@@ -123,8 +125,10 @@ class Editor(
 
     val closeGuard = CloseGuard(unsavedAssets, { engine.sceneManager.isWritingScenes }, engine::afterSceneWrites)
 
-    val scriptConflicts = ScriptConflicts {
-        if (closeGuard.pending != null && closeGuard.unsaved().isEmpty()) closeGuard.saveAll()
+    val diskConflicts = DiskConflicts {
+        listOf(closeGuard, sceneTabs.closeGuard)
+            .filter { it.pending != null && it.unsaved().isEmpty() }
+            .forEach { it.saveAll() }
     }
 
     val playModeHandler = PlayModeHandler(
@@ -187,7 +191,7 @@ class Editor(
         engine, projectManager, undoRedoManager,
         settings = { settingsManager.editorSettings },
         interacting = { EditorInteraction.active },
-    )
+    ).apply { mayWrite = editorSession.disk::mayWrite }
 
     val sceneTabs = SceneTabs(engine, projectManager, editorCamera, editorSession, loading)
         .apply { reportedElsewhere = autosave.isSaving }
@@ -220,6 +224,20 @@ class Editor(
         projectManager.vcsSettings = { settingsManager.editorSettings.vcs }
         projectManager.importCacheBudget = { settingsManager.editorSettings.importCacheMaxBytes }
     }
+
+    init {
+        editorSession.disk.ask = diskConflicts::ask
+        editorSession.disk.onReloaded = { file ->
+            EditorToast.show(engine.stringManager.getString("toast.disk_conflict.reloaded", file.name))
+        }
+    }
+
+    private val diskWatch = DiskWatch(
+        editorSession.disk, StepExecutor.Jobs(engine.jobSystem),
+        busy = {
+            engine.runtimePlaying || loading.isRunning || vcsSession.state.busy || EditorInteraction.active
+        },
+    )
 
     private val vcsController = VcsController(
         engine.eventSystem, undoRedoManager, vcsSession,
@@ -293,6 +311,7 @@ class Editor(
         }
         imGuiLayer.update(dt)
         autosave.update()
+        diskWatch.update()
     }
 
     val navBakes = NavigationOps.bakes(

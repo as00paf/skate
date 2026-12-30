@@ -121,14 +121,13 @@ class WeaponSystem(
             sights?.clear()
             return holder.consumeRequests()
         }
-        val input = character.getComponent<InputStateComponent>()
-            ?.takeIf { it.source == InputSource.LOCAL }
+        val input = localInputOf(character)
         val fire = input?.action(holder.fireAction)
         val trigger = Trigger(
             pressed = holder.firePressed || fire?.pressed == true,
             held = holder.fireHeld || fire?.down == true,
         )
-        var reload = holder.reloadRequested || input?.action(holder.reloadAction)?.pressed == true
+        var reload = holder.reloadRequested || reloadPressed(holder, input)
         val inHand = holder.activeId?.let { weapons[it] }
         val aim = input?.action(holder.aimAction)
         if (holder.detonateRequested || (inHand?.isRemote == true && aim?.pressed == true)) setOff(character)
@@ -172,6 +171,25 @@ class WeaponSystem(
             events.publish(AmmoChanged(go, def.id, state.magazine, reserve))
         }
     }
+
+    /**
+     * True while the reload of a weapon in [character]'s hand is pressed, also when its magazine is full: another
+     * action on the same key gives way to it.
+     */
+    fun takesReloadPress(character: GameObject): Boolean {
+        val input = localInputOf(character)?.takeIf { attached } ?: return false
+        return holders.entities.any { go ->
+            val holder = go.getComponent<WeaponHolderComponent>()?.takeIf { it.enabled }
+            holder != null && reloadPressed(holder, input) && combat.characterOf(go) === character &&
+                stateOf(holder) != null
+        }
+    }
+
+    private fun localInputOf(character: GameObject): InputStateComponent? =
+        character.getComponent<InputStateComponent>()?.takeIf { it.source == InputSource.LOCAL }
+
+    private fun reloadPressed(holder: WeaponHolderComponent, input: InputStateComponent?): Boolean =
+        input?.action(holder.reloadAction)?.pressed == true
 
     private fun sightsOf(character: GameObject): AimDownSights? = character.getComponent<PlayerController>()?.sights
 

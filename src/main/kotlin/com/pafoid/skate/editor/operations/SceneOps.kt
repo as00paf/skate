@@ -62,8 +62,12 @@ object SceneOps {
             if (scene.prefabSource != null) throw OpFailure("Rename is not available for a prefab: rename its .prefab file")
             checkSceneName(args.newName)
             val sceneManager = session.engine.sceneManager
-            session.execute(RenameSceneCommand(scene, args.newName, oldName, session.projects, sceneManager, session.engine.eventSystem))
-            session.finishHeadlessWrites(listOf(scene))
+            val events = session.engine.eventSystem
+            val rename = RenameSceneCommand(scene, args.newName, oldName, session.projects, sceneManager, events)
+            session.disk.writeScene(scene) {
+                session.execute(rename)
+                session.finishHeadlessWrites(listOf(scene))
+            }
             return OpResult.Ok(JsonPrimitive(args.newName))
         }
     }
@@ -164,11 +168,13 @@ object SceneOps {
             if (!ProjectSceneList.lists(project, file)) {
                 throw OpFailure("Scene '${scene.name}' is not in the project's scene list")
             }
-            session.execute(SaveSceneCommand(scene, session.projects, session.engine.sceneManager))
-            session.finishWrites(listOf(scene))
-            if (!file.exists()) throw OpFailure("Scene '${scene.name}' has no file to copy")
             val command = DuplicateSceneAsTestCommand(session.projects, file, session.engine.serializer.json)
-            session.execute(command)
+            session.disk.writeScene(scene) {
+                session.execute(SaveSceneCommand(scene, session.projects, session.engine.sceneManager))
+                session.finishWrites(listOf(scene))
+                if (!file.exists()) throw OpFailure("Scene '${scene.name}' has no file to copy")
+                session.execute(command)
+            }
             return OpResult.Ok(JsonPrimitive(command.copy?.path))
         }
     }

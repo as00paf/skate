@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.launcher
 
 import com.pafoid.skate.engine.ecs.systems.FoliageSystem
+import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.platform.Platform
 import com.pafoid.skate.engine.platform.PlatformLaunch
 import com.pafoid.skate.engine.platform.PlatformRuntime
@@ -22,6 +23,11 @@ object GameStartup {
         settings.update {
             it.copy(supportedLanguages = project.supportedLanguages, locale = it.startLocale(project.supportedLanguages))
         }
+    }
+
+    /** The rate of physics and of the scripts' `onFixedUpdate`; one that is not positive keeps the default. */
+    fun applyPhysicsRate(systems: SystemManager, project: Project) {
+        if (project.physicsFPS > 0) systems.fixedTimeStep = 1f / project.physicsFPS
     }
 
     /** Replaces the engine's unpaced Frame rate row in place, so the row keeps its position. */
@@ -69,8 +75,9 @@ object GameStartup {
     }
 
     /**
-     * Starts the project's splash, then [run]s the game loop, so the splash covers the first frames. The
-     * packed project carries the export's splash: a pack path or an `engine:` reference, blank for none.
+     * Starts the project's splash, then [run]s the game loop, so the splash covers the first frames; the game is held
+     * until it is gone (`SpawnLoadingSystem`). The packed project carries the export's splash: a pack path or an
+     * `engine:` reference, blank for none.
      * [showSplash] is `Renderer.showSplash`.
      */
     fun runWithSplash(project: Project, showSplash: (path: String, seconds: Float) -> Boolean, run: () -> Unit) {

@@ -8,6 +8,11 @@ import kotlin.reflect.KClass
 interface Script {
     fun onCreate(ctx: ScriptContext) {}
     fun onUpdate(ctx: ScriptContext, dt: Float) {}
+
+    /**
+     * Before each physics step, at the project's physics rate: [dt] is 1/120 at 120 steps per second. A frame can have
+     * several steps or none, so read key presses in [onUpdate].
+     */
     fun onFixedUpdate(ctx: ScriptContext, dt: Float) {}
     fun onDestroy(ctx: ScriptContext) {}
 
@@ -835,8 +840,13 @@ private object NoScriptNavPath : ScriptNavPath {
 }
 
 interface ScriptTime {
+    /** Seconds since the previous frame; in `onFixedUpdate`, [fixedDeltaTime]. */
     val deltaTime: Float
+
+    /** Seconds per physics step: 1 / the project's physics rate. */
     val fixedDeltaTime: Float
+
+    /** Seconds since Play started; advances once per frame. */
     val elapsed: Float
 }
 

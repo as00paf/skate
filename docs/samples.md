@@ -117,7 +117,7 @@ The showcase project declares its own action in `Assets/Data/input.actions.json`
 
 Every game template (Skate, Feature Showcase, Marble Run, Tetris, Big Island, Parkour, Racing, FPS arena) declares a `TemplateInstructions` (`templates/TemplateInstructions.kt`): a one-line goal and its control lines. `ProjectCreator` adds it to the template's first scene as the canvas `Instructions` (panel `InstructionsPanel`: `InstructionsTitle`, `InstructionsGoal`, one `Instruction_<id>` per line) with `InstructionsController` (script `Assets/Scripts/instructions.kts`). It writes the text to `Assets/strings.properties` and `Assets/strings_fr.properties` (keys `instructions.*`), and adds the project action `instructions.toggle` (H, gamepad right stick click) to `Assets/Data/input.actions.json`.
 
-- Each control line is `{action:<id>}` placeholders (GUI-35) followed by what the control does. It names the bindings of the active scheme (keyboard and mouse, or gamepad), switches when the player changes device, and follows a rebind in Key Bindings and the game language. Every panel ends with `ui.pause` (pause menu) and `instructions.toggle`.
+- Each control line is `{action:<id>}` placeholders (GUI-35) followed by what the control does. An input two of them share is named once (the move line reads Left Stick on a gamepad). It names the bindings of the active scheme (keyboard and mouse, or gamepad), switches when the player changes device, and follows a rebind in Key Bindings and the game language. Every panel ends with `ui.pause` (pause menu) and `instructions.toggle`.
 - The panel shows when Play starts and hides after 12 s. `instructions.toggle` shows or hides it at any time; once the player has used it, the panel stays as they left it.
 - The free-fly camera of Big Island and the Feature Showcase reads W A S D, E / Q, Shift and the right mouse button directly (no actions), so those two lines are fixed text.
 - The panel sits at the bottom right. In the Feature Showcase it sits at the top centre, right of the area list.
@@ -412,7 +412,7 @@ Checked by `MarbleRunPlayTest` (root `:test`): with real Bullet physics and the 
 
 An on-foot parkour sample (TLG-41, ANI-33 §7 i9; TLG-13's parkour demo) built by `ParkourTemplate`: **Parkour** in the New Project wizard, or `skate sample parkour --dir <folder>`. Open `Parkour.skateproject`, scene `Parkour`, and press Play.
 
-The runner uses engine components only: `PlayerController`, `LocomotionComponent`, `TraversalComponent` (vault, auto vault and ledges on), `FootIkComponent`, a dynamic body with a box collider, and Input State source **Local**. `Camera` has a `FollowCameraComponent` on `Runner`. The script `Assets/Scripts/course.kts` on `CourseController` only times the run, shows the hints and puts the runner back at the start.
+The runner uses engine components only: `PlayerController`, `LocomotionComponent`, `TraversalComponent` (vault, auto vault and ledges on), `FootIkComponent`, a dynamic body with a box collider, and Input State source **Local**. `Camera` has a `FollowCameraComponent` on `Runner`. The script `Assets/Scripts/course.kts` on `CourseController` only times the run, shows the hints and puts the runner back at the last station or the start.
 
 Controls: W A S D move (camera-relative), Shift run, Space jump / vault / grab / climb, Left Ctrl drop, A / D shimmy while hanging, W climb up, S drop (the engine's character actions, with their gamepad defaults); R or gamepad Y restart (`parkour.restart`, a project action in `Assets/Data/input.actions.json`).
 
@@ -426,11 +426,11 @@ Controls: W A S D move (camera-relative), Shift run, Space jump / vault / grab /
 
 Surfaces (AUD-32c, `CourseBox.surface`, set on each block's material): concrete floor, stairs and ledges, a gravel patch between the vault box and the stairs (`Gravel patch`, z -13 to -19), a wooden vault crate, climbing wall and balance beam, brick wall-run walls, metal roofs (`Shimmy roof`, `Ladder platform`) and metal ladder, pole, bars and slide bar, tiled pool. The runner's footsteps and landings play each block's surface (AUD-33; steps in `docs/testing/AUD-32.md`).
 
-HUD: `TimeText`, `BestText`, `HintText` (the hint for the station ahead, then *Finished in ...*); the controls are in the how-to-play panel (TLG-64). String keys `parkour.*` in `Assets/strings.properties`. Falling off the course (below -5 m) or R puts the runner back at the start; the best time stays until the game is closed.
+HUD: `TimeText`, `BestText`, `HintText` (the hint for the station ahead, then *Finished in ...*); the controls are in the how-to-play panel (TLG-64). String keys `parkour.*` in `Assets/strings.properties`. Falling off the course (below -5 m, or -2 m in the pits past the pool) puts the runner back at the last station he reached, the clock still running; R puts him back at the start. The last station and the time he reached it are in `ctx.saves.data` (`parkour.station`, `parkour.station.time`): the template offers no Save, but a save slot a game adds continues from that station. The best time stays until the game is closed.
 
 There are no vault, hang or climb clips yet (ANI-33 slice i8): the body moves through each move and the pose stays the idle, walk or run pose. Hands and feet do not reach (the runner has no IK Setup).
 
-Checked by `ParkourPlayTest` (root `:test`).
+Checked by `ParkourPlayTest`, `ParkourTouchingWallTest` and `ParkourStationsTest` (root `:test`).
 
 ## Racing (`Racing`)
 

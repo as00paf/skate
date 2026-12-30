@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.systems
 
+import com.pafoid.skate.editor.commands.project.ProjectSceneList
 import com.pafoid.skate.editor.events.EditorError
 import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.project.EngineAssetCopier
@@ -21,6 +22,7 @@ import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.project.FileType
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.serialization.FileKind
+import com.pafoid.skate.engine.assets.serialization.FileVersion
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.assets.serialization.writeFailureReason
 import com.pafoid.skate.engine.assets.terrain.TerrainAssetSource
@@ -43,10 +45,16 @@ import kotlinx.coroutines.Job
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import java.io.File
+import java.lang.reflect.Modifier
 
 class DecodedScenes(val scenes: List<Scene>, val failed: List<String>)
 
-class PreparedProject(val project: Project, val scenes: DecodedScenes, val paths: AssetPaths = AssetPaths())
+class PreparedProject(
+    val project: Project,
+    val scenes: DecodedScenes,
+    val paths: AssetPaths = AssetPaths(),
+    val fileText: String? = null,
+)
 
 class ProjectManager(
     private val engine: Engine,
@@ -72,6 +80,26 @@ class ProjectManager(
 
     @Volatile
     var isProjectDirty: Boolean = false
+
+    var projectVersion: FileVersion? = null
+        private set
+    private var lastInFile: JsonObject? = null
+    private var scenesInFile: ProjectSceneList.State? = null
+
+    val hasUnsavedSettings: Boolean
+        get() = isProjectDirty || currentProject?.let { encoded(it) != lastInFile } == true
+
+    private fun encoded(project: Project): JsonObject =
+        engine.serializer.json.parseToJsonElement(engine.serializer.encodeFile(FileKind.PROJECT, project)).jsonObject
+
+    private fun inFile(project: Project, text: String?) {
+        projectVersion = text?.let(::FileVersion)
+        lastInFile = encoded(project)
+        scenesInFile = ProjectSceneList.State.of(project)
+        isProjectDirty = false
+    }
+
+    private fun readText(project: Project): String? = runCatching { File(project.projectPath).readText() }.getOrNull()
 
     private var assetRegistry: AssetRegistry? = null
 
@@ -129,7 +157,7 @@ class ProjectManager(
             currentProject = project
             runtime.apply(project, packed = false)
             useProjectAssetSources()
-            isProjectDirty = false
+            inFile(project, prepared.fileText ?: readText(project))
             loadDefaultScenes(project, prepared.scenes)
 
             logger.logEditor("Project created successfully: ${project.name}")
@@ -155,30 +183,31 @@ class ProjectManager(
         when {
             !projectFile.isFile -> failed("File not found: $path")
             projectFile.extension !in FileType.PROJECT_FILE.extensions -> failed("Not a .skateproject file: $path")
-            else -> return readProject(projectFile)?.let(::prepareProject)
+            else -> return readProject(projectFile)?.let { (project, text) -> prepareProject(project, text) }
         }
         return null
     }
 
-    private fun readProject(projectFile: File): Project? {
+    private fun readProject(projectFile: File): Pair<Project, String>? {
         val path = projectFile.absolutePath
         logger.logEditor("Opening project: $path")
         return try {
-            ProjectFileReader.read(engine.serializer, projectFile)
+            val text = projectFile.readText()
+            ProjectFileReader.decode(engine.serializer, text, projectFile) to text
         } catch (e: Exception) {
             failed("Could not read $path: ${e.message ?: e.javaClass.simpleName}")
             null
         }
     }
 
-    fun prepareProject(project: Project): PreparedProject {
+    fun prepareProject(project: Project, fileText: String? = null): PreparedProject {
         val root = project.getProjectFile().absoluteFile.parentFile
         runCatching { engineAssetCopier.refreshUnchangedShaders(root) }
             .onSuccess { if (it.isNotEmpty()) logger.logEditor("Updated ${it.size} unchanged engine shader copies") }
         val serializer = Serializer(AssetPaths().apply { projectRoot = root })
         val decoded = decodeScenes(project, serializer)
         decoded.scenes.forEach { sceneManager.prepareScene(it, serializer.assetPaths) }
-        return PreparedProject(project, decoded, serializer.assetPaths)
+        return PreparedProject(project, decoded, serializer.assetPaths, fileText)
     }
 
     var importCacheBudget: () -> Long = { ImportCache.DEFAULT_MAX_BYTES }
@@ -194,6 +223,7 @@ class ProjectManager(
         assetPaths.engineDefaults.invalidate()
         return try {
             openProject(ready.project, scenes = ready.scenes).also { opened ->
+                ready.fileText?.let { projectVersion = FileVersion(it) }
                 if (opened) sweepImportCache(projectFile.absoluteFile.parentFile)
             }
         } catch (e: Exception) {
@@ -234,7 +264,7 @@ class ProjectManager(
         if (hasProject()) closeProject()
 
         currentProject = project
-        isProjectDirty = false
+        inFile(project, readText(project))
 
         if (pack == null || assetAtlas == null || headerSize <= 0) {
             runtime.apply(project, packed = pack != null)
@@ -327,8 +357,12 @@ class ProjectManager(
         val scenes = project.scenesPath.mapNotNull { path ->
             val file = File(path)
             try {
-                serializer.decodeFile<Scene?>(FileKind.SCENE, ConflictMarkers.requireClean(file.name, file.readText()))
-                    ?.also { it.sourceFile = file }
+                val text = file.readText()
+                serializer.decodeFile<Scene?>(FileKind.SCENE, ConflictMarkers.requireClean(file.name, text))
+                    ?.also {
+                        it.sourceFile = file
+                        it.fileVersion = FileVersion(text)
+                    }
             } catch (e: Exception) {
                 failed += "${file.absolutePath}: ${e.message ?: e.javaClass.simpleName}"
                 null
@@ -345,7 +379,7 @@ class ProjectManager(
         try {
             val text = engine.serializer.encodeFile(FileKind.PROJECT, project)
             SceneWriter.writeAtomically(File(project.projectPath), text)
-            isProjectDirty = false
+            inFile(project, text)
             eventSystem.publish(ProjectEvent.Saved(project))
         } catch (e: Exception) {
             return fail("Could not write ${project.projectPath}: ${writeFailureReason(e)}")
@@ -354,22 +388,49 @@ class ProjectManager(
         return true
     }
 
+    fun loadFromFile(): List<File> {
+        val project = currentProject ?: return emptyList()
+        val file = project.getProjectFile()
+        val text = file.readText()
+        val scenesBefore = project.scenesPath.toSet()
+        takeSettings(project, ProjectFileReader.decode(engine.serializer, text, file))
+        runtime.apply(project, packed = false)
+        inFile(project, text)
+        eventSystem.publish(ProjectEvent.Reloaded(project))
+        return project.scenesPath.filter { it !in scenesBefore }.map { File(it).absoluteFile.normalize() }
+    }
+
+    private fun takeSettings(open: Project, read: Project) = Project::class.java.declaredFields
+        .filter { !Modifier.isStatic(it.modifiers) && it.trySetAccessible() }
+        .forEach { it.set(open, it.get(read)) }
+
     fun saveSceneList(): Boolean {
         val project = currentProject ?: return false
         val serializer = engine.serializer
         return runCatching {
             val file = File(project.projectPath)
-            val encoded = serializer.encodeFile(FileKind.PROJECT, project)
-            val current = serializer.json.parseToJsonElement(encoded).jsonObject
-            val stored = serializer.migrations
-                .upgrade(FileKind.PROJECT, serializer.json.parseToJsonElement(file.readText()))
+            val text = file.readText()
+            val changedByOthers = projectVersion?.differsFrom(text) == true
+            if (changedByOthers) keepScenesOfOthers(project, text, file)
+            val sceneList = encoded(project).filterKeys { it in SCENE_LIST_FIELDS }
+            val stored = serializer.migrations.upgrade(FileKind.PROJECT, serializer.json.parseToJsonElement(text))
             val merged = serializer.migrations
-                .stamp(FileKind.PROJECT, JsonObject(stored + current.filterKeys { it in SCENE_LIST_FIELDS }))
-            SceneWriter.writeAtomically(file, serializer.json.encodeToString(JsonObject.serializer(), merged))
+                .stamp(FileKind.PROJECT, JsonObject(stored + sceneList))
+            val written = serializer.json.encodeToString(JsonObject.serializer(), merged)
+            SceneWriter.writeAtomically(file, written)
+            if (!changedByOthers) projectVersion = FileVersion(written)
+            lastInFile = lastInFile?.let { JsonObject(it + sceneList) }
+            scenesInFile = ProjectSceneList.State.of(project)
         }.onFailure {
             isProjectDirty = true
             logger.logEditor("Could not write the scene list to ${project.projectPath}: ${it.message}", LogLevel.WARN)
         }.isSuccess
+    }
+
+    private fun keepScenesOfOthers(project: Project, text: String, file: File) {
+        val known = scenesInFile ?: return
+        val theirs = ProjectSceneList.State.of(ProjectFileReader.decode(engine.serializer, text, file))
+        ProjectSceneList.State.of(project).withChanges(known, theirs).restore(project)
     }
 
     fun getProjectDirectory(): File? {
