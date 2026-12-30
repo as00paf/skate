@@ -1,6 +1,10 @@
 package com.pafoid.skate.engine.ecs.systems
 
+import com.pafoid.skate.engine.animation.RootAxes
 import com.pafoid.skate.engine.animation.RootBone
+import com.pafoid.skate.engine.animation.ik.IkPass
+import com.pafoid.skate.engine.animation.ik.IkSolvers
+import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Nesting
 import com.pafoid.skate.engine.ecs.components.Animator
@@ -23,6 +27,7 @@ import com.pafoid.skate.engine.gameplay.DebugLines
 import com.pafoid.skate.engine.gameplay.MotionMath
 import com.pafoid.skate.engine.gameplay.combat.isCorpse
 import com.pafoid.skate.engine.gameplay.traversal.AnimationClipSource
+import com.pafoid.skate.engine.gameplay.traversal.ClimbHold
 import com.pafoid.skate.engine.gameplay.traversal.ClimbPlanner
 import com.pafoid.skate.engine.gameplay.traversal.LedgePlanner
 import com.pafoid.skate.engine.gameplay.traversal.Probe
@@ -33,14 +38,17 @@ import com.pafoid.skate.engine.gameplay.traversal.TraversalEvent
 import com.pafoid.skate.engine.gameplay.traversal.TraversalGoals
 import com.pafoid.skate.engine.gameplay.traversal.TraversalInput
 import com.pafoid.skate.engine.gameplay.traversal.TraversalLook
+import com.pafoid.skate.engine.gameplay.traversal.TraversalPose
 import com.pafoid.skate.engine.gameplay.traversal.TraversalState
 import com.pafoid.skate.engine.gameplay.traversal.TraversalStep
 import com.pafoid.skate.engine.gameplay.traversal.VaultPlanner
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
+import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
+import java.util.WeakHashMap
 import kotlin.reflect.KClass
 
 /**
@@ -61,6 +69,7 @@ class TraversalSystem(
         listOf(LocomotionSystem::class, CharacterMotionSystem::class, CharacterAnimationSystem::class, IkSetupSystem::class)
 
     private val step = TraversalStep(queries)
+    private val limbBones = WeakHashMap<Skeleton, Map<String, Int>>()
     private val travellers = query(
         TraversalComponent::class, PlayerController::class, InputStateComponent::class, GroundStateComponent::class,
         IPhysicsBody3D::class, nesting = Nesting.OUTERMOST,
@@ -101,10 +110,17 @@ class TraversalSystem(
             }
             drawReading(c, moved.feet, debugLines)
             val ik = go.getComponent<IkSetup>()
+            val footOffset = if (rigid is RigidBody3D) ground.footOffset else 0f
             if (c.active) {
-                characterAnimationOf(go).request(CharacterMotion(c.poseName, animation = c.animationOf(c.poseName)))
+                val clip = step.shownClip(c)
+                characterAnimationOf(go).request(CharacterMotion(
+                    c.poseName, animation = c.animationOf(c.poseName),
+                    animationTime = clip?.let { TraversalPose.clipTime(c, it) } ?: Float.NaN,
+                    bodyMoves = if (clip == null) RootAxes.NONE else TraversalPose.bodyMoves(c, clip, footOffset),
+                ))
             }
-            if (c.active && ik != null) handGoals(c, ik, mask, rigid)
+            val limbs = limbsOf(go, c, footOffset)
+            if (c.active && ik != null) handGoals(c, ik, mask, rigid, limbs, dt)
             if (event == TraversalEvent.FINISHED) TraversalGoals.ALL.forEach { ik?.clearGoal(it) }
             when {
                 ik == null -> Unit
@@ -124,7 +140,10 @@ class TraversalSystem(
     }
 
     /** The hands on the vault, the edge, the bar or the wall. */
-    private fun handGoals(c: TraversalComponent, ik: IkSetup, mask: Int, rigid: IPhysicsBody3D) {
+    @Suppress("LongParameterList")
+    private fun handGoals(
+        c: TraversalComponent, ik: IkSetup, mask: Int, rigid: IPhysicsBody3D, limbs: Map<String, Vector3f>, dt: Float,
+    ) {
         c.plan?.let { plan ->
             val weight = VaultPlanner.handWeight(plan, c.time)
             ik.setGoal(TraversalGoals.LEFT_HAND, plan.leftHand, weight = weight)
@@ -146,8 +165,32 @@ class TraversalSystem(
             ik.setGoal(TraversalGoals.RIGHT_HAND, Vector3f(bar.hands).add(right), weight = 1f)
         }
         c.climbHold?.let { climbing ->
-            ClimbPlanner.goals(climbing, c.climbTuning, queries, mask, rigid)
-                .forEach { ik.setGoal(it.name, it.position, weight = it.weight) }
+            val goals = if (limbs.isEmpty()) {
+                ClimbPlanner.goals(climbing, c.climbTuning, queries, mask, rigid)
+            } else {
+                ClimbPlanner.grips(climbing, limbs, dt, ClimbPlanner.gripProbe(climbing, queries, mask, rigid))
+            }
+            goals.forEach { ik.setGoal(it.name, it.position, weight = it.weight) }
+        }
+    }
+
+    /**
+     * Where the clip put the hands and feet last frame, before IK, in the world. Empty when no climb clip poses them:
+     * then they go to fixed places on the wall. Seen from the climb's own [ClimbHold.feet], not from the drawn body,
+     * which the physics steps shake by some centimetres.
+     */
+    private fun limbsOf(go: GameObject, c: TraversalComponent, footOffset: Float): Map<String, Vector3f> {
+        val hold = c.climbHold
+        val posed = step.shownClip(c) != null
+        val pose = go.getComponent<SkeletonComponent>()?.pose?.takeIf { posed }
+        val drawn = go.getComponent<Transform>()?.worldMatrix
+        if (hold == null || pose == null || drawn == null) return emptyMap()
+        val world = Matrix4f(drawn).setTranslation(hold.feet.x, hold.feet.y + footOffset, hold.feet.z)
+        val locals = go.getComponent<Animator>()?.ik?.basePose ?: pose.localTransforms
+        val parents = IkPass.parentsOf(pose.skeleton)
+        val bones = limbBones.getOrPut(pose.skeleton) { TraversalGoals.limbBones(pose.skeleton) }
+        return bones.filterValues { it in locals.indices }.mapValues { (_, bone) ->
+            world.transformPosition(IkSolvers.globalOf(parents, locals, bone).getTranslation(Vector3f()))
         }
     }
 

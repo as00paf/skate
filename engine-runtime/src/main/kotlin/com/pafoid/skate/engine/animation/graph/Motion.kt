@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.animation.WarpWindow
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.data.models.animations.AnimationSampler
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
+import kotlin.math.nextDown
 
 /** Implementations must not touch GL. */
 interface Motion {
@@ -96,8 +97,9 @@ class ClipMotion(
     }
 
     companion object {
+        /** Held at its end it shows its last pose: the clip itself starts over when asked for its full length. */
         fun of(animation: Animation, skeleton: Skeleton) = ClipMotion(animation.name, animation.duration, animation.ikWeights, { RootTrack.of(animation, it) }, animation.warpWindows) { time, out ->
-            animation.update(time, skeleton)
+            animation.update(if (time < animation.duration) time else animation.duration.nextDown(), skeleton)
             out.setBones(skeleton)
         }
     }

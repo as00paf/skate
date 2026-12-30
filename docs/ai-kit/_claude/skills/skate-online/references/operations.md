@@ -8,6 +8,15 @@ Run one with `skate op <id> <project> --<option> <value>`, or call the MCP tool 
 
 ## online
 
+### `online.clearBoard` (file)
+
+For the human, never an agent: deletes every score of one leaderboard on the Skate online service, for good (it cannot be undone). The board and every other board stay. Needs confirm, and SKATE_ONLINE_ADMIN_TOKEN in the environment
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--board` | string | yes | Id of the board to clear, such as race.time |
+| `--confirm` | bool | no | Deletes the scores; without it nothing is sent |
+
 ### `online.syncBoards` (file)
 
 Sends the project's leaderboard declarations (Online settings) to the Skate online service: creates the game id if needed and upserts every board (a project with no boards, join codes only, just creates the game); needs SKATE_ONLINE_ADMIN_TOKEN in the environment

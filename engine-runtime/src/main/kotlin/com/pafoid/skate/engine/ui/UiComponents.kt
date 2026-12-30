@@ -35,6 +35,9 @@ class UICanvasComponent(
      */
     var pointerSelects: Boolean = true
 
+    /** Not drawn while a [modal] canvas above it shows: a HUD or a help panel that would cover a menu. */
+    var hiddenByModal: Boolean = false
+
     /** How a screen of another ratio than the reference is fitted. Canvases the editor creates use EXPAND. */
     var screenMatch: UiScreenMatch = UiScreenMatch.BLEND
 

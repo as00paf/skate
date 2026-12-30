@@ -53,6 +53,7 @@ object Instructions {
     fun lineName(id: String) = "Instruction_$id"
 }
 
+@Suppress("LongParameterList")
 class InstructionLine(
     val id: String,
     val actions: List<String>,
@@ -60,11 +61,20 @@ class InstructionLine(
     private val fr: String,
     private val fixedKeysEn: String? = null,
     private val fixedKeysFr: String? = null,
+    private val gamepad: GamepadText? = null,
 ) {
+    class GamepadText(val en: String, val fr: String)
+
     fun text(fr: Boolean): String {
         val keys = (if (fr) fixedKeysFr else fixedKeysEn)
             ?: actions.joinToString(ActionPlaceholders.SEPARATOR, transform = ActionPlaceholders::placeholder)
         return "$keys   ${if (fr) this.fr else en}"
+    }
+
+    fun strings(fr: Boolean): List<String> {
+        val key = Instructions.lineKey(id)
+        val onGamepad = gamepad?.let { "$key${ActionPlaceholders.GAMEPAD_SUFFIX}=${if (fr) it.fr else it.en}" }
+        return listOfNotNull("$key=${text(fr)}", onGamepad)
     }
 }
 
@@ -84,7 +94,7 @@ class TemplateInstructions(
     fun strings(fr: Boolean): List<String> = listOf(
         "${Instructions.TITLE_KEY}=${if (fr) "Comment jouer" else "How to play"}",
         "${Instructions.GOAL_KEY}=${if (fr) goalFr else goalEn}",
-    ) + allLines.map { "${Instructions.lineKey(it.id)}=${it.text(fr)}" }
+    ) + allLines.flatMap { it.strings(fr) }
 
     fun writeStrings(assetsDir: File) {
         File(assetsDir, ProjectLayout.STRINGS_FILE).appendText(strings(fr = false).joinToString("\n", postfix = "\n"))
@@ -117,7 +127,9 @@ class TemplateInstructions(
             val top = pad + title + rowHeight * (i + 1)
             panel.addChild(row(Instructions.lineName(line.id), Instructions.lineKey(line.id), top, rowHeight, 24f, Vector4f(0.8f, 0.86f, 1f, 1f)))
         }
-        return GameObject(Instructions.CANVAS).addComponent(UICanvasComponent(sortOrder = 5)).also { it.addChild(panel) }
+        return GameObject(Instructions.CANVAS)
+            .addComponent(UICanvasComponent(sortOrder = 5).also { it.hiddenByModal = true })
+            .also { it.addChild(panel) }
     }
 
     fun controller(scriptPath: String): GameObject = GameObject(Instructions.CONTROLLER).addComponent(ScriptComponent(scriptPath))

@@ -52,7 +52,7 @@ interface BoardLookMeshes {
             override fun release(part: MeshPart) = Unit
         }
 
-        /** The runtime mesh pool when a GPU device exists, else [CPU_ONLY]. */
+        /** The runtime mesh pool when this thread has a GPU device, else [CPU_ONLY]. */
         val POOL: BoardLookMeshes = object : BoardLookMeshes {
             override fun upload(mesh: MeshArrays, material: Material): MeshPart = if (RhiContext.device == null) {
                 CPU_ONLY.upload(mesh, material)

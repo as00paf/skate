@@ -37,6 +37,8 @@ import com.pafoid.skate.engine.gameplay.skate.items.SkateItems
 import com.pafoid.skate.engine.gameplay.skate.player.SkateComboComponent
 import com.pafoid.skate.engine.gameplay.skate.player.SkateControllerConfig
 import com.pafoid.skate.engine.gameplay.skate.player.mountRider
+import com.pafoid.skate.engine.gameplay.traversal.LedgeTuning
+import com.pafoid.skate.engine.gameplay.traversal.TraversalGoals
 import org.joml.Vector3f
 
 /**
@@ -121,13 +123,22 @@ class Skater(
         /** For climbing out of the water only: the skater does no parkour on foot. */
         fun climbOutOnly() = TraversalComponent(
             vault = false, autoVault = false, ledge = false, stepUp = false, wallRun = false, climb = false, climbOut = true,
+            ledgeTuning = LedgeTuning(climbDurationSec = CLIMB_OUT_SECONDS),
         )
 
-        /** Minus the feet: the deck lock drives them while riding. */
+        private const val CLIMB_OUT_SECONDS = 1.2f
+
+        /** Minus the feet: the deck lock drives them while riding. Plus the hands that climb out of the water. */
         fun skaterIkSetup(): IkSetup = IkSetup(
-            IkPreset.SKATER.chains.map { if (it.kind == IkChainKind.LIMB && it.target.isNotEmpty()) it.copy(enabled = false) else it }
+            IkPreset.SKATER.chains
+                .map { if (it.kind == IkChainKind.LIMB && it.target.isNotEmpty()) it.copy(enabled = false) else it }
+                .plus(CLIMB_OUT_HANDS)
                 .toMutableList(),
         )
+
+        private val CLIMB_OUT_HANDS = IkPreset.PARKOUR.chains
+            .filter { it.goal == TraversalGoals.LEFT_HAND || it.goal == TraversalGoals.RIGHT_HAND }
+            .map { it.copy(name = "${it.name} on the edge") }
 
         const val CONFIG_PATH = Assets.Configs.SKATER_CHARACTER
         /** The `SkateStateComponent.animations` names are its state requests. */

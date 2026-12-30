@@ -10,7 +10,6 @@ import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.defaults.clips.CrouchClips
 import com.pafoid.skate.engine.assets.defaults.clips.MixamoParkourClips
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
-import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.SceneSun
@@ -77,6 +76,13 @@ object ParkourTemplate : ProjectTemplate {
 
     const val RUNNER_TURN_RATE = 16f
     const val RUNNER_AUTO_VAULT_SPEED = 4f
+
+    const val VAULT_MAX_RATE = 1.57f
+
+    const val VAULT_LANDING = 1.2f
+    const val CLIMB_UP_SECONDS = 1.2f
+
+    const val SHIMMY_SPEED = 0.8f
 
     private val RUNNER_EXTRA_CLIPS = setOf(
         "parkour_roll_to_run", "parkour_rope_swing", "parkour_run_slide", "parkour_crawl", "parkour_balance",
@@ -300,30 +306,87 @@ object ParkourTemplate : ProjectTemplate {
     private val SIDEWAYS = ActionPlaceholders.placeholder(CharacterActions.MOVE_X)
     private val ALONG = ActionPlaceholders.placeholder(CharacterActions.MOVE_Y)
 
-    private val strings = listOf(
-        "parkour.time=Time  %s",
-        "parkour.best=Best  %s",
-        "parkour.ready=Run to start the clock",
-        "parkour.finished=Finished in %s!  {action:$RESTART_ACTION} to run again",
-        "parkour.hint.vault=Vault: run into the box (or jump close to it)",
-        "parkour.hint.stairs=Stairs: the feet stay on the treads",
-        "parkour.hint.step=Step up: walk (no $SPRINT) into the step",
-        "parkour.hint.wallrun=Wall run: run at the red wall and press $JUMP 1 to 3 m before it",
-        "parkour.hint.ledge=Ledge: walk to the wall, $JUMP to grab, then $JUMP again to climb up",
-        "parkour.hint.drop=Drop: grab the green wall, then $CROUCH to let go; grab again and climb",
-        "parkour.hint.shimmy=Low roof: grab the wall, shimmy right ($SIDEWAYS) to the open end, then climb",
-        "parkour.hint.climb=Climbing wall: $JUMP at it, $ALONG climbs up and down, $CROUCH lets go",
-        "parkour.hint.ladder=Ladder: walk into the yellow ladder, $ALONG to climb, " +
-            "then run off the far side: a roll",
-        "parkour.hint.pool=Pool: run and jump in to dive, swim across, $JUMP at the far edge to climb out",
-        "parkour.hint.slide=Slide: run ($SPRINT) and press $CROUCH to slide under the purple bar",
-        "parkour.hint.crawl=Crawl: hold $CROUCH and crawl through the low tunnel",
-        "parkour.hint.balance=Balance: walk the narrow beam over the pit",
-        "parkour.hint.pole=Pole: $JUMP at the pole, $ALONG climbs, $CROUCH slides down, $JUMP leaps off",
-        "parkour.hint.bars=Monkey bars: jump under the bars to catch them, $ALONG moves along, $CROUCH lets go",
-        "parkour.hint.swing=Swing: run and jump at the bar, $ALONG pumps, $JUMP lets go at the top of the swing",
-        "parkour.hint.sidewall=Wall run: run along the red wall on your right and jump beside it, $JUMP kicks off",
-        "parkour.hint.goal=Reach the yellow pad",
+    private val strings = mapOf(
+        "parkour.time" to TemplateText("Time  %s", "Temps  %s"),
+        "parkour.best" to TemplateText("Best  %s", "Record  %s"),
+        "parkour.ready" to TemplateText("Run to start the clock", "Courez pour lancer le chrono"),
+        "parkour.finished" to TemplateText(
+            "Finished in %s!  {action:$RESTART_ACTION} to run again",
+            "Terminé en %s !  {action:$RESTART_ACTION} pour recommencer",
+        ),
+        "parkour.hint.vault" to TemplateText(
+            "Vault: run into the box (or jump close to it)",
+            "Saut d'obstacle : courez vers la caisse (ou sautez juste devant)",
+        ),
+        "parkour.hint.stairs" to TemplateText(
+            "Stairs: the feet stay on the treads",
+            "Escalier : les pieds se posent sur les marches",
+        ),
+        "parkour.hint.step" to TemplateText(
+            "Step up: walk (no $SPRINT) into the step",
+            "Marche haute : marchez vers la marche (sans $SPRINT)",
+        ),
+        "parkour.hint.step${ActionPlaceholders.GAMEPAD_SUFFIX}" to TemplateText(
+            "Step up: walk into the step, pushing $ALONG only a little",
+            "Marche haute : marchez vers la marche, $ALONG à peine poussé",
+        ),
+        "parkour.hint.wallrun" to TemplateText(
+            "Wall run: run at the red wall and press $JUMP 1 to 3 m before it",
+            "Course au mur : courez vers le mur rouge et appuyez sur $JUMP 1 à 3 m avant",
+        ),
+        "parkour.hint.ledge" to TemplateText(
+            "Ledge: walk to the wall, $JUMP to grab, then $JUMP again to climb up",
+            "Rebord : allez au mur, $JUMP pour s'agripper, puis encore $JUMP pour grimper",
+        ),
+        "parkour.hint.drop" to TemplateText(
+            "Drop: grab the green wall, then $CROUCH to let go; grab again and climb",
+            "Descente : agrippez le mur vert, $CROUCH pour lâcher ; agrippez-le encore et grimpez",
+        ),
+        "parkour.hint.shimmy" to TemplateText(
+            "Low roof: grab the wall, shimmy right ($SIDEWAYS) to the open end, then climb",
+            "Toit bas : agrippez le mur, longez-le à droite ($SIDEWAYS) jusqu'à l'ouverture, puis grimpez",
+        ),
+        "parkour.hint.climb" to TemplateText(
+            "Climbing wall: $JUMP at it, $ALONG climbs up and down, $CROUCH lets go",
+            "Mur d'escalade : $JUMP devant le mur, $ALONG pour monter et descendre, $CROUCH pour lâcher",
+        ),
+        "parkour.hint.ladder" to TemplateText(
+            "Ladder: walk into the yellow ladder, $ALONG to climb, then run off the far side: a roll",
+            "Échelle : avancez dans l'échelle jaune, $ALONG pour grimper, puis courez dans le vide : roulade",
+        ),
+        "parkour.hint.pool" to TemplateText(
+            "Pool: run and jump in to dive, swim across, $JUMP at the far edge to climb out",
+            "Bassin : courez et sautez pour plonger, nagez, puis $JUMP au bord opposé pour sortir",
+        ),
+        "parkour.hint.slide" to TemplateText(
+            "Slide: run ($SPRINT) and press $CROUCH to slide under the purple bar",
+            "Glissade : courez ($SPRINT) et appuyez sur $CROUCH pour glisser sous la barre violette",
+        ),
+        "parkour.hint.crawl" to TemplateText(
+            "Crawl: hold $CROUCH and crawl through the low tunnel",
+            "Tunnel : maintenez $CROUCH et rampez dans le tunnel bas",
+        ),
+        "parkour.hint.balance" to TemplateText(
+            "Balance: walk the narrow beam over the pit",
+            "Équilibre : marchez sur la poutre étroite au-dessus du vide",
+        ),
+        "parkour.hint.pole" to TemplateText(
+            "Pole: $JUMP at the pole, $ALONG climbs, $CROUCH slides down, $JUMP leaps off",
+            "Poteau : $JUMP devant, $ALONG pour grimper, $CROUCH pour descendre, $JUMP pour s'élancer",
+        ),
+        "parkour.hint.bars" to TemplateText(
+            "Monkey bars: jump under the bars to catch them, $ALONG moves along, $CROUCH lets go",
+            "Barres : sautez dessous pour les attraper, $ALONG pour avancer, $CROUCH pour lâcher",
+        ),
+        "parkour.hint.swing" to TemplateText(
+            "Swing: run and jump at the bar, $ALONG pumps, $JUMP lets go at the top of the swing",
+            "Balançoire : courez et sautez à la barre, $ALONG pour l'élan, $JUMP pour lâcher en haut",
+        ),
+        "parkour.hint.sidewall" to TemplateText(
+            "Wall run: run along the red wall on your right and jump beside it, $JUMP kicks off",
+            "Course au mur : longez le mur rouge à droite et sautez à côté, $JUMP pour s'en éloigner",
+        ),
+        "parkour.hint.goal" to TemplateText("Reach the yellow pad", "Atteignez le pad jaune"),
     )
 
     override val id = ID
@@ -356,7 +419,7 @@ object ParkourTemplate : ProjectTemplate {
         val script = File(ctx.assetsDir, "Scripts/$SCRIPT_FILE").also { it.parentFile.mkdirs() }
         val input = ParkourTemplate::class.java.getResourceAsStream(SCRIPT_RESOURCE) ?: error("Missing resource $SCRIPT_RESOURCE")
         input.use { source -> script.outputStream().use { source.copyTo(it) } }
-        File(ctx.assetsDir, ProjectLayout.STRINGS_FILE).appendText(strings.joinToString("\n", postfix = "\n"))
+        TemplateStrings.write(ctx.assetsDir, strings)
     }
 
     override fun buildScenes(ctx: TemplateContext, prefabs: PrefabsGenerator): List<Scene> =
@@ -429,8 +492,12 @@ object ParkourTemplate : ProjectTemplate {
             addComponent(FootIkComponent())
             addComponent(TraversalComponent().apply {
                 animations = animations + mapOf(TraversalState.SHIMMY.name to "shimmy_right",
-                    TraversalState.SWING.name to "rope_swing")
+                    TraversalState.SWING.name to "monkey_bars")
                 autoVaultSpeed = RUNNER_AUTO_VAULT_SPEED
+                vaultTuning.maxRate = VAULT_MAX_RATE
+                bands.vaultLandingDistance = VAULT_LANDING
+                ledgeTuning.climbDurationSec = CLIMB_UP_SECONDS
+                ledgeTuning.shimmySpeed = SHIMMY_SPEED
             })
             addComponent(IkSetup(IkPreset.PARKOUR.chains.toMutableList()))
         })

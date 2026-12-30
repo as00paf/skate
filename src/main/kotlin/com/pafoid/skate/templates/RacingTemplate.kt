@@ -8,7 +8,6 @@ import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
-import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.SceneSun
@@ -174,15 +173,21 @@ object RacingTemplate : ProjectTemplate {
 
     val RUNOFF: List<TrackBox> = VERGES + GRAVEL_TRAPS + SURFACE_STRIP
 
-    private val strings = listOf(
-        "racing.lap=Lap  %s / %s",
-        "racing.time=Time  %s",
-        "racing.last=Last lap  %s",
-        "racing.best=Best lap  %s",
-        "racing.speed=%s km/h",
-        "racing.ready=Drive through the start line to start the clock",
-        "racing.next=Next: the yellow gate",
-        "racing.finished=Finished in %s!  Best lap %s.  {action:$RESET_ACTION} to race again",
+    private val strings = mapOf(
+        "racing.lap" to TemplateText("Lap  %s / %s", "Tour  %s / %s"),
+        "racing.time" to TemplateText("Time  %s", "Temps  %s"),
+        "racing.last" to TemplateText("Last lap  %s", "Dernier tour  %s"),
+        "racing.best" to TemplateText("Best lap  %s", "Meilleur tour  %s"),
+        "racing.speed" to TemplateText("%s km/h", "%s km/h"),
+        "racing.ready" to TemplateText(
+            "Drive through the start line to start the clock",
+            "Franchissez la ligne de départ pour lancer le chrono",
+        ),
+        "racing.next" to TemplateText("Next: the yellow gate", "Prochaine porte : la jaune"),
+        "racing.finished" to TemplateText(
+            "Finished in %s!  Best lap %s.  {action:$RESET_ACTION} to race again",
+            "Terminé en %s !  Meilleur tour %s.  {action:$RESET_ACTION} pour recommencer",
+        ),
     )
 
     override val id = ID
@@ -200,6 +205,7 @@ object RacingTemplate : ProjectTemplate {
             InstructionLine("handbrake", listOf(HANDBRAKE_ACTION), "hand brake", "frein à main"),
             InstructionLine("restart", listOf(RESET_ACTION), "restart", "recommencer"),
         ),
+        scale = 0.7f,
     )
     override val ownFiles = listOf("Assets/Scripts/$SCRIPT_FILE", ProjectActionSet.DEFAULT_PATH)
 
@@ -237,7 +243,7 @@ object RacingTemplate : ProjectTemplate {
         val script = File(ctx.assetsDir, "Scripts/$SCRIPT_FILE").also { it.parentFile.mkdirs() }
         val input = RacingTemplate::class.java.getResourceAsStream(SCRIPT_RESOURCE) ?: error("Missing resource $SCRIPT_RESOURCE")
         input.use { source -> script.outputStream().use { source.copyTo(it) } }
-        File(ctx.assetsDir, ProjectLayout.STRINGS_FILE).appendText(strings.joinToString("\n", postfix = "\n"))
+        TemplateStrings.write(ctx.assetsDir, strings)
     }
 
     override fun buildScenes(ctx: TemplateContext, prefabs: PrefabsGenerator): List<Scene> =

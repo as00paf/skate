@@ -56,7 +56,10 @@ class OperationRunner(
     fun run(id: String, project: String, args: JsonObject, dryRun: Boolean): Int =
         if (dryRun) {
             onCopy(project) { copy ->
-                withSession(copy.projectFile.path, save = false) { session -> invoke(session, id, copy.args(id, args)) }
+                withSession(copy.projectFile.path, save = false) { session ->
+                    session.isDryRun = true
+                    invokeOnCopy(session, copy, BatchCall("", id, args))
+                }
             }
         } else {
             withSession(project) { session -> invoke(session, id, args) }
@@ -111,7 +114,8 @@ class OperationRunner(
         return onCopy(project, needsAll = !dryRun) { copy ->
             var saved: String? = null
             val code = withSession(copy.projectFile.path, save = !dryRun, onSaved = { saved = it }) { session ->
-                calls.all { (at, id, args) -> invoke(session, id, copy.args(id, args), at) }
+                session.isDryRun = dryRun
+                calls.all { invokeOnCopy(session, copy, it) }
             }
             if (code == 0 && !dryRun) copy.save()
             saved?.let(out)
@@ -138,6 +142,16 @@ class OperationRunner(
     } catch (e: OpFailure) {
         err("skate: ${e.message}")
         1
+    }
+
+    private fun invokeOnCopy(session: EditorSession, copy: ProjectCopy, call: BatchCall): Boolean {
+        val args = try {
+            copy.args(call.op, call.args, session.isDryRun)
+        } catch (e: OpFailure) {
+            err("skate: ${call.at}${call.op}: ${e.message}")
+            return false
+        }
+        return invoke(session, call.op, args, call.at)
     }
 
     private fun invoke(session: EditorSession, id: String, args: JsonObject, at: String = ""): Boolean {

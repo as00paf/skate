@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.gameplay
 
+import com.pafoid.skate.engine.animation.RootAxes
 import org.joml.Vector2f
 import org.joml.Vector3f
 
@@ -64,6 +65,10 @@ data class CharacterMotion(
     val crouch: Boolean = false,
     /** Playback rate of [animation]: 1 plays it at its authored speed. */
     val animationRate: Float = 1f,
+    /** Seconds into [animation], set every frame by a move that times its clip; NaN lets it play on. */
+    val animationTime: Float = Float.NaN,
+    /** The part of [animation]'s root movement the body makes itself. */
+    val bodyMoves: RootAxes = RootAxes.NONE,
 )
 
 const val STANDARD_GRAVITY = 9.81f

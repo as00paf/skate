@@ -1,0 +1,12 @@
+// CLI-90 acceptance: Run All on a fresh Feature Showcase in the Tests window. Before the fix the editor closed at the destruction scenario.
+{"op":"wait","seconds":2}
+{"op":"click","path":"menu/menu.view/menu.view.windows/window.scenario_tests"}
+{"op":"click","path":"window.scenario_tests/btn.window.maximize"}
+{"op":"wait","seconds":1}
+{"op":"click","path":"window.scenario_tests/btn.scenario_tests.run_all"}
+{"op":"wait","seconds":30}
+{"op":"shot","name":"after30"}
+{"op":"wait","seconds":30}
+{"op":"shot","name":"after60"}
+{"op":"wait","seconds":36}
+{"op":"shot","name":"after96"}

@@ -1,0 +1,11 @@
+{"t": 4, "code": "key.escape", "tap": true}
+{"t": 4.6, "code": "key.down", "tap": true}
+{"t": 5, "code": "key.down", "tap": true}
+{"t": 5.4, "code": "key.enter", "tap": true}
+{"t": 6, "code": "key.escape", "tap": true}
+{"t": 7.5, "code": "key.w", "press": true}
+{"t": 7.5, "code": "key.left_shift", "press": true}
+{"t": 18, "code": "key.w", "press": false}
+{"t": 18, "code": "key.left_shift", "press": false}
+{"t": 19, "code": "axis.left_x.pos", "value": 0.3}
+{"t": 19.2, "code": "axis.left_x.pos", "value": 0.0}

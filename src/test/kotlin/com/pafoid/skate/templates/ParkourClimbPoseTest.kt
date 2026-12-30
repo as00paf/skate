@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import kotlin.math.abs
 import kotlin.math.atan2
+import kotlin.math.hypot
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ParkourClimbPoseTest {
@@ -30,7 +31,10 @@ class ParkourClimbPoseTest {
         val state: TraversalState,
         val facing: Map<HumanoidBone, Vector3f>,
         val at: Map<HumanoidBone, Vector3f>,
+        val feet: Vector3f,
     ) {
+        val hips: Vector3f get() = Vector3f(at.getValue(HumanoidBone.HIPS)).sub(feet)
+
         fun gap(left: HumanoidBone, right: HumanoidBone) = at.getValue(right).x - at.getValue(left).x
     }
 
@@ -52,15 +56,20 @@ class ParkourClimbPoseTest {
         val at = bones.associate { (bone, i) ->
             bone to world.transformPosition(pose.globalTransforms[i].getTranslation(Vector3f()))
         }
-        return Pose(runner.requireComponent<TraversalComponent>().state, facing, at)
+        return Pose(runner.requireComponent<TraversalComponent>().state, facing, at, world.getTranslation(Vector3f()))
     }
 
-    private fun climb(faceZ: Float, state: TraversalState): List<Pose> {
+    private fun play(z: Float, frames: Int, input: List<String>): List<Pose> {
         val poses = ArrayList<Pose>()
-        course.play(Vector3f(0f, 0.05f, faceZ + 0.6f), 200, CLIMB_THEN_HOLD) { _, _ ->
+        course.play(Vector3f(0f, 0.05f, z), frames, input) { _, _ ->
             val scene = requireNotNull(course.engine.sceneManager.currentScene)
             poses += poseOf(requireNotNull(scene.findFirstByName(ParkourTemplate.RUNNER)))
         }
+        return poses
+    }
+
+    private fun climb(faceZ: Float, state: TraversalState): List<Pose> {
+        val poses = play(faceZ + 0.6f, 200, CLIMB_THEN_HOLD)
         val on = poses.filter { it.state == state }.drop(SETTLE_FRAMES)
         assertTrue(on.size > 60, "$state: ${poses.map { it.state }.distinct()}")
         return on
@@ -95,6 +104,103 @@ class ParkourClimbPoseTest {
     fun OnThePole_FacesIt_LimbsNotCrossed() =
         assertFacesIt(TraversalState.POLE, climb(ParkourTemplate.POLE_Z, TraversalState.POLE))
 
+    private fun assertHoldsStill(what: String, poses: List<Pose>) {
+        assertEquals(1, poses.map { it.state }.distinct().size, what)
+        for (bone in STILL) {
+            val first = poses.first().at.getValue(bone)
+            val moved = poses.maxOf { it.at.getValue(bone).distance(first) }
+            assertTrue(moved < MAX_SLIP, "$what: $bone moved $moved m while he holds still")
+        }
+    }
+
+    @Test
+    fun HoldingStill_OnTheWallAndTheLadder_HipsAndHandsStayStill() {
+        val input = CLIMB_THEN_HOLD + listOf(
+            """{"frame": 300, "action": "moveY", "value": -1}""",
+            """{"frame": 340, "action": "moveY", "value": 0}""",
+        )
+        for (z in listOf(ParkourTemplate.CLIMB_WALL_Z, ParkourTemplate.LADDER_Z)) {
+            val poses = play(z + 0.6f, 530, input)
+            assertHoldsStill("z $z, climbed up", poses.subList(115, 295))
+            assertHoldsStill("z $z, climbed down", poses.subList(355, 525))
+        }
+    }
+
+    @Test
+    fun ClimbingTheWall_AHandHoldsItsPlaceUntilItReachesOn() {
+        val poses = climb(ParkourTemplate.CLIMB_WALL_Z, TraversalState.WALL_CLIMB).subList(10, 55)
+        val climbed = poses.last().feet.y - poses.first().feet.y
+        val slid = GRIPPING.minOf { poses.last().at.getValue(it).distance(poses.first().at.getValue(it)) }
+        assertTrue(climbed > 0.3f, "climbed $climbed m")
+        assertTrue(slid < MAX_SLIP, "both hands left their place, the still one by $slid m of $climbed m")
+    }
+
+    private fun assertHipsFollowTheBody(state: TraversalState, poses: List<Pose>, settle: Int = BLEND_FRAMES) {
+        val first = poses.indexOfFirst { it.state == state }
+        val last = poses.indexOfLast { it.state == state }
+        assertTrue(first >= 0 && last > first, "$state: ${poses.map { it.state }.distinct()}")
+        for (pose in poses.subList(first + settle, last + 1)) {
+            assertEquals(HIPS_HEIGHT, pose.hips.y, MAX_SLIP, "$state: hips height over the feet")
+            assertEquals(0f, pose.hips.z, MAX_SLIP, "$state: hips ahead of the feet")
+        }
+        for (i in last..last + AFTER_FRAMES) {
+            val jump = poses[i + 1].hips.distance(poses[i].hips)
+            assertTrue(jump < MAX_JUMP, "$state: the hips jump $jump m, ${i - last} frames after it")
+        }
+    }
+
+    private fun assertHipsPassOver(state: TraversalState, poses: List<Pose>, top: Float) {
+        val first = poses.indexOfFirst { it.state == state }
+        val last = poses.indexOfLast { it.state == state }
+        assertTrue(first >= 0 && last > first, "$state: ${poses.map { it.state }.distinct()}")
+        fun hips(i: Int) = poses[i].at.getValue(HumanoidBone.HIPS)
+        val highest = (first..last).maxOf { hips(it).y }
+        val over = highest - top
+        assertTrue(over in LEAST_OVER_TOP..HIPS_HEIGHT + 0.1f, "$state: hips $over m over the top")
+        for (i in first..last + AFTER_FRAMES) {
+            val jump = hips(i + 1).distance(hips(i))
+            assertTrue(jump < MAX_STEP, "$state: the hips jump $jump m at frame ${i - first}")
+        }
+    }
+
+    private fun offTheEdge(hand: Vector3f, height: Float, z: Float) = hypot(hand.y - height, hand.z - z)
+
+    @Test
+    fun InEachMove_TheHipsFollowTheBodyOnce() {
+        val walk = """{"frame": 0, "action": "moveY", "value": 1}"""
+        val run = listOf(walk, """{"frame": 0, "action": "sprint", "value": 1}""")
+        fun jump(frame: Int) = """{"frame": $frame, "action": "jump", "tap": true}"""
+        val top = ParkourTemplate.VAULT_HEIGHT
+        assertHipsPassOver(TraversalState.VAULT, play(ParkourTemplate.VAULT_Z + 1.2f, 90, listOf(walk, jump(10))), top)
+        assertHipsPassOver(TraversalState.VAULT, play(ParkourTemplate.VAULT_Z + 6f, 100, run), top)
+        assertHipsFollowTheBody(TraversalState.STEP_UP, play(ParkourTemplate.STEP_UP_Z + 1.5f, 140, listOf(walk)))
+        val wallRun = play(ParkourTemplate.WALL_RUN_Z + 6.5f, 180, run + jump(38))
+        assertHipsFollowTheBody(TraversalState.WALL_RUN, wallRun)
+        val stop = """{"frame": 8, "action": "moveY", "value": 0}"""
+        val ledge = play(ParkourTemplate.LEDGE_Z + 0.6f, 220, listOf(walk, stop, jump(10), jump(100)))
+        assertHipsPassOver(TraversalState.CLIMB_UP, ledge, LEDGE_TOP)
+        val climb = ledge.filter { it.state == TraversalState.CLIMB_UP }
+        for (pose in climb.take(climb.size / 2)) for (hand in GRIPPING) {
+            val off = offTheEdge(pose.at.getValue(hand), LEDGE_TOP, ParkourTemplate.LEDGE_Z)
+            assertTrue(off < HAND_BY_THE_EDGE, "$hand is $off m off the edge while he pulls himself up")
+        }
+    }
+
+    @Test
+    fun OnTheSwing_HisHandsStayByTheBar() {
+        val input = listOf(
+            """{"frame": 0, "action": "moveY", "value": 1}""",
+            """{"frame": 0, "action": "sprint", "value": 1}""",
+            """{"frame": 50, "action": "jump", "tap": true}""",
+        )
+        val swing = play(ParkourTemplate.SWING_Z + 6f, 300, input).filter { it.state == TraversalState.SWING }
+        assertTrue(swing.size > 120, "${swing.size} frames on the swing")
+        for (pose in swing.drop(BLEND_FRAMES)) for (hand in GRIPPING) {
+            val off = offTheEdge(pose.at.getValue(hand), ParkourTemplate.SWING_HEIGHT, ParkourTemplate.SWING_Z - 0.5f)
+            assertTrue(off < HAND_BY_THE_BAR, "$hand is $off m off the bar")
+        }
+    }
+
     private companion object {
         val CLIMB_THEN_HOLD = listOf(
             """{"frame": 0, "action": "moveY", "value": 1}""",
@@ -105,6 +211,20 @@ class ParkourClimbPoseTest {
         const val SETTLE_FRAMES = 30
 
         const val MAX_METRES_OFF = 0.15f
+        const val MAX_SLIP = 0.05f
+        const val HIPS_HEIGHT = 0.97f
+
+        const val BLEND_FRAMES = 18
+
+        const val LEDGE_TOP = 2f
+        const val LEAST_OVER_TOP = 0.3f
+        const val HAND_BY_THE_EDGE = 0.25f
+        const val HAND_BY_THE_BAR = 0.45f
+        const val AFTER_FRAMES = 18
+        const val MAX_JUMP = 0.15f
+        const val MAX_STEP = 0.25f
+        val GRIPPING = listOf(HumanoidBone.LEFT_HAND, HumanoidBone.RIGHT_HAND)
+        val STILL = GRIPPING + HumanoidBone.HIPS
         val TRUNK = setOf(HumanoidBone.HIPS, HumanoidBone.CHEST, HumanoidBone.HEAD)
         val LIMBS = listOf(
             HumanoidBone.LEFT_HAND, HumanoidBone.RIGHT_HAND, HumanoidBone.LEFT_FOOT, HumanoidBone.RIGHT_FOOT,

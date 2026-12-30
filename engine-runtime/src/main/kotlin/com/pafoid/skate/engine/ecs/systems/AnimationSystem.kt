@@ -254,11 +254,13 @@ class AnimationSystem(
         }
 
         val root = movedRoot(ago)
+        animator.gameObject?.let { animator.placePose(it.worldMatrix()) }
 
         val machine = animator.stateMachine
         if (machine != null) {
             machine.rootMotion = root?.let { it to animator.rootMotion }
-            if (machine.pinRoot == null && machine.controller.states.any { it.pinRoot }) machine.pinRoot = animator.rootBone(skeleton)
+            val pinned = machine.bodyMoves.isNotEmpty() || machine.controller.states.any { it.pinRoot }
+            if (machine.pinRoot == null && pinned) machine.pinRoot = animator.rootBone(skeleton)
             val advancing = editMode || !animator.controllerPaused
             if (advancing) {
                 if (!editMode && !machine.isStarted) machine.start()
@@ -285,24 +287,22 @@ class AnimationSystem(
         if (animator.isPlaying || editMode) {
             val animation = animator.currentAnimation
             if (animation != null) {
-                animator.currentTime += dt * animator.playbackSpeed
+                animator.advanceClips(dt)
                 var blendAlpha = 1f
 
                 if (animator.blendTime > 0f) {
                     animator.blendTime -= dt
                     val alpha = 1f - (animator.blendTime / animator.blendDuration)
 
-                    animator.previousAnimation?.let { prev ->
+                    animator.previousAnimation?.let {
                         blendAlpha = alpha.coerceIn(0f, 1f)
-                        animator.previousTime += dt
-
-                        prev.update(animator.previousTime, skeleton)
+                        animator.posePrevious(skeleton)
                         val prevPose = skeleton.getAllBones().map { bone ->
                             if (bone.index < pose.localTransforms.size) Matrix4f(bone.localTransform)
                             else Matrix4f()
                         }
 
-                        animation.update(animator.currentTime, skeleton)
+                        animator.poseCurrent(skeleton)
                         val newPose = skeleton.getAllBones().map { bone ->
                             if (bone.index < pose.localTransforms.size) Matrix4f(bone.localTransform)
                             else Matrix4f()
@@ -314,9 +314,9 @@ class AnimationSystem(
                                 blendTransforms(bone.localTransform, prevPose[idx], newPose[idx], alpha)
                             }
                         }
-                    } ?: animation.update(animator.currentTime, skeleton)
+                    } ?: animator.poseCurrent(skeleton)
                 } else {
-                    animation.update(animator.currentTime, skeleton)
+                    animator.poseCurrent(skeleton)
                 }
 
                 skeleton.getAllBones().forEach { bone ->

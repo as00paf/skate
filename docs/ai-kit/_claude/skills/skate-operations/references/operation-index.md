@@ -4,9 +4,10 @@
 
 | Operation | Kind | Skill | Description |
 |-----------|------|-------|-------------|
-| `achievements.list` | query | skate-project | The project's achievements (id, note) with whether each is unlocked, and the platform that holds the state |
-| `achievements.reset` | edit | skate-project | Locks a defined achievement again, or every defined achievement when no id is given; one undo step |
-| `achievements.unlock` | edit | skate-project | Unlocks a defined achievement on the current platform services; one undo step |
+| `achievements.define` | edit | skate-project | Replaces the game's achievement definitions with a whole achievement set ({"achievements": [{id, titleKey, descriptionKey, icon, hidden, goal, stat, points, steamName}]}, as the .achievements file holds it) and writes the file; refused when invalid; one undo step |
+| `achievements.list` | query | skate-project | The game's achievements with their progress and whether each is unlocked; also the Steam achievements of the project settings, which an achievement links to by steamName, and the platform that holds their state |
+| `achievements.reset` | edit | skate-project | Clears the progress of an achievement and locks it again, with the Steam achievement it links to, or every achievement when no id is given; one undo step |
+| `achievements.unlock` | edit | skate-project | Unlocks an achievement of the game, as game code would, with the Steam achievement it links to; one undo step |
 | `animation.apply` | edit | skate-animation | Adds an animation to an entity's Animator (and the Animator if it has none); the entity needs a skeleton |
 | `animation.createClip` | file | skate-animation | Writes a new .skanim clip, from its JSON or converted from another animation file |
 | `animation.createController` | file | skate-animation | Writes a new animator controller asset (.controller.json) |
@@ -93,6 +94,7 @@
 | `material.saveFile` | edit | skate-scenes | Writes a .skmat file, its project textures as GUIDs, and reloads every open object linked to it |
 | `material.setModel` | edit | skate-scenes | Changes the model an entity's RenderComponent draws |
 | `navigation.bake` | async | skate-scenes | Bakes a scene's navigation on its colliders: writes Scenes/<scene>.nav (or the component's own .nav) and sets navData |
+| `online.clearBoard` | file | skate-online | For the human, never an agent: deletes every score of one leaderboard on the Skate online service, for good (it cannot be undone) |
 | `online.syncBoards` | file | skate-online | Sends the project's leaderboard declarations (Online settings) to the Skate online service: creates the game id if needed and upserts every board (a project with no boards, join codes only, just creates the game); needs SKATE_ONLINE_ADMIN_TOKEN in the environment |
 | `operations.search` | query | skate-operations | Finds operations whose id, description or options contain every word of the query |
 | `physics.applyVehiclePreset` | edit | skate-physics | Sets a vehicle to a preset (Car, Kart, Sled on runners): wheels fitted to the chassis collider, engine, gears, differentials, anti-roll bars and air drag, and the body's mass and centre of mass, as one undo step |

@@ -15,6 +15,7 @@ import com.pafoid.skate.engine.scripting.runtime.ScriptSceneSwitcher
 import com.pafoid.skate.engine.scripting.runtime.ScriptServices
 import com.pafoid.skate.engine.ui.UIElementComponent
 import com.pafoid.skate.engine.ui.UITextComponent
+import com.pafoid.skate.templates.Instructions
 import com.pafoid.skate.templates.TetrisTemplate
 import java.io.File
 import java.nio.file.Files
@@ -31,6 +32,7 @@ private const val RIGHT = 262
 private const val UP = 265
 private const val SPACE = 32
 private const val R = 82
+private const val H = 72
 private const val COLS = TetrisTemplate.COLS
 private const val ROWS = TetrisTemplate.ROWS
 
@@ -42,7 +44,7 @@ class TetrisTemplateTest {
         override fun request(name: String) = requested.add(name)
     }
 
-    private val input = TemplateInput(TetrisTemplate.inputActions)
+    private val input = TemplateInput(TetrisTemplate.instructions.withToggle(TetrisTemplate.inputActions))
     private val held = mutableSetOf<Int>()
     private val switcher = FakeSwitcher()
     private val logs = mutableListOf<String>()
@@ -52,6 +54,7 @@ class TetrisTemplateTest {
     private lateinit var scene: Scene
     private lateinit var runtime: ScriptRuntime
     private lateinit var component: ScriptComponent
+    private lateinit var scripts: List<ScriptComponent>
 
     @BeforeTest
     fun setUp() {
@@ -60,6 +63,7 @@ class TetrisTemplateTest {
         scene = TestProjects.scenes(project).first { it.name == "Game" }
         component = scene.children.first { it.name == "TetrisController" }.requireComponent<ScriptComponent>()
         component.properties["seed"] = "7"
+        scripts = scene.children.mapNotNull { it.getComponent<ScriptComponent>() }
         val registry = ScriptHostRegistry().apply { register(KotlinScriptHost()) }
         runtime = ScriptRuntime(
             registry, ScriptServices(input = input.script, scenes = switcher), sceneRoot = { scene },
@@ -80,7 +84,7 @@ class TetrisTemplateTest {
         input.buttons.clear()
         button?.let { input.buttons += it }
         input.update()
-        runtime.update(listOf(component), 1f / 60f)
+        runtime.update(scripts, 1f / 60f)
     }
 
     private fun named(prefix: String) = scene.children.filter { it.name.startsWith(prefix) }
@@ -204,5 +208,17 @@ class TetrisTemplateTest {
         TetrisTemplate.OVERLAY_TEXTS.forEach { assertFalse(visible(it), "$it still shown after restart") }
         assertEquals(best, number("BestText"))
         assertTrue(errors.isEmpty(), errors.toString())
+    }
+
+    @Test
+    fun Tetris_TheInstructionsKeyWorksDuringAGame() {
+        frame()
+        assertTrue(visible(Instructions.PANEL))
+        frame(H)
+        assertFalse(visible(Instructions.PANEL))
+        frame()
+        frame(H)
+        assertTrue(visible(Instructions.PANEL))
+        assertEquals(emptyList(), errors)
     }
 }

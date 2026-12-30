@@ -11,6 +11,7 @@ import imgui.type.ImString
 
 class DefinitionFields(private val strings: StringManager, private val area: String) {
     private val texts = HashMap<String, ImString>()
+    val refusals = FieldRefusals()
 
     fun tip(field: String) = Tooltips.showIfPresent(strings, "$area.field.$field.tooltip")
 
@@ -25,16 +26,30 @@ class DefinitionFields(private val strings: StringManager, private val area: Str
     fun whole(field: String, value: Int, commit: (Int) -> Unit) =
         text(field, value.toString()) { raw -> raw.toIntOrNull()?.let(commit) }
 
-    fun text(field: String, shown: String, commit: (String) -> Unit) {
-        val buffer = texts.getOrPut(bufferKey(field)) { textBuffer(shown) }
+    fun id(field: String, value: String, others: Collection<String>, commit: (String) -> Unit) =
+        checkedText(field, value, { idProblem(strings, it, others) }, commit)
+
+    fun text(field: String, shown: String, commit: (String) -> Unit) = checkedText(field, shown, { null }, commit)
+
+    fun checkedText(field: String, shown: String, problem: (String) -> String?, commit: (String) -> Unit) {
+        val bufferKey = bufferKey(field)
+        val buffer = texts.getOrPut(bufferKey) { textBuffer(shown) }
         ImGui.inputText(strings.label("$area.field.$field"), buffer)
         probe(field, buffer.get())
         tip(field)
         if (ImGui.isItemDeactivatedAfterEdit()) {
-            commit(buffer.get().trim())
+            val typed = buffer.get().trim()
+            val message = problem(typed)
+            if (message == null) {
+                refusals.clear()
+                commit(typed)
+            } else {
+                refusals.refuse(bufferKey, shown, message)
+            }
         } else if (!ImGui.isItemActive()) {
             buffer.set(shown)
         }
+        refusals.show(bufferKey, shown, "$area.field.$field.refusal")
     }
 
     fun flag(field: String, value: Boolean, commit: (Boolean) -> Unit) {

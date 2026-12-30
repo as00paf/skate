@@ -99,7 +99,8 @@ class ProjectCreator(
 
             val scenes = files.inProject {
                 template.buildScenes(ctx, prefabs).also { built ->
-                    template.instructions?.let { addInstructions(ctx, built, it) }
+                    val shown = built.filter { it.name in template.instructionScenes }
+                    template.instructions?.let { addInstructions(ctx, shown, it) }
                     built.forEach { TemplateScreens.addTo(it, template.screens) }
                 }
             }
@@ -141,9 +142,11 @@ class ProjectCreator(
     }
 
     private fun addInstructions(ctx: TemplateContext, scenes: List<Scene>, instructions: TemplateInstructions) {
-        val scene = scenes.firstOrNull() ?: return
-        scene.addChild(instructions.canvas())
-        scene.addChild(instructions.controller(File(ctx.assetsDir, "Scripts/${Instructions.SCRIPT_FILE}").absolutePath))
+        val script = File(ctx.assetsDir, "Scripts/${Instructions.SCRIPT_FILE}").absolutePath
+        scenes.forEach {
+            it.addChild(instructions.canvas())
+            it.addChild(instructions.controller(script))
+        }
     }
 
     private fun writePauseMenu(projectDir: File, menu: TemplatePauseMenu) {

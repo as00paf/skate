@@ -15,13 +15,16 @@ import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.SwimComponent
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.environment.WaterQueries
+import com.pafoid.skate.engine.gameplay.CharacterMotion
 import com.pafoid.skate.engine.gameplay.WaterRespawns
 import com.pafoid.skate.engine.gameplay.WaterResponse
 import com.pafoid.skate.engine.gameplay.ground.GroundInfo
 import com.pafoid.skate.engine.gameplay.skate.player.withSkateComponents
 import com.pafoid.skate.engine.gameplay.swim.SwimState
+import com.pafoid.skate.engine.gameplay.traversal.TraversalState
 import com.pafoid.skate.engine.physics3d.FakeBodyHandle
 import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.testing.orFail
@@ -144,6 +147,19 @@ class SwimSystemTest {
         assertEquals("TREAD", go.requireComponent<CharacterAnimationComponent>().requestedState)
         assertEquals("TREAD", go.requireComponent<MotionIntent>().state)
         assertEquals(0f, handle.gravityScale)
+    }
+
+    @Test
+    fun ASkaterClimbingOut_KeepsTheClimb_TheSkateStateWaits() {
+        val skate = SkateStateSystem(cameras)
+        val (go, _) = swimmer()
+        go.withSkateComponents()
+        go.addComponent(TraversalComponent().apply { state = TraversalState.CLIMB_UP })
+        val climb = CharacterMotion("CLIMB_UP", animation = "climb_up")
+        go.addComponent(CharacterAnimationComponent().apply { request(climb) })
+        skate.init(scene)
+        skate.update(dt)
+        assertEquals("climb_up", go.requireComponent<CharacterAnimationComponent>().clip)
     }
 
     @Test

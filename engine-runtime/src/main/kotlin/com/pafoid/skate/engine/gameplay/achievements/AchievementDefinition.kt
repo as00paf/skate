@@ -14,6 +14,8 @@ data class AchievementDefinition(
     /** A counter name: [AchievementService.addStat] on it feeds this achievement's progress. */
     val stat: String? = null,
     val points: Int = 0,
+    /** The Steam achievement (its API name in Steamworks) that unlocks with this one; null for none. */
+    val steamName: String? = null,
 )
 
 /** The `.achievements` asset: one per game. */
