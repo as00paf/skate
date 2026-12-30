@@ -22,7 +22,7 @@ Read `.github/skills/nielsen-usability-heuristics/SKILL.md` (or your CLI's copy 
 ## How you review a window
 
 1. `issues show EDT-195` and read `docs/design/EDT-195.md` §2-§3 and any `docs/audit/ux/<window>.md` from an earlier review (re-check its open findings first).
-2. Write or reuse an EDT-205 UI script (`docs/design/EDT-205.md` for the format and the item paths; `docs/testing/EDT-205.jsonl` is an example) that opens the window and walks its main flow: its empty state, its common action, an error case. Start the editor on a real project (a Feature Showcase sample, or the one the lead names):
+2. Write or reuse an EDT-205 UI script (`docs/design/EDT-205.md` for the format and the item paths; `docs/testing/EDT-205.jsonl` is an example) that opens the window and walks its main flow: its empty state, its common action, an error case. Start the editor on a real project (a Feature Showcase sample, or the one the lead names). When you need a new one, create it with `tools/herdr/build.sh project <template> [<dir>]` (e.g. `feature-showcase`; default folder `build/projects/<template>`), never with the `skate` on the PATH, which may be older than your branch:
    ```bash
    tools/herdr/build.sh run editor --project <dir> --script docs/audit/ux/scripts/<window>.jsonl --seconds 45 --shot 5 --shot 15 --shot 30
    ```
@@ -60,13 +60,14 @@ Then read only the lines it points to. Never run `graphify update`, `extract`, `
 
 ## Build & test
 
-You build nothing and run no tests: you only open the editor through the herd's build queue, `skate-builder`
+You build nothing yourself and run no tests: you only create projects and open the editor through the herd's build queue, `skate-builder`
 (`tools/herdr/build.sh run editor ...`, one window at a time, closed after `--seconds`, max 120).
 
 **Never run Gradle yourself**: no `cmd.exe /c gradlew.bat`, no `./gradlew`, no `.\gradlew.bat`, and never `gradlew --stop`.
 Never kill Java or Gradle processes, and never wrap a build in `timeout`.
 
 ```bash
+tools/herdr/build.sh project <template> [<dir>]   # a new project from your own build
 tools/herdr/build.sh run editor --project <dir> [--script <file.jsonl>] [--seconds N] [--shot T]... [--video]
 tools/herdr/build.sh wait <id> | status [<id>] | log <id>
 ```
