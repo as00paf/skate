@@ -10,7 +10,8 @@
 //   - starts the clock at the first crossing of the start line and times LAPS laps (lap, last-lap and best-lap times);
 //   - puts the car back on the last gate passed when it lies on its side or roof for FLIP_SECONDS, or falls below
 //     FALL_HEIGHT;
-//   - restarts the race from the start on racing.reset (R, gamepad Y). The best lap stays until the game is closed.
+//   - restarts the race from the start on a tap of racing.reset (R, gamepad Y), and puts the car back on the last gate
+//     passed when it is held for HOLD_SECONDS. The best lap stays until the game is closed.
 
 import org.joml.Quaternionf
 import org.joml.Vector3f
@@ -21,15 +22,17 @@ import kotlin.math.sin
 
 val LAPS = 3
 /** Half a gate's width, from the centre line to the posts (m). */
-val GATE_HALF_WIDTH = 6.5f
+val GATE_HALF_WIDTH = 7.6f
 /** Below this speed (m/s), holding back reverses instead of braking. */
 val REVERSE_BELOW = 1f
 val FLIP_SECONDS = 1.5f
+/** How long racing.reset is held to go back to the last gate instead of the start (s). */
+val HOLD_SECONDS = 0.6f
 /** The car's up vector's height below which it counts as on its side or roof. */
 val FLIP_UP = 0.3f
 val FALL_HEIGHT = -5f
 /** Height above a gate's centre the car is put back at (m). */
-val RESPAWN_HEIGHT = 1.2f
+val RESPAWN_HEIGHT = 1.1f
 val NEXT_COLOR = Vector4f(1f, 0.85f, 0.1f, 1f)
 val OTHER_COLOR = Vector4f(0.95f, 0.95f, 0.95f, 1f)
 
@@ -48,7 +51,7 @@ var lapStart = 0f
 var lastLap = -1f
 var best = -1f
 var flipTime = 0f
-var resetHeld = false
+var resetTime = 0f
 
 fun text(ctx: ScriptContext, name: String) = ctx.scene.find(name)?.getComponent(ScriptUiText::class)
 
@@ -151,17 +154,20 @@ onCreate { ctx ->
     time = 0f
     lastLap = -1f
     flipTime = 0f
-    resetHeld = false
+    resetTime = 0f
 }
 
 onUpdate { ctx, dt ->
     val car = ctx.scene.find("Car") ?: return@onUpdate
     val vehicle = car.getComponent(ScriptVehicle::class)
 
-    val resetDown = ctx.input.action("racing.reset") > 0.5f
-    val resetPressed = resetDown && !resetHeld
-    resetHeld = resetDown
-    if (resetPressed) {
+    val held = resetTime
+    resetTime = if (ctx.input.action("racing.reset") > 0.5f) held + dt else 0f
+    if (held < HOLD_SECONDS && resetTime >= HOLD_SECONDS && !finished) {
+        respawn(ctx, car)
+        return@onUpdate
+    }
+    if (resetTime == 0f && held > 0f && (held < HOLD_SECONDS || finished)) {
         restart(ctx, car)
         return@onUpdate
     }

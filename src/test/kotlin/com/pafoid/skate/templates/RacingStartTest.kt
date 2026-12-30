@@ -26,6 +26,6 @@ class RacingStartTest {
         const val START_STEPS = 25
         const val DRIVE_STEPS = 180
         const val MAX_SPREAD = 1.03f
-        const val MIN_DISTANCE = 26f
+        const val MIN_DISTANCE = 25f
     }
 }

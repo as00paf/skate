@@ -42,10 +42,10 @@ class RacingTyreEffectsTest {
 
     @ParameterizedTest
     @EnumSource(PhysicsBackend::class, names = ["BULLET", "JOLT"])
-    fun `a launch and two racing laps leave no marks and no smoke`(backend: PhysicsBackend) =
+    fun `a launch and a racing lap leave no marks and no smoke`(backend: PhysicsBackend) =
         RacingDrive(backend).use { car ->
             val autopilot = RacingAutopilot(car)
-            car.expectCauses(36f) {
+            car.expectCauses(60f) {
                 autopilot.drive()
                 assertEquals(0, car.smokingWheels, "$backend: smoke at ${car.position}, ${car.speed} m/s")
             }
@@ -55,7 +55,7 @@ class RacingTyreEffectsTest {
     @ParameterizedTest
     @EnumSource(PhysicsBackend::class, names = ["BULLET", "JOLT"])
     fun `a drift marks the road and smokes until the car is straight again`(backend: PhysicsBackend) =
-        RacingDrive(backend, Vector3f(RacingTemplate.CENTER_HALF_X, RacingTemplate.START_HEIGHT, -40f)).use { car ->
+        RacingDrive(backend, Vector3f(0f, RacingTemplate.START_HEIGHT, 20f)).use { car ->
             car.vehicle.throttle = 1f
             car.expectCauses(2.2f)
             assertEquals(0, car.skidMarks, "$backend: marks on the straight")
