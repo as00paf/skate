@@ -42,19 +42,31 @@ import java.nio.FloatBuffer
  * frame with a soft emitter copies the scene depth first, for it to fade against. Without [useFbo] the back buffer's
  * depth cannot be read, so nothing fades.
  *
+ * Emitters with [ParticleEmitter.lit] draw with [litShader] and the frame's light from [sceneFrame], each with the
+ * strongest lights that reach its particles. It is asked for as soon as the scene has such an emitter, so its first
+ * particles do not wait for the compiler. While it is missing, they draw unlit.
+ *
  * @param texture Results are cached per path.
  */
+@Suppress("LongParameterList")
 class ParticlePass(
     private val shader: Shader,
     private val frameBuffer: FrameBuffer,
     private val useFbo: Boolean,
     private val cameraManager: CameraManager,
+    private val sceneFrame: SceneFrame? = null,
+    private val litShader: () -> Shader? = { null },
     private val device: () -> RhiDevice = RhiContext::require,
     private val texture: (String) -> RhiTexture?,
 ) : BaseRenderPass() {
 
     override val name: String = "ParticlePass"
-    override val inputs: Set<String> = setOf(RenderResourceIds.SCENE_COLOR, RenderResourceIds.SCENE_DEPTH)
+    override val inputs: Set<String> = setOf(
+        RenderResourceIds.SHADOW_MAP, RenderResourceIds.LOCAL_SHADOW_MAP, RenderResourceIds.CLOUD_SHADOW_MAP,
+        RenderResourceIds.SCENE_COLOR, RenderResourceIds.SCENE_DEPTH,
+    )
+    override val optionalInputs: Set<String> =
+        setOf(RenderResourceIds.SHADOW_MAP, RenderResourceIds.LOCAL_SHADOW_MAP, RenderResourceIds.CLOUD_SHADOW_MAP)
     override val outputs: Set<String> = setOf(RenderResourceIds.SCENE_COLOR)
     override val description: String = "Renders particle emitters as instanced billboards"
 
@@ -71,13 +83,16 @@ class ParticlePass(
 
     private val cameraPosition = Vector3f()
     private val inverseProjection = Matrix4f()
+    private val center = Vector3f()
 
     /** Null until a soft emitter is drawn. */
     private var depthCopy: RhiRenderTarget? = null
 
     override fun execute(scene: Scene) {
-        val emitters = ParticleTrack.replayed(scene) ?: scene.getAllComponents<ParticleEmitter>()
-            .filter { it.enabled && it.runtime.pool.count > 0 && it.gameObject?.isVisible == true }
+        val all = ParticleTrack.replayed(scene) ?: scene.getAllComponents<ParticleEmitter>()
+            .filter { it.enabled && it.gameObject?.isVisible == true }
+        val litProgram = if (all.any { it.lit }) litShader()?.takeIf { sceneFrame?.began == true } else null
+        val emitters = all.filter { it.runtime.pool.count > 0 }
         if (emitters.isEmpty()) return
 
         val cmd = device().commandList()
@@ -86,21 +101,39 @@ class ParticlePass(
         if (input == null) createBuffers()
         val vertexInput = input ?: return
 
-        val camera = cameraManager.camera
-        shader.start()
-        shader.uploadMat4f("uProjection", camera.projection)
-        shader.uploadMat4f("uView", camera.view)
-        shader.uploadInt("uTexture", 0)
-        shader.uploadInt(Uniforms.SCENE_DEPTH, DEPTH_SLOT)
-        shader.uploadMat4f(Uniforms.INVERSE_PROJECTION, camera.projection.invert(inverseProjection))
         cmd.setTexture(DEPTH_SLOT, sceneDepth)
-        FogUniforms.upload(shader, scene.getComponent<EnvironmentComponent>()?.takeIf { it.enabled })
-        shader.uploadVec3f(Uniforms.CAMERA_POSITION, cameraManager.transform.worldMatrix.getTranslation(cameraPosition))
-
         cmd.setVertexInput(vertexInput)
-        for (emitter in emitters) draw(cmd, vertexInput, emitter, readsDepth = sceneDepth != null)
-        shader.stop()
+        val environment = scene.getComponent<EnvironmentComponent>()?.takeIf { it.enabled }
+        var bound: Shader? = null
+        for (emitter in emitters) {
+            val program = litProgram?.takeIf { emitter.lit } ?: shader
+            if (program !== bound) {
+                bound?.stop()
+                bind(program, environment)
+                bound = program
+            }
+            if (program === litProgram) {
+                val radius = emitter.runtime.pool.bounds(center)
+                sceneFrame?.selectObjectLights(program, center, radius)
+            }
+            draw(cmd, program, vertexInput, emitter, readsDepth = sceneDepth != null)
+        }
+        bound?.stop()
         cmd.endPass()
+    }
+
+    private fun bind(program: Shader, environment: EnvironmentComponent?) {
+        val camera = cameraManager.camera
+        program.start()
+        if (program !== shader) sceneFrame?.prepare(program)
+        program.uploadMat4f("uProjection", camera.projection)
+        program.uploadMat4f("uView", camera.view)
+        program.uploadInt("uTexture", 0)
+        program.uploadInt(Uniforms.SCENE_DEPTH, DEPTH_SLOT)
+        program.uploadMat4f(Uniforms.INVERSE_PROJECTION, camera.projection.invert(inverseProjection))
+        FogUniforms.upload(program, environment)
+        cameraManager.transform.worldMatrix.getTranslation(cameraPosition)
+        program.uploadVec3f(Uniforms.CAMERA_POSITION, cameraPosition)
     }
 
     private val presentedViewport = PresentedViewport()
@@ -114,7 +147,13 @@ class ParticlePass(
         return copy.depthTexture()
     }
 
-    private fun draw(cmd: RhiCommandList, vertexInput: RhiVertexInput, emitter: ParticleEmitter, readsDepth: Boolean) {
+    private fun draw(
+        cmd: RhiCommandList,
+        program: Shader,
+        vertexInput: RhiVertexInput,
+        emitter: ParticleEmitter,
+        readsDepth: Boolean,
+    ) {
         val pool = emitter.runtime.pool
         val count = pool.count
         val instances = checkNotNull(instanceVbo) { "The particle buffers were not created" }
@@ -134,13 +173,13 @@ class ParticlePass(
         val tex = emitter.texturePath.takeIf { it.isNotBlank() }?.let { path ->
             textures[path] ?: texture(path)?.also { textures[path] = it }
         }
-        shader.uploadInt("uHasTexture", if (tex != null) 1 else 0)
-        shader.uploadInt("uAdditive", if (emitter.additive) 1 else 0)
-        shader.uploadFloat(SOFTNESS, if (readsDepth) emitter.softness.coerceAtLeast(0f) else 0f)
+        program.uploadInt("uHasTexture", if (tex != null) 1 else 0)
+        program.uploadInt("uAdditive", if (emitter.additive) 1 else 0)
+        program.uploadFloat(SOFTNESS, if (readsDepth) emitter.softness.coerceAtLeast(0f) else 0f)
         cmd.setTexture(0, tex)
 
         val pipelines = if (emitter.additive) additivePipelines else alphaPipelines
-        cmd.setPipeline(pipelines.get(shader, vertexInput.layout) ?: return)
+        cmd.setPipeline(pipelines.get(program, vertexInput.layout) ?: return)
         cmd.draw(4, 0, instances = count)
     }
 

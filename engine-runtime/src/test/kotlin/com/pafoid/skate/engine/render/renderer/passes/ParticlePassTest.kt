@@ -14,7 +14,9 @@ import com.pafoid.skate.engine.render.rhi.RenderTargetDesc
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import io.mockk.verifyOrder
 import org.joml.Matrix4f
+import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -28,13 +30,17 @@ class ParticlePassTest {
     private val shader = mockk<Shader>(relaxed = true)
     private val scene = Scene()
 
+    private val litShader = mockk<Shader>(relaxed = true)
+    private val frame = mockk<SceneFrame>(relaxed = true) { every { began } returns true }
+
     private fun pass(useFbo: Boolean = true) = ParticlePass(
-        shader = shader, useFbo = useFbo, cameraManager = cameras, device = { device },
+        shader = shader, useFbo = useFbo, sceneFrame = frame, litShader = { litShader },
+        cameraManager = cameras, device = { device },
         frameBuffer = mockk(relaxed = true) { every { target } returns device.Target(RenderTargetDesc(8, 8)) },
     ) { null }
 
-    private fun emitter(softness: Float) {
-        val emitter = ParticleEmitter(burstCount = 3, softness = softness, seed = 1)
+    private fun emitter(softness: Float, lit: Boolean = false) {
+        val emitter = ParticleEmitter(burstCount = 3, softness = softness, seed = 1, lit = lit)
         scene.addChild(GameObject("Smoke").addComponent(Transform()).addComponent(emitter))
         emitter.play()
         ParticleSimulator.step(emitter, emitter.runtime, 0.1f, Matrix4f())
@@ -64,6 +70,26 @@ class ParticlePassTest {
         pass().execute(scene)
         assertEquals(listOf("begin", "draw"), steps())
         assertDepthRead(false)
+    }
+
+    @Test
+    fun Execute_LitEmitterBetweenUnlitOnes_AloneTakesTheFramesLight() {
+        emitter(softness = 0f)
+        emitter(softness = 0f, lit = true)
+        emitter(softness = 0f)
+        pass().execute(scene)
+        assertEquals(listOf("begin", "draw", "draw", "draw"), steps())
+        verifyOrder {
+            shader.start()
+            shader.stop()
+            litShader.start()
+            frame.prepare(litShader)
+            frame.selectObjectLights(litShader, any<Vector3f>(), any<Float>())
+            litShader.stop()
+            shader.start()
+            shader.stop()
+        }
+        verify(exactly = 0) { frame.prepare(shader) }
     }
 
     @Test

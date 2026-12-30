@@ -1792,7 +1792,19 @@ object FeatureShowcase {
                 startSize = 0.15f, endSize = 0.08f, softness = 0f,
                 startColor = Vector4f(0.4f, 0.7f, 1f, 0.9f), endColor = Vector4f(0.6f, 0.8f, 1f, 0f),
             )))
+            add(node("[Particles] Powder (lit)", at("particles", -1.6f, 0.4f, 3.2f)).addComponent(powder(lit = true)))
+            add(node("[Particles] Powder (own colour)", at("particles", 1.6f, 0.4f, 3.2f))
+                .addComponent(powder(lit = false)))
+            add(node("[Particles] Powder lamp", at("particles", 0f, 1f, 3.2f)).addComponent(
+                PointLightComponent(color = Vector3f(1f, 0.45f, 0.1f), intensity = 5f, linear = 0.7f, quadratic = 1.8f),
+            ))
         }
+
+        private fun powder(lit: Boolean) = ParticleEmitter(
+            shape = EmissionShape.SPHERE, shapeRadius = 0.4f, emissionRate = 30f, lifetimeMin = 1f, lifetimeMax = 2f,
+            speedMin = 0.1f, speedMax = 0.4f, startSize = 0.3f, endSize = 0.9f, lit = lit,
+            startColor = Vector4f(1f, 1f, 1f, 0.8f), endColor = Vector4f(1f, 1f, 1f, 0f),
+        )
 
         private fun physics() {
             (0 until 5).forEach { i ->

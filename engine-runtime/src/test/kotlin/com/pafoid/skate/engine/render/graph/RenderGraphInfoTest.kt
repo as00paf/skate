@@ -124,7 +124,10 @@ class RenderGraphInfoTest {
             io["WaterPass"],
         )
         assertEquals(listOf(SCENE_COLOR, SCENE_DEPTH) to listOf(SCENE_COLOR), io["TransparentPass"])
-        assertEquals(listOf(SCENE_COLOR, SCENE_DEPTH) to listOf(SCENE_COLOR), io["ParticlePass"])
+        assertEquals(
+            listOf(SHADOW_MAP, LOCAL_SHADOW_MAP, CLOUD_SHADOW_MAP, SCENE_COLOR, SCENE_DEPTH) to listOf(SCENE_COLOR),
+            io["ParticlePass"],
+        )
         assertEquals(listOf(SCENE_COLOR, SCENE_DEPTH) to listOf(SCENE_COLOR), io["PostProcessPass"])
         assertEquals(listOf(SCENE_COLOR, SCENE_DEPTH) to listOf(SCENE_COLOR), io["SelectionOutlinePass"])
         assertEquals(listOf(SCENE_COLOR, SCENE_DEPTH) to listOf(SCENE_COLOR), io["DebugPass"])

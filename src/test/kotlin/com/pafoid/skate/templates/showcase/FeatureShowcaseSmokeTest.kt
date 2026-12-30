@@ -251,7 +251,7 @@ open class FeatureShowcaseSmokeTest {
         }
         if (frame == PARTICLE_SAMPLE_FRAME) {
             area("Particles").forEach { go ->
-                particleCounts[go.name] = go.requireComponent<ParticleEmitter>().runtime.pool.count
+                go.getComponent<ParticleEmitter>()?.let { particleCounts[go.name] = it.runtime.pool.count }
             }
         }
     }
@@ -269,7 +269,7 @@ open class FeatureShowcaseSmokeTest {
     @Order(1)
     fun Showcase_Particles_EveryEmitterHasLiveParticlesAfterHalfASecond() {
         val emitters = area("Particles").filter { it.getComponent<ParticleEmitter>() != null }
-        assertEquals(4, emitters.size, "particle emitters: ${emitters.map { it.name }}")
+        assertEquals(6, emitters.size, "particle emitters: ${emitters.map { it.name }}")
         val dead = emitters.filter { (particleCounts[it.name] ?: 0) == 0 }.map { it.name }
         assertTrue(dead.isEmpty(), "emitters with no live particles 0.5 s into Play: $dead ($particleCounts)")
         val looping = emitters.filter { it.name != "[Particles] Sparks" }
