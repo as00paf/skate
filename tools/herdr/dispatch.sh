@@ -20,7 +20,7 @@
 # Landing gate (TLG-184, dispatch_gate.py): once the branch `landing` exists, a new task is refused (exit 2, with what to
 # do) while the agent has work that is not on landing or master, while 8 finished tasks of the herd wait to land, or
 # while 6 coding agents work. --keep passes, uncommitted or paused work included; so do skate-integrator,
-# skate-ux-reviewer, skate-gamedev, and skate-qa when the prompt's first line says "review". --lost-work passes for a P0
+# skate-ux-reviewer, skate-gamedev, skate-modeler, and skate-qa when the prompt's first line says "review". --lost-work passes for a P0
 # task that brings lost work back. A gate that fails itself only warns. A new task's prompt also tells the agent to start
 # from landing.
 #
@@ -74,7 +74,7 @@ if (( ! keep )) && [[ $base == landing ]]; then
     echo "dispatch: warning: the landing gate failed, nothing was checked: $(tail -n 1 <<<"$why")" >&2
   fi
   case "$agent" in
-    skate-lead | skate-integrator | skate-ux-reviewer | skate-gamedev) ;;
+    skate-lead | skate-integrator | skate-ux-reviewer | skate-gamedev | skate-modeler) ;;
     *) prompt+=" Start from landing, not master: git merge landing first (Bash timeout 600000)." ;;
   esac
 fi
