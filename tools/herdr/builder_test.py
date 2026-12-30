@@ -375,8 +375,9 @@ FAKE_GRADLE = textwrap.dedent(r'''
         print(f"{wt}/src/main/kotlin/a/Old.kt:3:9: Too long. [LongMethod]")
         record(); sys.exit(1)
     if kind == "recorded":  # a real job's log from testdata/, with the CRLF line ends cmd.exe gives
-        sys.stdout.write((Path(os.environ["FAKE_TESTDATA"]) / arg).read_text().replace("\n", "\r\n"))
-        record(); sys.exit(1)
+        log = (Path(os.environ["FAKE_TESTDATA"]) / arg).read_text()
+        sys.stdout.write(log.replace("\n", "\r\n"))
+        record(); sys.exit(0 if "BUILD SUCCESSFUL" in log else 1)
     if kind in signatures:
         print(signatures[kind]); record(); sys.exit(1)
     record(); sys.exit(0)
@@ -1897,6 +1898,20 @@ class BuilderTest(unittest.TestCase):
         self.assertIn("--rerun-tasks", self.calls("tooling")[1]["args"])
         res, = self.run_all(self.submit("tooling", plan=["stale", "stale"]))
         self.assertEqual(("failed", 1), (res["status"], res["exit"]))
+
+    def test_an_abstract_method_error_is_a_stale_class_retried_without_the_build_cache(self):
+        res, = self.run_all(self.submit("tooling", plan=["recorded abstract-method-error.txt", "pass"]))
+        self.assertEqual(("passed", 2, ["stale_classes"]), (res["status"], res["attempts"], res["infra"]))
+        self.assertIn("--rerun-tasks", self.calls("tooling")[1]["args"])
+        self.assertNotIn("Deprecated Gradle", builder.format_result(res), "the attempt that counts used none")
+
+    def test_a_gradle_deprecation_in_the_log_is_a_warning_in_the_result(self):
+        res, = self.run_all(self.submit("tooling", "compile", plan=["recorded gradle-deprecated.txt"]))
+        self.assertEqual("passed", res["status"])
+        self.assertIn("WARNING: the log says 'Deprecated Gradle features were used'", builder.format_result(res))
+        res, = self.run_all(self.submit("tooling", plan=["recorded abstract-method-error.txt"] * 2))
+        self.assertEqual("failed", res["status"])
+        self.assertIn("WARNING: the log says 'Deprecated Gradle features were used'", builder.format_result(res))
 
     def test_a_compiler_crash_cleans_the_module_that_failed_and_is_retried_once(self):
         res, = self.run_all(self.submit("tooling", plan=["recorded kotlin-ir-crash.txt", "pass"]))

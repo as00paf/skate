@@ -68,6 +68,12 @@ interface Store {
     /** Keeps the install's best score: [score] replaces the stored one only when it is better. */
     fun submit(board: Board, installId: UUID, score: Long, details: List<Int>, nowMs: Long): SubmitResult
 
+    /**
+     * Deletes every score of [board], those of banned installs too, and returns how many went. The board, the installs
+     * and the bans stay.
+     */
+    fun clearScores(board: Board): Int
+
     /** The install's rank on [board] (1 is first), null when it has no score there or is banned. */
     fun rank(board: Board, installId: UUID): Int?
 

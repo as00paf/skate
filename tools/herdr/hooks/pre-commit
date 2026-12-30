@@ -13,14 +13,28 @@ if ! python3 -c "" >/dev/null 2>&1; then
   exit 0
 fi
 exec python3 -I -B - "$top" <<'PY'
-import os, subprocess, sys
+import os, subprocess, sys, time
 
 top = sys.argv[1]
 sys.path.insert(0, top + "/tools/herdr")
 from comment_rules import ALLOWED, LABEL, disallowed, forbidden, gained, is_scanned, scan_roots, split_lines
 
 def git(*args, **kw):
-    return subprocess.run(["git", "-C", top, *args], check=True, capture_output=True, **kw).stdout
+    """Runs git; once more after a second when it cannot read an object, which a repack may just have moved."""
+    for last in (False, True):
+        done = subprocess.run(["git", "-C", top, *args], capture_output=True, **kw)
+        if done.returncode == 0:
+            return done.stdout
+        error = done.stderr.decode("utf-8", "replace").strip()
+        if last or "unable to read" not in error:
+            break
+        print(f"pre-commit: {error}; a repack of the shared .git may be running, trying once more", file=sys.stderr)
+        time.sleep(1)
+    print(f"pre-commit: git {args[0]} failed: {error}", file=sys.stderr)
+    if "unable to read" in error:
+        print("pre-commit: a repack of the shared .git may still be running: commit again in a minute before you suspect "
+              "a damaged repository", file=sys.stderr)
+    sys.exit(1)
 
 def amending():
     """Whether the git process running this hook is `git commit --amend`; git tells a pre-commit hook no other way."""

@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.editor.imgui.MImGui
+import com.pafoid.skate.editor.imgui.drawnRows
 import com.pafoid.skate.editor.imgui.keyStrings
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
@@ -111,17 +112,19 @@ class FollowCameraInspectorTest {
         scene.isRunning = true
         val asserts = mutableListOf<String>()
         MImGui.strings = strings
-        ImGuiTestHarness.use(1200f, 1600f, themes = false, theme = "dark", asserts = asserts) {
-            repeat(2) {
-                ImGuiTestHarness.windowFrame("Inspector##follow") {
-                    cam.imgui(engine)
+        val rows = drawnRows {
+            ImGuiTestHarness.use(1200f, 1600f, themes = false, theme = "dark", asserts = asserts) {
+                repeat(2) {
+                    ImGuiTestHarness.windowFrame("Inspector##follow") {
+                        cam.imgui(engine)
+                    }
                 }
             }
         }
         assertTrue(asserts.isEmpty(), "ImGui asserts: $asserts")
-        val expected = FollowCameraSections.ALL.map { "component.FollowCameraComponent.section.${it.key}" } +
-            savedFields.map { "component.FollowCameraComponent.$it" } +
-            listOf("component.FollowCameraComponent.testShake", "component.FollowCameraComponent.trauma")
-        assertEquals(emptyList<String>(), expected.filterNot { it in requested }, "not drawn")
+        val sections = FollowCameraSections.ALL.map { "component.FollowCameraComponent.section.${it.key}" }
+        assertEquals(emptyList<String>(), sections.filterNot { it in requested }, "sections not drawn")
+        val expected = (savedFields + "testShake" + "trauma").map { "component.FollowCameraComponent.$it" }
+        assertEquals(emptyList<String>(), expected.filterNot { it in rows }, "rows not drawn")
     }
 }

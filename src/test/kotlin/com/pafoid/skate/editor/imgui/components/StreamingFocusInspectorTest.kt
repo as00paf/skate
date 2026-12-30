@@ -3,6 +3,7 @@ package com.pafoid.skate.editor.imgui.components
 import com.pafoid.skate.editor.imgui.ImGuiStyleManager
 import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.editor.imgui.MImGui
+import com.pafoid.skate.editor.imgui.drawnRows
 import com.pafoid.skate.editor.imgui.keyStrings
 import com.pafoid.skate.editor.imgui.theme.ThemeLibrary
 import com.pafoid.skate.editor.settings.AppearanceSettings
@@ -28,9 +29,7 @@ import java.io.File
 class StreamingFocusInspectorTest {
     private val fields = listOf("physics", "radiusScale", "priority")
     private val asserts = mutableListOf<String>()
-    private val requested = mutableSetOf<String>()
-
-    private val strings = keyStrings(requested)
+    private val strings = keyStrings(mutableSetOf())
     private val engine = mockk<Engine>(relaxed = true) {
         every { stringManager } returns strings
         every { eventSystem } returns EventSystem()
@@ -54,7 +53,7 @@ class StreamingFocusInspectorTest {
         return checkNotNull(ball.getComponent<StreamingFocus>()) { "the showcase ball has no StreamingFocus" }
     }
 
-    private fun draw(focus: StreamingFocus) {
+    private fun draw(focus: StreamingFocus): List<String> = drawnRows {
         ImGuiTestHarness.use(themes = false, theme = "dark", asserts = asserts) {
             repeat(2) {
                 ImGuiTestHarness.windowFrame("Properties##streaming_focus") {
@@ -69,10 +68,11 @@ class StreamingFocusInspectorTest {
         ImGuiStyleManager.library = ThemeLibrary.load(File(Assets.Themes.DIR))
         MImGui.strings = strings
 
-        draw(showcaseFocus())
+        val rows = draw(showcaseFocus())
 
         assertTrue(asserts.isEmpty(), "ImGui asserts: $asserts")
-        assertEquals(emptyList<String>(), fields.map { "component.StreamingFocus.$it" }.filter { it !in requested })
+        val expected = fields.map { "component.StreamingFocus.$it" }
+        assertEquals(emptyList<String>(), expected.filter { it !in rows }, "rows not drawn")
     }
 
     @Test

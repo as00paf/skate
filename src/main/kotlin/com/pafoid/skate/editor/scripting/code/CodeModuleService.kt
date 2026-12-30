@@ -31,6 +31,8 @@ class CodeModuleService(
     var state: CodeState = CodeState.NONE
         private set
 
+    val isSettled: Boolean get() = host == null || !isCompiling()
+
     fun open(projectDir: File) {
         close()
         val next = hostFactory(projectDir) { runtimeErrors += it }

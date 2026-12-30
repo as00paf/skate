@@ -1,0 +1,43 @@
+> Task :guards:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :guards:compileKotlin NO-SOURCE
+> Task :guards:compileJava NO-SOURCE
+> Task :guards:processResources NO-SOURCE
+> Task :guards:classes UP-TO-DATE
+> Task :guards:jar UP-TO-DATE
+> Task :guards:compileTestFixturesKotlin UP-TO-DATE
+> Task :guards:compileTestFixturesJava NO-SOURCE
+> Task :guards:processTestFixturesResources NO-SOURCE
+> Task :guards:testFixturesClasses UP-TO-DATE
+> Task :guards:testFixturesJar UP-TO-DATE
+> Task :guards:processTestResources NO-SOURCE
+> Task :guards:compileTestKotlin
+> Task :guards:compileTestJava NO-SOURCE
+> Task :guards:testClasses UP-TO-DATE
+
+> Task :guards:test FAILED
+
+StaleProbeTest > drawsShadows() FAILED
+    java.lang.AbstractMethodError: Receiver class com.pafoid.skate.engine.render.TerrainPass$shadowCaster$1 does not define or inherit an implementation of the resolved method
+        at com.pafoid.skate.probe.StaleProbeTest.drawsShadows(StaleProbeTest.kt:8)
+
+1 test completed, 1 failed
+
+
+[Incubating] Problems report is available at: file:///C:/workspace/kotlin/skate-worktrees/tooling/build/reports/problems/problems-report.html
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':guards:test'.
+> There were failing tests. See the report at: file:///C:/workspace/kotlin/skate-worktrees/tooling/guards/build/reports/tests/test/index.html
+
+* Try:
+> Run with 
+--scanDeprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.14/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation. to get full insights.
+
+
+BUILD FAILED in 17s
+5 actionable tasks: 2 executed, 3 up-to-date

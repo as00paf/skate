@@ -4,7 +4,7 @@ import com.pafoid.skate.engine.assets.project.ProjectLayout
 import java.io.File
 
 object UserFiles {
-    const val DIR = "${ProjectLayout.HIDDEN_DIR}/user"
+    const val DIR = ProjectLayout.USER_DIR
     private const val IGNORE_EVERYTHING = "*\n"
 
     fun file(projectDir: File, name: String): File = File(projectDir, "$DIR/$name")

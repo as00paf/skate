@@ -4,6 +4,7 @@ import com.pafoid.skate.editor.commands.objects.WaterWaveSettings
 import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.editor.imgui.InspectorLayout
 import com.pafoid.skate.editor.imgui.MImGui
+import com.pafoid.skate.editor.imgui.drawnRows
 import com.pafoid.skate.editor.imgui.keyStrings
 import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.systems.UndoRedoManager
@@ -115,7 +116,7 @@ class WaterInspectorTest {
         EditorViews.reset()
     }
 
-    private fun render(scene: Scene, draw: (Engine) -> Unit) {
+    private fun render(scene: Scene, draw: (Engine) -> Unit): List<String> {
         val engine = mockk<Engine>(relaxed = true) {
             every { stringManager } returns strings
             every { eventSystem } returns EventSystem()
@@ -123,14 +124,17 @@ class WaterInspectorTest {
             every { sceneManager.currentScene } returns scene
         }
         MImGui.strings = strings
-        ImGuiTestHarness.use(1280f, 900f, themes = false, theme = "dark", asserts = asserts) {
-            repeat(2) {
-                ImGuiTestHarness.windowFrame("Properties##water_probe") {
-                    draw(engine)
+        val rows = drawnRows {
+            ImGuiTestHarness.use(1280f, 900f, themes = false, theme = "dark", asserts = asserts) {
+                repeat(2) {
+                    ImGuiTestHarness.windowFrame("Properties##water_probe") {
+                        draw(engine)
+                    }
                 }
             }
         }
         assertTrue(asserts.isEmpty(), "ImGui asserts: $asserts")
+        return rows
     }
 
     @Test
@@ -139,14 +143,17 @@ class WaterInspectorTest {
         val water = WaterComponent().apply { applyPreset(WaterPreset.OCEAN_SWELL) }
         GameObject("Pool").addComponent(water)
 
-        render(scene) { water.imgui(it) }
+        val rows = render(scene) { water.imgui(it) }
 
         val expected = listOf(
-            "section.surface", "waves", "preset", "freezeTime", "wave.title", "wave.direction", "wave.wavelength",
-            "wave.amplitude", "wave.steepness", "wave.add", "section.flow", "material", "section.buoyancy",
-            "density", "linearDrag", "angularDrag", "sizeX", "depth",
+            "section.surface", "waves", "wave.title", "wave.direction", "wave.wavelength",
+            "wave.amplitude", "wave.steepness", "wave.add", "section.flow", "section.buoyancy",
         ).map { "component.WaterComponent.$it" }
         assertTrue(asked.containsAll(expected), "missing: ${expected - asked.toSet()}")
+        val expectedRows = listOf(
+            "preset", "freezeTime", "material", "density", "linearDrag", "angularDrag", "sizeX", "depth",
+        ).map { "component.WaterComponent.$it" }
+        assertEquals(emptyList<String>(), expectedRows - rows.toSet(), "rows not drawn")
         assertEquals(4, asked.count { it == "component.WaterComponent.wave.wavelength" } / 2, "4 ocean waves, 2 frames")
         assertFalse("component.WaterComponent.freezeTime.none" in asked)
     }

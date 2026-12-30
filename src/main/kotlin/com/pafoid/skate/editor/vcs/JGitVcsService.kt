@@ -20,6 +20,7 @@ import org.eclipse.jgit.diff.RawText
 import org.eclipse.jgit.diff.RawTextComparator
 import org.eclipse.jgit.internal.storage.file.GC
 import org.eclipse.jgit.lib.BranchTrackingStatus
+import org.eclipse.jgit.lib.Config
 import org.eclipse.jgit.lib.ConfigConstants
 import org.eclipse.jgit.lib.Constants
 import org.eclipse.jgit.lib.Ref
@@ -37,6 +38,7 @@ import org.eclipse.jgit.transport.UsernamePasswordCredentialsProvider
 import org.eclipse.jgit.treewalk.CanonicalTreeParser
 import org.eclipse.jgit.treewalk.EmptyTreeIterator
 import org.eclipse.jgit.treewalk.TreeWalk
+import org.eclipse.jgit.util.SystemReader
 import java.io.File
 import java.io.IOException
 import java.net.URISyntaxException
@@ -287,12 +289,13 @@ class JGitVcsService(private val root: File, private val settings: () -> VcsSett
     }
 
     override fun configuredAuthor(): VcsAuthor? {
-        if (!isRepository()) return null
-        return git { g ->
-            val config = g.repository.config
-            val name = config.getString("user", null, "name")?.takeIf { it.isNotBlank() } ?: return@git null
-            VcsAuthor(name, config.getString("user", null, "email").orEmpty())
-        }
+        if (isRepository()) return git { authorIn(it.repository.config) }
+        return runCatching { SystemReader.getInstance().userConfig }.getOrNull()?.let(::authorIn)
+    }
+
+    private fun authorIn(config: Config): VcsAuthor? {
+        val name = config.getString("user", null, "name")?.takeIf { it.isNotBlank() } ?: return null
+        return VcsAuthor(name, config.getString("user", null, "email").orEmpty())
     }
 
     private fun tracking(repo: Repository, branch: String): VcsTracking? =

@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.editor.imgui.MImGui
+import com.pafoid.skate.editor.imgui.drawnRows
 import com.pafoid.skate.editor.imgui.keyStrings
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
@@ -32,13 +33,18 @@ class CloudLayerInspectorTest {
         }
         val asserts = mutableListOf<String>()
         MImGui.strings = strings
-        ImGuiTestHarness.use(1200f, 1600f, themes = false, theme = "dark", asserts = asserts) {
-            repeat(2) { ImGuiTestHarness.windowFrame("Inspector##clouds") { CloudLayerComponent().imgui(engine) } }
+        val rows = drawnRows {
+            ImGuiTestHarness.use(1200f, 1600f, themes = false, theme = "dark", asserts = asserts) {
+                repeat(2) { ImGuiTestHarness.windowFrame("Inspector##clouds") { CloudLayerComponent().imgui(engine) } }
+            }
         }
 
         assertEquals(emptyList<String>(), asserts)
-        val expected = CloudSection.entries.flatMap { it.fields + "section.${it.key}" } + "activeTier"
-        assertEquals(emptyList<String>(), expected.filterNot { "component.CloudLayerComponent.$it" in requested })
+        val sections = CloudSection.entries.map { "component.CloudLayerComponent.section.${it.key}" }
+        assertEquals(emptyList<String>(), sections.filterNot { it in requested }, "sections not drawn")
+        val fields = CloudSection.entries.flatMap { it.fields } + "activeTier"
+        val expected = fields.map { "component.CloudLayerComponent.$it" }
+        assertEquals(emptyList<String>(), expected.filterNot { it in rows }, "rows not drawn")
     }
 
     @Test

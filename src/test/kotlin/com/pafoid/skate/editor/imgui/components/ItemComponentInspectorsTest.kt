@@ -3,6 +3,7 @@ package com.pafoid.skate.editor.imgui.components
 import com.pafoid.skate.editor.commands.objects.EditComponentFieldsCommand
 import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.editor.imgui.MImGui
+import com.pafoid.skate.editor.imgui.drawnRows
 import com.pafoid.skate.editor.imgui.keyStrings
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.AssetsManager
@@ -159,20 +160,24 @@ class ItemComponentInspectorsTest {
         GameObject("Hero").addComponent(health).addComponent(inventory).addComponent(equipment)
         val asserts = mutableListOf<String>()
         MImGui.strings = strings
-        ImGuiTestHarness.use(1200f, 1000f, themes = false, theme = "dark", asserts = asserts) {
-            repeat(2) {
-                ImGuiTestHarness.windowFrame("Properties##gpl42") {
-                    health.imgui(engine)
-                    inventory.imgui(engine)
-                    equipment.imgui(engine)
+        val rows = drawnRows {
+            ImGuiTestHarness.use(1200f, 1000f, themes = false, theme = "dark", asserts = asserts) {
+                repeat(2) {
+                    ImGuiTestHarness.windowFrame("Properties##gpl42") {
+                        health.imgui(engine)
+                        inventory.imgui(engine)
+                        equipment.imgui(engine)
+                    }
                 }
             }
         }
         assertTrue(asserts.isEmpty(), "ImGui asserts: $asserts")
         val keys = listOf("component.HealthComponent.resistances", "component.HealthComponent.resistances.add",
-            "component.InventoryComponent.slots", "component.InventoryComponent.slots.slot", "component.InventoryComponent.slots.count",
-            "component.InventoryComponent.slots.durability", "component.EquipmentComponent.equipped", "inspector.item.missing")
+            "component.InventoryComponent.slots", "component.EquipmentComponent.equipped", "inspector.item.missing")
         assertEquals(emptyList<String>(), keys.filterNot { it in requested }, "not drawn")
+        val expectedRows = listOf("slot", "count", "durability").map { "component.InventoryComponent.slots.$it" } +
+            listOf("fire", "impact", "HEAD", "WINGS")
+        assertEquals(emptyList<String>(), expectedRows.filterNot { it in rows }, "rows not drawn")
         assertEquals(2, inventory.slots[0].orFail().count, "drawing changes nothing")
     }
 }

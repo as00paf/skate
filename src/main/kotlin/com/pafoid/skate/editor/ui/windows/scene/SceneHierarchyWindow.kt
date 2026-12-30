@@ -146,7 +146,10 @@ class SceneHierarchyWindow(
         val wide = ImGui.getContentRegionAvailX() > NAME_COLUMN_MAX_WIDTH + 2 * 24f + 80f
         val tableId = if (wide) "HierarchyTableWide" else "HierarchyTable"
 
-        if (filter.isEmpty()) closeNodesOpenedBySearch()
+        if (filter.isEmpty()) {
+            closeNodesOpenedBySearch()
+            openRowNamedByScript(scene)
+        }
 
         if (scene.persistentChildren.none { it.isTopLevel }) {
             EmptyState.render(stringManager, Icons.CUBE, "empty.hierarchy", "empty.hierarchy.hint",
@@ -545,12 +548,26 @@ class SceneHierarchyWindow(
         val ancestors = HierarchyReveal.ancestorsToOpen(scene, target)
         if (target == null || ancestors == null) return false
         if (HierarchyReveal.hiddenByFilter(target, searchQuery.get())) searchQuery.set("")
-        ancestors.forEach {
-            forcedOpen[it.uId] = true
-            expandedNodes.add(it.uId)
-        }
+        openRows(ancestors)
         scrollToUid = target.uId
         return true
+    }
+
+    private fun openRows(rows: List<GameObject>) = rows.forEach {
+        forcedOpen[it.uId] = true
+        expandedNodes.add(it.uId)
+    }
+
+    private fun openRowNamedByScript(scene: Scene) {
+        val path = UiProbe.reveal ?: return
+        val named = HierarchyReveal.rowsNamedBy(path, scene, UiProbe.currentScope())
+        if (named.any { (obj, _) -> obj in lastDrawnRows }) return
+        val only = named.singleOrNull()?.first
+        if (only == null) {
+            named.forEach { (_, row) -> UiProbe.closedRow(row) }
+        } else {
+            HierarchyReveal.ancestorsToOpen(scene, only)?.let(::openRows)
+        }
     }
 
     internal fun expandAll(scene: Scene) = forceAll(scene, open = true)

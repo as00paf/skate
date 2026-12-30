@@ -1,5 +1,8 @@
 package com.pafoid.skate.editor.ui.windows.scene
 
+import com.pafoid.skate.editor.automation.UiProbe
+import com.pafoid.skate.editor.automation.UiScript
+import com.pafoid.skate.editor.automation.UiScriptRunner
 import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.core.Engine
@@ -120,6 +123,58 @@ class SceneHierarchyRevealTest {
         search("no such object")
         search("")
         assertEquals(before, window.drawnRowsLastFrame)
+    }
+
+    private fun runScript(step: String): List<String> {
+        val log = mutableListOf<String>()
+        UiProbe.active = true
+        val script = UiScript.parse(step)
+        val runner = UiScriptRunner(script, { UiProbe.lastFrame }, mockk(relaxed = true), { UiProbe.reveal = it }) {
+            log += it
+        }
+        try {
+            var left = 300
+            while (runner.state == UiScriptRunner.State.RUNNING && left-- > 0) {
+                ImGuiTestHarness.frame {
+                    ImGui.setNextWindowPos(20f, 20f)
+                    ImGui.setNextWindowSize(400f, 320f)
+                    UiProbe.scope("window.hierarchy") { window.imgui() }
+                }
+                UiProbe.endFrame()
+                runner.frame(1f / 60f)
+            }
+        } finally {
+            UiProbe.active = false
+        }
+        return log
+    }
+
+    @Test
+    fun Script_OpensTheParentsOfTheNestedRowItNames_AndScrollsToIt() {
+        val log = runScript("""{"op":"wait","path":"window.hierarchy/Rail"}""")
+        assertTrue(log.last().startsWith("done"), "$log")
+        assertTrue(rail in window.drawnRowsLastFrame)
+        assertTrue(window.tableScrollLastFrame.first > 0f)
+    }
+
+    @Test
+    fun Script_OpensTheParentsOfARowWhoseButtonItNames() {
+        val log = runScript("""{"op":"wait","path":"window.hierarchy/Rail/tbl.hierarchy.visibility"}""")
+        assertTrue(log.last().startsWith("done"), "$log")
+    }
+
+    @Test
+    fun Script_NamingSeveralClosedRows_OpensNone_UnlessAParentTellsThemApart() {
+        park.addChild(GameObject("Bench").apply { addChild(GameObject("Rail")) })
+        val before = window.drawnRowsLastFrame
+        val log = runScript("""{"op":"wait","path":"window.hierarchy/Rail"}""")
+        val paths = "window.hierarchy/Park/Ramp/Rail, window.hierarchy/Park/Bench/Rail"
+        assertTrue(log.any { it.endsWith("matches 2 rows under closed parents: $paths") }, "$log")
+        assertEquals(before, window.drawnRowsLastFrame)
+
+        val named = runScript("""{"op":"wait","path":"window.hierarchy/Ramp/Rail"}""")
+        assertTrue(named.last().startsWith("done"), "$named")
+        assertTrue(rail in window.drawnRowsLastFrame)
     }
 
     @Test

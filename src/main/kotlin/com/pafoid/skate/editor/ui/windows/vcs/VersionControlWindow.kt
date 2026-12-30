@@ -84,6 +84,7 @@ class VersionControlWindow(
         when {
             projectManager.currentProject == null -> EmptyState.noProject(strings)
             !state.loaded -> EmptyState.nothingYet(strings, Icons.CODE_BRANCH, "vcs.loading")
+            state.initializing -> EmptyState.nothingYet(strings, Icons.CODE_BRANCH, "vcs.busy")
             !state.isRepository -> EmptyState.render(
                 strings, Icons.CODE_BRANCH, "empty.vcs", "empty.vcs.hint",
                 listOf(EmptyState.Action("vcs.initialize", Icons.PLUS) { modals.initialize.open() }),

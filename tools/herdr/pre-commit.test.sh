@@ -280,6 +280,36 @@ amend "a commit, not an amend, that puts a comment back" reject '// branch
 package a
 fun u() = 5' -m --
 
+# A git whose first $FAIL_DIFFS diffs fail as during a repack. The hook runs by itself: git commit would put its own
+# folder first on the PATH.
+mkdir "$work/bin"
+cat >"$work/bin/git" <<EOF
+#!/usr/bin/env bash
+if [[ " \$* " == *" diff "* ]]; then
+  echo x >>"$work/diffs"
+  if ((\$(wc -l <"$work/diffs") <= FAIL_DIFFS)); then echo "fatal: unable to read tree 78d3699" >&2; exit 128; fi
+fi
+exec "$(git --exec-path)/git" "\$@"
+EOF
+chmod +x "$work/bin/git"
+# during_repack <failing diffs> <content of the staged file>: sets rc and out
+during_repack() {
+  rm -f "$work/diffs"
+  printf '%s\n' "$2" >"$repo/src/Repack.kt"
+  git -C "$repo" add -A
+  rc=0
+  out=$(cd "$repo" && FAIL_DIFFS=$1 PATH="$work/bin:$PATH" tools/herdr/hooks/pre-commit 2>&1) || rc=$?
+}
+during_repack 1 'class R'
+((rc == 0)) && [[ $out == *"repack"*"trying once more"* && $(wc -l <"$work/diffs") == 2 ]] &&
+  pass "an unreadable object is read again" || fail "retry after 'unable to read': rc $rc: $out"
+during_repack 1 '// GPL-1 x'
+((rc == 1)) && [[ $out == *"rule 13"* ]] && pass "the retry still checks the comments" || fail "check after a retry: rc $rc: $out"
+during_repack 2 'class R'
+((rc == 1)) && [[ $out == *"repack"* && $out != *Traceback* && $(wc -l <"$work/diffs") == 2 ]] &&
+  pass "a second failure refuses the commit without a traceback" || fail "two failures: rc $rc: $out"
+git -C "$repo" reset -q --hard HEAD
+
 git init -q -b master "$work/new"
 cp -r "$repo/tools" "$repo/settings.gradle" "$work/new/"
 git -C "$work/new" config user.email t@t

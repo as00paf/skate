@@ -93,6 +93,33 @@ To check, open `https://<your service>.onrender.com/v1/games/<game id>/boards` i
 
 Game and board ids use letters, digits and `. _ -`, at most 64 characters.
 
+## Clearing the scores of a board
+
+When a game changes so much that its old scores no longer compare (a track gets longer, points count differently), an
+admin can delete every score of one board. The board keeps its name and its declaration, every other board keeps its
+scores, and the installs and bans stay. Nothing is cleared until someone sends this request: a deploy of the service
+never touches the scores.
+
+**It cannot be undone.** In this order:
+
+1. **Release the new version of the game first.** An old version still sends its scores, and the service cannot tell
+   them from new ones: a player who has not updated puts an old score back on the empty board.
+2. **Back up the database.** Render dashboard > `skate-online-db` > **Connect** > **External**, then
+   `pg_dump "<external database URL>" > skate-online.sql`. That URL holds the database password: keep it out of files
+   and agent sessions. The free database has no backups of its own.
+3. **Clear the board**, one request for each board:
+
+   ```bash
+   export SKATE_SERVICE_URL=https://<your service>.onrender.com
+   curl -X DELETE "$SKATE_SERVICE_URL/v1/admin/games/<game id>/boards/<board id>/scores" \
+     -H "Authorization: Bearer $SKATE_ONLINE_ADMIN_TOKEN"
+   ```
+
+It answers `{"cleared": 12}`: how many scores went, those of banned installs included. A board that is already empty
+answers `{"cleared": 0}`. A missing or wrong token gets `401`, a board or game the service does not know gets `404`, and
+neither deletes anything. From then on a player's next score counts as their first, even when it is worse than the old
+one.
+
 ## Bans
 
 Ban a cheating install (its scores leave every board at once) or an IP address (every request from it gets `403`):
@@ -115,7 +142,7 @@ database (Render dashboard > `skate-online-db` > Connect, `SELECT id, name FROM 
 |---|---|---|
 | Games and their boards | Postgres | until changed |
 | Installs: a random id, the SHA-256 hash of its token, the display name, creation and last-seen times, banned flag | Postgres | for good |
-| Each install's best score per board, up to 8 game-defined integers (`details`) and its time | Postgres | for good |
+| Each install's best score per board, up to 8 game-defined integers (`details`) and its time | Postgres | until an admin clears the board |
 | Banned IP addresses (admin bans only) | Postgres | until unbanned |
 | Join codes and the host addresses behind them | memory | 90 s after the host's last heartbeat |
 | Rate limit counters by IP and install, invalid-score counts | memory | until the next restart |
@@ -164,6 +191,7 @@ Errors have the body `{"error": "..."}`. Golden bodies: `services/online/src/tes
 | `GET /games/{g}/codes/{code}` | - | `{publicAddress, port, protocol, lanAddresses, yourAddress}` |
 | `PUT /admin/games/{g}` | admin | Declare a game: `204` |
 | `PUT /admin/games/{g}/boards/{b}` | admin | `{order, minScore, maxScore, display}` → the board |
+| `DELETE /admin/games/{g}/boards/{b}/scores` | admin | Delete every score of the board, for good: `{cleared}` (how many went) |
 | `POST /admin/bans` | admin | `{installId?, ip?, banned}` → `204` |
 | `GET /healthz` (no `/v1`) | - | `ok`, or `503` when the database does not answer |
 

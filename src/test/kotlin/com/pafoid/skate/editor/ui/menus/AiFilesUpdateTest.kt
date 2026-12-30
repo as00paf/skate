@@ -31,6 +31,7 @@ class AiFilesUpdateTest {
     private val strings =
         StringManager(mockk(relaxed = true), "en").apply { loadStrings(Assets.Strings.EDITOR_STRINGS) }
     private var fsChanges = 0
+    private val toasts = mutableListOf<Pair<String, Boolean>>()
     private val printed get() = logger.logs.map { it.message to it.level }
 
     private fun update(projectDir: File?): AiFilesUpdate {
@@ -41,6 +42,7 @@ class AiFilesUpdateTest {
         }
         events.subscribe<FileSystemEvent.FileSystemChangedEvent> { fsChanges++ }
         val session = EditorSession(mockk(relaxed = true), projects, UndoRedoManager(events, logger))
+        session.toast = { message, error -> toasts += message to error }
         return AiFilesUpdate(session, events, logger, strings)
     }
 
@@ -63,6 +65,7 @@ class AiFilesUpdateTest {
             ),
             printed,
         )
+        assertEquals(listOf(strings.getString("toast.ai_files.kept", 1) to false), toasts, "seen without the Console")
         assertEquals(1, fsChanges)
     }
 
@@ -74,6 +77,7 @@ class AiFilesUpdateTest {
         assertTrue(result is OpResult.Ok)
         val all = AiKit.render("Demo", TetrisTemplate.ID).size
         assertEquals(listOf(strings.getString("msg.ai_files.updated", 0, all, 0) to LogLevel.INFO), printed)
+        assertEquals(listOf(printed.single().first to false), toasts)
         assertEquals(0, fsChanges)
     }
 
