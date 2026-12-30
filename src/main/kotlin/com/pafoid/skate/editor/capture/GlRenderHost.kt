@@ -78,6 +78,7 @@ class GlRenderHost(private val console: ((String, LogLevel) -> Unit)? = null) : 
                 done = true
                 video.copy(errors = log.errors(streaming?.timeout), warnings = video.warnings + log.warnings())
             } finally {
+                request.module?.stopPlay(engine)
                 log.close()
                 engine.renderer.capture = null
                 if (!done) destroy(host)
@@ -175,6 +176,7 @@ class GlRenderHost(private val console: ((String, LogLevel) -> Unit)? = null) : 
                     shots += CaptureOutcome.Shot(frame, file)
                     if (request.onSheet(frame)) frames += frame to image
                 }
+                if (frame == 0) request.module?.startPlay(engine)
                 aim()
             }
             val sheet = if (request.sheet) {
@@ -184,6 +186,7 @@ class GlRenderHost(private val console: ((String, LogLevel) -> Unit)? = null) : 
             }
             return CaptureOutcome(shots, sheet, run, log.errors(streaming.timeout), log.warnings())
         } finally {
+            request.module?.stopPlay(engine)
             log.close()
             engine.renderer.capture = null
         }

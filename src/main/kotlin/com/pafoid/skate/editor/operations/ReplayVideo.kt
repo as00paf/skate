@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.input.InputTimeline
 import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.render.video.VideoEncoder
 import com.pafoid.skate.engine.render.video.VideoSpec
+import com.pafoid.skate.engine.scripting.modules.ProjectModuleHost
 import java.io.File
 import kotlin.math.ceil
 
@@ -38,6 +39,7 @@ data class ReplayVideoRequest(
     val sound: Boolean,
     val language: String?,
     val logTo: LoggerService? = null,
+    val module: ProjectModuleHost? = null,
 ) {
     val frames: Int get() = range.framesToRecord(dt, video.fps)
 }

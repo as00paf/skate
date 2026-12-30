@@ -96,7 +96,7 @@ object CaptureOps {
                 language = language,
                 logTo = session.engine.logger,
             )
-            val outcome = session.renderHost().capture(request)
+            val outcome = capture(session, request)
             fun path(f: File) = QueryOps.projectPath(f.absolutePath, projectDir)
             val data = buildJsonObject {
                 putJsonArray("shots") {
@@ -198,7 +198,8 @@ object CaptureOps {
             val shots = videoFrames(args.frames, args.dt, args.fps)
             val sheetShots = sheetFrames(shots, args.sheet)
             val image = previewImage(session, args.width, args.height)
-            val outcome = session.renderHost().capture(
+            val outcome = capture(
+                session,
                 CaptureRequest(
                     project = session.runProject(),
                     sceneName = source.name,
@@ -303,6 +304,13 @@ object CaptureOps {
         val preview = session.viewport.viewportAspect
         val (w, h) = fitAspect(width, height, preview.aspect(session.project.display.lockedAspect))
         return PreviewImage(w, h, preview.safeArea(w, h))
+    }
+
+    private fun capture(session: EditorSession, request: CaptureRequest): CaptureOutcome {
+        val (outcome, codeErrors) = CodeOps.render(session) { host, module ->
+            host.capture(request.copy(module = module))
+        }
+        return outcome.copy(errors = outcome.errors + codeErrors)
     }
 
     private fun viewParams(subject: String) = listOf(
