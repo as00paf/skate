@@ -457,9 +457,19 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `burst` | `fun burst(count: Int): Boolean` | Spawns count particles at once on the next particle update, without (re)starting emission; false under 1. |
 | `clear` | `fun clear(): Unit` | Removes every live particle at once. |
 | `emissionRate` | `var emissionRate: Float` | Particles per second while playing; negative, NaN or infinite values are ignored. |
+| `endColor` | `var endColor: Vector4f` | RGBA at the end of a life, each 0 to 1, blended from startColor; live particles change too. |
+| `endSize` | `var endSize: Float` | Size at the end of a life (m); live particles change too. |
+| `endSpeedScale` | `var endSpeedScale: Float` | Launch speed left at the end of a life: 1 keeps it, 0 slows to a stop. |
+| `gravity` | `var gravity: Vector3f` | World-space acceleration (m/s2); -y falls, +y rises; live particles change too. |
 | `isPlaying` | `val isPlaying: Boolean` | True while the emitter emits; live particles may outlast it. |
+| `lifetimeMax` | `var lifetimeMax: Float` | Longest life (s) of new particles. |
+| `lifetimeMin` | `var lifetimeMin: Float` | Shortest life (s) of new particles. |
 | `particleCount` | `val particleCount: Int` | Particles alive now. |
 | `play` | `fun play(): Unit` | Starts emitting from the beginning (its burst, then its rate), clearing live particles. |
+| `speedMax` | `var speedMax: Float` | Highest launch speed (m/s) of new particles. |
+| `speedMin` | `var speedMin: Float` | Lowest launch speed (m/s) of new particles. |
+| `startColor` | `var startColor: Vector4f` | RGBA at spawn, each 0 to 1; live particles change too. |
+| `startSize` | `var startSize: Float` | Size at spawn (m); live particles change too. |
 | `stop` | `fun stop(): Unit` | Stops emitting; live particles finish their lives. |
 
 ## `ScriptPhysics`

@@ -18,6 +18,18 @@ internal val GAMEPLAY_FACADE_DOCS = mapOf(
     "ScriptParticleEmitter.particleCount" to "Particles alive now.",
     "ScriptParticleEmitter.emissionRate" to
         "Particles per second while playing; negative, NaN or infinite values are ignored.",
+    "ScriptParticleEmitter.startColor" to "RGBA at spawn, each 0 to 1; live particles change too.",
+    "ScriptParticleEmitter.endColor" to
+        "RGBA at the end of a life, each 0 to 1, blended from startColor; live particles change too.",
+    "ScriptParticleEmitter.startSize" to "Size at spawn (m); live particles change too.",
+    "ScriptParticleEmitter.endSize" to "Size at the end of a life (m); live particles change too.",
+    "ScriptParticleEmitter.speedMin" to "Lowest launch speed (m/s) of new particles.",
+    "ScriptParticleEmitter.speedMax" to "Highest launch speed (m/s) of new particles.",
+    "ScriptParticleEmitter.endSpeedScale" to "Launch speed left at the end of a life: 1 keeps it, 0 slows to a stop.",
+    "ScriptParticleEmitter.lifetimeMin" to "Shortest life (s) of new particles.",
+    "ScriptParticleEmitter.lifetimeMax" to "Longest life (s) of new particles.",
+    "ScriptParticleEmitter.gravity" to
+        "World-space acceleration (m/s2); -y falls, +y rises; live particles change too.",
     "ScriptParticleEmitter.play" to
         "Starts emitting from the beginning (its burst, then its rate), clearing live particles.",
     "ScriptParticleEmitter.stop" to "Stops emitting; live particles finish their lives.",

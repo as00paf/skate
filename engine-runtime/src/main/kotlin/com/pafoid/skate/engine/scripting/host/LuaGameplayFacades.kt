@@ -60,12 +60,32 @@ internal class LuaGameplayFacades(
             "isPlaying" -> bool(p.isPlaying)
             "particleCount" -> LuaValue.valueOf(p.particleCount)
             "emissionRate" -> num(p.emissionRate)
+            "startColor" -> colorProxy(p.startColor) { p.startColor = it }
+            "endColor" -> colorProxy(p.endColor) { p.endColor = it }
+            "gravity" -> vectorProxy(p.gravity) { p.gravity = it }
+            "startSize" -> num(p.startSize)
+            "endSize" -> num(p.endSize)
+            "speedMin" -> num(p.speedMin)
+            "speedMax" -> num(p.speedMax)
+            "endSpeedScale" -> num(p.endSpeedScale)
+            "lifetimeMin" -> num(p.lifetimeMin)
+            "lifetimeMax" -> num(p.lifetimeMax)
             else -> super.get(key)
         }
 
         override fun set(key: LuaValue, value: LuaValue) {
             when (key.tojstring()) {
                 "emissionRate" -> p.emissionRate = value.checkdouble().toFloat()
+                "startColor" -> p.startColor = toColor(value)
+                "endColor" -> p.endColor = toColor(value)
+                "gravity" -> p.gravity = toVector(value)
+                "startSize" -> p.startSize = value.checkdouble().toFloat()
+                "endSize" -> p.endSize = value.checkdouble().toFloat()
+                "speedMin" -> p.speedMin = value.checkdouble().toFloat()
+                "speedMax" -> p.speedMax = value.checkdouble().toFloat()
+                "endSpeedScale" -> p.endSpeedScale = value.checkdouble().toFloat()
+                "lifetimeMin" -> p.lifetimeMin = value.checkdouble().toFloat()
+                "lifetimeMax" -> p.lifetimeMax = value.checkdouble().toFloat()
                 else -> super.set(key, value)
             }
         }

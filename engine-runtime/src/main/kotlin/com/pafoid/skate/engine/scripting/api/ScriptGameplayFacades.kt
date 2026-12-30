@@ -1,5 +1,8 @@
 package com.pafoid.skate.engine.scripting.api
 
+import org.joml.Vector3f
+import org.joml.Vector4f
+
 /**
  * Facade of an entity's ragdoll (name "Ragdoll"): crash a character, then stand it back up. Its bones are built on the
  * first physics step of Play; switching before that applies once they exist.
@@ -35,6 +38,10 @@ interface ScriptRagdoll {
 /**
  * Facade of a particle emitter (name "ParticleEmitter"). Particles are simulated only while the scene runs (Play, an
  * exported game); they live in world space.
+ *
+ * The settings below keep the inspector's limits: any finite number, and 0 to 1 for a color. A number that is not
+ * finite changes nothing. A color, a size, [gravity] and [endSpeedScale] show on the live particles too; speeds and
+ * lifetimes only on those spawned afterwards.
  */
 interface ScriptParticleEmitter {
     /** True while the emitter emits (its burst and its rate); live particles may outlast it. */
@@ -45,6 +52,36 @@ interface ScriptParticleEmitter {
 
     /** Particles emitted per second while playing; negative, NaN or infinite values are ignored. */
     var emissionRate: Float
+
+    /** RGBA at spawn, each 0 to 1. */
+    var startColor: Vector4f
+
+    /** RGBA at the end of a particle's life, each 0 to 1; it blends there from [startColor]. */
+    var endColor: Vector4f
+
+    /** Size at spawn (m). */
+    var startSize: Float
+
+    /** Size at the end of a particle's life (m). */
+    var endSize: Float
+
+    /** Lowest launch speed (m/s); each particle draws one between it and [speedMax]. */
+    var speedMin: Float
+
+    /** Highest launch speed (m/s). */
+    var speedMax: Float
+
+    /** Launch speed left at the end of a particle's life: 1 keeps it, 0 slows to a stop. */
+    var endSpeedScale: Float
+
+    /** Shortest life (s); each particle draws one between it and [lifetimeMax]. */
+    var lifetimeMin: Float
+
+    /** Longest life (s). */
+    var lifetimeMax: Float
+
+    /** World-space acceleration (m/s2); -y falls, +y rises. */
+    var gravity: Vector3f
 
     /** Starts emitting from the beginning (its own burst, then its rate), clearing live particles. */
     fun play()
