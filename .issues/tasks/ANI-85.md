@@ -1,12 +1,12 @@
 id: ANI-85
 title: Traversal moves play twice: the clip's own movement is added to the body's
-status: doing
+status: done
 priority: P2
 assignee: skate-animation
 deps: 
 note: 
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 ---
 - Do: found in ANI-83. In the vault, step up, climb up, wall climb and ladder the root movement of the clip is played in the pose while the body moves as well (root motion is off on the Parkour runner), and climb clips go on playing while he holds still: on the climbing wall the hips go up and down 1.1 m and the hands come off by up to 27 cm. Say in a short note which of the two should move him in each state, and wait for approval: the look of every parkour move changes.
 - Done when: a test holds hips and hands still (within 5 cm) while he holds still on the wall and the ladder, and the hips follow the body once in each move; before and after shots of each move.
