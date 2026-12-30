@@ -56,3 +56,23 @@ Shows or hides a game option row of the pause menu (game.settings.json hiddenOpt
 |--------|------|----------|-------------|
 | `--option` | string | yes | Option id: engine.frameRate, engine.fullscreen or one the game registers |
 | `--shown` | bool | yes | false hides the row |
+
+## text
+
+### `text.list` (query)
+
+The text keys that the game's currencies, shops, quests, skills, achievements and weapons use, each with its text in the game's current language; the player sees !!key!! for a key marked missing
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--missing` | bool | no | Only the keys without a text |
+
+### `text.set` (edit)
+
+Writes the text of a key in Assets/strings.properties, or in strings_<language>.properties; one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--key` | string | yes | Text key, such as currency.coins |
+| `--text` | string | yes | The text the player sees; empty removes the project's text of this key |
+| `--language` | string | no | Two-letter code of a translation, such as fr; default: the game's default text |

@@ -109,6 +109,7 @@ object AiKitManifest {
         ),
         AiSkill(
             "skate-game-ui",
+            areas = listOf("text"),
             ops = listOf(
                 "entity.createUi", "entity.setUiRect",
                 "project.setPauseMenuEntryShown", "project.setPauseMenuOptionShown",

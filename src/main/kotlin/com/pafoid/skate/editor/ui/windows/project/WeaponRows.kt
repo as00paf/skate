@@ -41,6 +41,9 @@ internal object WeaponRows {
     const val DEFAULT_FUSE = 3f
 
     private val text = WeaponInput<String> { fields, path, value, commit -> fields.plain.text(path, value, commit) }
+    private val textKey = WeaponInput<String> { fields, path, value, commit ->
+        fields.plain.textKey(path, value, commit)
+    }
     private val decimal = WeaponInput<Float> { fields, path, value, commit ->
         fields.plain.decimal(path, value, commit)
     }
@@ -80,7 +83,7 @@ internal object WeaponRows {
     private val general = WeaponSection(
         null,
         listOf(
-            WeaponRow("nameKey", text, { it.nameKey }, { copy(nameKey = it) }),
+            WeaponRow("nameKey", textKey, { it.nameKey }, { copy(nameKey = it) }),
             WeaponRow("weaponClass", choice(WeaponClass.entries), { it.weaponClass }, { copy(weaponClass = it) }),
             WeaponRow("kind", choice(WeaponKind.entries), { it.kind }, { copy(kind = it) }),
             WeaponRow("drawSeconds", decimal, { it.drawSeconds }, { copy(drawSeconds = it) }),

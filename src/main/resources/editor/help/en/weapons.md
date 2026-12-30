@@ -55,6 +55,10 @@ A bullet leaves a hole and throws up particles where it hits. The **Surface** of
 
 Every blast shows a flash, a fireball, sparks and smoke, sized by its radius, and dust in the colour of the surface it went off against. Thrown weapons, rockets and props with an **Explosion Radius** (Destructible component) all use it. To give a weapon its own look, set its **Blast prefab** to a prefab with particle emitters: they play once, with the prefab's +Y pointing off the surface.
 
+## Write the texts
+
+The **Text** field under a key holds what the player reads, in the game's current language. While a key has no text, a yellow line says that the player sees `!!key!!`: write the text there. It is saved at once in `Assets/strings.properties`, or in `strings_fr.properties` when the game is in French and that file exists. You can undo it with Ctrl+Z.
+
 ## From the command line
 
-The same actions exist as operations for the CLI and MCP: `weapon.list`, `weapon.define` and `weapon.rename`.
+The same actions exist as operations for the CLI and MCP: `weapon.list`, `weapon.define` and `weapon.rename`. `text.list` lists these texts and those that are missing, and `text.set` writes one.

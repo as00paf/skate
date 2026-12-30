@@ -55,6 +55,10 @@ Une balle laisse un trou et soulève des particules là où elle touche. La **Su
 
 Chaque explosion montre un éclair, une boule de feu, des étincelles et de la fumée, à la taille de son rayon, et de la poussière de la couleur de la surface touchée. Les armes à lancer, les roquettes et les objets avec un **Rayon d'explosion** (composant Destructible) l'utilisent tous. Pour donner à une arme sa propre apparence, réglez son **Préfab d'explosion** sur un préfab avec des émetteurs de particules : ils jouent une fois, le +Y du préfab pointant hors de la surface.
 
+## Écrire les textes
+
+Le champ **Texte** sous une clé contient ce que le joueur lit, dans la langue actuelle du jeu. Tant qu'une clé n'a pas de texte, une ligne jaune dit que le joueur voit `!!clé!!` : écrivez le texte dans ce champ. Il est enregistré aussitôt dans `Assets/strings.properties`, ou dans `strings_fr.properties` quand le jeu est en français et que ce fichier existe. Ctrl+Z l'annule.
+
 ## En ligne de commande
 
-Les mêmes actions existent comme opérations pour la CLI et le MCP : `weapon.list`, `weapon.define` et `weapon.rename`.
+Les mêmes actions existent comme opérations pour la CLI et le MCP : `weapon.list`, `weapon.define` et `weapon.rename`. `text.list` donne ces textes et ceux qui manquent, et `text.set` en écrit un.

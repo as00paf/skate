@@ -22,7 +22,7 @@ class ShopsWindow(
     private val shops: () -> ShopService,
 ) : EditorWindow(NAME) {
     private val strings = engine.stringManager
-    private val fields = DefinitionFields(strings, "shops")
+    private val fields = DefinitionFields(strings, engine.gameStrings, "shops")
     private val items = IdChoices.items(ids)
     private val currencies = IdChoices.currencies(ids)
     private val refresh = ChoiceRefresh(ids, items)
@@ -64,7 +64,7 @@ class ShopsWindow(
         fields.id("id", shop.id, all.map { it.id } - shop.id) {
             fields.refusals.submit(ShopOps.rename, ShopOps.RenameArgs(shop.id, it))
         }
-        fields.text("name_key", shop.nameKey) { update(shop.copy(nameKey = it)) }
+        fields.textKey("name_key", shop.nameKey) { update(shop.copy(nameKey = it)) }
         shop.entries.forEachIndexed { i, entry ->
             ImGui.pushID(i)
             entryRow(service, shop, entry) { update(shop.copy(entries = shop.entries.replaced(i, it))) }
