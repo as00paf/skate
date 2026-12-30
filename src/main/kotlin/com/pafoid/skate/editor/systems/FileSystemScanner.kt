@@ -1,7 +1,7 @@
 package com.pafoid.skate.editor.systems
 
 import com.pafoid.skate.editor.data.FileSystemItem
-import com.pafoid.skate.editor.gizmos.EditorCameraMemory
+import com.pafoid.skate.editor.project.UserFiles
 import com.pafoid.skate.engine.assets.project.FileType
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.LoggerService
@@ -78,7 +78,7 @@ class FileSystemScanner(
 
     private fun loadFavorites() {
         val dir = projectManager.getProjectDirectory() ?: return
-        val file = favoritesFile(dir).takeIf { it.exists() } ?: File(dir, LEGACY_FAVORITES_FILE).takeIf { it.exists() } ?: return
+        val file = favoritesFile(dir).takeIf { it.exists() } ?: return
         try {
             val paths = serializer.decode<List<String>>(file.readText())
             _favorites = paths.toMutableSet()
@@ -90,9 +90,7 @@ class FileSystemScanner(
     private fun saveFavorites() {
         val file = favoritesFile ?: return
         try {
-            file.parentFile.mkdirs()
-            file.writeText(serializer.encode(_favorites.toList()))
-            projectManager.getProjectDirectory()?.let { File(it, LEGACY_FAVORITES_FILE).delete() }
+            UserFiles.write(file, serializer.encode(_favorites.toList()))
         } catch (e: Exception) {
             logger.logEditor("Failed to save favorites: ${e.message}")
         }
@@ -104,6 +102,4 @@ val PROJECT_SCAN_SKIP_NAMES = setOf(
     "out", ".vscode", ".settings", "target"
 )
 
-private const val LEGACY_FAVORITES_FILE = ".favorites.json"
-
-fun favoritesFile(projectDir: File): File = File(projectDir, "${EditorCameraMemory.DIR}/favorites.json")
+fun favoritesFile(projectDir: File): File = UserFiles.file(projectDir, "favorites.json")

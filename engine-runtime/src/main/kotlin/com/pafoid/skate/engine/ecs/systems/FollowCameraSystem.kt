@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.ComponentSettings
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
@@ -14,6 +15,7 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.environment.WaterQueries
 import com.pafoid.skate.engine.environment.WaterSample
 import com.pafoid.skate.engine.events.Collision
+import com.pafoid.skate.engine.events.Teleported
 import com.pafoid.skate.engine.gameplay.CharacterBodies
 import com.pafoid.skate.engine.gameplay.MotionMath
 import com.pafoid.skate.engine.gameplay.camera.CameraSettings
@@ -45,6 +47,7 @@ fun interface CameraProbe {
  * Runs after the rider and board have moved and before world matrices are rebuilt, so the view uses this frame's pose.
  * An edit of the camera's settings snaps the camera to the rest pose for the new settings instead of easing toward it;
  * the first frame a camera is seen only records its settings, so loading a scene never moves a placed camera.
+ * A [Teleported] target snaps the camera behind it too; during a pause that waits for the first frame after it.
  *
  * While the game runs, the player's [playerSettings] (pause menu, [FollowCameraSettings]) scale the arm, raise the
  * pivot, invert the look and set the camera object's field of view; a change shows at once, even behind the paused
@@ -66,10 +69,17 @@ class FollowCameraSystem(
 
     private val cameras = query(FollowCameraComponent::class, Transform::class)
     private val impacts = ArrayList<Collision>()
+    private val teleported = ArrayList<GameObject>()
     private val sample = WaterSample()
 
     init {
         eventSystem?.subscribe<Collision> { impacts += it }
+        eventSystem?.subscribe<Teleported> { teleported += it.target }
+    }
+
+    override fun init(scene: Scene) {
+        super.init(scene)
+        teleported.clear()
     }
 
     override fun update(dt: Float) {
@@ -104,7 +114,7 @@ class FollowCameraSystem(
             if (running && !paused) {
                 impacts.forEach { if (it.self === target && it.impulse >= camera.impactShakeImpulse) camera.shake(camera.impactShake) }
             }
-            if (edited) {
+            if (edited || (!paused && teleported.any { it === target })) {
                 FollowCameraRig.snap(camera, pose, sphere, transform, water)
                 if (!running) camera.state.initialized = false
             } else {
@@ -112,6 +122,7 @@ class FollowCameraSystem(
             }
         }
         impacts.clear()
+        if (!paused) teleported.clear()
     }
 }
 

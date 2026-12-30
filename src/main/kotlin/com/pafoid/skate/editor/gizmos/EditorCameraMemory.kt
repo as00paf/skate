@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.gizmos
 
+import com.pafoid.skate.editor.project.UserFiles
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import kotlinx.serialization.Serializable
@@ -81,7 +82,7 @@ class EditorCameraMemory(
         currentScene?.let { states[it] = editorCameraStateOf(camera(), transform()) }
     }
 
-    private fun file(): File? = projectDir()?.let { File(File(it, DIR), FILE_NAME) }
+    private fun file(): File? = projectDir()?.let(::sceneCamerasFile)
 
     private fun ensureLoaded() {
         val file = file()
@@ -101,19 +102,18 @@ class EditorCameraMemory(
         val file = file() ?: return
         if (file != loadedFrom) return
         try {
-            file.parentFile.mkdirs()
-            file.writeText(json.encodeToString(EditorCameraFile.serializer(), EditorCameraFile(scenes = states)))
+            UserFiles.write(file, json.encodeToString(EditorCameraFile.serializer(), EditorCameraFile(scenes = states)))
         } catch (e: Exception) {
             warn("Could not save the editor cameras to ${file.path}: ${e.message}")
         }
     }
 
     companion object {
-        const val DIR = ".editor"
-        const val FILE_NAME = "scene-cameras.json"
         private val json = Json { prettyPrint = true; ignoreUnknownKeys = true }
     }
 }
+
+fun sceneCamerasFile(projectDir: File): File = UserFiles.file(projectDir, "scene-cameras.json")
 
 private fun editorCameraStateOf(camera: CameraComponent, transform: Transform) = EditorCameraState(
     listOf(transform.translation.x, transform.translation.y, transform.translation.z),

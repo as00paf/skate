@@ -175,7 +175,7 @@ class VcsControllerTest {
         val reloads = RecordingProject().install().opened
         unsaved = true
         EditorViews.vcs.switchBranch("main")
-        assertEquals("vcs.error.unsaved_scenes", errors.single().messageKey)
+        assertEquals("vcs.error.unsaved_changes", errors.single().messageKey)
         assertEquals("other", session.state.branches?.current)
         unsaved = false
         EditorViews.vcs.switchBranch("main")
@@ -240,7 +240,7 @@ class VcsControllerTest {
             assertEquals(emptyList<String>(), reloads)
             unsaved = true
             EditorViews.vcs.pull()
-            assertEquals("vcs.error.unsaved_scenes", errors.last().messageKey)
+            assertEquals("vcs.error.unsaved_changes", errors.last().messageKey)
         } finally {
             bare.deleteRecursively()
         }

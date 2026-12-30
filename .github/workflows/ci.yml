@@ -2,7 +2,8 @@ name: CI
 
 # One run per change: pull requests run on pull_request only (a push to integration/** no longer runs a second copy).
 # master.yml calls this workflow for a push to master or main whose tree no pull request run has tested (QA-91); the event
-# name is "push" then. The coverage job runs nightly and on demand, not on every PR.
+# name is "push" then. The nightly and on-demand runs are the coverage run (QA-93): compile, assemble, tools and test, with
+# the jacoco agent on, then the coverage job merges their data into one report.
 on:
   workflow_call:
   pull_request:
@@ -18,12 +19,13 @@ concurrency:
 
 env:
   SHARDS: 5 # the number of entries in test.strategy.matrix.shard
+  # Turns the jacoco agent on in the test tasks (build.gradle.kts); empty on pull requests and pushes.
+  COVERAGE: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '-Pskate.coverage' || '' }}
 
 jobs:
   # Compiles main and test classes once; the test shards reuse them instead of each compiling for ~4 minutes. Class
   # files do not depend on the OS, and the Linux runner compiles faster than the Windows one.
   compile:
-    if: github.event_name != 'schedule' && github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -58,7 +60,6 @@ jobs:
 
   # Jars and distributions (the game jar packs every platform's natives), next to the compile job.
   assemble:
-    if: github.event_name != 'schedule' && github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -169,7 +170,15 @@ jobs:
         run: tar -xf classes.tar && rm classes.tar
       - name: Test tools
         shell: bash
-        run: bash ./gradlew :tools:cli:check :tools:mcp:check -x detekt -x compileKotlin -x compileTestKotlin --console=plain --warning-mode=fail
+        run: bash ./gradlew :tools:cli:check :tools:mcp:check -x detekt -x compileKotlin -x compileTestKotlin $COVERAGE --console=plain --warning-mode=fail
+      - name: Upload coverage data
+        if: env.COVERAGE != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-tools
+          path: tools/*/build/jacoco/*.exec
+          if-no-files-found: error
+          retention-days: 1
       - name: Upload tools test reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -230,6 +239,7 @@ jobs:
   # run after a capture in one session crashes); run them locally with skate test <project>. Locally, the whole job:
   # python .github/workflows/scenarios/run_scenarios.py <skate launcher> <empty folder>.
   scenarios:
+    if: github.event_name != 'schedule' && github.event_name != 'workflow_dispatch'
     needs: compile
     runs-on: windows-latest
     timeout-minutes: 30
@@ -295,8 +305,10 @@ jobs:
 
       # Compiled .kts jars from this shard's last run (build.gradle.kts points the test JVMs at build/kts-cache), so
       # script tests skip the Kotlin compiler's warm-up. Saved under a new key every run and restored by prefix; a jar
-      # compiled against another script API misses on its fingerprint, so a stale one only costs disk.
+      # compiled against another script API misses on its fingerprint, so a stale one only costs disk. A coverage run
+      # starts without them: the code that compiles scripts counts too.
       - uses: actions/cache@v4
+        if: env.COVERAGE == ''
         with:
           path: build/kts-cache
           key: kts-${{ runner.os }}-shard${{ matrix.shard }}-${{ hashFiles('engine-runtime/src/main/kotlin/com/pafoid/skate/engine/scripting/api/**', 'gradle/libs.versions.toml') }}-${{ github.run_id }}
@@ -328,7 +340,18 @@ jobs:
           tasks="test"
           if [ "${{ matrix.shard }}" = 1 ]; then tasks="test testGpu"; fi
           bash ./gradlew $tasks -x :tools:cli:test -x :tools:mcp:test -x compileKotlin -x compileTestKotlin -x compileTestFixturesKotlin \
-            "-Pskate.testShard=${{ matrix.shard }}/$SHARDS" --console=plain --warning-mode=fail
+            "-Pskate.testShard=${{ matrix.shard }}/$SHARDS" $COVERAGE --console=plain --warning-mode=fail
+
+      - name: Upload coverage data
+        if: env.COVERAGE != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-shard-${{ matrix.shard }}
+          path: |
+            build/jacoco/*.exec
+            */build/jacoco/*.exec
+          if-no-files-found: error
+          retention-days: 1
 
       # A JVM crash the JVM does catch (access violation) writes hs_err_pid*.log in the fork's working directory, the
       # project root; copy them next to the dumps so the artifact keeps build/ as its root.
@@ -383,11 +406,14 @@ jobs:
       - name: Check test totals
         run: python3 .github/workflows/shards/check_test_totals.py check . totals/*/test-totals.json
 
-  # The whole suite in one job with the jacoco agent, nightly on master and on demand.
+  # One coverage report over every module, nightly on master and on demand (QA-93). The suite in one job took 26 to 45
+  # minutes on the same commit, depending on the runner. The tests ran in the jobs above; this one merges their data.
+  # jacoco matches data to a class by the class file's checksum, so the report reads the class files the tests ran on.
   coverage:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-    runs-on: windows-latest
-    timeout-minutes: 45
+    needs: [compile, assemble, tools, test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v5
@@ -395,20 +421,32 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
-      # Naming jacocoTestReport turns on the coverage agent.
-      - name: Build, test and coverage
-        run: .\gradlew.bat build test testGpu jacocoTestReport -x detekt --console=plain --warning-mode=fail
-      - name: Upload test and coverage reports
-        if: always()
+      - uses: actions/download-artifact@v4
+        with:
+          name: classes
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: coverage-*
+          path: coverage-data
+      # The report reads build/jacoco/*.exec: one flat folder, so every file gets a name of its own.
+      - name: Unpack classes and coverage data
+        run: |
+          tar -xf classes.tar && rm classes.tar
+          mkdir -p build/jacoco
+          find coverage-data -name '*.exec' | sort | while read -r file; do
+            echo "$file"
+            cp "$file" "build/jacoco/$(echo "${file#coverage-data/}" | tr / -)"
+          done
+      - name: Coverage report
+        run: |
+          bash ./gradlew :jacocoTestReport -x compileKotlin --console=plain --warning-mode=fail
+          report=build/reports/jacoco/test/jacocoTestReport.xml
+          { echo "Coverage of all modules:"; echo; tail -c 1000 "$report" | grep -o '<counter [^>]*>' | tail -n 6 |
+            sed -E 's/.*type="([^"]*)" missed="([^"]*)" covered="([^"]*)".*/\1 \2 \3/' |
+            awk '{ printf "- %s: %.2f%% (%d of %d)\n", $1, 100 * $3 / ($2 + $3), $3, $2 + $3 }'; } | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Upload coverage report
         uses: actions/upload-artifact@v4
         with:
-          name: reports
-          path: |
-            build/reports/tests/test
-            build/test-results/test
-            build/reports/jacoco/test
-            */build/reports/tests/test
-            */build/test-results/test
-            tools/*/build/reports/tests/test
-            tools/*/build/test-results/test
-          if-no-files-found: ignore
+          name: reports-coverage
+          path: build/reports/jacoco/test
+          if-no-files-found: error

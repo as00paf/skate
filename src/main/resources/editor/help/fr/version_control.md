@@ -31,6 +31,8 @@ La fenêtre montre un tableau des validations :
    - **Annuler la fusion...** apparaît tant qu'une fusion (ou une mise à jour du projet avec conflits) n'est pas validée. Elle remet la branche et ses fichiers dans leur état d'avant la fusion. Le bouton affiche `main · fusion` jusqu'à ce que la fusion soit validée ou annulée.
    - **Mettre à jour le projet** nécessite un dépôt distant, qui viendra plus tard.
 
+Votre propre vue du projet reste hors de l'historique : la position de la caméra de l'éditeur dans chaque scène, et vos **favoris**. Ils sont gardés dans le dossier `.skate/user` du projet, que Git ignore : ils ne sont pas partagés avec votre équipe et ne bloquent jamais un changement de branche ou une fusion.
+
 Les actions Git ne s'annulent pas avec **Ctrl+Z** : une validation reste dans l'historique. Pour tout ce que l'éditeur ne fait pas, lancez `git` dans le [Terminal](shell.md).
 
 ## Fenêtres liées

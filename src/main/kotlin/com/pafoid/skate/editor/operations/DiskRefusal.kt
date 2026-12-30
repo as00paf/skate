@@ -22,7 +22,7 @@ internal fun DiskChanges.refuseIfProjectChanged() = refuseIfChanged(emptyList(),
 internal fun DiskChanges.load(scene: Scene) {
     session.engine.sceneManager.flushSaves()
     val document = document(scene)
-        ?: throw OpFailure("'${scene.name}' was not read from a scene file: it cannot be reloaded")
+        ?: throw OpFailure("'${scene.name}' was not read from a file: it cannot be reloaded")
     reload.load(document)
 }
 
@@ -45,7 +45,7 @@ private fun pathIn(root: File, file: File): String =
     (if (file.startsWith(root)) file.relativeTo(root) else file).invariantSeparatorsPath
 
 private fun EditorSession.call(document: DiskChanges.Document, verb: String, option: String? = null): String {
-    val scene = scenes.firstOrNull { it.sourceFile == document.file }?.let { "scene '${sceneRef(it)}'" }
+    val scene = scenes.firstOrNull { it.savedFile == document.file }?.let { "scene '${sceneRef(it)}'" }
     val arguments = listOfNotNull(scene, option).joinToString(" and ")
     return (if (scene == null) "project.$verb" else "scene.$verb") + if (arguments.isEmpty()) "" else " with $arguments"
 }

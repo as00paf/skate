@@ -329,6 +329,7 @@ object RacingTemplate : ProjectTemplate {
                     it.usePlayerPresets = false
                     it.autoAlignDelay = 0f
                     it.autoAlignSharpness = 4f
+                    it.autoAlignMaxAngle = 180f
                     it.maxTrail = 0.5f
                     it.speedFov = 13f
                     it.lookAhead = 0.6f

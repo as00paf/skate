@@ -21,6 +21,9 @@ data class Collision(
 /** Published once per object when it stops touching [other], after a [Collision]; not when either is removed. */
 data class CollisionEnded(val self: GameObject, val other: GameObject) : PhysicsEvent("physics.collision_ended")
 
+/** Published when [target] was put somewhere else on purpose in Play (a script's `teleport`), not for editor edits. */
+data class Teleported(val target: GameObject) : PhysicsEvent("physics.teleported")
+
 data class TriggerEntered(val trigger: GameObject, val other: GameObject) : PhysicsEvent("physics.trigger_entered")
 data class TriggerExited(val trigger: GameObject, val other: GameObject) : PhysicsEvent("physics.trigger_exited")
 

@@ -63,7 +63,7 @@ The steps add and edit plain text files in the project folder with your file exp
    - The project reloads and the scene opens normally, with **your** (main's) version: no conflict markers are loaded.
    - Take theirs on the scene file. The project reloads with feature's object position. Commit the merge.
 3. **Uncommitted changes:** edit `notes.txt` without committing. In the popup, **Merge into** on any branch is greyed out, and the tooltip reads "Commit or discard your changes before merging." Discard the change in the Commit dialog.
-4. **Unsaved scene:** move an object without saving. **Merge into** is greyed out, and the tooltip reads "Save your scenes first: this action rewrites project files." Save.
+4. **Unsaved scene:** move an object without saving. **Merge into** is greyed out, and the tooltip reads "Save your scenes, scripts and project settings first: this action rewrites project files." Save.
 5. **A file in the way:**
    - Check out `feature`, create `extra.txt` with `theirs` and commit it.
    - Check out `main`, then create an untracked `extra.txt` with `mine` (do not commit it).

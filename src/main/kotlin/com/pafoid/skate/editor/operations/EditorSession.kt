@@ -40,6 +40,7 @@ class EditorSession(
     private val writeResults = ConcurrentLinkedQueue<() -> Unit>()
 
     init {
+        undoRedo.writeScene = { scene, step -> disk.writeScene(scene, write = step) }
         if (savesOnlyChanges) engine.sceneManager.mainThreadPoster = { writeResults += it }
     }
 
@@ -72,7 +73,7 @@ class EditorSession(
         if (scenes.none { it !== scene && it.name == scene.name }) scene.name else scenePath(scene) ?: scene.name
 
     private fun scenePath(scene: Scene): String? {
-        val file = (scene.prefabSource?.file ?: scene.sourceFile)?.absoluteFile?.normalize() ?: return null
+        val file = scene.savedFile ?: return null
         val root = projects.getProjectDirectory()?.absoluteFile?.normalize()
         return (if (root != null && file.startsWith(root)) file.relativeTo(root) else file).invariantSeparatorsPath
     }

@@ -32,6 +32,7 @@ import com.pafoid.skate.engine.getComponent
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import java.io.File
+import java.util.WeakHashMap
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -66,6 +67,9 @@ class SceneManager(
     private val prefabStore = PrefabStore(serializer)
     private val prefabLibrary = PrefabLibrary(serializer, ::warnUnreadablePrefab)
     private val projectRoot: File? get() = serializer.assetPaths.projectRoot
+
+    /** The template each prefab stage was read from or last saved as. */
+    private val stageTemplates = WeakHashMap<Scene, PrefabAsset>()
     var activeSceneIndex: Int = -1
 
     val currentScene: Scene?
@@ -223,13 +227,44 @@ class SceneManager(
             switchScene(it)
             return it
         }
-        val asset = try {
-            prefabStore.load(file)
+        val stage = try {
+            readPrefab(file)
         } catch (e: Exception) {
             logger.log("Could not open prefab ${file.name}: ${e.message}", LogLevel.ERROR)
             return null
         }
-        return PrefabStage.create(asset, file, prefabService).also { openScene(it) }
+        return stage.also { openScene(it) }
+    }
+
+    /** A new stage for [file], not open yet. Throws when the file cannot be read. */
+    fun readPrefab(file: File): Scene {
+        val text = file.readText()
+        val asset = prefabStore.decode(text, file)
+        return PrefabStage.create(asset, file, prefabService).also {
+            it.fileVersion = FileVersion(text)
+            stageTemplates[it] = asset
+        }
+    }
+
+    /**
+     * Puts [fresh], read again from the prefab file of the open stage [old], in its tab, and rebuilds the open
+     * instances of the prefab that were built from another version. Returns those instances.
+     */
+    fun replacePrefab(old: Scene, fresh: Scene): List<GameObject> {
+        val known = stageTemplates[old]
+        replaceScene(old, fresh)
+        val asset = stageTemplates[fresh] ?: return emptyList()
+        return prefabInstancesOf(asset.id)
+            .filter { it.getComponent<PrefabInstance>()?.templateHash != asset.hash }
+            .onEach { rebuildKeepingOverrides(it, asset, listOfNotNull(known)) }
+    }
+
+    /** What [instance] changed is captured against the one of [known] it was built from, else against the first. */
+    private fun rebuildKeepingOverrides(instance: GameObject, asset: PrefabAsset, known: List<PrefabAsset>) {
+        val hash = instance.getComponent<PrefabInstance>()?.templateHash
+        val builtFrom = known.firstOrNull { it.hash == hash } ?: known.firstOrNull()
+        if (builtFrom != null) prefabService.captureOverrides(instance, builtFrom)
+        rebuildPrefabInstance(instance, asset, builtFrom)
     }
 
     /**
@@ -242,8 +277,8 @@ class SceneManager(
             logger.log("Prefab stage ${stage.name} has no object to save", LogLevel.ERROR)
             return false
         }
-        val before = findPrefab(source.id)
-        try {
+        val known = listOfNotNull(findPrefab(source.id), stageTemplates[stage])
+        val text = try {
             prefabStore.saveChanged(asset, source.file)
         } catch (e: Exception) {
             val reason = "${source.file.absolutePath}: ${writeFailureReason(e)}"
@@ -252,11 +287,10 @@ class SceneManager(
             return false
         }
         stage.isDirty = false
+        stage.fileVersion?.record(text) ?: run { stage.fileVersion = FileVersion(text) }
+        stageTemplates[stage] = asset
         logger.logEditor("Prefab saved to ${source.file.absolutePath}")
-        prefabInstancesOf(source.id).forEach { instance ->
-            if (before != null) prefabService.captureOverrides(instance, before)
-            rebuildPrefabInstance(instance, asset, before)
-        }
+        prefabInstancesOf(source.id).forEach { rebuildKeepingOverrides(it, asset, known) }
         eventSystem.publish(SceneAction.Saved(stage))
         return true
     }

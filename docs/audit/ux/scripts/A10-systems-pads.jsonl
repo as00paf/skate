@@ -1,0 +1,39 @@
+{"op": "wait", "seconds": 4}
+{"op": "key", "keys": "f12"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "x": 247, "y": 624}
+{"op": "wait", "seconds": 0.5}
+{"op": "click", "x": 330, "y": 683}
+{"op": "wait", "seconds": 3.2}
+{"op": "shot", "name": "skills"}
+{"op": "wait", "seconds": 0.5}
+{"op": "wait", "seconds": 0.5}
+{"op": "wait", "seconds": 0.5}
+{"op": "wait", "seconds": 0.5}
+{"op": "wait", "seconds": 0.5}
+{"op": "wait", "seconds": 0.5}
+{"op": "wait", "seconds": 0.5}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "skills-dash"}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "skills-minus"}
+{"op": "click", "x": 330, "y": 462}
+{"op": "wait", "seconds": 3.2}
+{"op": "shot", "name": "coop"}
+{"op": "wait", "seconds": 1.3}
+{"op": "wait", "seconds": 1.3}
+{"op": "shot", "name": "coop-move"}
+{"op": "wait", "seconds": 1.5}
+{"op": "shot", "name": "m-open"}
+{"op": "wait", "seconds": 1.5}
+{"op": "shot", "name": "m-esc"}
+{"op": "wait", "seconds": 1.5}
+{"op": "shot", "name": "m-m"}
+{"op": "click", "x": 960, "y": 935}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "m-close"}
+{"op": "click", "x": 410, "y": 1082}
+{"op": "wait", "seconds": 1.5}
+{"op": "shot", "name": "map"}
+{"op": "wait", "seconds": 1.5}
+{"op": "shot", "name": "map-esc"}

@@ -31,6 +31,8 @@ On the right, the selected commit's message and files. Click a file to see what 
    - **Abort Merge...** shows while a merge (or an Update Project with conflicts) is not committed yet. It puts the branch and its files back to how they were before the merge. The button reads `main · merging` until the merge is committed or aborted.
    - **Update Project** needs a remote repository, which comes later.
 
+Your own view of the project stays out of the history: where the editor camera is in each scene, and your **favorites**. They are kept in the project's `.skate/user` folder, which Git ignores, so they are not shared with your team and never block a switch or a merge.
+
 Git actions cannot be undone with **Ctrl+Z**: a commit stays in the history. For anything the editor does not do, run `git` in the [Shell](shell.md).
 
 ## Related windows

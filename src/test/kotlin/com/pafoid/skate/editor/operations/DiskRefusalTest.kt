@@ -4,6 +4,7 @@ import com.pafoid.skate.editor.project.ProjectFileReader
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.ecs.systems.InputSystem
 import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.templates.EmptyTemplate
 import com.pafoid.skate.templates.NewProjectSettings
@@ -14,6 +15,7 @@ import kotlinx.serialization.json.jsonObject
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -199,6 +201,69 @@ class DiskRefusalTest {
         refused(ProjectLifecycleOps.close, "{}")
         assertEquals(theirs, renamed.readText())
         assertEquals(listOf(renamed.name), File(renamed.parent).list().orEmpty().filter { it.endsWith(".scene") })
+    }
+
+    @Test
+    fun SavingAPrefabAnotherProgramChanged_IsRefused_AndBothWaysOnWork() {
+        val file = File(projectFile.parentFile, "Assets/Prefabs/Crate.prefab")
+        val tab = "Crate (Prefab)"
+        create("Crate")
+        ok(PrefabOps.create, """{"scene":"$main","entity":"Crate"}""")
+        session.save()
+        session.engine.sceneManager.openPrefab(file).orFail()
+        fun otherAdds(name: String) = otherProgram {
+            it.engine.sceneManager.openPrefab(file).orFail()
+            create(name, it, tab)
+        }
+        fun holds(name: String) = "\"$name\"" in file.readText()
+
+        otherAdds("FromCli")
+        create("Mine", scene = tab)
+        assertNames(
+            saveRefused(), "Assets/Prefabs/Crate.prefab", "scene.reload with scene '$tab'",
+            "scene.save with scene '$tab' and overwrite true",
+        )
+        refused(SaveOps.saveScene, """{"scene":"$tab"}""")
+        assertTrue(holds("FromCli") && !holds("Mine"))
+
+        ok(SaveOps.reloadScene, """{"scene":"$tab"}""")
+        assertFalse(session.hasChanges)
+        create("Again", scene = tab)
+        session.save()
+        assertTrue(holds("FromCli") && holds("Again"))
+
+        otherAdds("Later")
+        create("Last", scene = tab)
+        saveRefused()
+        ok(SaveOps.saveScene, """{"scene":"$tab","overwrite":true}""")
+        assertTrue(holds("Last") && !holds("Later"))
+        create("After", scene = tab)
+        session.save()
+        assertTrue(holds("After"))
+    }
+
+    @Test
+    fun UndoAfterAProjectReload_ChangesTheInputSettingsInUse() {
+        fun mappings() = session.project.gameplaySettings.inputMappings
+        val confirm = mappings().bindings.overrides["ui.confirm"]
+        val rumble = mappings().rumbleProfiles
+        ok(InputSettingsOps.setDeadZones, """{"deadZones":{"leftStick":{"inner":0.31}}}""")
+        ok(InputSettingsOps.setRumbleProfiles, """{"profiles":[{"id":"hit"}]}""")
+        ok(InputSettingsOps.editBindings, """{"kind":"clear","action":"ui.confirm"}""")
+        otherProgram { setFps(30, it) }
+        ok(SaveOps.reloadProject, "{}")
+        assertTrue(mappings().bindings.overrides["ui.confirm"] != confirm)
+
+        session.undo()
+        assertEquals(confirm, mappings().bindings.overrides["ui.confirm"])
+        session.undo()
+        assertEquals(rumble, mappings().rumbleProfiles)
+        session.undo()
+        assertEquals(0.15f, mappings().deadZones.leftStick.inner)
+        assertSame(mappings(), session.engine.systemManager.getSystem<InputSystem>()?.mappings)
+        session.redo()
+        assertEquals(0.31f, mappings().deadZones.leftStick.inner)
+        assertEquals(30, session.project.targetFps)
     }
 
     @Test

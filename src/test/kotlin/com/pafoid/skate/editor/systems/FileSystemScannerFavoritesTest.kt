@@ -5,7 +5,6 @@ import com.pafoid.skate.engine.core.LoggerService
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -22,22 +21,10 @@ class FileSystemScannerFavoritesTest {
     }
 
     @Test
-    fun ToggledFavorite_IsSavedInTheEditorFolder_AndReloaded() {
+    fun ToggledFavorite_IsSavedInTheUserFolder_AndReloaded() {
         scanner().toggleFavorite("a.png")
 
         assertTrue(favoritesFile(dir).isFile)
         assertEquals(setOf("a.png"), scanner().favorites)
-    }
-
-    @Test
-    fun LegacyRootFile_IsReadThenReplacedOnTheNextSave() {
-        val legacy = File(dir, ".favorites.json").apply { writeText(Serializer().encode(listOf("old.png"))) }
-        val scanner = scanner()
-        assertEquals(setOf("old.png"), scanner.favorites)
-
-        scanner.toggleFavorite("new.png")
-
-        assertFalse(legacy.exists())
-        assertEquals(setOf("old.png", "new.png"), scanner().favorites)
     }
 }
