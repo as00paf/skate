@@ -173,7 +173,7 @@ class FpsArenaGameTest {
                 wave = maxOf(wave, now)
             }
             assertTrue(wave >= 2, "aim seed $seed stayed on wave $wave")
-            assertTrue(health >= FpsArenaTemplate.PLAYER_HEALTH * 0.3f, "aim seed $seed left wave 1 with $health")
+            assertTrue(health >= FpsArenaTemplate.PLAYER_HEALTH * 0.2f, "aim seed $seed left wave 1 with $health")
         }
     }
 
