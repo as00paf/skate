@@ -108,7 +108,8 @@ id, `Snowball`) places a linked instance in a scene; a project prefab comes befo
 `action=skill` lines, such as `skill.slot1=dash`) on the character. The engine itself reads the stats `moveSpeed`,
 `jumpHeight`, `attackDamage` and `maxHealth` as multipliers: declare them with base 1 (`moveSpeed=1`). Slots work on
 the character the player controls. `entity.createUi --kind SKILL_TREE` and `--kind SKILL_BAR` add the skill tree screen
-(K, or the left stick button) and the bar with the slots and cooldowns. `skills.define` writes the trees.
+(K, or the left stick button) and the bar with the slots and cooldowns. `skills.define` writes the trees;
+`skills.rename` changes a skill's id, also in the characters that have it.
 
 ## Terrain, water, navigation
 

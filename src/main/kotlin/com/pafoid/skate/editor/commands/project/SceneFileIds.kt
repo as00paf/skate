@@ -33,8 +33,8 @@ internal class SceneFileIds(private val ids: SceneIds, private val change: IdCha
         return JsonObject(
             node.mapValues { (key, value) ->
                 when {
-                    key in fields -> change.renamedIn(value)
-                    key == "name" && names != null -> names.renamedIn(value)
+                    key in fields -> renamedIn(value, ids.renaming(key, change))
+                    key == "name" && names != null -> renamedIn(value, names::of)
                     key == "overrides" && type == PrefabInstance::class.simpleName && value is JsonObject ->
                         overrides(value)
                     else -> walk(value)
@@ -47,9 +47,10 @@ internal class SceneFileIds(private val ids: SceneIds, private val change: IdCha
         values.entries.associate { (key, value) ->
             val (path, component, property) = PrefabOverrideKey.parse(key)
             val renamed = when {
-                property in ids.fields[component.substringBefore('#')].orEmpty() -> change.renamedIn(value)
+                property in ids.fields[component.substringBefore('#')].orEmpty() ->
+                    renamedIn(value, ids.renaming(property, change))
                 component == PrefabOverrideKey.OBJECT && property == "name" ->
-                    nameChange?.renamedIn(value) ?: value
+                    nameChange?.let { renamedIn(value, it::of) } ?: value
                 else -> walk(value)
             }
             PrefabOverrideKey.of(renamedPath(path), component, property) to renamed
@@ -63,10 +64,10 @@ internal class SceneFileIds(private val ids: SceneIds, private val change: IdCha
         }
     }
 
-    private fun IdChange.renamedIn(value: JsonElement): JsonElement = when (value) {
-        is JsonArray -> JsonArray(value.map { renamedIn(it) })
-        is JsonObject -> JsonObject(of(value))
-        is JsonPrimitive -> if (value.isString && value.content == from) JsonPrimitive(to) else value
+    private fun renamedIn(value: JsonElement, rename: (String) -> String): JsonElement = when (value) {
+        is JsonArray -> JsonArray(value.map { renamedIn(it, rename) })
+        is JsonObject -> JsonObject(value.entries.associate { (id, held) -> rename(id) to held })
+        is JsonPrimitive -> if (value.isString) JsonPrimitive(rename(value.content)) else value
     }
 
     private fun JsonObject.text(key: String) = (this[key] as? JsonPrimitive)?.contentOrNull

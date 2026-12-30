@@ -6,6 +6,7 @@ La fenêtre Compétences modifie les arbres de compétences du jeu, enregistrés
 
 **Ajouter un arbre** crée un arbre ; chaque arbre est un onglet. **Ajouter une compétence** en place une dans la première case vide, et un double-clic sur une case vide en place une à cet endroit. **Glissez** une compétence pour la déplacer ; déposée sur une autre, les deux échangent leur place. Cliquez sur une compétence pour la modifier dans l'onglet **Compétence** :
 
+- **Identifiant :** le nom que les scripts utilisent. Quand vous le changez, les compétences qui l'exigent ou l'excluent suivent, ainsi que les composants **Compétences** des scènes et des prefabs. Les scripts ne suivent pas : la Console nomme ceux qui utilisent encore l'ancien identifiant. Arrêtez d'abord le jeu.
 - **Pour la débloquer :** ses rangs, son coût en points de compétence, et le niveau, les quêtes et les compétences qu'elle exige d'abord. Une flèche va d'une compétence exigée vers celle qui en a besoin. Une ligne rouge relie deux compétences qui s'excluent.
 - **Bonus permanents :** des changements aux stats du personnage, une fois par rang. L'objet doit avoir un composant **Stats** avec cette stat. Le moteur lit lui-même les stats `moveSpeed` et `jumpHeight` ; déclarez-les avec une base de 1.
 - **À l'utilisation :** cochez **Compétence active** pour une compétence que le joueur déclenche. Chaque utilisation peut coûter une stat et donner des bonus pour un temps. L'effet lui-même, comme une ruée, est un script qui écoute `skill.activated`.
@@ -26,4 +27,4 @@ Le champ **Texte** sous une clé contient ce que le joueur lit, dans la langue a
 
 ## En ligne de commande
 
-Les mêmes actions existent comme opérations pour la CLI et le MCP : `skills.list`, `skills.define`, `skills.unlock`, `skills.refund`, `skills.reset` et `skills.grant`. `text.list` donne ces textes et ceux qui manquent, et `text.set` en écrit un.
+Les mêmes actions existent comme opérations pour la CLI et le MCP : `skills.list`, `skills.define`, `skills.rename`, `skills.unlock`, `skills.refund`, `skills.reset` et `skills.grant`. `text.list` donne ces textes et ceux qui manquent, et `text.set` en écrit un.
