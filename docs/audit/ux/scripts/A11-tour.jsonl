@@ -1,0 +1,24 @@
+// QA-51 A11: a tour of the seven game data windows on a fresh Feature Showcase, one shot each. --seconds 60
+{"op":"wait","seconds":4}
+{"op":"wait","seconds":2}
+{"op":"click","path":"menu/menu.view/menu.view.windows/window.quests"}
+{"op":"wait","seconds":1}
+{"op":"shot","name":"quests"}
+{"op":"click","path":"menu/menu.view/menu.view.windows/window.shops"}
+{"op":"wait","seconds":1}
+{"op":"shot","name":"shops"}
+{"op":"click","path":"menu/menu.view/menu.view.windows/window.currencies"}
+{"op":"wait","seconds":1}
+{"op":"shot","name":"currencies"}
+{"op":"click","path":"menu/menu.view/menu.view.windows/window.achievements"}
+{"op":"wait","seconds":1}
+{"op":"shot","name":"achievements"}
+{"op":"click","path":"menu/menu.view/menu.view.windows/window.weapons"}
+{"op":"wait","seconds":1}
+{"op":"shot","name":"weapons"}
+{"op":"click","path":"menu/menu.view/menu.view.windows/window.skills"}
+{"op":"wait","seconds":1}
+{"op":"shot","name":"skills"}
+{"op":"click","path":"menu/menu.view/menu.view.windows/window.audio_inspector"}
+{"op":"wait","seconds":1}
+{"op":"shot","name":"audio-inspector"}
