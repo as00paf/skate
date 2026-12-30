@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.ComponentQuery
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.AiComponent
 import com.pafoid.skate.engine.ecs.components.AreaEffectComponent
 import com.pafoid.skate.engine.ecs.components.AttackComponent
@@ -86,6 +87,11 @@ class AiSystem(
             val attacker = hit.attacker ?: return@subscribe
             if (Factions.hostile(hit.target, attacker) && !(ai.seesTarget && ai.target === attacker)) ai.alert(attacker)
         }
+    }
+
+    override fun init(scene: Scene) {
+        super.init(scene)
+        noises.clear()
     }
 
     override fun update(dt: Float) {
