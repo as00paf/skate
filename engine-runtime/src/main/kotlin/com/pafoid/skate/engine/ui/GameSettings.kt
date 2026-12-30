@@ -64,9 +64,14 @@ data class GameSettings(
     fun withEditorChoices(editor: GameSettings, supported: List<String>, fallbackStartup: String): GameSettings = copy(
         startupLanguage = editor.locale.takeIf { it in supported } ?: fallbackStartup,
         options = editor.options + options,
-        hiddenOptions = editor.hiddenOptions,
-        hiddenEntries = editor.hiddenEntries,
-    )
+    ).withHiddenRowsOf(editor)
+
+    /**
+     * The pause menu rows [project] hides (its `game.settings.json`), for every host that plays the game without that
+     * file as its own settings: the exported game, a headless run and a capture.
+     */
+    fun withHiddenRowsOf(project: GameSettings): GameSettings =
+        copy(hiddenOptions = project.hiddenOptions, hiddenEntries = project.hiddenEntries)
 
     fun withOptionShown(id: String, shown: Boolean): GameSettings =
         copy(hiddenOptions = if (shown) hiddenOptions - id else hiddenOptions + id)

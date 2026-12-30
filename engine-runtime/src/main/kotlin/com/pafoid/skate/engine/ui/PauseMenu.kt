@@ -57,8 +57,14 @@ object PauseMenu {
     /** Opens the Replay screen; present only in a scene that records a replay ([PauseMenuReplay.isAvailable]). */
     const val REPLAY = "Replay"
 
+    /** The Camera row with its page; present only in a scene that shows an option of [CAMERA_GROUP]. */
+    const val CAMERA = "Camera"
+
+    /** The [GameOption.group] of the camera and look settings. */
+    const val CAMERA_GROUP = "camera"
+
     /** The built-in rows a project may hide ([GameSettings.hiddenEntries]); Resume and Quit always show. */
-    val HIDEABLE_ENTRIES = listOf(REPLAY, RESTART, SAVE_ROW, LANGUAGE, DISPLAY, VOLUME)
+    val HIDEABLE_ENTRIES = listOf(REPLAY, RESTART, SAVE_ROW, LANGUAGE, DISPLAY, VOLUME, CAMERA)
 
     /** The rows about the running level, left out of the options page ([PauseMenuSystem.openOptions]). */
     val LEVEL_ENTRIES = setOf(REPLAY, RESTART, SAVE_ROW, QUIT)
@@ -66,9 +72,22 @@ object PauseMenu {
     /** Built-in entries that are engine [GameOption]s rather than authored rows: hiding the entry hides the option. */
     val ENTRY_OPTIONS: Map<String, String> = mapOf(DISPLAY to FullscreenOption.OPTION_ID)
 
-    /** Option ids left out of the menu: [hiddenOptions] plus the options of [hiddenEntries] ([ENTRY_OPTIONS]). */
-    fun hiddenOptionIds(hiddenOptions: Set<String>, hiddenEntries: Set<String>): Set<String> =
-        hiddenOptions + hiddenEntries.mapNotNull(ENTRY_OPTIONS::get)
+    /** Built-in entries that are the page of a [GameOption.group]: hiding the entry hides every option of the group. */
+    val ENTRY_GROUPS: Map<String, String> = mapOf(CAMERA to CAMERA_GROUP)
+
+    /**
+     * The ids of [options] left out of the menu: [hiddenOptions] plus the options of [hiddenEntries]
+     * ([ENTRY_OPTIONS], [ENTRY_GROUPS]).
+     */
+    fun hiddenOptionIds(
+        options: List<GameOption>,
+        hiddenOptions: Set<String>,
+        hiddenEntries: Set<String>,
+    ): Set<String> {
+        val groups = hiddenEntries.mapNotNull(ENTRY_GROUPS::get)
+        val grouped = if (groups.isEmpty()) emptyList() else options.filter { it.group in groups }.map { it.id }
+        return hiddenOptions + hiddenEntries.mapNotNull(ENTRY_OPTIONS::get) + grouped
+    }
 
     /** Name prefix of the rows of game options ([GameOption]), placed after Language. */
     const val OPTION_PREFIX = "Option:"
@@ -329,7 +348,7 @@ class PauseMenuSystem(
     private var scannedOptions = -1
 
     private fun hidden(): Set<String> =
-        PauseMenu.hiddenOptionIds(settings()?.settings?.hiddenOptions.orEmpty(), hiddenEntries())
+        PauseMenu.hiddenOptionIds(options.all, settings()?.settings?.hiddenOptions.orEmpty(), hiddenEntries())
 
     private fun hiddenEntries(): Set<String> =
         settings()?.settings?.hiddenEntries.orEmpty() + if (asOptions) PauseMenu.LEVEL_ENTRIES else emptySet()

@@ -140,8 +140,12 @@ the stock menu (Resume, Restart, Save/Load, Language, Display, Frame rate, Quit,
 (Escape, Start) and Android back. Each level that pauses needs its own. Display (Fullscreen / Windowed, exported games
 only) saves the `"engine.fullscreen"` choice of F11 and Alt+Enter. Its text ships in English and French (`pause.*`,
 `display.*`, `frameRate.*`; your `strings.properties` key wins). Hide rows with `project.setPauseMenuEntryShown --entry
-SaveLoad --shown false` (`Restart`, `SaveLoad`, `Language`, `Display`, `Volume`) and the Frame rate option with
-`project.setPauseMenuOptionShown --option engine.frameRate --shown false`. Restyle it freely; a button added to its
+SaveLoad --shown false` (`Restart`, `SaveLoad`, `Language`, `Display`, `Volume`, `Camera`) and the Frame rate option with
+`project.setPauseMenuOptionShown --option engine.frameRate --shown false`. Play, the exported game, scenarios and
+captures all hide them. The **Camera** row, with its own page, shows by itself in a scene with an enabled follow camera
+(distance, height, field of view, invert) or first-person camera (sensitivity, invert). `--entry Camera` hides it all;
+hide one of its rows by option id: `camera.distance`, `camera.height`, `camera.fov`, `camera.invert`, `look.mouse`,
+`look.stick`, `look.aimed`, `look.invert_mouse`, `look.invert_stick`. Restyle it freely; a button added to its
 `Panel` gets `ui.clicked` on close (scripts pause with it).
 
 The same menu is a title screen's **options page**: a script opens it with `ui(ctx, "PauseMenu")?.visible = true`. It
