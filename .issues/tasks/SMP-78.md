@@ -1,6 +1,6 @@
 id: SMP-78
 title: Templates build scenes with addChild, and the disk scene fixture prepares scenes as the engine does
-status: doing
+status: done
 priority: P3
 assignee: skate-ecs
 deps: 
