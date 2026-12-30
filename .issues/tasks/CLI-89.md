@@ -1,8 +1,8 @@
 id: CLI-89
 title: skate online clear-board: delete the times of one leaderboard
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-cli
 deps: NET-43
 note: 
 created: 2026-12-29

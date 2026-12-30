@@ -1,6 +1,6 @@
 id: NET-43
 title: Online service: clear the scores of a board
-status: doing
+status: done
 priority: P2
 assignee: skate-online
 deps: 
