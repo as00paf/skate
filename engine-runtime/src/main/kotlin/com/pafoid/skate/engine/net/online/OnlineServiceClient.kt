@@ -50,6 +50,9 @@ internal data class EntriesBody(val entries: List<EntryBody>)
 internal data class BoardUpsertBody(val order: String, val minScore: Long, val maxScore: Long, val display: String)
 
 @Serializable
+internal data class ClearedBody(val cleared: Int)
+
+@Serializable
 internal data class ErrorBody(val error: String = "")
 
 enum class OnlineFailure {
@@ -116,6 +119,14 @@ class OnlineServiceClient(private val http: OnlineHttp, val gameId: String) {
 
     suspend fun around(token: String, board: String, range: Int): OnlineResult<List<BoardEntry>> =
         entries(OnlineRequest("GET", "$game/boards/${pathSegment(board)}/around?range=$range", bearer = token))
+
+    /**
+     * Deletes every score of [board] for good, with the service admin's token, and gives how many went. After
+     * [OnlineFailure.UNREACHABLE] the scores may be gone all the same: only the answer was lost.
+     */
+    suspend fun clearScores(adminToken: String, board: String): OnlineResult<Int> =
+        call(OnlineRequest("DELETE", "/admin$game/boards/${pathSegment(board)}/scores", bearer = adminToken),
+            ClearedBody.serializer()) { it.cleared }
 
     private suspend fun entries(request: OnlineRequest): OnlineResult<List<BoardEntry>> =
         call(request, EntriesBody.serializer()) { body ->

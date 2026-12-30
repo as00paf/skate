@@ -84,6 +84,17 @@ class CliArgumentsTest {
     }
 
     @Test
+    fun CliArguments_ClearBoardConfirmsOnlyWhenAsked() {
+        val words = listOf("online", "clear-board", "p", "laps")
+        val asked = CliArguments.parse(words).requiredOperation()
+        assertEquals("online.clearBoard", asked.op)
+        assertEquals("""{"board":"laps"}""", asked.args.toString())
+        val confirmed = CliArguments.parse(words + "--confirm").requiredOperation()
+        assertEquals("""{"board":"laps","confirm":true}""", confirmed.args.toString())
+        assertFailsWith<CliParseException> { CliArguments.parse(words.dropLast(1) + "--confirm") }
+    }
+
+    @Test
     fun CliArguments_RejectsBadInput() {
         assertFailsWith<CliParseException> { CliArguments.parse(listOf("bogus")) }
         assertFailsWith<CliParseException> { CliArguments.parse(listOf("validate")) }
@@ -99,7 +110,7 @@ class CliArgumentsTest {
         val commands = listOf(
             listOf("create"), listOf("validate"), listOf("pack"), listOf("export"), listOf("run"), listOf("test"),
             listOf("sample"), listOf("ops"), listOf("op"), listOf("batch"), listOf("ai", "update"),
-            listOf("online", "sync-boards"), listOf("version"),
+            listOf("online", "sync-boards"), listOf("online", "clear-board"), listOf("version"),
         )
         commands.forEach { words ->
             val parsed = CliArguments.parse(words + "--help")

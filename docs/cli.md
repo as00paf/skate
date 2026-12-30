@@ -70,6 +70,11 @@ Commands:
   online sync-boards <project>              Send the project's leaderboards (Online settings) to the Skate
                                             online service (online.syncBoards); needs the service admin's
                                             SKATE_ONLINE_ADMIN_TOKEN in the environment
+  online clear-board <project> <board> --confirm
+                                            Delete every score of one leaderboard on the online service
+                                            (online.clearBoard); it cannot be undone, and without --confirm
+                                            nothing is sent; for the human, never an agent; needs
+                                            SKATE_ONLINE_ADMIN_TOKEN in the environment
   cache stats <project>                     Print the project's import cache (.skate/cache/import): path,
                                             entries, bytes per kind and the size budget (cache.stats)
   cache clear <project>                     Delete the project's import cache (cache.clear); always safe,
@@ -78,10 +83,10 @@ Commands:
   help, --help, -h                          Show this help
 
 <project> is a .skateproject file or the folder containing one. create, sample, validate, pack, export, run, test,
-ai update, online sync-boards, cache stats and cache clear are aliases of the operations project.create,
-project.validate, project.pack, project.export, scene.run, scenario.run, project.updateAiFiles,
-online.syncBoards, cache.stats and cache.clear; they print the operation's JSON result (validate prints its
-errors and warnings). See docs/cli.md.
+ai update, online sync-boards, online clear-board, cache stats and cache clear are aliases of the operations
+project.create, project.validate, project.pack, project.export, scene.run, scenario.run,
+project.updateAiFiles, online.syncBoards, online.clearBoard, cache.stats and cache.clear; they print the
+operation's JSON result (validate prints its errors and warnings). See docs/cli.md.
 ```
 
 `skate op <id> <project>` opens the project in a fresh headless editor session, runs the operation and saves
@@ -1012,6 +1017,15 @@ Bakes a scene's navigation on its colliders: writes Scenes/<scene>.nav (or the c
 | `--entity` | entity | no | Object with the Navigation component; default every enabled Navigation of the scene |
 
 ### online
+
+#### `online.clearBoard` (file)
+
+For the human, never an agent: deletes every score of one leaderboard on the Skate online service, for good (it cannot be undone). The board and every other board stay. Needs confirm, and SKATE_ONLINE_ADMIN_TOKEN in the environment
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--board` | string | yes | Id of the board to clear, such as race.time |
+| `--confirm` | bool | no | Deletes the scores; without it nothing is sent |
 
 #### `online.syncBoards` (file)
 

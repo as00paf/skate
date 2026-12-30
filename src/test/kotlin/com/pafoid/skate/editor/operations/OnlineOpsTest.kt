@@ -165,10 +165,62 @@ class OnlineOpsTest {
         assertTrue("UNREACHABLE" in down, down)
     }
 
+    private fun clearBoard(args: String, token: String? = "secret", answer: OnlineHttp): OpResult =
+        call(OnlineOps.clearBoardOperation({ if (it == OnlineOps.ADMIN_TOKEN_ENV) token else null }) { answer }, args)
+
+    @Test
+    fun ClearBoard_DeletesTheScoresOfThatBoardAndSaysHowMany() {
+        setOnline()
+        val sent = ArrayList<OnlineRequest>()
+        val result = clearBoard("""{"board":"points","confirm":true}""") {
+            sent += it
+            OnlineResponse(200, """{"cleared":12}""")
+        }
+        assertTrue(result is OpResult.Ok, "$result")
+        assertEquals("12", (result as OpResult.Ok).data.jsonObject.getValue("cleared").jsonPrimitive.content)
+        val path = "/admin/games/crashbang/boards/points/scores"
+        assertEquals(listOf(OnlineRequest("DELETE", path, bearer = "secret")), sent)
+    }
+
+    @Test
+    fun ClearBoard_SendsNothingWithoutTheConfirmationTheTokenOrInADryRun() {
+        setOnline()
+        val unused = OnlineHttp { error("nothing may be sent") }
+        val confirmed = """{"board":"points","confirm":true}"""
+        listOf("""{"board":"points"}""", """{"board":"points","confirm":false}""").forEach { args ->
+            val unconfirmed = failure(clearBoard(args, answer = unused))
+            assertTrue("'points'" in unconfirmed && "cannot be undone" in unconfirmed, unconfirmed)
+        }
+        val noToken = failure(clearBoard(confirmed, token = null, answer = unused))
+        assertTrue("${OnlineOps.ADMIN_TOKEN_ENV} is not set" in noToken, noToken)
+        val badId = failure(clearBoard("""{"board":"a/b","confirm":true}""", answer = unused))
+        assertTrue("not a board id" in badId, badId)
+        session.isDryRun = true
+        try {
+            val dryRun = failure(clearBoard(confirmed, answer = unused))
+            assertTrue("dry run" in dryRun, dryRun)
+        } finally {
+            session.isDryRun = false
+        }
+    }
+
+    @Test
+    fun ClearBoard_ExplainsARefusalAndALostAnswer() {
+        setOnline()
+        val args = """{"board":"points","confirm":true}"""
+        fun refused(status: Int) = failure(clearBoard(args) { OnlineResponse(status, """{"error":"No."}""") })
+        listOf(401, 403).forEach { assertTrue("(check ${OnlineOps.ADMIN_TOKEN_ENV})" in refused(it), refused(it)) }
+        assertTrue("NOT_FOUND" in refused(404), refused(404))
+        val lost = failure(clearBoard(args) { throw IOException("timed out") })
+        assertTrue("may be gone already" in lost, lost)
+    }
+
     @Test
     fun Operations_AreRegisteredForTheCliAndMcp() {
         assertEquals(OnlineOps.syncBoards, EditorOperations.find("online.syncBoards"))
         assertEquals(ProjectSettingsOps.setOnlineSettings, EditorOperations.find("project.setOnlineSettings"))
+        assertEquals(OnlineOps.clearBoard, EditorOperations.find("online.clearBoard"))
         assertTrue(OnlineOps.syncBoards.params.isEmpty(), "the admin token is never an argument")
+        assertEquals(listOf("board", "confirm"), OnlineOps.clearBoard.params.map { it.name })
     }
 }

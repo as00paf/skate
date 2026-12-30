@@ -37,6 +37,8 @@ class EditorSession(
 
     val disk = DiskChanges(this)
 
+    var isDryRun: Boolean = false
+
     private val writeResults = ConcurrentLinkedQueue<() -> Unit>()
 
     init {

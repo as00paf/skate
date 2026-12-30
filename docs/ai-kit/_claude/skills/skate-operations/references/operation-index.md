@@ -93,6 +93,7 @@
 | `material.saveFile` | edit | skate-scenes | Writes a .skmat file, its project textures as GUIDs, and reloads every open object linked to it |
 | `material.setModel` | edit | skate-scenes | Changes the model an entity's RenderComponent draws |
 | `navigation.bake` | async | skate-scenes | Bakes a scene's navigation on its colliders: writes Scenes/<scene>.nav (or the component's own .nav) and sets navData |
+| `online.clearBoard` | file | skate-online | For the human, never an agent: deletes every score of one leaderboard on the Skate online service, for good (it cannot be undone) |
 | `online.syncBoards` | file | skate-online | Sends the project's leaderboard declarations (Online settings) to the Skate online service: creates the game id if needed and upserts every board (a project with no boards, join codes only, just creates the game); needs SKATE_ONLINE_ADMIN_TOKEN in the environment |
 | `operations.search` | query | skate-operations | Finds operations whose id, description or options contain every word of the query |
 | `physics.applyVehiclePreset` | edit | skate-physics | Sets a vehicle to a preset (Car, Kart, Sled on runners): wheels fitted to the chassis collider, engine, gears, differentials, anti-roll bars and air drag, and the body's mass and centre of mass, as one undo step |
