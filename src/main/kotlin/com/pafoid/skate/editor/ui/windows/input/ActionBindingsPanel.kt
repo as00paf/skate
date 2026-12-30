@@ -2,8 +2,8 @@ package com.pafoid.skate.editor.ui.windows.input
 
 import com.pafoid.skate.editor.commands.input.BindingOperation
 import com.pafoid.skate.editor.imgui.MImGui
-import com.pafoid.skate.editor.imgui.ModalPopup
 import com.pafoid.skate.editor.imgui.Tooltips
+import com.pafoid.skate.editor.imgui.TrailingButtons
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.input.BindingProfileStore
@@ -19,13 +19,13 @@ import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.ActionOrigin
 import com.pafoid.skate.engine.input.BindingLayer
 import com.pafoid.skate.engine.input.BindingProfile
-import com.pafoid.skate.engine.input.ConflictResolution
 import com.pafoid.skate.engine.input.InputContext
 import com.pafoid.skate.engine.input.ProjectActionIssue
 import com.pafoid.skate.engine.input.ProjectActionSet
 import com.pafoid.skate.engine.input.ProjectActions
 import com.pafoid.skate.engine.input.RawInput
 import imgui.ImGui
+import imgui.flag.ImGuiTreeNodeFlags
 import imgui.type.ImString
 
 class ActionBindingsPanel(
@@ -37,23 +37,18 @@ class ActionBindingsPanel(
     presets: () -> Map<String, Set<String>> = ActionPresets::actions,
 ) {
     private class CaptureTarget(val actionId: String, val index: Int?, val capture: BindingCapture)
-    private class PendingConflict(val operation: BindingOperation.Rebind, val conflicts: List<ActionConflict>) {
-        val isDuplicate = conflicts.any { it.actionId == operation.id }
-    }
 
     private val search = ImString(64)
     private val profileName = ImString("Custom", 64)
     private var capturing: CaptureTarget? = null
-    private var conflict: PendingConflict? = null
-    private var openConflict = false
     private var mouseTarget: Pair<String, Int?>? = null
     private var profiles: List<String> = emptyList()
     private var profilesStale = true
     private var status: String? = null
     private val dialog = ProjectActionDialog(strings, ::editProject)
     internal val presetFilter = ActionPresetFilter(presets)
-    private var pendingDelete: String? = null
-    private var openDelete = false
+    private val conflictDialog = BindingConflictDialog(strings, ::shownName, ::send)
+    private val deleteDialog = DeleteActionDialog(strings, ::shownName, ::deleteAction)
 
     val isCapturing: Boolean get() = capturing != null
 
@@ -95,16 +90,23 @@ class ActionBindingsPanel(
         projectActions()?.let { actions ->
             renderContexts(actions)
             dialog.render(map, actions)
-            renderDeleteDialog(actions)
+            deleteDialog.render()
         }
         renderMousePopup()
-        renderConflictDialog()
+        conflictDialog.render()
     }
 
     private fun project(): ProjectActionSet? = projectActions()?.current
 
     private fun nameOf(map: ActionMap, id: String): String =
         map.definition(id)?.let { ActionBindingsModel.actionName(it, ::translated) } ?: id
+
+    private fun shownName(id: String): String = actionMap()?.let { nameOf(it, id) } ?: id
+
+    private fun deleteAction(id: String) {
+        val set = project() ?: return
+        editProject(set.withoutAction(id), "command.project_actions.delete", listOf(id))
+    }
 
     private fun editProject(after: ProjectActionSet, labelKey: String, labelArgs: List<Any>) {
         val (session, target) = target()?.takeIf { it.second.projectActions != null } ?: return
@@ -230,9 +232,11 @@ class ActionBindingsPanel(
         if (groups.isEmpty()) ImGui.textDisabled(s("lbl.keybindings.no_match"))
         for (group in groups) {
             val title = "${contextLabel(group.context)} / ${group.categoryLabel}###kb_group_${group.context}_${group.category}"
-            val open = ImGui.collapsingHeader(title, imgui.flag.ImGuiTreeNodeFlags.DefaultOpen)
-            ImGui.sameLine()
-            if (ImGui.smallButton(s("btn.keybindings.reset_category") + "##kb_reset_${group.context}_${group.category}")) {
+            val open = ImGui.collapsingHeader(title, ImGuiTreeNodeFlags.DefaultOpen or ImGuiTreeNodeFlags.AllowOverlap)
+            val reset = s("btn.keybindings.reset_category")
+            val resetWidth = TrailingButtons.buttonWidth(ImGui.calcTextSize(reset).x, ImGui.getStyle().framePaddingX)
+            ImGui.sameLine(ImGui.getContentRegionMaxX() - resetWidth)
+            if (ImGui.button("$reset##kb_reset_${group.context}_${group.category}")) {
                 send(BindingOperation.Reset(group.rows.map { it.definition.id }, "command.bindings.reset_category", listOf(group.categoryLabel)))
             }
             tip("tip.keybindings.reset_category")
@@ -247,7 +251,8 @@ class ActionBindingsPanel(
         if (row.customized) Tooltips.text(s("tip.keybindings.customized"))
         ImGui.sameLine()
         renderOrigin(row)
-        ImGui.sameLine(260f)
+        ImGui.sameLine()
+        ImGui.setCursorPosX(maxOf(NAME_WIDTH, ImGui.getCursorPosX()))
         row.bindings.forEachIndexed { i, binding ->
             val active = capturing?.let { it.actionId == id && it.index == i } == true
             val text = if (active) s("lbl.keybindings.press_input") else ActionBindingsModel.label(binding, strings)
@@ -304,34 +309,9 @@ class ActionBindingsPanel(
             if (strings.tipped(ImGui.menuItem(s("menu.keybindings.change_id")), "menu.keybindings.change_id")) dialog.changeId(action)
             ImGui.separator()
             if (strings.tipped(ImGui.menuItem(s("menu.keybindings.delete")), "menu.keybindings.delete")) {
-                pendingDelete = id
-                openDelete = true
+                deleteDialog.ask(id)
             }
         }
-        ImGui.endPopup()
-    }
-
-    private fun renderDeleteDialog(actions: ProjectActions) {
-        val id = pendingDelete ?: return
-        if (openDelete) {
-            ImGui.openPopup(DELETE_POPUP)
-            openDelete = false
-        }
-        if (!ModalPopup.begin(DELETE_POPUP, imgui.flag.ImGuiWindowFlags.AlwaysAutoResize) { pendingDelete = null }) return
-        ImGui.text(strings.getString("msg.keybindings.delete_confirm", actionMap()?.let { nameOf(it, id) } ?: id))
-        ImGui.textDisabled(s("msg.keybindings.delete_scripts"))
-        if (ImGui.button(s("menu.keybindings.delete") + "##kb_delete_ok")) {
-            editProject(actions.current.withoutAction(id), "command.project_actions.delete", listOf(id))
-            pendingDelete = null
-            ImGui.closeCurrentPopup()
-        }
-        tip("menu.keybindings.delete.tooltip")
-        ImGui.sameLine()
-        if (ImGui.button(s("btn.cancel") + "##kb_delete_cancel")) {
-            pendingDelete = null
-            ImGui.closeCurrentPopup()
-        }
-        tip("tip.keybindings.dialog_cancel")
         ImGui.endPopup()
     }
 
@@ -410,7 +390,7 @@ class ActionBindingsPanel(
         submit(map, target.actionId, target.index, binding)
     }
 
-    private fun submit(map: ActionMap, id: String, index: Int?, captured: ActionBinding) {
+    internal fun submit(map: ActionMap, id: String, index: Int?, captured: ActionBinding) {
         val old = index?.let { map.bindings(id, BindingLayer.PROJECT).getOrNull(it) }
         val binding = if (old != null && captured !is ActionBinding.GamepadAxis && captured::class == old::class) {
             captured.withScale(old.scale)
@@ -418,10 +398,7 @@ class ActionBindingsPanel(
         val operation = BindingOperation.Rebind(id, index, binding)
         val duplicate = map.duplicateSlot(id, index, binding)
         val conflicts = if (duplicate == null) map.findConflicts(id, binding) else listOf(ActionConflict(id, binding))
-        if (conflicts.isEmpty()) send(operation) else {
-            conflict = PendingConflict(operation, conflicts)
-            openConflict = true
-        }
+        if (conflicts.isEmpty()) send(operation) else conflictDialog.ask(operation, conflicts)
     }
 
     private fun renderMousePopup() {
@@ -443,52 +420,14 @@ class ActionBindingsPanel(
 
     private var pendingMouse: Pair<String, Int?>? = null
 
-    private fun renderConflictDialog() {
-        val pending = conflict ?: return
-        if (openConflict) {
-            ImGui.openPopup(CONFLICT_POPUP)
-            openConflict = false
-        }
-        if (!ModalPopup.begin(CONFLICT_POPUP, imgui.flag.ImGuiWindowFlags.AlwaysAutoResize) { conflict = null }) return
-        val map = actionMap()
-        ImGui.text(s("lbl.keybindings.conflict_intro"))
-        pending.conflicts.map { it.actionId }.distinct().forEach { other ->
-            val name = map?.let { nameOf(it, other) } ?: other
-            ImGui.bulletText("$name (${ActionBindingsModel.label(pending.operation.binding, strings)})")
-        }
-        if (pending.operation.index != null && ImGui.button(s("btn.keybindings.conflict_swap") + "##kb_swap")) {
-            resolve(pending, ConflictResolution.SWAP)
-        }
-        if (pending.operation.index != null) {
-            tip(if (pending.isDuplicate) "tip.keybindings.duplicate_swap" else "tip.keybindings.conflict_swap")
-            ImGui.sameLine()
-        }
-        if (!pending.isDuplicate) {
-            if (ImGui.button(s("btn.keybindings.conflict_unbind") + "##kb_unbind")) resolve(pending, ConflictResolution.UNBIND_OTHERS)
-            tip("tip.keybindings.conflict_unbind")
-            ImGui.sameLine()
-        }
-        if (ImGui.button(s("btn.cancel") + "##kb_conflict_cancel")) {
-            conflict = null
-            ImGui.closeCurrentPopup()
-        }
-        ImGui.endPopup()
-    }
-
-    private fun resolve(pending: PendingConflict, resolution: ConflictResolution) {
-        send(pending.operation.copy(resolution = resolution))
-        conflict = null
-        ImGui.closeCurrentPopup()
-    }
-
     private fun contextLabel(context: InputContext) = ActionBindingsModel.contextLabel(context, ::translated, project())
 
     private fun categoryLabel(category: String): String = ActionBindingsModel.categoryLabel(category, ::translated)
 
     private companion object {
         const val MOUSE_POPUP = "##kb_mouse_popup"
+        private const val NAME_WIDTH = 260f
+
         val MOUSE_BUTTON_KEYS = ActionBindingsModel.MOUSE_BUTTON_KEYS
-        const val CONFLICT_POPUP = "kb_conflict_dialog"
-        const val DELETE_POPUP = "kb_delete_action_dialog"
     }
 }

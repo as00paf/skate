@@ -845,6 +845,15 @@ Takes back the last bought rank of a skill for the points it cost; refused for a
 | `--skill` | string | yes | Skill id, as skills.list shows it |
 | `--profile` | string | no | Whose progress, as a Skills component names it (default: player) |
 
+### `skills.rename` (edit)
+
+Changes the id of a skill, the skills that require or exclude it, and the starting skills and slots of the Skills components in scenes and prefabs. Scripts are not changed: the result lists those that still name the old id; one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--skill` | string | yes | Skill id, as skills.list shows it |
+| `--id` | string | yes | The new id, not used yet |
+
 ### `skills.reset` (edit)
 
 Clears a profile: its level, XP, points, ranks, slots and cooldowns; one undo step

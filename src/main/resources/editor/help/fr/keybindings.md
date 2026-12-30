@@ -4,11 +4,12 @@ La fenêtre Raccourcis clavier liste tous les raccourcis de l'éditeur et toutes
 
 ## Ce que c'est
 
-Une **association** relie une entrée (une touche, un bouton de souris, un bouton ou un stick de manette) à une **action** (sauter, avancer, ouvrir la recherche...). La fenêtre a des onglets :
+Une **association** relie une entrée (une touche, un bouton de souris, un bouton ou un stick de manette) à une **action** (sauter, avancer, ouvrir la recherche...). La liste en haut choisit une page :
 
 - **Actions de jeu** : les commandes de votre jeu, enregistrées avec le projet. Chaque action peut avoir plusieurs associations, par exemple une touche et un bouton de manette. Les actions sont regroupées par contexte, comme **Jeu**, **Interface** ou **Skateboard**.
-- **Raccourcis de l'éditeur** : les touches que vous utilisez dans l'éditeur, comme les outils de gizmo ou Jouer.
+- **Éditeur**, **Caméra**, **Hiérarchie** et **Fenêtres d'outils** : les touches que vous utilisez dans l'éditeur, comme les outils de gizmo ou Jouer.
 - **Raccourcis fixes** : les raccourcis standard comme Ctrl+C. Ils ne peuvent pas être changés.
+- **Manette** : où trouver les zones mortes : [Paramètres du projet](project_settings.md) > **Entrées**.
 - **Test** : appuyez sur des touches ou bougez un stick de manette pour voir quelle action se déclenche.
 
 ## Comment l'utiliser
@@ -27,4 +28,4 @@ Les changements des actions de jeu s'annulent avec **Ctrl+Z**.
 
 - [Raccourcis clavier (liste)](shortcuts.md) : les touches par défaut sur une seule page.
 - [Paramètres de l'éditeur](editor_settings.md) : vos autres préférences.
-- [Paramètres du projet](project_settings.md) : les réglages d'entrée enregistrés avec le jeu.
+- [Paramètres du projet](project_settings.md) : les zones mortes de la manette, sur la page **Entrées**.

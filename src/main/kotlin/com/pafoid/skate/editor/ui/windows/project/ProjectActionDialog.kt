@@ -1,7 +1,10 @@
 package com.pafoid.skate.editor.ui.windows.project
 
+import com.pafoid.skate.editor.imgui.DialogFooter
+import com.pafoid.skate.editor.imgui.FooterButton
 import com.pafoid.skate.editor.imgui.ModalPopup
 import com.pafoid.skate.editor.imgui.Tooltips
+import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.ui.windows.input.ActionBindingsModel
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.input.ActionBinding
@@ -81,36 +84,32 @@ class ProjectActionDialog(
 
     fun render(map: ActionMap, actions: ProjectActions) {
         val mode = mode ?: return
+        val title = strings.label("lbl.keybindings.dialog.${mode.name.lowercase()}")
         if (openRequested) {
-            ImGui.openPopup(POPUP)
+            ImGui.openPopup(title)
             openRequested = false
         }
-        if (!ModalPopup.begin(POPUP, ImGuiWindowFlags.AlwaysAutoResize) { this.mode = null }) return
-        ImGui.text(s("lbl.keybindings.dialog.${mode.name.lowercase()}"))
-        ImGui.separator()
+        if (!ModalPopup.begin(title, ImGuiWindowFlags.AlwaysAutoResize) { this.mode = null }) return
         val set = actions.current
         val isContext = mode == Mode.NEW_CONTEXT || mode == Mode.EDIT_CONTEXT
         val error = if (isContext) contextFields(set) else actionFields(mode, map, actions, set)
         if (mode == Mode.CHANGE_ID) ImGui.textWrapped(s("msg.keybindings.change_id_warning"))
         error?.let { ImGui.textColored(0.9f, 0.4f, 0.3f, 1f, s(it)) }
 
-        ImGui.separator()
-        if (error != null) ImGui.beginDisabled()
-        if (ImGui.button(s("btn.ok") + "##pa_ok")) {
-            submit(mode, set)
-            close()
+        val clicked = DialogFooter.render(
+            strings,
+            listOf(
+                FooterButton("btn.cancel", FooterButton.Role.CANCEL),
+                FooterButton("btn.keybindings.project_ok", FooterButton.Role.PRIMARY, enabled = error == null) {
+                    submit(mode, set)
+                },
+            ),
+        )
+        if (clicked != null) {
+            this.mode = null
+            ImGui.closeCurrentPopup()
         }
-        tip("tip.keybindings.project_ok")
-        if (error != null) ImGui.endDisabled()
-        ImGui.sameLine()
-        if (ImGui.button(s("btn.cancel") + "##pa_cancel")) close()
-        tip("tip.keybindings.dialog_cancel")
         ImGui.endPopup()
-    }
-
-    private fun close() {
-        mode = null
-        ImGui.closeCurrentPopup()
     }
 
     private fun actionFields(mode: Mode, map: ActionMap, actions: ProjectActions, set: ProjectActionSet): String? {
@@ -208,8 +207,4 @@ class ProjectActionDialog(
     private fun blockingLabel(b: ContextBlocking) = s("lbl.keybindings.blocking.${b.name.lowercase()}")
 
     private fun tip(key: String) = Tooltips.text(s(key))
-
-    private companion object {
-        const val POPUP = "kb_project_action_dialog"
-    }
 }

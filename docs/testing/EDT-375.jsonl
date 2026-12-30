@@ -1,0 +1,24 @@
+// EDT-375: Video to Animation checks its setup when it opens, in English and in French. Setup and command: EDT-375.md
+{"op":"wait","seconds":4}
+{"op":"click","path":"menu/menu.view/menu.view.windows/window.video_to_animation"}
+{"op":"wait","seconds":3}
+{"op":"shot","name":"en_docked"}
+{"op":"click","path":"window.video_to_animation/btn.window.maximize"}
+{"op":"wait","frames":23}
+{"op":"click","path":"window.video_to_animation/lbl.mocap.options"}
+{"op":"wait","frames":8}
+{"op":"click","path":"window.video_to_animation/lbl.mocap.setup"}
+{"op":"wait","frames":20}
+{"op":"shot","name":"en_full"}
+{"op":"click","path":"menu/menu.settings/menu.settings.language/language_fr"}
+{"op":"wait","frames":30}
+{"op":"shot","name":"fr_full"}
+{"op":"click","path":"window.video_to_animation/btn.window.restore"}
+{"op":"wait","frames":30}
+{"op":"shot","name":"fr_docked"}
+{"op":"click","path":"window.video_to_animation/btn.mocap.setup_steps"}
+{"op":"wait","frames":30}
+{"op":"shot","name":"fr_help"}
+{"op":"click","path":"menu/menu.settings/menu.settings.language/language_en"}
+{"op":"wait","frames":30}
+{"op":"shot","name":"en_help"}

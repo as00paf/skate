@@ -213,9 +213,7 @@ object QueryOps {
             val paths = session.engine.serializer.assetPaths
             val timeline = args.input?.let { InputTimelines.load(it, session.projectFile.parentFile) }
             val module = session.moduleHost
-            CodeOps.loadErrors(session).takeIf { it.isNotEmpty() }?.let { errors ->
-                throw OpFailure("Code errors (fix Code/: project scripts load again at the next run, the module at code.build):\n" + errors.joinToString("\n") { "  " + it.copy(path = projectPath(it.path, paths.projectRoot)) })
-            }
+            CodeOps.requireLoaded(session)
             val snapshot = ScenePlaySnapshot.capture(source, session.engine.serializer)
             val player = ScenePlayer(args.dt, timeline)
             val host = session.playEngine().engine

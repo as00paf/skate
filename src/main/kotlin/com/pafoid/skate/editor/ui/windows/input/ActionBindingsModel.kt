@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.input.ActionDefinition
 import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.ActionOrigin
 import com.pafoid.skate.engine.input.BindingLayer
+import com.pafoid.skate.engine.input.BindingNames
 import com.pafoid.skate.engine.input.InputContext
 import com.pafoid.skate.engine.input.Keys
 import com.pafoid.skate.engine.input.ProjectActionIssue
@@ -32,7 +33,7 @@ object ActionBindingsModel {
     )
 
     fun label(binding: ActionBinding, strings: StringManager): String = when (binding) {
-        is ActionBinding.Key -> Keys.nameOf(binding.key)
+        is ActionBinding.Key -> BindingNames.text(binding, strings)
         is ActionBinding.MouseButton -> MOUSE_BUTTON_KEYS.getOrNull(binding.button)?.let(strings::getString)
             ?: strings.getString("lbl.keybindings.mouse_button_n", binding.button + 1)
         is ActionBinding.GamepadButton -> GamepadLayout.buttonName(binding.button, strings)

@@ -3,7 +3,10 @@ package com.pafoid.skate.editor.ui.windows.project.skills
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
+import com.pafoid.skate.editor.operations.OpResult
+import com.pafoid.skate.editor.operations.SkillOps
 import com.pafoid.skate.editor.ui.windows.project.DefinitionFields
+import com.pafoid.skate.editor.ui.windows.project.id
 import com.pafoid.skate.editor.ui.windows.project.textKey
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.gameplay.skills.ActiveSkill
@@ -16,8 +19,12 @@ import com.pafoid.skate.engine.gameplay.stats.StatOp
 import imgui.ImGui
 
 class SkillForm(private val strings: StringManager, private val fields: DefinitionFields) {
-    fun draw(set: SkillSet, skill: SkillDefinition, update: (SkillDefinition) -> Unit) {
+    fun draw(set: SkillSet, skill: SkillDefinition, renamed: (String) -> Unit, update: (SkillDefinition) -> Unit) {
         ImGui.pushID(skill.id)
+        fields.id("id", skill.id, set.skills.map { it.id } - skill.id) {
+            val result = fields.refusals.submit(SkillOps.rename, SkillOps.RenameArgs(skill.id, it))
+            if (result is OpResult.Ok) renamed(it)
+        }
         identity(set, skill, update)
         ImGui.separatorText(strings.getString("skill_editor.section.unlock"))
         unlocking(skill, update)
@@ -32,7 +39,6 @@ class SkillForm(private val strings: StringManager, private val fields: Definiti
     }
 
     private fun identity(set: SkillSet, skill: SkillDefinition, update: (SkillDefinition) -> Unit) {
-        fields.text("id", skill.id) { update(skill.copy(id = it.trim())) }
         fields.textKey("nameKey", skill.nameKey) { update(skill.copy(nameKey = it.trim())) }
         fields.textKey("descriptionKey", skill.descriptionKey) { update(skill.copy(descriptionKey = it.trim())) }
         fields.text("icon", skill.icon) { update(skill.copy(icon = it.trim())) }

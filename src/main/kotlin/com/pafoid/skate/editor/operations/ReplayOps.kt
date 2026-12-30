@@ -199,7 +199,10 @@ object ReplayOps {
             )
             request.video.file.parentFile.mkdirs()
             val progress = SteppedReplayProgress { session.engine.logger.logEngine(it) }
-            val outcome = session.renderHost().exportReplay(request, progress)
+            val (exported, codeErrors) = CodeOps.render(session) { host, module ->
+                host.exportReplay(request.copy(module = module), progress)
+            }
+            val outcome = exported.copy(errors = exported.errors + codeErrors)
             return OpResult.Ok(
                 describe(request, outcome, take, projectDir),
                 hasErrors = outcome.errors.isNotEmpty(),

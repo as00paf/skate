@@ -51,6 +51,11 @@ skate op scene.capture . --at 0,60,120 --width 1920 --height 1080 --view 0,20,20
 of each shot. The MCP tool `scene_capture` returns the image in its result. Errors logged during the run are listed
 under `errors` and fail the call, so a capture is a smoke test too. What the scripts log is in `logs.list` of the same session.
 
+A capture, a `scene.record` and a `replay.export` run what `scene.run` runs: scene scripts, project scripts and the game module
+of `Code/` (its systems, event handlers and options). `Code/` that does not compile or load fails the call before anything is
+drawn, and an error in it is listed under `errors`. Frame 0 shows the loaded scene, before any of that code runs. In a session that
+stays open (MCP), run `code.build` after you change the module, or the old one plays.
+
 ## Watching motion: `scene.record`
 
 `scene.record` renders a clip of a scene copy offline, at a fixed step, so it is the same on any machine (no

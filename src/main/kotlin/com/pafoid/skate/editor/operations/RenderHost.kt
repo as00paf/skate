@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 import com.pafoid.skate.engine.input.InputTimeline
 import com.pafoid.skate.engine.project.Project
+import com.pafoid.skate.engine.scripting.modules.ProjectModuleHost
 import com.pafoid.skate.engine.ui.UiInsets
 import org.joml.Vector3f
 import java.io.File
@@ -50,6 +51,7 @@ data class CaptureRequest(
     val language: String? = null,
     val safeArea: UiInsets = UiInsets.NONE,
     val logTo: LoggerService? = null,
+    val module: ProjectModuleHost? = null,
 ) {
     init {
         require(shots.isNotEmpty() && shots == shots.distinct().sorted() && shots.first() >= 0) { "shots must be sorted distinct frames >= 0: $shots" }

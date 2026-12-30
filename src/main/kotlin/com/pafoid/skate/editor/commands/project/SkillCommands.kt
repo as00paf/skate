@@ -9,22 +9,13 @@ import java.io.File
 
 class EditSkillsCommand(
     file: File,
-    private val skills: SkillService,
+    skills: SkillService,
     before: SkillSet,
     after: SkillSet,
-) : EditDataFileCommand<SkillSet>(file, before, after, SkillSetFile::write, skills::define) {
-    private var droppedProgress: SaveGame? = null
-
-    override fun execute() {
-        val progress = skills.snapshot()
-        super.execute()
-        droppedProgress = progress.takeUnless { it.skills().contentEquals(skills.snapshot().skills()) }
-    }
-
+) : EditDataFileCommand<SkillSet>(file, before, after, SkillSetFile::write, skills.definingFrom(before)) {
     override fun undo() {
         super.undo()
         SkillSetFile.forget()
-        if (keptFiles.isEmpty()) droppedProgress?.let(skills::read)
     }
 }
 
@@ -42,6 +33,20 @@ class SkillProgressCommand(
     override fun getDisplayName(): String = javaClass.simpleName
 
     override fun getTargetName(): String = target
+}
+
+internal fun SkillService.definingFrom(before: SkillSet): (SkillSet) -> Unit {
+    var dropped: SaveGame? = null
+    return { set ->
+        if (set == before) {
+            define(set)
+            dropped?.let(::read)
+        } else {
+            val progress = snapshot()
+            define(set)
+            dropped = progress.takeUnless { it.skills().contentEquals(snapshot().skills()) }
+        }
+    }
 }
 
 private fun SkillService.snapshot() = SaveGame().also(::write)

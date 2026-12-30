@@ -37,10 +37,21 @@ object TileName {
     }
 
     fun middleEllipsis(text: String, width: Float, measure: (String) -> Float): String {
-        val fits = (text.length downTo 2).asSequence().map { keep ->
+        if (measure(text) <= width) return text
+        var fits = ELLIPSIS
+        var low = 2
+        var high = text.length - 1
+        while (low <= high) {
+            val keep = (low + high) / 2
             val head = (keep + 1) / 2
-            if (keep == text.length) text else text.take(head) + ELLIPSIS + text.takeLast(keep - head)
-        }.firstOrNull { measure(it) <= width }
-        return fits ?: ELLIPSIS
+            val candidate = text.take(head) + ELLIPSIS + text.takeLast(keep - head)
+            if (measure(candidate) <= width) {
+                fits = candidate
+                low = keep + 1
+            } else {
+                high = keep - 1
+            }
+        }
+        return fits
     }
 }

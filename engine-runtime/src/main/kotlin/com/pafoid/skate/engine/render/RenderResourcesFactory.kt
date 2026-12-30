@@ -364,6 +364,8 @@ class RenderResourcesFactory(
             frameBuffer = frameBuffer,
             useFbo = useFbo,
             cameraManager = cameraManager,
+            sceneFrame = sceneFrame,
+            litShader = { assetsManager.getShaderVariant(EngineDefaults.Shaders.PARTICLES, setOf(ShaderFeature.LIT)) },
             texture = { path -> assetsManager.getTexture(path).rhi },
         )
 

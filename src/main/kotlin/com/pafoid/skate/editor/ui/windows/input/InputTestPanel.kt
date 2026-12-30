@@ -7,9 +7,9 @@ import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionMap
+import com.pafoid.skate.engine.input.BindingNames
 import com.pafoid.skate.engine.input.InputContextStack
 import com.pafoid.skate.engine.input.InputProvider
-import com.pafoid.skate.engine.input.Keys
 import com.pafoid.skate.engine.input.RUMBLE_MAX_DURATION
 import com.pafoid.skate.engine.input.RUMBLE_MIN_DURATION
 import com.pafoid.skate.engine.input.RumbleManager
@@ -95,14 +95,16 @@ class InputTestPanel(
             buttons?.indices?.forEach { i ->
                 val was = previous?.getOrNull(i) ?: false
                 if (buttons[i] != was) {
-                    record("${s("lbl.input_testing.gamepad")} ${jid + 1}: ${GamepadLayout.buttonName(i)}", ActionBinding.GamepadButton(i), buttons[i])
+                    val button = GamepadLayout.buttonName(i, strings)
+                    val event = "${s("lbl.input_testing.gamepad")} ${jid + 1}: $button"
+                    record(event, ActionBinding.GamepadButton(i), buttons[i])
                 }
             }
             previousButtons[jid] = buttons?.copyOf() ?: BooleanArray(0)
         }
     }
 
-    private fun keyName(k: Int) = GLFW.glfwGetKeyName(k, 0) ?: Keys.nameOf(k)
+    private fun keyName(k: Int) = GLFW.glfwGetKeyName(k, 0) ?: BindingNames.text(ActionBinding.Key(k), strings)
 
     private fun state(down: Boolean) = s(if (down) "lbl.input_testing.pressed" else "lbl.input_testing.released")
 
@@ -245,7 +247,8 @@ class InputTestPanel(
     }
 
     private fun actionName(action: InputLogAction): String {
-        val name = actionMap()?.definition(action.actionId)?.let { translated(it.displayKey) } ?: action.actionId
+        val definition = actionMap()?.definition(action.actionId)
+        val name = definition?.let { ActionBindingsModel.actionName(it, ::translated) } ?: action.actionId
         return if (action.live) name else s("lbl.input_testing.action_inactive").format(name)
     }
 

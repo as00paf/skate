@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.ui.windows.animation
 
 import com.pafoid.skate.editor.Editor
 import com.pafoid.skate.editor.animation.mocap.MocapPhase
+import com.pafoid.skate.editor.animation.mocap.SetupCheck
 import com.pafoid.skate.editor.animation.mocap.SetupHint
 import com.pafoid.skate.editor.animation.mocap.TargetRig
 import com.pafoid.skate.editor.animation.mocap.VideoPlayer
@@ -10,6 +11,7 @@ import com.pafoid.skate.editor.animation.mocap.VideoToAnimationWiring
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
+import com.pafoid.skate.editor.imgui.TrailingButtons
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
@@ -49,6 +51,7 @@ class VideoToAnimationWindow(
     private var thumbnail: TextureThumbnail? = null
     private var thumbnailFile: File? = null
     private var settingsLoaded = false
+    private var setupChecked = false
 
     internal var uploadPreview: (File) -> TextureThumbnail = { ThumbnailScaler.upload(decode(it)) }
 
@@ -62,6 +65,8 @@ class VideoToAnimationWindow(
     }
 
     private fun body() {
+        setupStatus()
+        ImGui.separator()
         if (projectManager.getProjectDirectory() == null) {
             MImGui.textDisabled(strings.getString("lbl.mocap.no_project"))
         } else {
@@ -80,6 +85,7 @@ class VideoToAnimationWindow(
         thumbnail?.texture?.close()
         thumbnail = null
         thumbnailFile = null
+        setupChecked = false
     }
 
     private fun videoStep() {
@@ -173,15 +179,21 @@ class VideoToAnimationWindow(
         var o = controller.options
         val targets = TargetRig.entries
         val targetKeys = mapOf(TargetRig.SKATER to "lbl.mocap.target.skater", TargetRig.SELECTED to "lbl.mocap.target.selected")
-        if (ImGui.beginCombo(strings.label("lbl.mocap.target"), strings.getString(targetKeys.getValue(o.target)))) {
-            for (t in targets) if (ImGui.selectable(strings.getString(targetKeys.getValue(t)), t == o.target)) o = o.copy(target = t)
-            ImGui.endCombo()
+        labelled("lbl.mocap.target") {
+            if (ImGui.beginCombo("##target", strings.getString(targetKeys.getValue(o.target)))) {
+                for (t in targets) if (ImGui.selectable(strings.getString(targetKeys.getValue(t)), t == o.target)) o = o.copy(target = t)
+                ImGui.endCombo()
+            }
+            tooltip("lbl.mocap.target")
         }
-        tooltip("lbl.mocap.target")
         val smoothing = ImInt(o.smoothing.ordinal)
         val smoothingNames = Smoothing.entries.map { strings.getString("lbl.mocap.smoothing.${it.name.lowercase()}") }.toTypedArray()
-        if (ImGui.combo(strings.label("lbl.mocap.smoothing"), smoothing, smoothingNames)) o = o.copy(smoothing = Smoothing.entries[smoothing.get()])
-        tooltip("lbl.mocap.smoothing")
+        labelled("lbl.mocap.smoothing") {
+            if (ImGui.combo("##smoothing", smoothing, smoothingNames)) {
+                o = o.copy(smoothing = Smoothing.entries[smoothing.get()])
+            }
+            tooltip("lbl.mocap.smoothing")
+        }
         if (ImGui.checkbox(strings.label("lbl.mocap.root_motion"), o.rootMotion)) o = o.copy(rootMotion = !o.rootMotion)
         tooltip("lbl.mocap.root_motion")
         if (o.rootMotion) {
@@ -229,46 +241,107 @@ class VideoToAnimationWindow(
         }
         val key = "lbl.mocap.setup"
         if (!MImGui.collapsingHeader(key, strings.label(key))) return
-        MImGui.textDisabled(strings.getString("lbl.mocap.setup_doc"))
-        var changed = ImGui.inputText(strings.label("lbl.mocap.python_path"), pythonPath)
-        tooltip("lbl.mocap.python_path")
-        changed = ImGui.inputText(strings.label("lbl.mocap.model_path"), modelPath) || changed
-        tooltip("lbl.mocap.model_path")
-        ImGui.sameLine()
-        if (strings.tipped(ImGui.button(strings.getString("btn.mocap.browse_model")), "btn.mocap.browse_model")) {
-            pickModel()?.let { modelPath.set(it); changed = true }
+        var edited = false
+        labelled("lbl.mocap.python_path") {
+            if (ImGui.inputText("##python_path", pythonPath)) saveSetup()
+            edited = ImGui.isItemDeactivatedAfterEdit()
+            tooltip("lbl.mocap.python_path")
         }
-        if (changed) {
-            val current = settingsManager.editorSettings.mocap
-            settingsManager.updateMocapSettings(current.copy(pythonPath = pythonPath.get(), modelPath = modelPath.get()))
-        }
-        ImGui.beginDisabled(controller.checkingSetup)
-        if (strings.tipped(ImGui.button(strings.getString("btn.mocap.check_setup")), "btn.mocap.check_setup")) controller.checkSetup()
-        ImGui.endDisabled()
-        if (controller.checkingSetup) {
-            ImGui.sameLine()
-            val download = controller.setupDownload
-            MImGui.textDisabled(if (download != null) strings.getString("lbl.mocap.downloading_model", (download * 100).toInt())
-            else strings.getString("lbl.mocap.setup_checking"))
-        }
-        controller.setup?.let { s ->
-            if (s.ok) {
-                val api = strings.getString(if (s.api == "tasks") "lbl.mocap.api.tasks" else "lbl.mocap.api.solutions")
-                MImGui.successText(strings.getString("lbl.mocap.setup_ok", s.python ?: "?", s.mediapipe ?: "?", api))
-                s.model?.let { MImGui.textDisabled(strings.getString("lbl.mocap.setup_model", File(it).name)); Tooltips.always(it) }
-                s.fallback?.let { MImGui.warningText(strings.getString("lbl.mocap.setup_fallback", it)) }
-            } else {
-                MImGui.errorText(s.problem ?: "")
-                val hint = when (s.hint) {
-                    SetupHint.INSTALL_PYTHON -> "hint.mocap.install_python"
-                    SetupHint.INSTALL_MEDIAPIPE -> "hint.mocap.install_mediapipe"
-                    SetupHint.MODEL_FILE -> "hint.mocap.model_file"
-                    SetupHint.UPDATE_MEDIAPIPE -> "hint.mocap.update_mediapipe"
-                    else -> "hint.mocap.other"
+        labelled("lbl.mocap.model_path") {
+            val browse = strings.label("btn.mocap.browse_model")
+            val trailing = TrailingButtons.begin(browse)
+            if (ImGui.inputText("##model_path", modelPath)) saveSetup()
+            edited = ImGui.isItemDeactivatedAfterEdit() || edited
+            tooltip("lbl.mocap.model_path")
+            trailing.next()
+            if (strings.tipped(ImGui.button(browse), "btn.mocap.browse_model")) {
+                pickModel()?.let {
+                    modelPath.set(it)
+                    saveSetup()
+                    edited = true
                 }
-                ImGui.textWrapped(strings.getString(hint))
             }
         }
+        if (edited) controller.checkSetup(download = false)
+    }
+
+    private fun saveSetup() {
+        val current = settingsManager.editorSettings.mocap
+        settingsManager.updateMocapSettings(current.copy(pythonPath = pythonPath.get(), modelPath = modelPath.get()))
+    }
+
+    private fun setupStatus() {
+        if (!setupChecked) {
+            setupChecked = true
+            if (controller.setup?.ok != true) controller.checkSetup(download = false)
+        }
+        val checking = controller.checkingSetup
+        val setup = controller.setup
+        ImGui.pushTextWrapPos(statusWrapX())
+        when {
+            checking -> {
+                val download = controller.setupDownload
+                MImGui.textDisabled(
+                    if (download != null) {
+                        strings.getString("lbl.mocap.downloading_model", (download * 100).toInt())
+                    } else {
+                        strings.getString("lbl.mocap.setup_checking")
+                    },
+                )
+            }
+            setup == null -> Unit
+            setup.ok -> setupReady(setup)
+            else -> setupProblem(setup)
+        }
+        ImGui.popTextWrapPos()
+        ImGui.beginDisabled(checking)
+        val check = strings.label("btn.mocap.check_setup")
+        if (strings.tipped(MImGui.fitButton(check), "btn.mocap.check_setup")) controller.checkSetup()
+        ImGui.endDisabled()
+        if (checking || setup?.ok != false) return
+        val steps = strings.label("btn.mocap.setup_steps")
+        MImGui.sameLineIfFits(MImGui.buttonWidth(steps))
+        if (strings.tipped(MImGui.fitButton(steps), "btn.mocap.setup_steps")) openHelp()
+    }
+
+    private fun statusWrapX(): Float {
+        val corner = cornerOverlay?.takeIf { it.frame == ImGui.getFrameCount() } ?: return 0f
+        return corner.x - ImGui.getStyle().itemSpacingX - ImGui.getWindowPosX()
+    }
+
+    private fun setupReady(setup: SetupCheck) {
+        val python = setup.python ?: "?"
+        val mediapipe = setup.mediapipe ?: "?"
+        if (setup.modelPending) {
+            MImGui.successText(strings.getString("lbl.mocap.setup_tools_ok", python, mediapipe))
+            MImGui.textDisabled(strings.getString("lbl.mocap.model_pending"))
+            return
+        }
+        val api = strings.getString(if (setup.api == "tasks") "lbl.mocap.api.tasks" else "lbl.mocap.api.solutions")
+        MImGui.successText(strings.getString("lbl.mocap.setup_ok", python, mediapipe, api))
+        setup.model?.let { Tooltips.always(strings.getString("lbl.mocap.setup_model", it)) }
+        setup.fallback?.let { MImGui.warningText(strings.getString("lbl.mocap.setup_fallback", it)) }
+    }
+
+    private fun setupProblem(setup: SetupCheck) {
+        val hint = when (setup.hint) {
+            SetupHint.INSTALL_PYTHON -> "hint.mocap.install_python"
+            SetupHint.INSTALL_MEDIAPIPE -> "hint.mocap.install_mediapipe"
+            SetupHint.MODEL_FILE -> "hint.mocap.model_file"
+            SetupHint.UPDATE_MEDIAPIPE -> "hint.mocap.update_mediapipe"
+            else -> "hint.mocap.other"
+        }
+        MImGui.errorText(strings.getString(hint))
+        val problem = setup.problem ?: return
+        if (setup.hint == SetupHint.INSTALL_PYTHON || setup.hint == SetupHint.INSTALL_MEDIAPIPE) {
+            Tooltips.always(problem)
+        } else {
+            MImGui.textDisabled(problem)
+        }
+    }
+
+    private fun labelled(key: String, control: () -> Unit) {
+        MImGui.row(strings.getString(key), id = key, labelExtra = { tooltip(key) }, key = key, control = control)
     }
 
     private fun tooltip(key: String) {

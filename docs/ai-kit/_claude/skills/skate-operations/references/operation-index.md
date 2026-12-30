@@ -185,6 +185,7 @@
 | `skills.grant` | edit | skate-scenes | Gives a profile XP, points, or one rank of a skill for free and without its requirements; at least one of them; one undo step |
 | `skills.list` | query | skate-scenes | The game's skill trees and skills, with a profile's level, XP, points and ranks; 'refusal' says why the next rank cannot be unlocked (unknown\|max_rank\|excluded\|locked_by_skill\|level\|quest\|points) and is left out when it can |
 | `skills.refund` | edit | skate-scenes | Takes back the last bought rank of a skill for the points it cost; refused for a granted rank and while another unlocked skill needs it; one undo step |
+| `skills.rename` | edit | skate-scenes | Changes the id of a skill, the skills that require or exclude it, and the starting skills and slots of the Skills components in scenes and prefabs |
 | `skills.reset` | edit | skate-scenes | Clears a profile: its level, XP, points, ranks, slots and cooldowns; one undo step |
 | `skills.unlock` | edit | skate-scenes | Buys the next rank of a skill with a profile's points, under the rules of the game; one undo step |
 | `stats.list` | query | skate-scenes | An entity's stats (base, final value, bounds) and the live modifiers with their remaining time |

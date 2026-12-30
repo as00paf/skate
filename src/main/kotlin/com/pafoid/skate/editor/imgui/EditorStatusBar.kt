@@ -1,11 +1,13 @@
 package com.pafoid.skate.editor.imgui
 
+import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.data.EditorShortcuts
 import com.pafoid.skate.editor.events.CodeEvent
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.data.UiConstants.STATUS_BAR_HEIGHT
 import com.pafoid.skate.editor.scripting.code.CodeStatusText
 import com.pafoid.skate.editor.ui.actions.EditorViews
+import com.pafoid.skate.editor.ui.windows.assetBrowser.TileName
 import com.pafoid.skate.editor.ui.windows.debug.ConsoleCounts
 import com.pafoid.skate.editor.ui.windows.vcs.BranchStatusButton
 import com.pafoid.skate.editor.ui.windows.vcs.VcsModals
@@ -88,26 +90,19 @@ class EditorStatusBar(
             codeStatus?.let { codeStatus(it) }
             consoleErrors()
 
-            EditorToast.current()?.let { notice ->
-                ImGui.sameLine()
-                ImGui.textDisabled(" | ")
-                ImGui.sameLine()
-                if (EditorToast.isError) {
-                    MImGui.coloredText(notice, 1f, 0.4f, 0.4f)
-                } else {
-                    MImGui.coloredText(notice, 0.55f, 0.85f, 0.55f)
-                }
-            }
-
             val sceneName = currentScene?.name ?: stringManager.getString("lbl.status_bar.no_scene")
             val sceneText = stringManager.getString("lbl.status_bar.scene").format(sceneName)
             val textSize = ImGui.calcTextSize(sceneText)
             val windowWidth = ImGui.getWindowWidth()
             val buttonWidth = branchButton?.width() ?: 0f
             val gap = if (buttonWidth > 0f) ImGui.getStyle().itemSpacingX * 2f else 0f
+            val sceneX = windowWidth - textSize.x - buttonWidth - gap - 16f
 
-            ImGui.sameLine(windowWidth - textSize.x - buttonWidth - gap - 16f)
+            EditorToast.current()?.let { message(it, sceneX) }
+
+            ImGui.sameLine(sceneX)
             ImGui.text(sceneText)
+            UiProbe.item("lbl.status_bar.scene", sceneText)
             if (buttonWidth > 0f) {
                 ImGui.sameLine(windowWidth - buttonWidth - 16f)
                 branchButton?.render()
@@ -117,6 +112,22 @@ class EditorStatusBar(
 
         ImGui.popStyleVar(3)
         vcsModals?.render()
+    }
+
+    private fun message(notice: String, endX: Float) {
+        ImGui.sameLine()
+        ImGui.textDisabled(" | ")
+        ImGui.sameLine()
+        val line = notice.replace(LINE_BREAKS, " ")
+        val free = endX - ImGui.getCursorPosX() - ImGui.getStyle().itemSpacingX * 2f
+        val shown = TileName.middleEllipsis(line, free) { ImGui.calcTextSize(it).x }
+        if (EditorToast.isError) {
+            MImGui.coloredText(shown, 1f, 0.4f, 0.4f)
+        } else {
+            MImGui.coloredText(shown, 0.55f, 0.85f, 0.55f)
+        }
+        UiProbe.item("status_bar.message", shown)
+        if (shown != notice) Tooltips.always(notice)
     }
 
     private fun consoleErrors() {
@@ -173,3 +184,4 @@ class EditorStatusBar(
 }
 
 private const val CONSOLE_WINDOW = "window.console"
+private val LINE_BREAKS = Regex("\\s*\\R\\s*")

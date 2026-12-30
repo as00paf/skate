@@ -6,9 +6,12 @@ Exporter le projet construit une copie de votre jeu que d'autres peuvent jouer s
 
 L'export rassemble les scènes et ressources dont votre jeu a besoin, les met dans un seul fichier (`game.bin` avec un `manifest.json`) et, pour un build Windows, ajoute le programme du jeu sous forme d'un `.exe` au nom de votre projet. Le `.exe` a l'icône du projet et contient son propre Java : les joueurs n'ont rien à installer. Le résultat va dans un dossier de sortie que vous choisissez.
 
-Il y a deux cibles :
+Il y a cinq cibles :
 
 - **Build Windows** : un dossier de jeu complet que vous pouvez zipper et partager. Il a besoin du programme du jeu (le **jar du jeu**). Si la fenêtre ne le trouve pas, lancez `gradlew gameJar` dans le dossier du code source du moteur ou choisissez un jar vous-même.
+- **Build Linux** : le programme du jeu pour Linux et `run-game.sh`, qui le démarre. Les joueurs ont besoin de Java 17 ou plus récent.
+- **Build macOS** : la même chose pour macOS (Intel et Apple silicon). Les joueurs ont besoin de Java 17 ou plus récent.
+- **Android** : un APK à installer sur un appareil, ou un App Bundle pour Google Play. Il a besoin du SDK Android et du modèle de lecteur Android du moteur ; l'identifiant du paquet et le keystore de signature sont dans les [Paramètres du projet](project_settings.md) > **Android**.
 - **Pack de ressources seul** : seulement `game.bin` et `manifest.json`, pour un programme de jeu existant.
 
 ## Comment l'utiliser

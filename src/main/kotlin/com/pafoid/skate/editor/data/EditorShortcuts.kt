@@ -1,5 +1,8 @@
 package com.pafoid.skate.editor.data
 
+import com.pafoid.skate.engine.core.StringManager
+import com.pafoid.skate.engine.input.ActionBinding
+import com.pafoid.skate.engine.input.BindingNames
 import com.pafoid.skate.engine.input.InputBinding
 import org.lwjgl.glfw.GLFW
 import kotlin.reflect.KMutableProperty1
@@ -7,10 +10,12 @@ import kotlin.reflect.KMutableProperty1
 data class KeyCombo(val key: Int, val ctrl: Boolean = false, val shift: Boolean = false, val alt: Boolean = false) {
     val isBound: Boolean get() = key >= 0
 
-    fun display(): String = if (!isBound) UNBOUND else buildString {
-        if (ctrl) append("Ctrl+")
-        if (shift) append("Shift+")
-        if (alt) append("Alt+")
+    fun display(): String = if (isBound) text() else UNBOUND
+
+    private fun text() = buildString {
+        if (ctrl) append(KeyNames.modifier("ctrl")).append('+')
+        if (shift) append(KeyNames.modifier("shift")).append('+')
+        if (alt) append(KeyNames.modifier("alt")).append('+')
         append(KeyNames.name(key))
     }
 
@@ -182,29 +187,17 @@ object EditorFocus {
 }
 
 object KeyNames {
-    private val special = mapOf(
-        GLFW.GLFW_KEY_ESCAPE to "Esc", GLFW.GLFW_KEY_ENTER to "Enter", GLFW.GLFW_KEY_TAB to "Tab",
-        GLFW.GLFW_KEY_BACKSPACE to "Backspace", GLFW.GLFW_KEY_INSERT to "Insert", GLFW.GLFW_KEY_DELETE to "Del",
-        GLFW.GLFW_KEY_RIGHT to "Right", GLFW.GLFW_KEY_LEFT to "Left", GLFW.GLFW_KEY_DOWN to "Down", GLFW.GLFW_KEY_UP to "Up",
-        GLFW.GLFW_KEY_PAGE_UP to "PgUp", GLFW.GLFW_KEY_PAGE_DOWN to "PgDn", GLFW.GLFW_KEY_HOME to "Home", GLFW.GLFW_KEY_END to "End",
-        GLFW.GLFW_KEY_SPACE to "Space", GLFW.GLFW_KEY_LEFT_SHIFT to "Left Shift", GLFW.GLFW_KEY_RIGHT_SHIFT to "Right Shift",
-        GLFW.GLFW_KEY_LEFT_CONTROL to "Left Ctrl", GLFW.GLFW_KEY_RIGHT_CONTROL to "Right Ctrl",
-        GLFW.GLFW_KEY_LEFT_ALT to "Left Alt", GLFW.GLFW_KEY_RIGHT_ALT to "Right Alt",
-        GLFW.GLFW_KEY_MINUS to "-", GLFW.GLFW_KEY_EQUAL to "=", GLFW.GLFW_KEY_COMMA to ",", GLFW.GLFW_KEY_PERIOD to ".",
-        GLFW.GLFW_KEY_SLASH to "/", GLFW.GLFW_KEY_SEMICOLON to ";", GLFW.GLFW_KEY_APOSTROPHE to "'",
-        GLFW.GLFW_KEY_LEFT_BRACKET to "[", GLFW.GLFW_KEY_RIGHT_BRACKET to "]", GLFW.GLFW_KEY_BACKSLASH to "\\",
-        GLFW.GLFW_KEY_GRAVE_ACCENT to "`",
-    )
+    @Volatile
+    var strings: StringManager? = null
 
     val modifiers = setOf(
         GLFW.GLFW_KEY_LEFT_CONTROL, GLFW.GLFW_KEY_RIGHT_CONTROL, GLFW.GLFW_KEY_LEFT_ALT, GLFW.GLFW_KEY_RIGHT_ALT,
         GLFW.GLFW_KEY_LEFT_SUPER, GLFW.GLFW_KEY_RIGHT_SUPER,
     )
 
-    fun name(key: Int): String = special[key] ?: when (key) {
-        in GLFW.GLFW_KEY_A..GLFW.GLFW_KEY_Z, in GLFW.GLFW_KEY_0..GLFW.GLFW_KEY_9 -> key.toChar().toString()
-        in GLFW.GLFW_KEY_F1..GLFW.GLFW_KEY_F25 -> "F${key - GLFW.GLFW_KEY_F1 + 1}"
-        in GLFW.GLFW_KEY_KP_0..GLFW.GLFW_KEY_KP_9 -> "Num ${key - GLFW.GLFW_KEY_KP_0}"
-        else -> "Key $key"
-    }
+    fun name(key: Int): String = BindingNames.of(ActionBinding.Key(key)).resolve(::text)
+
+    fun modifier(id: String): String = text("lbl.key.modifier.$id") ?: id.replaceFirstChar(Char::uppercase)
+
+    private fun text(key: String): String? = strings?.takeIf { it.hasString(key) }?.getString(key)
 }

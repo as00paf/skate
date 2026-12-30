@@ -1,5 +1,7 @@
 package com.pafoid.skate.engine.render.particles
 
+import org.joml.Vector3f
+
 /** Structure of arrays; killing a particle moves the last one into its slot, so order is not stable. */
 class ParticlePool(capacity: Int = 0) {
     var capacity = 0
@@ -58,6 +60,20 @@ class ParticlePool(capacity: Int = 0) {
     }
 
     fun normalizedAge(i: Int): Float = (age[i] / life[i]).coerceIn(0f, 1f)
+
+    /** Puts the middle of the live particles in [center]; the radius around it that holds all their centres. */
+    fun bounds(center: Vector3f): Float {
+        if (count == 0) return 0f
+        var minX = posX[0]; var minY = posY[0]; var minZ = posZ[0]
+        var maxX = minX; var maxY = minY; var maxZ = minZ
+        for (i in 1 until count) {
+            minX = minOf(minX, posX[i]); maxX = maxOf(maxX, posX[i])
+            minY = minOf(minY, posY[i]); maxY = maxOf(maxY, posY[i])
+            minZ = minOf(minZ, posZ[i]); maxZ = maxOf(maxZ, posZ[i])
+        }
+        center.set(minX + maxX, minY + maxY, minZ + maxZ).mul(0.5f)
+        return center.distance(maxX, maxY, maxZ)
+    }
 
     fun clear() {
         count = 0

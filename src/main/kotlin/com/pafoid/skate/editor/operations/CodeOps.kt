@@ -109,6 +109,21 @@ object CodeOps {
         return (session.codeErrors + host.loadErrors).distinct()
     }
 
+    fun requireLoaded(session: EditorSession) {
+        val errors = loadErrors(session).ifEmpty { return }
+        val root = session.projectFile.parentFile
+        throw OpFailure(
+            "Code errors (fix Code/: project scripts load again at the next run, the module at code.build):\n" +
+                errors.joinToString("\n") { "  " + it.copy(path = QueryOps.projectPath(it.path, root)) },
+        )
+    }
+
+    fun <T> render(session: EditorSession, body: (RenderHost, ProjectModuleHost?) -> T): Pair<T, List<String>> {
+        requireLoaded(session)
+        val (outcome, errors) = session.collectModuleErrors { body(session.renderHost(), session.moduleHost) }
+        return outcome to errors.map { it.toString() }.distinct()
+    }
+
     private fun moduleEntries(host: ProjectModuleHost): List<String> {
         val owner = "${host.projectDir.name}/$CODE_DIR"
         val ledger = HookLedger.process

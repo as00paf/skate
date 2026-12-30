@@ -58,6 +58,7 @@ internal class ReplayVideoJob(
         val world = EnginePlayWorld(engine, scene)
         world.settle()
         world.waitForScripts()
+        request.module?.startPlay(engine)
         var exported: Exported? = null
         val run = ScenePlayer(request.dt, request.timeline)
             .play(SoundingWorld(world, engine), request.frames) { frame ->
