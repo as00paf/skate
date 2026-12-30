@@ -56,7 +56,7 @@ if (hostLwjglNatives != null) {
 tasks.test {
     useJUnitPlatform()
     workingDir = rootProject.projectDir
-    maxHeapSize = "1G"
+    maxHeapSize = "2G"
     val ktsCache = rootProject.layout.buildDirectory.dir("kts-cache").map { it.asFile.absolutePath }
     jvmArgumentProviders += CommandLineArgumentProvider { listOf("-Dskate.scripts.compileCache=${ktsCache.get()}") }
 }
