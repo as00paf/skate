@@ -20,6 +20,8 @@ import com.pafoid.skate.engine.ecs.Nesting
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.IkSetup
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
+import com.pafoid.skate.engine.ecs.components.RagdollComponent
+import com.pafoid.skate.engine.ecs.components.RagdollState
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.WarpTarget
@@ -33,15 +35,19 @@ import org.joml.Quaternionf
 import org.joml.Vector3f
 import java.util.IdentityHashMap
 
+@Suppress("TooManyFunctions")
 class AnimationSystem(
     /** Null: everything updates every frame. */
     var visibility: AnimationVisibility? = null,
     var eventSystem: EventSystem? = null,
-) : System() {
+) : System(), FrameListener {
     override val runsInEditMode: Boolean get() = true
 
     /** Paused in replay mode: the recorded pose drives the skin (animation.replay.PoseTrack). */
     override val runsInReplay: Boolean get() = false
+
+    /** The engine's own flag: `Scene.isRunning` is still false in the first frame of a restarted scene. */
+    var playing: () -> Boolean = { scene.isRunning }
 
     /** World space; wired to the renderer's debug drawer by the engine. */
     var ikDebugSink: IkDebugSink? = null
@@ -66,6 +72,40 @@ class AnimationSystem(
         maskPoses.clear()
     }
 
+    override fun beginFrame() = poseNewcomers()
+
+    override fun endFrame() = poseNewcomers()
+
+    /**
+     * A character is drawn before its first update when the game is held for loading, or when it spawned after this
+     * system ran: it shows the start of its first clip instead of the bind pose.
+     */
+    private fun poseNewcomers() {
+        if (!playing()) return
+        animated.forEach { go ->
+            val animator = go.getComponent<Animator>()?.takeUnless { it.started } ?: return@forEach
+            val skeleton = go.getComponent<SkeletonComponent>() ?: return@forEach
+            val ragdoll = go.getComponent<RagdollComponent>()?.state ?: RagdollState.ANIMATED
+            if (ragdoll == RagdollState.ANIMATED) showFirstPose(AnimatedGameObject(animator, skeleton))
+        }
+    }
+
+    private fun showFirstPose(ago: AnimatedGameObject) {
+        val animator = ago.animator
+        val pose = ago.skeleton.pose
+        val machine = animator.stateMachine
+        val root = movedRoot(ago)
+        if (machine != null) {
+            writeMachinePose(ago, machine, root, 0f)
+        } else {
+            if (!animator.isPlaying || animator.currentAnimation == null) return
+            animator.applyPose(ago.skeleton)
+            root?.let { RootMotion.pin(pose.localTransforms[it.index], it, animator.rootMotion) }
+        }
+        SkeletonMath.buildSkinMatrices(pose, ago.skeleton.matrixPalette)
+        ago.skeleton.markPaletteDirty()
+    }
+
     override fun update(dt: Float) {
         if (!scene.isRunning) {
             previewInEditMode(dt)
@@ -81,7 +121,8 @@ class AnimationSystem(
                 go.getComponent<SkeletonComponent>() ?: return@forEach,
             )
             val gate = gates.getOrPut(ago.skeleton) { AnimationUpdateGate() }
-            val step = gate.consume(lodInterval(ago), dt)
+            ago.animator.beginUpdate()
+            val step = gate.consume(if (ago.animator.starting) 0f else lodInterval(ago), dt)
             if (step <= 0f && dt > 0f) {
                 skipped++
                 return@forEach
@@ -153,7 +194,7 @@ class AnimationSystem(
         val rider = ago.skeleton.gameObject?.getComponent<MountRiderComponent>()
         val side = rider?.let { CarrySide.ofSocket(it.carrySocket) }
         val goal = if (rider?.carried == true && side != null) 1f else 0f
-        val step = if (Animator.CARRY_FADE_SECONDS <= 0f) 1f else dt / Animator.CARRY_FADE_SECONDS
+        val step = if (animator.starting || Animator.CARRY_FADE_SECONDS <= 0f) 1f else dt / Animator.CARRY_FADE_SECONDS
         animator.carryWeight = if (goal > animator.carryWeight) minOf(goal, animator.carryWeight + step) else maxOf(goal, animator.carryWeight - step)
         if (animator.carryWeight <= 0f) return
         animator.carrySide = side ?: animator.carrySide
@@ -182,6 +223,23 @@ class AnimationSystem(
         return base.second
     }
 
+    /** The bone whose movement moves the object instead of the pose. */
+    private fun movedRoot(ago: AnimatedGameObject): RootBone? {
+        val animator = ago.animator
+        if (!animator.rootMotion.enabled) return null
+        val pose = ago.skeleton.pose
+        return animator.rootBone(pose.skeleton)?.takeIf { it.index in pose.localTransforms.indices }
+    }
+
+    private fun writeMachinePose(ago: AnimatedGameObject, machine: AnimationStateMachine, root: RootBone?, dt: Float) {
+        val pose = ago.skeleton.pose
+        val result = masked(ago, machine.pose, dt)
+        for (i in 0 until minOf(result.boneCount, pose.localTransforms.size)) {
+            result.toMatrix(i, pose.localTransforms[i])
+        }
+        if (root != null) RootMotion.pin(pose.localTransforms[root.index], root, ago.animator.rootMotion)
+    }
+
     private fun updateAnimation(ago: AnimatedGameObject, dt: Float, editMode: Boolean = false) {
         val animator = ago.animator
         val pose = ago.skeleton.pose
@@ -195,25 +253,22 @@ class AnimationSystem(
             return
         }
 
-        val root = if (animator.rootMotion.enabled) animator.rootBone(skeleton)?.takeIf { it.index in pose.localTransforms.indices } else null
+        val root = movedRoot(ago)
 
         val machine = animator.stateMachine
         if (machine != null) {
             machine.rootMotion = root?.let { it to animator.rootMotion }
             if (machine.pinRoot == null && machine.controller.states.any { it.pinRoot }) machine.pinRoot = animator.rootBone(skeleton)
             val advancing = editMode || !animator.controllerPaused
-            if (advancing) machine.update(dt)
-            if (!editMode) publishEvents(ago, machine)
-            val result = masked(ago, machine.pose, dt)
-            for (i in 0 until minOf(result.boneCount, pose.localTransforms.size)) {
-                result.toMatrix(i, pose.localTransforms[i])
+            if (advancing) {
+                if (!editMode && !machine.isStarted) machine.start()
+                machine.update(dt)
             }
-            if (root != null) {
-                RootMotion.pin(pose.localTransforms[root.index], root, animator.rootMotion)
-                if (advancing && !editMode) {
-                    animator.addRootMotion(warpedMachineMotion(ago, machine, root) ?: machine.rootDelta)
-                    applyRootMotion(ago)
-                }
+            if (!editMode) publishEvents(ago, machine)
+            writeMachinePose(ago, machine, root, dt)
+            if (root != null && advancing && !editMode) {
+                animator.addRootMotion(warpedMachineMotion(ago, machine, root) ?: machine.rootDelta)
+                applyRootMotion(ago)
             }
             machine.controller.tilts.takeIf { it.isNotEmpty() }?.let { tilts ->
                 BoneTilts.apply(tilts, machine.parameters, skeleton, pose.localTransforms) { machine.stateWeight(it.states) }

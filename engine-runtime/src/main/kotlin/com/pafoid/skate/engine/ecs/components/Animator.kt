@@ -65,6 +65,25 @@ data class Animator(
     @Transient
     var stateMachine: AnimationStateMachine? = null
 
+    /** False until the running game shows this Animator's first pose; what comes before it is never faded from. */
+    @Transient
+    var started: Boolean = false
+        private set
+
+    /** True during the update that shows the first pose: IK and a carried board do not fade in then. */
+    @Transient
+    var starting: Boolean = false
+        private set
+
+    /** Called by `AnimationSystem` before each update of the running game, skipped or not. */
+    fun beginUpdate() {
+        starting = !started
+        if (!starting) return
+        started = true
+        blendTime = 0f
+        previousAnimation = null
+    }
+
     /** Rate of the single clip played without a controller. */
     @Transient
     var playbackSpeed: Float = 1f
