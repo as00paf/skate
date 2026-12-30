@@ -1,8 +1,8 @@
 id: CLI-88
 title: A dry run reports image files that are gone afterwards
-status: todo
+status: doing
 priority: P3
-assignee: 
+assignee: skate-cli
 deps: 
 note: 
 created: 2026-12-29
