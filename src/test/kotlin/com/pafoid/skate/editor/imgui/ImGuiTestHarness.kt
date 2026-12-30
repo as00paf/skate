@@ -1,5 +1,7 @@
 package com.pafoid.skate.editor.imgui
 
+import com.pafoid.skate.editor.automation.UiProbe
+import com.pafoid.skate.editor.imgui.components.InspectorLabels
 import com.pafoid.skate.editor.imgui.theme.ThemeLibrary
 import com.pafoid.skate.editor.settings.AppearanceSettings
 import com.pafoid.skate.engine.assets.Assets
@@ -111,9 +113,31 @@ object ImGuiTestHarness {
     }
 }
 
+fun drawnRows(draw: () -> Unit): List<String> {
+    UiProbe.active = true
+    try {
+        draw()
+        UiProbe.endFrame()
+        return UiProbe.lastFrame.map { it.node.text }
+    } finally {
+        UiProbe.active = false
+    }
+}
+
+private fun onlyComparesLabels(): Boolean = StackWalker.getInstance().walk { frames ->
+    frames.anyMatch {
+        it.className == InspectorLabels::class.java.name && it.methodName == InspectorLabels::sharedPrefix.name
+    }
+}
+
 fun keyStrings(requested: MutableCollection<String>, known: Boolean = true, marked: Boolean = false): StringManager =
     mockk<StringManager>(relaxed = true) {
-        val show = { key: String -> requested += key; if (marked) "!!$key!!" else key }
+        val show = { key: String ->
+            if (!onlyComparesLabels()) {
+                requested += key
+            }
+            if (marked) "!!$key!!" else key
+        }
         every { getString(any()) } answers { show(firstArg()) }
         every { getString(any(), *anyVararg()) } answers { show(firstArg()) }
         every { hasString(any()) } returns known

@@ -3,6 +3,7 @@ package com.pafoid.skate.editor.imgui.components
 import com.pafoid.skate.editor.imgui.ImGuiStyleManager
 import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.editor.imgui.MImGui
+import com.pafoid.skate.editor.imgui.drawnRows
 import com.pafoid.skate.editor.imgui.keyStrings
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.theme.ThemeLibrary
@@ -134,7 +135,7 @@ class TerrainInspectorRenderTest {
     fun TerrainInspector_PresetAndToolsComeBeforeAdvanced_AndRerollIsGrouped() {
         ImGuiStyleManager.library = ThemeLibrary.load(File(Assets.Themes.DIR))
         MImGui.strings = strings
-        draw(terrain(), frames = 1)
+        val rows = drawnRows { draw(terrain(), frames = 1) }.map { it.removeSurrounding("!!") }
         val order = requested.toList()
         fun at(key: String) =
             order.indexOf("component.TerrainComponent.$key").also { assertTrue(it >= 0, "$key drawn") }
@@ -146,8 +147,11 @@ class TerrainInspectorRenderTest {
         for (raw in rawSettings) {
             assertTrue(at("asset.none") < at(raw), "$raw after the tools and sections")
         }
+        val seeds = listOf("seedName", "seedOffset", "rerollButton")
+        val expectedRows = (rawSettings + seeds).map { "component.TerrainComponent.$it" }
+        assertEquals(emptyList<String>(), expectedRows.filterNot { it in rows }, "rows not drawn")
         val group = at("section.reroll")
-        for (seed in listOf("seedName", "seedOffset", "rerollButton")) {
+        for (seed in seeds) {
             assertTrue(group < at(seed), "$seed under Reroll")
         }
         assertTrue(at("collider") < group, "settings before the Reroll group")
