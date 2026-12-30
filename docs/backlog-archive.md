@@ -2984,6 +2984,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **GPL-145** `P1` Follow camera stays beside the car after a reset in a corner
   - Do: (docs/audit/ux/qa-51/A9-2.md A9-10) R in a corner leaves the camera 45 to 60 degrees off for the rest of the race: it swings back only below Auto Align Max Angle (40), and a teleport by script does not reset it. Let a teleport of the target put the camera behind it at once. Check a hand-brake spin, which turns the car past 40 degrees too, and set the Racing template's angle if that needs it.
   - Done when: tests show the camera behind the car after a teleport at 60 degrees and some seconds after a spin past 40 degrees while driving on; seen in the exported Racing.
+- [x] **GPL-141** `P3` The free-fly camera cannot be used with a gamepad
+  - Do: (docs/audit/ux/qa-51/A9-1.md A9-4) it reads keyboard and mouse only, so Big Island and the Feature Showcase cannot be played with a gamepad. Left stick flies, right stick turns, up and down on buttons that do not clash with Big Island's X and Y.
+  - Done when: a test flies and turns the camera with a gamepad; Big Island's instructions name the sticks (NEEDS SMP if the text is theirs); docs/samples.md is updated.
 
 ## In-game UI — `GUI` (`skate-gameui`)
 
@@ -3243,6 +3246,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **GUI-71** `P2` Text outline and shadow on UITextComponent
   - Do: from CB-22: CrashBang! needs four dark copies per race text (28 extra entities per scene) because text has no outline. Add an outline (colour, width) and a drop shadow to UITextComponent on every backend, with inspector rows, script access and the operation (rule 15), and place an example in the Feature Showcase.
   - Done when: outlined text reads on white and on black on OpenGL, Vulkan and GL ES, and costs nothing when off.
+- [x] **GUI-72** `P3` A long quest message is cut at the end
+  - Do: (docs/audit/ux/qa-51/A10.md A10-6) the message shows Collect the three orbs and bring them to the pa. Let the message wrap or grow, in both languages.
+  - Done when: a test shows the whole text of a long message at 1280x720, and a shot shows it.
 
 ## Scripting — `SCR` (`skate-scripting`)
 
@@ -5038,6 +5044,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **EDT-370** `P1` Animator: low frame rate while another controller than the character's is open
   - Do: (docs/audit/ux/qa-51/A12.md A12-3) from about 80 to 40 frames per second, and 6 to 11 after Play. Measure first; the likely cause is that canUseOnPreview reads the controller file from the disk on every frame. Look the controller up when it changes.
   - Done when: the steps of A12-3 give the same frame count for each controller, and a test shows no file read per frame.
+- [x] **EDT-364** `P1` Quests, Shops, Currencies: ids cannot be changed, and quest rewards are not shown
+  - Do: (docs/audit/ux/qa-51/A11.md A11-2) new entries keep ids such as quest_1, and no field changes them, though scripts, prices and requirements use them. Add ID fields as Weapons and Skills have; what points at an id follows a rename (also check a renamed weapon that a character carries). Show and edit the rewards of a quest. MCP and CLI use the same operations (GameEngine.md rule 15).
+  - Done when: a quest with a chosen id and a reward, a shop and a currency are made without editing a file, a rename keeps its references, by test and seen in a window.
+  - EDT-363 made DefinitionFields.id and FieldRefusals (id field with a message) and GameDataFile: use them.
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -5823,6 +5833,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **TLG-194** `P3` Builder and herd scripts: four small fixes from the skill review
   - Do: (1) (observation 0270) treat AbstractMethodError as stale classes, with the retry that skips the build cache. (2) (0165) the result has a warning line when the log says 'Deprecated Gradle features were used', because CI fails on it. (3) (0229) comment-scan.sh reports a path it does not know as ??, not as QA, and maps engine/launcher to TLG. (4) (0265) the pre-commit hook retries its git call once on 'unable to read' and says that a repack may be running.
   - Done when: a builder test for (1) and (2) with recorded logs; comment-scan.sh lists an unknown path under ??; (4) by a test with a git that fails once.
+- [x] **TLG-196** `P2` A landing that changes a template script runs the tests that play that template
+  - Do: SMP-80 changed templates/fps/arena.kts and landed (60c06da54), but FpsArenaPlayTest failed only in the CI of batch 87. Check in that landing's job which test classes were chosen and why this one was not, then make a change under src/main/resources/templates choose the tests that play it.
+  - Done when: the choice for a change of fps/arena.kts holds FpsArenaPlayTest; by test.
 
 ## Quality — `QA` (`skate-qa`)
 
@@ -6819,6 +6832,12 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **CLI-90** `P0` Running a scenario in the Tests window closes the editor
   - Do: (docs/audit/ux/qa-51/A12.md A12-1) a scenario of the Feature Showcase, run from the Tests window, aborts the JVM: No context is current, DebrisSystem.uploadLooks > RuntimeMeshPool.upload > glGenBuffers on the thread scenario-tests. PieceMeshUploads.POOL.available only asks whether a graphics device exists. Make sure that headless runs inside the editor never make GL calls, for every upload path and not only broken pieces (CLI-29 fixed the same for skate test); check scene.run and the MCP server of a running editor too.
   - Done when: Run All on a fresh Feature Showcase finishes in the Tests window, and a test runs a breaking scene off the render thread with a device present.
+- [x] **CLI-91** `P3` skate validate does not say that the AI kit is outdated when the engine kept its version
+  - Do: (CB-28) the kit check compares the version string only: an engine refreshed under the same version (v0.46.0.1.19) carries newer kit files, and validate gives no warning, while skate ai update then rewrites 9 files. Compare the contents (.skate-ai-kit.json has the hashes).
+  - Done when: a test shows the warning for a kit with the same version and other contents, and none for a current kit or for files the user changed.
+- [x] **CLI-87** `P3` component.set still accepts bad numbers inside nested structures and lists
+  - Do: found in CLI-82 (FieldRefusal checks numbers and vectors of the component's own fields only). Wheel lists, terrain recipes and other nested @Range values are refused by the Properties fields but not by component.set. Walk nested values with the same FieldRange rule and name the path in the message.
+  - Done when: a test shows a bad value in a wheel list is refused with its path, and a good one is set.
 
 ## Samples & templates — `SMP` (`skate-samples`)
 
@@ -7111,6 +7130,12 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **SMP-76** `P3` Tetris: instructions, a cut-off French title and a pause text that is too wide
   - Do: (docs/audit/ux/qa-51/A9-1.md A9-6, A9-7, U3) H shows the instructions during a game, not only in the menu; PARTIE TERMINÉE fits on the game-over screen; the gamepad pause text fits in the well.
   - Done when: seen in captures of a new Tetris project in English and French.
+- [x] **SMP-86** `P2` The surfaces shot of the Showcase differs from its baseline
+  - Do: (found in CLI-90) CaptureThenHeadlessGpuTest is red on Scenarios/shots/surfaces: 390 pixels, 0.301 % against a limit of 0.200 %, also without CLI-90. The skater's pose and a distant object differ. Find the change that moved them, and take the baseline again only when it is intended.
+  - Done when: CaptureThenHeadlessGpuTest passes and the commit message names the cause.
+- [x] **SMP-81** `P3` Feature Showcase: five station keys do a second thing
+  - Do: (docs/audit/ux/qa-51/A10.md A10-2) first of the A10 tasks. Y (collect an orb) also opens the replay and freezes the game, V (clear stats) starts the cutscene, T (deliver) takes control of a character, H (trophy case) toggles the instructions, B starts the quest and opens the inventory; G, H and V are also the attack keys at Items and AI. Give each key one job and change the signs and panels with it.
+  - Done when: a test compares the default keys of the project with each other and with the engine's and fails on a clash in the same context; the five keys are seen in a window.
 
 ## CrashBang! game (separate repo, built as an engine user) — `CB` (`skate-gamedev`)
 
