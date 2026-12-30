@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.systems
 
 import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.save.GameSaves
 import com.pafoid.skate.engine.assets.save.SaveGameStore
 import com.pafoid.skate.engine.assets.serialization.Serializer
@@ -55,12 +56,14 @@ class ProjectGameSavesTest {
         every { it.openGameSaves(any(), any()) } answers {
             val name = firstArg<String>()
             opened += name
-            val folder = File(dir, "saves/$name")
+            val folder = secondArg<File>()
             current?.takeIf { s -> s.store.directory == folder } ?: GameSaves(SaveGameStore(folder)).also { s -> current = s }
         }
         every { it.closeGameSaves() } answers { current = null }
         every { it.gameSaves } answers { current }
     }
+
+    private fun slotFile(slot: String) = File(ProjectLayout.playSavesDir(File(dir, "Island")), "$slot.sksave")
 
     private fun scriptSaves(slot: String): Boolean {
         var saved = false
@@ -96,7 +99,7 @@ class ProjectGameSavesTest {
         assertEquals(listOf("Island"), opened)
         assertNotNull(engine.gameSaves)
         assertTrue(scriptSaves("slot-1"), "ctx.saves saves while the project is open")
-        assertTrue(File(dir, "saves/Island/slot-1.sksave").isFile)
+        assertTrue(slotFile("slot-1").isFile)
 
         projects.closeProject()
         assertNull(engine.gameSaves, "closed with the project")
@@ -115,7 +118,7 @@ class ProjectGameSavesTest {
         assertTrue(projects.openProjectFile(file))
         assertEquals(listOf("Island", "Island"), opened)
         assertTrue(scriptSaves("slot-1"))
-        assertTrue(File(dir, "saves/Island/slot-1.sksave").isFile)
+        assertTrue(slotFile("slot-1").isFile)
         assertTrue(created !== engine.gameSaves, "a fresh instance after the close")
 
         assertTrue(projects.openProjectFile(file))
