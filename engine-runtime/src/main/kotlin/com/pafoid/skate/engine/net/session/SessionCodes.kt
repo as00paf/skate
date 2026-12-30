@@ -33,7 +33,7 @@ internal class SessionCodes(private val session: SessionCore) {
             return
         }
         val token = attempt
-        val request = JoinCodeRequest(port, config.protocolVersion, service.lanAddresses())
+        val request = JoinCodeRequest(port, config.protocolVersion, session.lanAddresses)
         val code = HostedJoinCode(service.resolver, request) { changed ->
             onCurrent(token) { published(changed, null) }
         }

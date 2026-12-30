@@ -12,3 +12,4 @@ updated: 2026-12-29
 - Done when: a test holds hips and hands still (within 5 cm) while he holds still on the wall and the ladder, and the hips follow the body once in each move; before and after shots of each move.
 - Design approved by the lead (docs/design/ANI-85.md, bbab739be): slice a first, then slice b. The three durations (running vault, climb up, shimmy) wait for the human's answer and only touch slice b.
 - Human, 2026-12-29: running vault 0.35 s; climb up 1.2 s in Parkour, the Showcase Walker and the skater's climb out (engine default stays 0.7 s); shimmy 0.8 m/s in Parkour.
+- 2026-12-29: slice a reviewed and accepted (6c968ea60, agents/animation), not landed: slice b follows, both land together.

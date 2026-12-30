@@ -12,7 +12,8 @@ import java.io.File
 
 class PrefabStore(private val serializer: Serializer) {
 
-    fun save(asset: PrefabAsset, file: File) {
+    /** Returns the text written. */
+    fun save(asset: PrefabAsset, file: File): String {
         val root = JsonObject(
             mapOf(
                 "id" to JsonPrimitive(asset.id),
@@ -20,16 +21,18 @@ class PrefabStore(private val serializer: Serializer) {
             )
         )
         file.parentFile?.mkdirs()
-        file.writeText(serializer.encodeFile(FileKind.PREFAB, root))
+        return serializer.encodeFile(FileKind.PREFAB, root).also(file::writeText)
     }
 
     /** Refuses a file with Git conflict markers with a clear error instead of a JSON parse error. */
-    fun load(file: File): PrefabAsset {
-        val text = file.readText()
+    fun load(file: File): PrefabAsset = decode(file.readText(), file)
+
+    /** As [load], for [text] already read from [file]. */
+    fun decode(text: String, file: File): PrefabAsset {
         if (hasConflictMarkers(text)) throw PrefabConflictException(file.name)
         val root = serializer.savedJson(FileKind.PREFAB, text).jsonObject
-        val id = root.string("id") ?: throw IllegalStateException("Prefab '${file.name}' has no id")
-        val template = root.obj("template") ?: throw IllegalStateException("Prefab '${file.name}' has no template")
+        val id = checkNotNull(root.string("id")) { "Prefab '${file.name}' has no id" }
+        val template = checkNotNull(root.obj("template")) { "Prefab '${file.name}' has no template" }
         return PrefabAsset(id, template)
     }
 

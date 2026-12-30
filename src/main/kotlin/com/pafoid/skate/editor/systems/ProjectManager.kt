@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.systems
 
+import com.pafoid.skate.editor.commands.input.copyFrom
 import com.pafoid.skate.editor.commands.project.ProjectSceneList
 import com.pafoid.skate.editor.events.EditorError
 import com.pafoid.skate.editor.events.ProjectEvent
@@ -400,9 +401,14 @@ class ProjectManager(
         return project.scenesPath.filter { it !in scenesBefore }.map { File(it).absoluteFile.normalize() }
     }
 
-    private fun takeSettings(open: Project, read: Project) = Project::class.java.declaredFields
-        .filter { !Modifier.isStatic(it.modifiers) && it.trySetAccessible() }
-        .forEach { it.set(open, it.get(read)) }
+    private fun takeSettings(open: Project, read: Project) {
+        val mappings = open.gameplaySettings.inputMappings
+        Project::class.java.declaredFields
+            .filter { !Modifier.isStatic(it.modifiers) && it.trySetAccessible() }
+            .forEach { it.set(open, it.get(read)) }
+        mappings.copyFrom(read.gameplaySettings.inputMappings)
+        open.gameplaySettings = read.gameplaySettings.copy(inputMappings = mappings)
+    }
 
     fun saveSceneList(): Boolean {
         val project = currentProject ?: return false
