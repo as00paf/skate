@@ -1,0 +1,23 @@
+// EDT-356: with an unsaved scene, Enter in the branch search shows why the switch is refused, until a second Enter. --project <the project of EDT-356.md> --seconds 30
+{"op":"wait","path":"window.hierarchy/Camera","timeout":2400}
+{"op":"wait","seconds":3}
+{"op":"click","path":"window.game_viewport/viewport.image","button":"right"}
+{"op":"wait","frames":10}
+{"op":"click","path":"window.game_viewport/context.viewport.create_3d_object"}
+{"op":"wait","frames":20}
+{"op":"click","path":"window.game_viewport/context.viewport.create_3d_object.cube"}
+{"op":"wait","path":"window.hierarchy/Cube"}
+{"op":"click","x":1862,"y":1123}
+{"op":"wait","seconds":4}
+{"op":"type","text":"feature","enter":false}
+{"op":"wait","seconds":0.5}
+{"op":"shot","name":"search"}
+{"op":"key","keys":"enter"}
+{"op":"wait","seconds":2}
+{"op":"shot","name":"refused"}
+{"op":"expect","path":"vcs.error.title/error.dialog.ok"}
+{"op":"key","keys":"enter"}
+{"op":"wait","seconds":1}
+{"op":"expect","path":"vcs.error.title/@modal","visible":false}
+{"op":"expect","path":"window.hierarchy/Cube"}
+{"op":"shot","name":"closed"}
