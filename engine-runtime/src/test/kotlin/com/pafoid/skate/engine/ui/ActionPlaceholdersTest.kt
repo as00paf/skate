@@ -106,6 +106,14 @@ class ActionPlaceholdersTest {
     }
 
     @Test
+    fun AGamepadTextIsShown_OnlyOnTheGamepad_AndOnlyWhereTheTableHasOne() {
+        table = mapOf("run" to "Shift", "run.gamepad" to "Left Stick", "jump" to "Jump")
+        assertEquals(listOf("run", "jump"), listOf("run", "jump").map(placeholders::keyFor))
+        scheme = InputScheme.GAMEPAD
+        assertEquals(listOf("run.gamepad", "jump"), listOf("run", "jump").map(placeholders::keyFor))
+    }
+
+    @Test
     fun MissingTablesUseTheEnglishFallbackNames() {
         table = emptyMap()
         assertEquals("Escape", placeholders.expand("{action:ui.pause}"))

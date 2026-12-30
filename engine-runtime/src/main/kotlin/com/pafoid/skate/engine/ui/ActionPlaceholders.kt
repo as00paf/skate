@@ -20,15 +20,26 @@ import com.pafoid.skate.engine.input.scheme
 class ActionPlaceholders(
     private val actions: () -> ActionMap?,
     private val scheme: () -> InputScheme,
-    /** Text of a `binding.*` key in the current locale, or null when the tables lack it. */
+    /** Text of a key in the current locale, or null when the tables lack it. */
     private val lookup: (String) -> String?,
     private val locale: () -> String = { "" },
 ) {
     private val cache = HashMap<String, List<String>?>()
+    private val gamepadKeys = HashMap<String, String>()
     private var cachedMap: ActionMap? = null
     private var cachedRevision = -1
     private var cachedScheme: InputScheme? = null
     private var cachedLocale: String? = null
+
+    /**
+     * The key to show for [key] on the device in use: on a gamepad `<key>.gamepad` where the table has it, for a text
+     * that must say something else there.
+     */
+    fun keyFor(key: String): String {
+        if (scheme() != InputScheme.GAMEPAD) return key
+        val variant = gamepadKeys.getOrPut(key) { key + GAMEPAD_SUFFIX }
+        return if (lookup(variant) != null) variant else key
+    }
 
     fun expand(text: String): String {
         if (!text.contains(PREFIX)) return text
@@ -63,6 +74,7 @@ class ActionPlaceholders(
     companion object {
         const val PREFIX = "{action:"
         const val SEPARATOR = " / "
+        const val GAMEPAD_SUFFIX = ".gamepad"
         /**
          * The placeholder pattern. Every brace is escaped: Android's java.util.regex rejects a bare `}`
          * that the desktop JVM accepts as a literal.

@@ -2,7 +2,9 @@
 // The player ("Player"), its gun and the enemies are engine components: the first-person camera looks and aims, the
 // gun's Attack fires on fps.fire, and each enemy's AI finds, chases and attacks the player on the baked navigation.
 // This script only runs the game around them:
-//   - waves: the enemies are named Enemy_<wave>_<n>. Wave 1 stands in the arena. A later wave waits in the holding
+//   - the start: the game waits until the player moves, fires or the how-to-play panel closes. Wave 1 stands in the
+//     arena on the player's side (its Faction in the inspector is "player"), so it attacks nobody before that;
+//   - waves: the enemies are named Enemy_<wave>_<n>. A later wave waits in the holding
 //     pen below the floor until the wave before it is down; then each of its enemies is put on a spawn point and
 //     told where the player is;
 //   - the score (KILL_POINTS per enemy, WAVE_BONUS per wave cleared) and the timer;
@@ -14,6 +16,10 @@ import org.joml.Vector3f
 
 val RESTART = "fps.restart"
 val PLAYER = "Player"
+val PANEL = "InstructionsPanel"
+val ENEMY_FACTION = "enemy"
+/** How far a stick or key pushes the player before it counts as a move. */
+val MOVED = 0.2f
 /** Enemies per wave; the template builds Enemy_<wave>_0 up to Enemy_<wave>_<size - 1>. */
 val WAVE_SIZES = listOf(3, 5, 8)
 /** Where a wave's n-th enemy enters (feet), as in the template. */
@@ -29,6 +35,7 @@ val WAVE_DELAY = 4f
 /** Seconds the "fight!" banner stays up once a wave is sent in. */
 val BANNER_TIME = 2f
 
+var started = false
 /** 1-based. */
 var wave = 1
 /** Seconds left before the current wave is sent in. */
@@ -44,6 +51,10 @@ var lost = false
 fun enemyName(w: Int, i: Int) = "Enemy_${w}_$i"
 
 fun text(ctx: ScriptContext, name: String) = ctx.scene.find(name)?.getComponent(ScriptUiText::class)
+
+fun panelShown(ctx: ScriptContext) = text(ctx, PANEL)?.visible == true
+
+fun moves(ctx: ScriptContext) = listOf("moveX", "moveY").any { kotlin.math.abs(ctx.input.action(it)) > MOVED }
 
 fun format(t: Float): String {
     val s = t.toInt()
@@ -64,7 +75,10 @@ fun release(ctx: ScriptContext, player: ScriptEntity?) {
             val spawn = Vector3f(SPAWNS[i % SPAWNS.size]).add(0f, 0.05f, 0f)
             enemy.getComponent(ScriptRigidBody::class)?.teleport(spawn, Vector3f(0f, 180f, 0f))
         }
-        if (player != null) enemy.getComponent(ScriptAi::class)?.alert(player)
+        enemy.getComponent(ScriptAi::class)?.let { ai ->
+            ai.faction = ENEMY_FACTION
+            if (player != null) ai.alert(player)
+        }
     }
     released = true
     sinceRelease = 0f
@@ -86,7 +100,9 @@ fun countKills(ctx: ScriptContext) {
 
 fun left(): Int = (0 until WAVE_SIZES[wave - 1]).count { enemyName(wave, it) !in down }
 
-onCreate { _ ->
+onCreate { ctx ->
+    started = false
+    ctx.events.on("weapon.fired") { started = true }
     wave = 1
     delay = FIRST_WAVE_DELAY
     released = false
@@ -102,9 +118,9 @@ onUpdate { ctx, dt ->
     // Reloads the scene once this frame is done (enemies, health and this script's state start over).
     if (ctx.input.wasActionPressed(RESTART)) ctx.scene.restart()
     val player = ctx.scene.find(PLAYER)
-    val playing = !won && !lost
+    if (moves(ctx) || !panelShown(ctx)) started = true
 
-    if (playing) {
+    if (started && !won && !lost) {
         time += dt
         if (!released) {
             delay -= dt
@@ -124,6 +140,8 @@ onUpdate { ctx, dt ->
             }
         }
         if (!won && playerHealth(player)?.dead == true) lost = true
+        // The end text needs the room of the how-to-play panel.
+        if (won || lost) text(ctx, PANEL)?.visible = false
     }
 
     playerHealth(player)?.let { text(ctx, "HealthText")?.args = listOf("${it.current.coerceAtLeast(0f).toInt()}") }
@@ -135,6 +153,7 @@ onUpdate { ctx, dt ->
         when {
             won -> { hint.key = "fps.won"; hint.args = listOf(format(time), "$score"); hint.visible = true }
             lost -> { hint.key = "fps.lost"; hint.args = listOf("$wave", "$score"); hint.visible = true }
+            !started -> { hint.key = "fps.ready"; hint.args = emptyList(); hint.visible = true }
             !released && wave > 1 -> { hint.key = "fps.incoming"; hint.args = listOf("$wave"); hint.visible = true }
             !released || sinceRelease < BANNER_TIME -> { hint.key = "fps.fight"; hint.args = listOf("$wave"); hint.visible = true }
             else -> hint.visible = false

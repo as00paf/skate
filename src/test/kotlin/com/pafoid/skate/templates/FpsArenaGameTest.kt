@@ -7,26 +7,36 @@ import com.pafoid.skate.editor.operations.emptyHeadlessEditorSession
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
+import com.pafoid.skate.engine.ecs.components.AiComponent
 import com.pafoid.skate.engine.ecs.components.DestructibleComponent
 import com.pafoid.skate.engine.ecs.components.HealthComponent
 import com.pafoid.skate.engine.ecs.components.InventoryComponent
 import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.WeaponHolderComponent
+import com.pafoid.skate.engine.ecs.systems.InputSystem
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
+import com.pafoid.skate.engine.gameplay.CharacterActions
 import com.pafoid.skate.engine.gameplay.CharacterBodies
 import com.pafoid.skate.engine.gameplay.weapons.Ammo
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.input.ActionMap
+import com.pafoid.skate.engine.input.InputScheme
+import com.pafoid.skate.engine.input.InputTimeline
 import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.engine.ui.ActionPlaceholders
+import com.pafoid.skate.engine.ui.UIElementComponent
 import com.pafoid.skate.engine.ui.UITextComponent
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
+import java.util.Properties
 import kotlin.io.path.createTempDirectory
 import kotlin.math.atan2
 import kotlin.math.hypot
@@ -64,7 +74,7 @@ class FpsArenaGameTest {
         private fun dead(go: GameObject) = go.requireComponent<HealthComponent>().dead
     }
 
-    private fun play(seconds: Float, eachFrame: (Frame) -> Unit) {
+    private fun play(seconds: Float, input: List<String> = emptyList(), eachFrame: (Frame) -> Unit) {
         val serializer = session.engine.serializer
         val scene = session.scene(FpsArenaTemplate.SCENE_NAME)
         scene.children.filter { it.getComponent<DestructibleComponent>() != null }.forEach { it.guid = it.name }
@@ -72,7 +82,7 @@ class FpsArenaGameTest {
         host.engine.random.reseed(GAME_SEED)
         val played = host.play(scene.name, ScenePlaySnapshot.capture(scene, serializer)) { world ->
             val physics = requireNotNull(host.engine.systemManager.getSystem<PhysicsSystem>())
-            ScenePlayer(1f / FPS).play(world, (seconds * FPS).toInt()) { frame ->
+            ScenePlayer(1f / FPS, InputTimeline.parse(input.joinToString("\n"))).play(world, (seconds * FPS).toInt()) { frame ->
                 if (frame > 0) eachFrame(Frame(frame, requireNotNull(host.engine.sceneManager.currentScene), physics))
             }
         }
@@ -95,8 +105,54 @@ class FpsArenaGameTest {
             if (died.isNaN() && f.health.dead) died = f.seconds
             hint = f.scene.named("HintText").requireComponent<UITextComponent>().key
         }
-        assertTrue(died in 8f..25f, "time to react, then a loss: $died s")
+        assertTrue(died in 16f..30f, "time to read, then a loss: $died s")
         assertEquals("fps.lost", hint)
+    }
+
+    @Test
+    fun NobodyAttacks_UntilThePanelClosesOrThePlayerMoves_AfterARestartToo() {
+        fun Frame.panelShown() = scene.named(Instructions.PANEL).requireComponent<UIElementComponent>().visible
+        fun Frame.hunters() = enemies.filter { it.requireComponent<AiComponent>().target != null }
+        val moves = listOf(
+            """{"t": 14, "action": "${FpsArenaTemplate.RESTART_ACTION}", "tap": true}""",
+            """{"t": 18, "action": "${CharacterActions.MOVE_X}", "value": 1}""",
+            """{"t": 18.2, "action": "${CharacterActions.MOVE_X}", "value": 0}""",
+        )
+        var closed = Float.NaN
+        var restarted = Float.NaN
+        var hunted = Float.NaN
+        var hurt = Float.NaN
+        play(30f, moves) { f ->
+            if (closed.isNaN() && !f.panelShown()) closed = f.seconds
+            if (f.seconds > 14.5f && restarted.isNaN() && f.panelShown()) restarted = f.seconds
+            val waiting = f.panelShown() && f.seconds !in 13.9f..14.5f && f.seconds < 18f
+            if (waiting) {
+                assertEquals(emptyList<GameObject>(), f.hunters(), "hunted at ${f.seconds} s")
+                assertEquals(FpsArenaTemplate.PLAYER_HEALTH, f.health.current, "hurt at ${f.seconds} s")
+            }
+            if (f.seconds > 18f && hunted.isNaN() && f.hunters().isNotEmpty()) hunted = f.seconds
+            if (f.seconds > 18f && hurt.isNaN() && f.health.current < f.health.max) hurt = f.seconds
+        }
+        assertEquals(12f, closed, 0.5f, "the panel closes by itself")
+        assertEquals(14.5f, restarted, 0.5f, "the panel is back after a restart")
+        assertEquals(20f, hunted, 0.5f, "a move sends the wave before the panel closes")
+        assertTrue(hurt < 30f, "the restarted enemies attack: $hurt s")
+    }
+
+    @Test
+    fun OnAGamepad_ThePanelNamesOnlyWhatItCanDo() {
+        var map: ActionMap? = null
+        play(0.1f) { map = session.playEngine().engine.systemManager.getSystem<InputSystem>()?.actionMap }
+        val keyboard = Regex("""\b(Shift|Space|Ctrl|Control|Escape|Mouse|mouse|Souris|souris|[WSDEQRH1-4])\b""")
+        listOf("strings.properties", Instructions.FR_STRINGS_FILE).forEach { file ->
+            val table = Properties().apply { dir.walkTopDown().first { it.name == file }.reader().use(::load) }
+            val texts = ActionPlaceholders({ map }, { InputScheme.GAMEPAD }, table::getProperty)
+            val lines = FpsArenaTemplate.instructions.allLines.associate { line ->
+                line.id to texts.expand(table.getProperty(texts.keyFor(Instructions.lineKey(line.id))))
+            }
+            assertEquals(emptyMap<String, String>(), lines.filterValues { keyboard.containsMatchIn(it) || "{action" in it }, file)
+            assertFalse(lines.getValue("run").startsWith("LT"), "the trigger only aims: $lines")
+        }
     }
 
     @Test
