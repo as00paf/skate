@@ -31,7 +31,7 @@ class WeatherPresetRowTest {
 
     @Test
     fun PickedPreset_RunsOneUndoableCommand_OnTheSession() {
-        val undo = mockk<UndoRedoManager>()
+        val undo = mockk<UndoRedoManager>(relaxUnitFun = true)
         every { undo.executeCommand(any()) } answers { firstArg<Command>().execute() }
         every { undo.getUndoCount() } returns 0
         val session = EditorSession(mockk(relaxed = true), mockk(relaxed = true), undo)
