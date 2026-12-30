@@ -77,6 +77,7 @@ tools/herdr/build.sh compile [--module M]                                       
 tools/herdr/build.sh clean [--module M]                                         # after stale classes
 tools/herdr/build.sh full                                                       # test testGpu, runs alone
 tools/herdr/build.sh run editor|game [--bin <game.bin>] [--seconds N] [--shot T]... [--video]   # real window (TLG-89)
+tools/herdr/build.sh project <template> [<dir>]                                 # a project from your own build, for run editor --project and scenario
 tools/herdr/build.sh guards                                                     # the architecture guards alone, while you fix one (TLG-133)
 tools/herdr/build.sh wait <id> | status [<id>] | log <id> [--failed] | cancel <id> | ping
 ```
@@ -85,7 +86,8 @@ tools/herdr/build.sh wait <id> | status [<id>] | log <id> [--failed] | cancel <i
 refused (exit 2). To see the editor or a game for real, use the run lane (`build.sh run`, one window at a time): it
 builds and opens the window, keeps PNG screenshots at `--shot` seconds (default: one at the end) and with `--video` an
 MJPEG `video.avi` in the job directory (paths in the result), then closes the window after `--seconds` (default 15,
-max 120). `run game` needs an exported pack (`--bin <project>/builds/game.bin`). Open the PNGs to check what you built. The builder sets heap, forks and the Kotlin strategy itself. Add `--rerun` to force tests that are
+max 120). `run game` needs an exported pack (`--bin <project>/builds/game.bin`). A project for a window or a scenario
+run comes from `build.sh project` (default folder `build/projects/<template>`), not from the `skate` on the PATH, which may be older than your branch. Open the PNGs to check what you built. The builder sets heap, forks and the Kotlin strategy itself. Add `--rerun` to force tests that are
 up to date.
 
 Testing tiers (human, 2026-12-16): CI is the unit check, the integrator is the GPU check, and you check only what you
