@@ -13,19 +13,25 @@ import com.pafoid.skate.engine.gameplay.MotionMath
 import com.pafoid.skate.engine.gameplay.camera.CameraSettings
 import com.pafoid.skate.engine.gameplay.vehicle.TyreEffectsSystem
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.physics3d.ColliderShape
+import com.pafoid.skate.engine.physics3d.CollisionMeshSource
+import com.pafoid.skate.engine.physics3d.CollisionMeshes
+import com.pafoid.skate.engine.physics3d.ModelCollisionMeshSource
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.physics3d.PhysicsBackends
 import com.pafoid.skate.engine.render.marks.MarkKind
 import io.mockk.mockk
 import org.joml.Quaternionf
 import org.joml.Vector3f
+import java.nio.file.Files
 import kotlin.math.abs
 
 internal class RacingDrive(
     backend: PhysicsBackend,
     start: Vector3f = RacingTemplate.START,
+    headingDegrees: Float = 0f,
 ) : AutoCloseable {
-    private val scene = RacingTemplate.circuit()
+    private val scene = RacingTemplate.circuit().also { CollisionMeshes.source = RacingCollision }
     private val car = scene.children.single { it.name == RacingTemplate.CAR }
     private val carTransform = requireNotNull(car.getComponent<Transform>())
     private val world = PhysicsBackends.create(backend)
@@ -59,6 +65,7 @@ internal class RacingDrive(
 
     init {
         carTransform.translation.set(start)
+        carTransform.rotation.set(0f, headingDegrees, 0f)
         SystemManager().apply {
             addSystem(physics)
             addSystem(tyreEffects)
@@ -89,10 +96,29 @@ internal class RacingDrive(
         physics.teleport(car)
     }
 
-    override fun close() = world.destroy()
+    override fun close() {
+        world.destroy()
+        CollisionMeshes.source = CollisionMeshSource.NONE
+    }
 
     companion object {
         const val DT = 1f / 60f
         private const val SETTLE_STEPS = 60
     }
+}
+
+private object RacingCollision : CollisionMeshSource {
+    private val meshes: Map<String, ColliderShape.TriangleMesh> by lazy {
+        val folder = Files.createTempDirectory("racing").toFile()
+        try {
+            RacingRoad.parts().filter { it.surface != null }.associate { part ->
+                val file = folder.resolve("${part.name}.obj").also(part.mesh::write)
+                part.name to ModelCollisionMeshSource.readModel(file.path)
+            }
+        } finally {
+            folder.deleteRecursively()
+        }
+    }
+
+    override fun load(reference: String) = meshes[reference]
 }

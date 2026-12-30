@@ -32,13 +32,15 @@ class RacingTemplateTest {
         var previous = car.position
         var steps = 0
         var topSpeed = 0f
+        var airborne = 0
         var upright = 1f
-        while (lapSteps.size <= RacingTemplate.LAPS && steps < 90 * 60) {
+        while (lapSteps.size <= RacingTemplate.LAPS && steps < 200 * 60) {
             autopilot.drive()
             car.step()
             steps++
             surfaces += car.wheelSurfaces
             topSpeed = maxOf(topSpeed, car.speed * 3.6f)
+            if (car.wheelSurfaces.isEmpty()) airborne++
             upright = minOf(upright, car.rotated(0f, 1f, 0f).y)
             val gate = passed.size % RacingTemplate.GATES.size
             val through = crossed(RacingTemplate.GATES[gate], previous, car.position)
@@ -47,13 +49,13 @@ class RacingTemplateTest {
             previous = car.position
         }
         val laps = lapSteps.zipWithNext { from, to -> (to - from) / 60f }
-        val run = "$backend: laps $laps, $topSpeed km/h, up $upright, on $surfaces, " +
+        val run = "$backend: laps $laps, $topSpeed km/h, up $upright, $airborne steps in the air, on $surfaces, " +
             "gates $passed, car at ${car.position}"
         assertEquals(RacingTemplate.LAPS, laps.size, run)
-        assertTrue(laps.all { it < RACING_LAP }, run)
+        assertTrue(laps.all { it in 40f..60f }, run)
         assertTrue(topSpeed > RACING_SPEED, run)
         assertTrue(upright > 0.95f, run)
-        assertEquals(setOf<String?>("asphalt"), surfaces, run)
+        assertTrue(airborne > 0, run)
     }
 
     private fun crossed(gate: RacingTemplate.Gate, from: Vector3f, to: Vector3f): Boolean {
@@ -61,12 +63,10 @@ class RacingTemplateTest {
         val before = (from.x - gate.x) * dx + (from.z - gate.z) * dz
         val after = (to.x - gate.x) * dx + (to.z - gate.z) * dz
         val across = (to.x - gate.x) * dz - (to.z - gate.z) * dx
-        return before < 0f && after >= 0f && abs(across) <= GATE_HALF_WIDTH
+        return before < 0f && after >= 0f && abs(across) <= RacingTemplate.GATE_HALF_WIDTH
     }
 
     private companion object {
-        const val GATE_HALF_WIDTH = 6.5f
-        const val RACING_LAP = 24f
-        const val RACING_SPEED = 75f
+        const val RACING_SPEED = 150f
     }
 }

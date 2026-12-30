@@ -7,6 +7,12 @@ import java.io.File
 import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.pow
+
+private const val GAMMA = 2.2f
+
+internal fun linear(red: Float, green: Float, blue: Float) =
+    Vector3f(red.pow(GAMMA), green.pow(GAMMA), blue.pow(GAMMA))
 
 internal class ObjCorner(val position: Vector3fc, val color: Vector3fc, val uv: Vector2f? = null)
 

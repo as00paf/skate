@@ -45,7 +45,7 @@ class RacingCameraResetTest {
         }
 
     private companion object {
-        val STRAIGHT = Vector3f(RacingTemplate.CENTER_HALF_X, RacingTemplate.START_HEIGHT, -40f)
+        val STRAIGHT = Vector3f(0f, RacingTemplate.START_HEIGHT, 20f)
 
         const val KNOCK_RAD_PER_S = 4f
     }

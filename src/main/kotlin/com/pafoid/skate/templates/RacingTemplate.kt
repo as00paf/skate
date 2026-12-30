@@ -24,6 +24,7 @@ import com.pafoid.skate.engine.ecs.components.TyreEffectsComponent
 import com.pafoid.skate.engine.ecs.components.VehicleDriveComponent
 import com.pafoid.skate.engine.ecs.components.VehicleWheelComponent
 import com.pafoid.skate.engine.ecs.components.WheelConfig
+import com.pafoid.skate.engine.ecs.components.meshColliderFromModel
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionKind
 import com.pafoid.skate.engine.input.Keys
@@ -31,7 +32,6 @@ import com.pafoid.skate.engine.input.ProjectAction
 import com.pafoid.skate.engine.input.ProjectActionSet
 import com.pafoid.skate.engine.input.listeners.GamepadConstants
 import com.pafoid.skate.engine.physics3d.BodyType
-import com.pafoid.skate.engine.terrain.surface.SurfaceType
 import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
 import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
@@ -60,118 +60,34 @@ object RacingTemplate : ProjectTemplate {
 
     const val LAPS = 3
 
-    const val CENTER_HALF_X = 20f
-    const val CENTER_HALF_Z = 50f
-    const val TRACK_HALF_WIDTH = 6f
-    const val WALL_HEIGHT = 1f
-    const val WALL_THICKNESS = 0.5f
-    const val INFIELD_HEIGHT = 1f
-    const val CORNER_CUT_HALF = 3.5f
+    const val START_LINE = 90f
+    const val GATE_HALF_WIDTH = 7.6f
     const val GATE_HEIGHT = 5f
 
-    val CAR_HALF_EXTENTS: Vector3f get() = Vector3f(0.9f, 0.3f, 2f)
+    val CAR_HALF_EXTENTS: Vector3f get() = Vector3f(0.95f, 0.3f, 2.1f)
     const val CAR_MASS = 1500f
     const val START_BEHIND_LINE = 8f
-    const val START_HEIGHT = 1.2f
-    val WHEEL_REST_ROTATION: Vector3f get() = Vector3f(0f, 0f, 90f)
-    val START: Vector3f get() = Vector3f(CENTER_HALF_X, START_HEIGHT, -START_BEHIND_LINE)
+    const val START_HEIGHT = 1.1f
+    val START: Vector3f get() = RacingTrack.at(START_LINE - START_BEHIND_LINE).position.add(0f, START_HEIGHT, 0f)
 
     data class Gate(val name: String, val x: Float, val z: Float, val yaw: Float) {
         val direction: Pair<Float, Float> get() = Math.toRadians(yaw.toDouble()).let { sin(it).toFloat() to cos(it).toFloat() }
     }
 
     val GATES: List<Gate> = listOf(
-        Gate("${GATE_PREFIX}0", CENTER_HALF_X, 0f, 0f),
-        Gate("${GATE_PREFIX}1", 0f, CENTER_HALF_Z, -90f),
-        Gate("${GATE_PREFIX}2", -CENTER_HALF_X, 0f, 180f),
-        Gate("${GATE_PREFIX}3", 0f, -CENTER_HALF_Z, 90f),
-    )
+        START_LINE,
+        RacingTrack.middle("return"),
+        RacingTrack.middle("esses"),
+        RacingTrack.start("back straight") + 8f,
+        RacingTrack.middle("bend"),
+    ).mapIndexed { i, s ->
+        val point = RacingTrack.at(s)
+        Gate("$GATE_PREFIX$i", point.position.x, point.position.z, Math.toDegrees(point.yaw.toDouble()).toFloat())
+    }
 
-    data class TrackBox(
-        val name: String, val center: Vector3f, val half: Vector3f, val color: Vector4f, val yaw: Float = 0f,
-        val surface: String = SurfaceTypes.CONCRETE.id,
-    )
-
-    private val ASPHALT = Vector4f(0.22f, 0.23f, 0.25f, 1f)
-    private val GRASS = Vector4f(0.3f, 0.55f, 0.25f, 1f)
-    private val DIRT = Vector4f(0.51f, 0.35f, 0.2f, 1f)
-    private val GRAVEL = Vector4f(0.62f, 0.53f, 0.38f, 1f)
-    private val WALL = Vector4f(0.85f, 0.85f, 0.88f, 1f)
-    private val RED = Vector4f(0.85f, 0.15f, 0.12f, 1f)
+    private val GRASS = Vector4f(0.36f, 0.56f, 0.27f, 1f)
     private val YELLOW = Vector4f(1f, 0.85f, 0.1f, 1f)
     private val WHITE = Vector4f(0.95f, 0.95f, 0.95f, 1f)
-    private val CAR_PAINT = Vector4f(0.9f, 0.2f, 0.15f, 1f)
-    private val TYRE = Vector4f(0.08f, 0.08f, 0.08f, 1f)
-
-    const val TRACK_EDGE_X = CENTER_HALF_X + TRACK_HALF_WIDTH
-    const val TRACK_EDGE_Z = CENTER_HALF_Z + TRACK_HALF_WIDTH
-    const val RUNOFF_X = 6f
-    const val RUNOFF_Z = 10f
-    const val WALL_X = TRACK_EDGE_X + RUNOFF_X
-    const val WALL_Z = TRACK_EDGE_Z + RUNOFF_Z
-
-    val TRACK: List<TrackBox> = buildList {
-        val margin = 14f
-        add(TrackBox("Ground", Vector3f(0f, -0.5f, 0f), Vector3f(WALL_X + margin, 0.5f, WALL_Z + margin), ASPHALT,
-            surface = SurfaceTypes.ASPHALT.id))
-        add(TrackBox("Infield",
-            Vector3f(0f, INFIELD_HEIGHT / 2f, 0f),
-            Vector3f(CENTER_HALF_X - TRACK_HALF_WIDTH, INFIELD_HEIGHT / 2f, CENTER_HALF_Z - TRACK_HALF_WIDTH), GRASS,
-            surface = SurfaceTypes.GRASS.id))
-        val t = WALL_THICKNESS / 2f
-        val h = WALL_HEIGHT / 2f
-        add(TrackBox("Wall_East", Vector3f(WALL_X + t, h, 0f), Vector3f(t, h, WALL_Z + 2 * t), WALL))
-        add(TrackBox("Wall_West", Vector3f(-WALL_X - t, h, 0f), Vector3f(t, h, WALL_Z + 2 * t), WALL))
-        add(TrackBox("Wall_North", Vector3f(0f, h, WALL_Z + t), Vector3f(WALL_X, h, t), WALL))
-        add(TrackBox("Wall_South", Vector3f(0f, h, -WALL_Z - t), Vector3f(WALL_X, h, t), WALL))
-        listOf(1f to 1f, -1f to 1f, -1f to -1f, 1f to -1f).forEachIndexed { i, (sx, sz) ->
-            val half = Vector3f(CORNER_CUT_HALF, h, CORNER_CUT_HALF)
-            add(TrackBox("Corner_$i", Vector3f(sx * WALL_X, h, sz * WALL_Z), half, RED, yaw = 45f))
-        }
-    }
-
-    const val RUNOFF_TOP = 0.02f
-    const val TRAP_WIDTH = 28f
-
-    private fun runoff(name: String, x: ClosedRange<Float>, z: ClosedRange<Float>, color: Vector4f, surface: SurfaceType): TrackBox {
-        val halfHeight = 0.25f
-        return TrackBox(
-            name,
-            Vector3f((x.start + x.endInclusive) / 2f, RUNOFF_TOP - halfHeight, (z.start + z.endInclusive) / 2f),
-            Vector3f((x.endInclusive - x.start) / 2f, halfHeight, (z.endInclusive - z.start) / 2f),
-            color,
-            surface = surface.id,
-        )
-    }
-
-    private val west = -WALL_X..-TRACK_EDGE_X
-    private val north = TRACK_EDGE_Z..WALL_Z
-    private val south = -WALL_Z..-TRACK_EDGE_Z
-
-    val VERGES: List<TrackBox> = listOf(
-        runoff("Verge_East", TRACK_EDGE_X..WALL_X, -TRACK_EDGE_Z..TRACK_EDGE_Z, DIRT, SurfaceTypes.DIRT),
-        runoff("Verge_North", -WALL_X..WALL_X - TRAP_WIDTH, north, GRASS, SurfaceTypes.GRASS),
-        runoff("Verge_South", TRAP_WIDTH - WALL_X..WALL_X, south, GRASS, SurfaceTypes.GRASS),
-        runoff("Verge_West_0", west, 42f..TRACK_EDGE_Z, GRASS, SurfaceTypes.GRASS),
-        runoff("Verge_West_1", west, 24f..30f, GRASS, SurfaceTypes.GRASS),
-        runoff("Verge_West_2", west, -12f..12f, GRASS, SurfaceTypes.GRASS),
-        runoff("Verge_West_3", west, -30f..-24f, GRASS, SurfaceTypes.GRASS),
-        runoff("Verge_West_4", west, -TRACK_EDGE_Z..-42f, GRASS, SurfaceTypes.GRASS),
-    )
-
-    val GRAVEL_TRAPS: List<TrackBox> = listOf(
-        runoff("GravelTrap_North", WALL_X - TRAP_WIDTH..WALL_X, north, GRAVEL, SurfaceTypes.GRAVEL),
-        runoff("GravelTrap_South", -WALL_X..TRAP_WIDTH - WALL_X, south, GRAVEL, SurfaceTypes.GRAVEL),
-    )
-
-    val SURFACE_STRIP: List<TrackBox> = listOf(
-        runoff("Surface_Concrete", west, 30f..42f, Vector4f(0.62f, 0.62f, 0.62f, 1f), SurfaceTypes.CONCRETE),
-        runoff("Surface_Sand", west, 12f..24f, Vector4f(0.94f, 0.82f, 0.51f, 1f), SurfaceTypes.SAND),
-        runoff("Surface_Snow", west, -24f..-12f, Vector4f(0.95f, 0.97f, 1f, 1f), SurfaceTypes.SNOW),
-        runoff("Surface_Water", west, -42f..-30f, Vector4f(0.12f, 0.39f, 0.9f, 1f), SurfaceTypes.WATER),
-    )
-
-    val RUNOFF: List<TrackBox> = VERGES + GRAVEL_TRAPS + SURFACE_STRIP
 
     private val strings = mapOf(
         "racing.lap" to TemplateText("Lap  %s / %s", "Tour  %s / %s"),
@@ -203,11 +119,15 @@ object RacingTemplate : ProjectTemplate {
             InstructionLine("drive", listOf(DRIVE_ACTION), "throttle, brake, reverse", "accélérer, freiner, reculer"),
             InstructionLine("steer", listOf(STEER_ACTION), "steer", "tourner"),
             InstructionLine("handbrake", listOf(HANDBRAKE_ACTION), "hand brake", "frein à main"),
-            InstructionLine("restart", listOf(RESET_ACTION), "restart", "recommencer"),
+            InstructionLine(
+                "restart", listOf(RESET_ACTION),
+                "restart; hold: back to the last gate", "recommencer ; maintenir : retour à la dernière porte",
+            ),
         ),
         scale = 0.7f,
     )
-    override val ownFiles = listOf("Assets/Scripts/$SCRIPT_FILE", ProjectActionSet.DEFAULT_PATH)
+    override val ownFiles: List<String>
+        get() = listOf("Assets/Scripts/$SCRIPT_FILE", ProjectActionSet.DEFAULT_PATH) + RacingModels.PATHS
 
     override val inputActions = ProjectActionSet(
         actions = listOf(
@@ -243,11 +163,14 @@ object RacingTemplate : ProjectTemplate {
         val script = File(ctx.assetsDir, "Scripts/$SCRIPT_FILE").also { it.parentFile.mkdirs() }
         val input = RacingTemplate::class.java.getResourceAsStream(SCRIPT_RESOURCE) ?: error("Missing resource $SCRIPT_RESOURCE")
         input.use { source -> script.outputStream().use { source.copyTo(it) } }
+        RacingModels.write(ctx.projectDir, ctx.assetsDir)
         TemplateStrings.write(ctx.assetsDir, strings)
     }
 
-    override fun buildScenes(ctx: TemplateContext, prefabs: PrefabsGenerator): List<Scene> =
-        listOf(circuit(File(ctx.assetsDir, "Scripts/$SCRIPT_FILE").absolutePath))
+    override fun buildScenes(ctx: TemplateContext, prefabs: PrefabsGenerator): List<Scene> {
+        val assets = ctx.assetsDir.absolutePath + File.separator
+        return listOf(circuit(assets, scripted = true) { RacingModels.guid(assets, it) })
+    }
 
     override fun configure(project: Project) {
         project.description = "Car racing time trial: three laps through the gates of a closed circuit"
@@ -261,49 +184,63 @@ object RacingTemplate : ProjectTemplate {
         .addComponent(Transform(Vector3f(center), Vector3f(half)).also { it.rotation.y = yaw })
         .addComponent(RenderComponent(`3dModel`(EngineDefaults.Models.CUBE), material(color, glow)))
 
-    private fun surfaced(b: TrackBox) = material(b.color).also { it.surface = b.surface }
+    private fun roadPart(part: RacingRoad.Part, props: RacingProps, meshRef: (String) -> String): GameObject {
+        val material = Material(roughnessFactor = 0.9f)
+        part.surface?.let { material.surface = it.id }
+        val piece = GameObject(part.name).addComponent(Transform()).addComponent(props.drawn(part.name, material))
+        if (part.surface == null) return piece
+        return piece.addComponent(RigidBody3D(0f, BodyType.Static).also { it.friction = 1f })
+            .addComponent(meshColliderFromModel(meshRef(part.name)))
+    }
 
-    private fun solid(b: TrackBox) = GameObject(b.name)
-        .addComponent(Transform(Vector3f(b.center), Vector3f(b.half)).also { it.rotation.y = b.yaw })
-        .addComponent(RenderComponent(`3dModel`(EngineDefaults.Models.CUBE), surfaced(b)))
-        .addComponent(RigidBody3D(0f, BodyType.Static).also { it.friction = 1f })
-        .addComponent(BoxCollider3D(Vector3f(1f)))
+    private fun ground(): List<GameObject> = listOf(-300f, -150f, 0f, 150f)
+        .flatMap { x -> listOf(-140f, 45f, 230f, 415f).map { z -> x to z } }
+        .mapIndexed { i, (x, z) ->
+            val half = Vector3f(75f, 0.5f, 92.5f)
+            val grass = material(GRASS).also { it.surface = SurfaceTypes.GRASS.id }
+            GameObject("Ground_$i").addComponent(Transform(Vector3f(x, RacingScenery.GROUND_TOP - half.y, z), half))
+                .addComponent(RenderComponent(`3dModel`(EngineDefaults.Models.CUBE), grass))
+                .addComponent(RigidBody3D(0f, BodyType.Static).also { it.friction = 1f })
+                .addComponent(BoxCollider3D(Vector3f(1f)))
+        }
 
     private fun gate(gate: Gate, start: Boolean): GameObject {
         val root = GameObject(gate.name).addComponent(Transform(Vector3f(gate.x, 0f, gate.z)).also { it.rotation.y = gate.yaw })
         val post = Vector3f(0.25f, GATE_HEIGHT / 2f, 0.25f)
-        val side = TRACK_HALF_WIDTH + 0.25f
+        val side = GATE_HALF_WIDTH
         root.addChild(visual("${gate.name}_PostLeft", Vector3f(side, GATE_HEIGHT / 2f, 0f), post, WHITE))
         root.addChild(visual("${gate.name}_PostRight", Vector3f(-side, GATE_HEIGHT / 2f, 0f), post, WHITE))
         root.addChild(visual("${gate.name}_Banner", Vector3f(0f, GATE_HEIGHT - 0.4f, 0f), Vector3f(side, 0.4f, 0.1f),
             if (start) WHITE else YELLOW, glow = 0.6f))
-        root.addChild(visual("${gate.name}_Line", Vector3f(0f, 0.01f, 0f), Vector3f(TRACK_HALF_WIDTH, 0.01f, if (start) 0.5f else 0.15f), WHITE))
+        if (!start) {
+            val line = Vector3f(RacingTrack.HALF_WIDTH, 0.006f, 0.15f)
+            root.addChild(visual("${gate.name}_Line", Vector3f(0f, 0.012f, 0f), line, WHITE))
+        }
         return root
     }
 
-    private fun car(): GameObject {
-        val half = CAR_HALF_EXTENTS
+    private fun car(props: RacingProps): GameObject {
         val vehicle = racingVehicle()
         val car = GameObject(CAR)
             .addComponent(Transform(START))
             .addComponent(racingChassis())
-            .addComponent(BoxCollider3D(Vector3f(half)))
+            .addComponent(BoxCollider3D(CAR_HALF_EXTENTS))
             .addComponent(vehicle)
             .addComponent(VehicleDriveComponent())
             .addComponent(TyreEffectsComponent())
-        car.addChild(visual(CAR_BODY, Vector3f(), Vector3f(half), CAR_PAINT))
-        car.addChild(visual("Cabin", Vector3f(0f, half.y + 0.25f, -0.3f), Vector3f(half.x * 0.8f, 0.25f, half.z * 0.45f), Vector4f(0.15f, 0.2f, 0.3f, 1f)))
-        vehicle.wheels.forEachIndexed { i, w -> car.addChild(wheel(i, w)) }
+        car.addChild(
+            GameObject(CAR_BODY).addComponent(Transform(Vector3f(0f, -GROUND_BELOW_CAR, 0f), Vector3f(CAR_SCALE)))
+                .addComponent(props.pack(RacingModels.CAR)),
+        )
+        vehicle.wheels.forEachIndexed { i, w -> car.addChild(wheel(i, w, props)) }
         return car
     }
 
-    private fun wheel(index: Int, w: WheelConfig): GameObject {
-        val rest = Vector3f(w.offset).add(0f, -w.suspensionMaxLength * 0.6f, 0f)
-        return GameObject("Wheel_$index")
-            .addComponent(Transform(rest, Vector3f(w.radius, w.width / 2f, w.radius)).also { it.rotation.set(WHEEL_REST_ROTATION) })
-            .addComponent(RenderComponent(`3dModel`(EngineDefaults.Models.CYLINDER), material(TYRE)))
-            .addComponent(VehicleWheelComponent(wheel = index, restRotation = Vector3f(WHEEL_REST_ROTATION)))
-    }
+    private fun wheel(index: Int, w: WheelConfig, props: RacingProps): GameObject =
+        GameObject("Wheel_$index")
+            .addComponent(Transform(Vector3f(w.offset.x, w.radius - GROUND_BELOW_CAR, w.offset.z), Vector3f(CAR_SCALE)))
+            .addComponent(props.pack(if (w.offset.x > 0f) RacingModels.WHEEL_LEFT else RacingModels.WHEEL_RIGHT))
+            .addComponent(VehicleWheelComponent(wheel = index))
 
     private fun text(name: String, key: String, args: List<String>, y: Float, size: Float, color: Vector4f = Vector4f(1f), anchorX: Float = 0.5f, x: Float = 0f) =
         GameObject(name)
@@ -319,15 +256,23 @@ object RacingTemplate : ProjectTemplate {
         it.addChild(text("HintText", "racing.ready", emptyList(), 250f, 36f, Vector4f(0.85f, 0.95f, 1f, 1f)))
     }
 
-    fun circuit(scriptPath: String? = null): Scene {
+    fun circuit(
+        assetsPrefix: String = "Assets/",
+        scripted: Boolean = false,
+        meshRef: (String) -> String = { it },
+    ): Scene {
+        val props = RacingProps(assetsPrefix)
         val scene = Scene(SCENE_NAME)
         scene.addComponent(EnvironmentComponent(skyTexture = Texture(filePath = EngineDefaults.Textures.SKY_HDRI), renderFog = false))
             .addComponent(ScenePhysicsComponent())
         scene.addChild(SceneSun.create())
-        TRACK.forEach { scene.addChild(solid(it)) }
-        RUNOFF.forEach { scene.addChild(solid(it)) }
+        ground().forEach(scene::addChild)
+        val road = GameObject("Circuit").addComponent(Transform())
+        RacingRoad.parts().forEach { road.addChild(roadPart(it, props, meshRef)) }
+        scene.addChild(road)
+        RacingScenery(props).groups().forEach(scene::addChild)
         GATES.forEachIndexed { i, g -> scene.addChild(gate(g, start = i == 0)) }
-        scene.addChild(car())
+        scene.addChild(car(props))
         scene.addChild(
             GameObject(CAMERA).addComponent(CameraComponent(isDefault = true))
                 .addComponent(Transform(Vector3f(START).add(0f, 3f, -8f)))
@@ -342,7 +287,10 @@ object RacingTemplate : ProjectTemplate {
                 })
         )
         scene.addChild(hud())
-        if (scriptPath != null) scene.addChild(GameObject(CONTROLLER).addComponent(ScriptComponent(scriptPath)))
+        if (scripted) {
+            val script = ScriptComponent("${assetsPrefix}Scripts/$SCRIPT_FILE")
+            scene.addChild(GameObject(CONTROLLER).addComponent(script))
+        }
         return scene
     }
 }
