@@ -1,6 +1,6 @@
 id: SMP-80
 title: FPS arena: the first wave kills a player who reads the instructions, and gamepad lines are wrong
-status: doing
+status: done
 priority: P2
 assignee: skate-samples
 deps: 

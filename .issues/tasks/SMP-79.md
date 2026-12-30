@@ -1,6 +1,6 @@
 id: SMP-79
 title: Skate: the instructions miss the board, tricks on a gamepad, and the hat
-status: doing
+status: done
 priority: P2
 assignee: skate-samples
 deps: 
