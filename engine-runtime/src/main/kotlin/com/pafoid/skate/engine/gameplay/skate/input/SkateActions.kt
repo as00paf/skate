@@ -34,7 +34,9 @@ object SkateActions {
     /** Actions already defined that way are left alone; the player's own bindings are kept across schemes. */
     fun register(map: ActionMap, scheme: ControlScheme = SkateControls.scheme): ActionMap {
         for (id in ids) {
-            val wanted = ActionDefinition(id, CONTEXT, CATEGORY, defaults = scheme.bindings[id].orEmpty())
+            val wanted = ActionDefinition(
+                id, CONTEXT, CATEGORY, defaults = scheme.bindings[id].orEmpty(), gestureKey = scheme.gestures[id],
+            )
             if (map.definition(id) != wanted) map.define(wanted)
         }
         return map
