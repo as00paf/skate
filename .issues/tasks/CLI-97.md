@@ -1,6 +1,6 @@
 id: CLI-97
 title: material.edit on an entity with a linked material says changed but changes nothing
-status: doing
+status: done
 priority: P1
 assignee: skate-cli
 deps: 
