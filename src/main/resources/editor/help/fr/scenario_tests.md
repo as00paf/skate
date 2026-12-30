@@ -4,9 +4,9 @@ La fenêtre Tests liste les scénarios de votre projet et les lance sans figer l
 
 ## Ce qu'elle montre
 
-- **La liste** : chaque scénario avec son résultat, **PASS** ou **FAIL**, ou **SKIP** pour un scénario qui demande une fenêtre de jeu.
+- **La liste** : chaque scénario avec son résultat, **PASS** ou **FAIL**, ou **SKIP** pour un scénario que cette fenêtre ne peut pas vérifier : il demande une fenêtre de jeu, ou il compare des images. Son détail donne la raison.
 - **Le détail** du scénario sélectionné : chaque attente avec sa ligne dans le fichier et la raison de l'échec.
-- **La planche de comparaison** : pour un scénario dont des images attendues ont échoué, la référence, la capture et la différence côte à côte. Les images sont capturées par `skate test` (il faut un écran) ; la fenêtre montre la planche du dernier lancement.
+- **La planche de comparaison** : pour un scénario dont des images attendues ont échoué, la référence, la capture et la différence côte à côte. Seul `skate test` capture et compare les images ; la fenêtre montre la planche du dernier lancement.
 
 ## Comment l'utiliser
 
