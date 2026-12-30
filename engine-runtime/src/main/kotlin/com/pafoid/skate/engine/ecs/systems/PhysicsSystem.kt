@@ -24,6 +24,7 @@ import com.pafoid.skate.engine.events.CollisionEnded
 import com.pafoid.skate.engine.events.CollisionMeshUnavailable
 import com.pafoid.skate.engine.events.PhysicsBackendFellBack
 import com.pafoid.skate.engine.events.PoweredRagdollFellBack
+import com.pafoid.skate.engine.events.Teleported
 import com.pafoid.skate.engine.events.TriggerEntered
 import com.pafoid.skate.engine.events.TriggerExited
 import com.pafoid.skate.engine.gameplay.combat.isCorpse
@@ -224,7 +225,7 @@ class PhysicsSystem(
         freezer.releaseAll()
         bodies.forEach {
             it.getComponent<JointComponent>()?.worldAnchor = null
-            teleport(it)
+            placeAtTransform(it)
         }
         characterSync.sync(characterObjects(), followEdits = false)
         characters.forEach { characterSync.teleport(it) }
@@ -375,7 +376,7 @@ class PhysicsSystem(
         if (!scene.isRunning || !simulating) return
         if (editedObjects().isEmpty()) return
         releaseInactive()
-        editedObjects().forEach(::teleport)
+        editedObjects().filter { it.isActiveInHierarchy() }.forEach(::placeAtTransform)
         stateList.forEach { if (it.staticHandle == null) it.go.getComponent<RigidBody3D>()?.rawBody?.wake() }
     }
 
@@ -620,11 +621,13 @@ class PhysicsSystem(
     }
 
     /**
-     * For poses set on purpose at runtime (respawn, editor edits in play); rebuilds the body if the scale changed. An
-     * inactive object needs none: its body comes back at its Transform.
+     * For poses set on purpose at runtime (respawn); rebuilds the body if the scale changed. An inactive object needs
+     * none: its body comes back at its Transform. Publishes [Teleported].
      */
     fun teleport(go: GameObject) {
-        if (go.isActiveInHierarchy()) placeAtTransform(go)
+        if (!go.isActiveInHierarchy()) return
+        placeAtTransform(go)
+        eventSystem?.publish(Teleported(go))
     }
 
     private fun placeAtTransform(go: GameObject) {
@@ -696,7 +699,7 @@ class PhysicsSystem(
             val body = go.getComponent<RigidBody3D>() ?: return@forEach
             val handle = body.rawBody
             if (handle == null) {
-                teleport(go) // object or body added while running
+                placeAtTransform(go) // object or body added while running
             } else if (handle !== state.staticHandle) {
                 state.push(handle)
             }

@@ -1,11 +1,16 @@
 package com.pafoid.skate.templates
 
+import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
+import com.pafoid.skate.engine.ecs.components.deltaDegrees
+import com.pafoid.skate.engine.ecs.systems.FollowCameraSystem
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.ecs.systems.TransformSystem
+import com.pafoid.skate.engine.gameplay.MotionMath
+import com.pafoid.skate.engine.gameplay.camera.CameraSettings
 import com.pafoid.skate.engine.gameplay.vehicle.TyreEffectsSystem
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
@@ -14,6 +19,7 @@ import com.pafoid.skate.engine.render.marks.MarkKind
 import io.mockk.mockk
 import org.joml.Quaternionf
 import org.joml.Vector3f
+import kotlin.math.abs
 
 internal class RacingDrive(
     backend: PhysicsBackend,
@@ -23,7 +29,10 @@ internal class RacingDrive(
     private val car = scene.children.single { it.name == RacingTemplate.CAR }
     private val carTransform = requireNotNull(car.getComponent<Transform>())
     private val world = PhysicsBackends.create(backend)
-    private val physics = PhysicsSystem(mockk(relaxed = true), null, world)
+    private val events = EventSystem()
+    private val physics = PhysicsSystem(mockk(relaxed = true), events, world)
+    private val followCamera = FollowCameraSystem(eventSystem = events, playerSettings = { CameraSettings.DEFAULT })
+    private val view = requireNotNull(scene.children.single { it.name == "Camera" }.getComponent<Transform>())
     private val transforms = TransformSystem()
     private val tyreEffects = TyreEffectsSystem()
 
@@ -31,6 +40,15 @@ internal class RacingDrive(
     val vehicle = requireNotNull(car.getComponent<VehicleComponent>())
     val position: Vector3f get() = body.getWorldPosition()
     val speed: Float get() = body.linearVelocity.length()
+
+    val heading: Float
+        get() = Math.toDegrees(MotionMath.yawOfRotation(body.getRotation()).toDouble()).toFloat()
+
+    val cameraOffBehind: Float
+        get() {
+            val away = Vector3f(position).sub(view.translation)
+            return abs(deltaDegrees(heading, Math.toDegrees(MotionMath.yawOfDirection(away).toDouble()).toFloat()))
+        }
 
     val wheelSurfaces: Set<String?>
         get() = vehicle.wheelStates.filter { it.grounded }.map { it.contactSurface }.toSet()
@@ -44,6 +62,7 @@ internal class RacingDrive(
         SystemManager().apply {
             addSystem(physics)
             addSystem(tyreEffects)
+            addSystem(followCamera)
             loadScene(scene)
             start()
         }
@@ -58,7 +77,16 @@ internal class RacingDrive(
         physics.fixedUpdate(DT)
         tyreEffects.fixedUpdate(DT)
         physics.onFrame(DT, 1f)
+        followCamera.update(DT)
         transforms.updateTransform(carTransform)
+    }
+
+    fun teleport(position: Vector3f, headingDegrees: Float) {
+        carTransform.translation.set(position)
+        carTransform.rotation.set(0f, headingDegrees, 0f)
+        body.linearVelocity = Vector3f()
+        body.angularVelocity = Vector3f()
+        physics.teleport(car)
     }
 
     override fun close() = world.destroy()
