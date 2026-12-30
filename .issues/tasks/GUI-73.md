@@ -1,6 +1,6 @@
 id: GUI-73
 title: The left stick moves the highlight over HUD buttons while no menu is open
-status: doing
+status: done
 priority: P3
 assignee: skate-gameui
 deps: 
