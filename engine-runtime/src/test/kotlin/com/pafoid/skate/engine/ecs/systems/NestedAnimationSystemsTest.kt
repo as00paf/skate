@@ -73,10 +73,10 @@ class NestedAnimationSystemsTest {
             .addComponent(SkeletonComponent(SkeletonPose(TestHumanoid.skeleton())))
             .addComponent(Animator())
             .addComponent(IkSetup(mutableListOf(chain)))
-        val grip = GameObject("Grip").addComponent(Transform()).addComponent(IkTarget())
-        grip.requireComponent<Transform>().worldMatrix.translation(Vector3f(1f, 1f, 0f))
+        val grip = GameObject("Grip").addComponent(Transform(Vector3f(1f, 1f, 0f))).addComponent(IkTarget())
         group.addChild(character)
         scene.addChild(grip)
+        TransformSystem().also { it.init(scene) }.update(0f)
         val system = IkSetupSystem().also { it.init(scene) }
 
         system.update(1f / 60f)

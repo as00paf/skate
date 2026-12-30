@@ -9,7 +9,11 @@ import com.pafoid.skate.engine.animation.RootTrack
 import com.pafoid.skate.engine.animation.WarpLimits
 import com.pafoid.skate.engine.animation.WarpPoint
 import com.pafoid.skate.engine.animation.WarpWindow
+import com.pafoid.skate.engine.animation.ik.IkPass
+import com.pafoid.skate.engine.animation.ik.IkSolvers
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
+import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
+import org.joml.Matrix4f
 import org.joml.Vector3f
 import kotlin.math.floor
 
@@ -27,6 +31,10 @@ class MoveClip(
     /** Metres to the side in one cycle, left out of [path]. */
     val sideTravel: Float = 0f,
 ) {
+    /** Null when the clip has no hands to hold with. */
+    var hands: ClipHands? = null
+        internal set
+
     init {
         require(path.isNotEmpty()) { "a move clip needs a path" }
     }
@@ -102,10 +110,45 @@ class AnimationClipSource(
     private val clips: () -> List<Animation>,
     private val root: () -> RootBone?,
     private val scale: () -> Float = { 1f },
+    private val skeleton: () -> Skeleton? = { null },
 ) : MoveClipSource {
     override fun clip(animation: String, loop: Boolean): MoveClip? {
         val clip = clips().firstOrNull { it.name.contains(animation, ignoreCase = true) }?.takeIf { it.channels.isNotEmpty() } ?: return null
-        return MoveClips.fromAnimation(clip, root() ?: return null, scale(), loop)
+        val move = MoveClips.fromAnimation(clip, root() ?: return null, scale(), loop)
+        move?.hands = skeleton()?.let { ClipHands.of(clip, it, scale()) }
+        return move
+    }
+}
+
+/** Where a clip's own hands are, before IK. */
+class ClipHands private constructor(
+    private val clip: Animation,
+    private val skeleton: Skeleton,
+    private val hands: List<Int>,
+    private val scale: Float,
+) {
+    private val parents = IkPass.parentsOf(skeleton)
+    private val locals = Array(skeleton.boneCount) { skeleton.bones[it]?.localTransform ?: Matrix4f() }
+    private val moved = clip.channels.map { it.targetNodeName }.toSet()
+
+    /** Halfway between both hands, in metres from the character's origin, seen as it faces +Z. */
+    fun middle(time: Float, out: Vector3f = Vector3f()): Vector3f {
+        skeleton.getAllBones().forEach { bone ->
+            if (bone.name in moved) bone.localTransform.identity() else bone.localTransform.set(bone.bindLocalTransform)
+        }
+        clip.update(time, skeleton)
+        out.zero()
+        hands.forEach { out.add(IkSolvers.globalOf(parents, locals, it).getTranslation(Vector3f())) }
+        return out.mul(scale / hands.size)
+    }
+
+    companion object {
+        /** Null when [skeleton] lacks a hand. It poses its own copy of it. */
+        fun of(clip: Animation, skeleton: Skeleton, scale: Float = 1f): ClipHands? {
+            val bones = TraversalGoals.limbBones(skeleton)
+            val hands = listOfNotNull(bones[TraversalGoals.LEFT_HAND], bones[TraversalGoals.RIGHT_HAND])
+            return if (hands.size == 2) ClipHands(clip, skeleton.copy(), hands, scale) else null
+        }
     }
 }
 

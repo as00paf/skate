@@ -205,8 +205,7 @@ class AnimationSystem(
     private fun applyIk(ago: AnimatedGameObject, sourceFresh: Boolean) {
         val rig = ago.animator.ik
         if (!rig.isActive && rig.basePose == null) return
-        val worldMatrix = ago.skeleton.gameObject?.getComponent<Transform>()?.worldMatrix
-        val worldToModel = worldMatrix?.let { tmpWorldToModel.set(it).invert() }
+        val worldToModel = ago.skeleton.gameObject?.let { tmpWorldToModel.set(it.worldMatrix()).invert() }
         val pose = ago.skeleton.pose
         IkPass.run(rig, pose.skeleton, pose.localTransforms, worldToModel, sourceFresh)
     }
