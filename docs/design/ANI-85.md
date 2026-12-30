@@ -112,6 +112,8 @@ for the skater's climb out of the water.
   0.4 m). The clip needs it.
 - **Swing:** he plays the monkey bars hang and leans with the pendulum. With the swing clip his hands were up to 2.4 m
   off the bar.
+- **Monkey bars and swing (ANI-86):** the pose hangs from the clip's own hands. The clip kept the hips in place, so the
+  shoulders swung out of the arms' reach. IK also aimed from where he was one frame before; it now uses his current place.
 - **Body speed:** a moved body took its speed from where the physics had left it, so it stopped every other frame and
   shook by 3 cm on the wall and 20 cm in a vault. It now takes the speed of its path.
 - **Skater:** the skate state replaced the climb out of the water with its jump and fall animations, so the climb of

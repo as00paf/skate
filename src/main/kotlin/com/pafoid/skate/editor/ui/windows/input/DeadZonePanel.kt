@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.ui.windows.input
 
+import com.pafoid.skate.editor.commands.input.copyFrom
 import com.pafoid.skate.editor.commands.input.snapshot
 import com.pafoid.skate.editor.imgui.ImGuiIds
 import com.pafoid.skate.editor.imgui.MImGui
@@ -36,8 +37,13 @@ class DeadZoneEditSession(
         if (edited) commit(start, zones, label)
     }
 
+    fun cancel(zones: DeadZoneSettings) {
+        before?.let(zones::copyFrom)
+        before = null
+    }
+
     fun commit(before: DeadZoneSettings, zones: DeadZoneSettings, label: String) =
-        run(InputSettingsOps.DeadZones(zones.snapshot(), label, before))
+        run(InputSettingsOps.DeadZones(zones.snapshot(), label, before, save = false))
 }
 
 class DeadZonePanel(
@@ -52,6 +58,10 @@ class DeadZonePanel(
 
     private fun tip(key: String) {
         Tooltips.text(s(key))
+    }
+
+    fun cancelEdit() {
+        zones()?.let(session::cancel)
     }
 
     fun render() {

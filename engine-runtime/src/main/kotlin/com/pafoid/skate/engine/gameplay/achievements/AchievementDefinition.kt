@@ -33,6 +33,7 @@ data class AchievementSet(val achievements: List<AchievementDefinition> = emptyL
             if (definition.goal < 1) {
                 problems += "Achievement '${definition.id}' has goal ${definition.goal}, which must be at least 1"
             }
+            if (definition.points < 0) problems += "Achievement '${definition.id}' gives negative points"
         }
         return problems
     }

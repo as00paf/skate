@@ -8,7 +8,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 
 | Member | Signature | Description |
 |--------|-----------|-------------|
-| `achievements` | `val achievements: ScriptAchievements` | The game's achievements: report, unlock, progress, isUnlocked, onUnlocked. |
+| `achievements` | `val achievements: ScriptAchievements` | The game's achievements: report, unlock, progress, goal, isUnlocked, onUnlocked. |
 | `controls` | `val controls: ScriptControls` | The actions and their bindings, for players to rebind: actions, listen, conflicts, rebind, add, remove, reset. |
 | `currency` | `val currency: ScriptCurrency` | The player's wallet: balance, add, spend, canAfford, onChanged. |
 | `entity` | `val entity: ScriptEntity` | The entity this script is attached to. |
@@ -21,7 +21,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `net` | `val net: ScriptNet` | The online session: host, join, players, shared state, messages, per-player input, spawning; offline one local host. |
 | `physics` | `val physics: ScriptPhysics` | Physics queries such as gravity and raycasts. |
 | `properties` | `val properties: Map<String, String>` | Inspector-exposed string values stored on the script component. |
-| `quests` | `val quests: ScriptQuests` | The game's quests: start, report, complete, fail, state, progress, onCompleted. |
+| `quests` | `val quests: ScriptQuests` | The game's quests: start, report, complete, fail, state, progress, rewards, onCompleted. |
 | `random` | `val random: ScriptRandom` | Seeded random numbers: this script's own stream; same seed, same values every Play. |
 | `reloadCount` | `val reloadCount: Int` | How many times this script was hot reloaded; 0 on first creation. |
 | `replay` | `val replay: ScriptReplay` | The scene's replay: isAvailable, canExport, seconds, open its screen, export a clip to a video, cancel. |
@@ -53,6 +53,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 
 | Member | Signature | Description |
 |--------|-----------|-------------|
+| `goal` | `fun goal(id: String): Int` | The progress that unlocks the achievement; 0 for an unknown one. |
 | `isUnlocked` | `fun isUnlocked(id: String): Boolean` | True once the achievement is unlocked. |
 | `onUnlocked` | `fun onUnlocked(handler: (id: String) -> Unit): Unit` | Calls the handler with the id of each achievement unlocked, before a script update; removed with the script. |
 | `progress` | `fun progress(id: String): Int` | The achievement's progress, from 0 to its goal. |
@@ -470,6 +471,14 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `raycast` | `fun raycast(from: Vector3f, to: Vector3f): Float?` | Distance to the closest hit along from->to, or null. |
 | `raycastHit` | `fun raycastHit(from: Vector3f, to: Vector3f): ScriptRaycastHit?` | Closest hit along from->to (entity, point, normal, distance), or null. |
 
+## `ScriptQuestReward`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `amount` | `val amount: Int` | How much of it the quest gives. |
+| `id` | `val id: String` | Which one it is, such as a currency or an item; may be blank. |
+| `kind` | `val kind: String` | What the reward is: xp, skillPoints, or a kind of the game. |
+
 ## `ScriptQuests`
 
 | Member | Signature | Description |
@@ -479,6 +488,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `onCompleted` | `fun onCompleted(handler: (id: String) -> Unit): Unit` | Calls the handler with the id of each quest completed, before a script update; removed with the script. |
 | `progress` | `fun progress(quest: String, objective: String): Int` | The progress of an objective of the quest, from 0 to its goal. |
 | `report` | `fun report(quest: String, objective: String, amount: Int): Unit` | Adds to the progress of an objective of the quest; reaching its goal completes the objective. |
+| `rewards` | `fun rewards(id: String): List<ScriptQuestReward>` | The rewards declared for the quest, whatever its state; empty for an unknown one. The engine pays xp and skillPoints; a script pays the other kinds. |
 | `start` | `fun start(id: String): Unit` | Starts the quest when it is available. |
 | `state` | `fun state(id: String): String` | The state of the quest: locked, available, active, completed or failed. |
 

@@ -51,7 +51,7 @@ internal class TetrisScenes(private val assetsPrefix: String) {
         lit(scene, Vector3f(0f, 0f, 20f))
         backdrop(scene, 0f, 26f, 40f)
         repeat(MENU_PIECES * 4) { scene.children.add(block("Deco_$it", CYAN, 0.3f)) }
-        scene.children.add(canvas("MenuUi", safeArea = true).also {
+        scene.children.add(canvas("MenuUi", safeArea = true, menu = true).also {
             it.addChild(left("TitleShadow", Label("tetris.title", 210f, Vector4f(0f, 0f, 0f, 0.6f)), 148f, 128f))
             it.addChild(left("Title", Label("tetris.title", 210f, YELLOW), 140f, 120f))
             it.addChild(left("Subtitle", Label("tetris.subtitle", 40f, MUTED), 146f, 380f))
@@ -71,7 +71,7 @@ internal class TetrisScenes(private val assetsPrefix: String) {
         val scene = Scene(TetrisTemplate.GAME_OVER_SCENE)
         lit(scene, Vector3f(0f, 0f, 20f))
         backdrop(scene, 0f, 26f, 40f)
-        scene.children.add(canvas("GameOverUi").also {
+        scene.children.add(canvas("GameOverUi", menu = true).also {
             val panel = panel("ResultPanel", UIElementComponent().placed(0.5f, 0f, 0f, 170f, 760f, 560f), MAGENTA)
             panel.addChild(text("Title", Label("tetris.gameover.title", 96f, MAGENTA), 0f, 40f, 740f))
             panel.addChild(centred("ScoreLabel", Label("tetris.score", 34f, MUTED), 190f))

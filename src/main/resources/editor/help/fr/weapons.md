@@ -12,7 +12,7 @@ La fenêtre Armes modifie les armes du jeu, enregistrées dans `Assets/Data/game
 - **Munitions et rechargement** : le chargeur, l'objet de munition et le rechargement.
 - **Sons** : un fichier son pour le tir, le tir à vide, le rechargement, l'impact ou l'explosion. Un champ vide joue le son intégré et `none` ne joue rien.
 
-**Monter**, **Descendre** et **Supprimer** réorganisent et suppriment les armes. Chaque modification est **une étape que vous pouvez annuler** avec Ctrl+Z. Un ensemble invalide (identifiants vides ou répétés, cadence, chargeur, dégâts ou zoom de visée à 0 ou moins, objet de munition inconnu) est refusé et la raison est écrite dans la console.
+**Monter**, **Descendre** et **Supprimer** réorganisent et suppriment les armes. Chaque modification est **une étape que vous pouvez annuler** avec Ctrl+Z. Une valeur inutilisable n'est pas enregistrée : une ligne jaune sous le champ dit pourquoi, jusqu'à votre prochaine modification valide. Sont refusés un id vide ou répété, du texte dans un champ numérique, une cadence, un chargeur, des dégâts ou un zoom de visée à 0 ou moins, et un objet de munition ou un prefab qui n'existe pas. La flèche de ces deux derniers liste ce que contient le projet.
 
 Les composants Porte-armes, Ramassage d'arme et Arme tenue des scènes et des prefabs suivent le changement de l'**Id**. Les scripts non : la console nomme ceux qui utilisent encore l'ancien id.
 

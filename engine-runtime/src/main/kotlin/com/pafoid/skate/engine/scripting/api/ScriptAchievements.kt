@@ -14,6 +14,9 @@ interface ScriptAchievements {
     /** The progress of [id], from 0 to its goal. */
     fun progress(id: String): Int
 
+    /** The goal of [id], as declared in the achievements asset; 0 for an undeclared one. */
+    fun goal(id: String): Int
+
     fun isUnlocked(id: String): Boolean
 
     /** Calls [handler] with the id of each achievement unlocked, before a script update. Removed with the script. */
@@ -31,6 +34,7 @@ object NoScriptAchievements : ScriptAchievements {
     override fun report(id: String, amount: Int) = Unit
     override fun unlock(id: String) = Unit
     override fun progress(id: String): Int = 0
+    override fun goal(id: String): Int = 0
     override fun isUnlocked(id: String): Boolean = false
     override fun onUnlocked(handler: (id: String) -> Unit) = Unit
 }

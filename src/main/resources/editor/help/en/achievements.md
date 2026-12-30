@@ -17,7 +17,7 @@ The Achievements window edits the game's achievements, saved in `Assets/Data/gam
 
 ## Unlock from a script
 
-`ctx.achievements.unlock("id")` unlocks an achievement at once. `ctx.achievements.report("id")` adds 1 to its progress.
+`ctx.achievements.unlock("id")` unlocks an achievement at once. `ctx.achievements.report("id")` adds 1 to its progress. `ctx.achievements.goal("id")` reads its goal.
 
 ## Try an achievement
 

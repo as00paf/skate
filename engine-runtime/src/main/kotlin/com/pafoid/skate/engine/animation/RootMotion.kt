@@ -259,10 +259,11 @@ object RootMotion {
         val rest = root.restModel
         model.setTranslation(
             if (axes.side) rest.m30() else model.m30(),
-            (if (axes.up) rest.m31() else model.m31()) + axes.lift,
-            (if (axes.forward) rest.m32() else model.m32()) + axes.ahead,
+            if (axes.up) rest.m31() else model.m31(),
+            if (axes.forward) rest.m32() else model.m32(),
         )
         if (axes.lean != 0f) model.rotateLocalX(axes.lean)
+        model.translateLocal(0f, axes.lift, axes.ahead)
         return local.set(root.parentInverse).mul(model)
     }
 

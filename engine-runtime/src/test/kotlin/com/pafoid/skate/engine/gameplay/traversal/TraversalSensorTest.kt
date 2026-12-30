@@ -92,11 +92,19 @@ class TraversalSensorTest {
     }
 
     @Test
-    fun `a vault too near or too far from the clip's contact is refused`() {
+    fun `a box too near for the vault's clip is told apart from one too far, or too deep to vault`() {
         obstacle("Near Box", 0.4f, 0.8f, 1f)
         val near = sensor.classify(origin, north)
         assertEquals(TraversalMove.NONE, near.move)
-        assertEquals(TraversalRefusal.DISTANCE, near.refusal)
+        assertEquals(TraversalRefusal.TOO_NEAR, near.refusal)
+
+        world.boxes.removeLast()
+        obstacle("Near Platform", 0.4f, 5f, 1f)
+        assertEquals(TraversalRefusal.DEPTH, sensor.classify(origin, north).refusal)
+
+        world.boxes.removeLast()
+        obstacle("Far Box", 1.1f, 1.5f, 1f)
+        assertEquals(TraversalRefusal.DISTANCE, sensor.classify(origin, north).refusal)
 
         world.boxes.removeLast()
         obstacle("Ledge Far", 1.0f, 3f, 1.8f)

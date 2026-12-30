@@ -82,7 +82,16 @@ class IkSetupSystem : System() {
         val ref = binding.targets[name]
         val cached = ref != null && isCacheGood(ref, character, name)
         val target = if (cached) ref?.target else resolve(character, binding, name)
-        return target?.getComponent<Transform>()?.worldMatrix
+        return target?.getComponent<Transform>()?.let { seenFromTheBody(character, it.worldMatrix) }
+    }
+
+    /**
+     * Physics has moved the character since the world matrices were last updated, and maybe not yet what it stands
+     * on or holds: the target stays where both were last drawn together.
+     */
+    private fun seenFromTheBody(character: GameObject, target: Matrix4f): Matrix4f {
+        val drawn = character.getComponent<Transform>()?.worldMatrix ?: return target
+        return character.worldMatrix().mul(Matrix4f(drawn).invert()).mul(target)
     }
 
     private fun isCacheGood(ref: TargetRef, character: GameObject, name: String): Boolean {

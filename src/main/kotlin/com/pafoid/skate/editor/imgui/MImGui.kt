@@ -563,8 +563,8 @@ object MImGui {
         return open
     }
 
-    fun combo(key: String, label: String, preview: String, entries: () -> Unit) {
-        if (ImGui.beginCombo(label, preview)) {
+    fun combo(key: String, label: String, preview: String, flags: Int = 0, entries: () -> Unit) {
+        if (ImGui.beginCombo(label, preview, flags)) {
             entries()
             ImGui.endCombo()
         } else {

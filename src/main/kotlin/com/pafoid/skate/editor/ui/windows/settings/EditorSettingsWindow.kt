@@ -48,6 +48,7 @@ class EditorSettingsWindow(
 ) : EditorDialog("window.editor_settings", stringManager, 760f, 550f) {
 
     override val icon: String = Icons.GEAR
+    override val enterStaysInField: Boolean get() = true
     override val relatedWindows = listOf("window.keybindings", "window.project_settings")
 
 

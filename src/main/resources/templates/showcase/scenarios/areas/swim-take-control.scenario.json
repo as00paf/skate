@@ -1,0 +1,31 @@
+{
+  "name": "Showcase Swim: opened from the legend, T takes the swimmer, who runs into the basin and swims; the Walker stays",
+  "scene": "FeatureShowcase",
+  "frames": 525,
+  "input": [
+    {"frame": 20, "action": "ui.next", "tap": true},
+    {"frame": 25, "action": "ui.next", "tap": true},
+    {"frame": 30, "action": "ui.next", "tap": true},
+    {"frame": 35, "action": "ui.next", "tap": true},
+    {"frame": 40, "action": "ui.confirm", "tap": true},
+    {"frame": 45, "action": "ui.down", "tap": true},
+    {"frame": 50, "action": "ui.down", "tap": true},
+    {"frame": 55, "action": "ui.confirm", "tap": true},
+    {"frame": 60, "action": "ui.down", "tap": true},
+    {"frame": 65, "action": "ui.down", "tap": true},
+    {"frame": 70, "action": "ui.down", "tap": true},
+    {"frame": 75, "action": "ui.down", "tap": true},
+    {"frame": 80, "action": "ui.down", "tap": true},
+    {"frame": 85, "action": "ui.down", "tap": true},
+    {"frame": 90, "action": "ui.confirm", "tap": true},
+    {"frame": 335, "action": "character.take_control", "tap": true},
+    {"frame": 375, "code": "key.w", "press": true}
+  ],
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "[Swim] Area/[Swim] Swimmer": {"min": [-40, -2.5, 23], "max": [-31, -0.5, 30]},
+      "[Animation] Area/[Gameplay] Walker (engine components only)": {"at": [-71.8, 0, 5.5], "within": [0.05, 0.06, 0.05]}
+    }
+  }
+}

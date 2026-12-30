@@ -36,6 +36,10 @@ interface InputReader : RawInput {
     /** 0 when unknown or inactive. */
     fun actionValue(name: String): Float
     fun isActionDown(name: String): Boolean
+
+    /** [isActionDown] without the sticks and triggers: held by a key, a button or a scripted value. */
+    fun isActionDownWithoutAxes(name: String): Boolean = isActionDown(name)
+
     /**
      * True only on the first frame the action is down (see [ActionInputReader.update]). The first query of an action
      * is never a press, so a key held before the action was first read must be released and pressed again.
@@ -173,6 +177,9 @@ class ActionInputReader(
     }
 
     override fun isActionDown(name: String): Boolean = isScriptedDown(name) || bindingsOf(name).any { isDown(it, name) }
+
+    override fun isActionDownWithoutAxes(name: String): Boolean =
+        isScriptedDown(name) || bindingsOf(name).any { it !is ActionBinding.GamepadAxis && isDown(it, name) }
 
     private fun isActionDown(name: String, scheme: InputScheme): Boolean =
         isScriptedDown(name) || bindingsOf(name, scheme).any { isDown(it, name) }

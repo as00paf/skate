@@ -36,7 +36,12 @@ object InputSettingsOps {
         }
     }
 
-    data class DeadZones(val after: DeadZoneSettings, val label: String? = null, val before: DeadZoneSettings? = null)
+    data class DeadZones(
+        val after: DeadZoneSettings,
+        val label: String? = null,
+        val before: DeadZoneSettings? = null,
+        val save: Boolean = true,
+    )
 
     val setDeadZones = object : Operation<DeadZones>(
         "input.setDeadZones", "Gamepad stick and trigger dead zones, response curve, sensitivity and press threshold", OpKind.EDIT,
@@ -50,9 +55,9 @@ object InputSettingsOps {
             val target = session.mappings().deadZones
             val command = SetDeadZonesCommand(target, args.before ?: target, args.after, args.label)
             if (command.isNoOp) return edited(false)
-            session.disk.refuseIfProjectChanged()
+            if (args.save) session.disk.refuseIfProjectChanged()
             session.execute(command)
-            session.saveProjectFile()
+            if (args.save) session.saveProjectFile()
             return edited(true)
         }
     }

@@ -178,7 +178,7 @@
 | `script.editProperties` | edit | skate-scripting | A Script component's parameters (the whole set; values are strings) |
 | `script.save` | file | skate-scripting | Writes a script file (creates it and its folders when missing) |
 | `script.setPath` | edit | skate-scripting | The script file a Script component runs |
-| `shop.define` | edit | skate-scenes | Replaces the game's shops with a whole set ({"shops": [...]}, as the .shops file holds it) and writes the file; refused when invalid; one undo step |
+| `shop.define` | edit | skate-scenes | Replaces the game's shops with a whole set ({"shops": [...]}, as the .shops file holds it) and writes the file; refused when invalid, or when it adds an unknown item or currency; one undo step |
 | `shop.list` | query | skate-scenes | The game's shops with their entries: item, price, stock left and sell-back share |
 | `shop.rename` | edit | skate-scenes | Changes the id of a shop, and the shop widgets in scenes and prefabs that show it |
 | `skills.define` | edit | skate-scenes | Replaces the game's skill trees with a whole skill set ({"trees": [...], "skills": [...], "levels": {...}}, as the .skills file holds it) and writes the file; refused with the reasons when invalid; ranks of a removed skill are dropped and their points returned; one undo step |
@@ -200,7 +200,7 @@
 | `viewport.setAspectPreview` | file | skate-testing | Previews the game at a screen ratio: the editor viewport draws the largest rect of that ratio with bars, and this session's scene.capture and scene.record images are the largest rect of that ratio in their width x height |
 | `water.editWaves` | edit | skate-scenes | A water body's waves, flow and material |
 | `weapon.ammo.set` | edit | skate-scenes | Sets the rounds loaded in one of the entity's weapons (magazine) and/or its reserve ammo (the weapon's ammo item in the entity's Inventory); one undo step |
-| `weapon.define` | edit | skate-scenes | Replaces the game's weapon definitions with a whole set ({"weapons": [...]}, as the .weapons file holds it) and writes the file; refused when invalid; one undo step |
+| `weapon.define` | edit | skate-scenes | Replaces the game's weapon definitions with a whole set ({"weapons": [...]}, as the .weapons file holds it) and writes the file; refused when invalid, or when it adds an unknown ammo item or prefab; one undo step |
 | `weapon.give` | edit | skate-scenes | Adds a defined weapon to the entity's WeaponHolder (its magazine starts full); no change when it already has it; one undo step |
 | `weapon.list` | query | skate-scenes | The game's weapons; with scene and entity, also the weapons that entity carries with the rounds loaded and the reserve ammo of each |
 | `weapon.rename` | edit | skate-scenes | Changes the id of a weapon, and the holders, pickups and held models in scenes and prefabs that use it |

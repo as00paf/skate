@@ -18,7 +18,7 @@ Comparez avec les [Paramètres de l'éditeur](editor_settings.md) : ceux-ci conc
 
 1. Ouvrez un projet, puis choisissez **Paramètres > Paramètres du projet...**.
 2. Cliquez sur une catégorie à gauche et changez des valeurs.
-3. Cliquez sur **OK** ou **Appliquer** pour enregistrer le projet. **Annuler** jette vos changements.
+3. Cliquez sur **OK** ou **Appliquer** pour enregistrer le projet. **Annuler** remet les valeurs que vous aviez à l'ouverture de la fenêtre, ou à votre dernier **Appliquer**. Entrée dans un champ ne valide que ce champ.
 4. Avant d'exporter, vérifiez la **Scène de démarrage** et la catégorie **Graphismes** : la fenêtre [Exporter le projet](export_wizard.md) les utilise.
 
 ## Fenêtres liées

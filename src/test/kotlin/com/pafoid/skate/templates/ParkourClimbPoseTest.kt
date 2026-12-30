@@ -32,6 +32,7 @@ class ParkourClimbPoseTest {
         val facing: Map<HumanoidBone, Vector3f>,
         val at: Map<HumanoidBone, Vector3f>,
         val feet: Vector3f,
+        val grips: Map<HumanoidBone, Vector3f>,
     ) {
         val hips: Vector3f get() = Vector3f(at.getValue(HumanoidBone.HIPS)).sub(feet)
 
@@ -56,7 +57,17 @@ class ParkourClimbPoseTest {
         val at = bones.associate { (bone, i) ->
             bone to world.transformPosition(pose.globalTransforms[i].getTranslation(Vector3f()))
         }
-        return Pose(runner.requireComponent<TraversalComponent>().state, facing, at, world.getTranslation(Vector3f()))
+        val moves = runner.requireComponent<TraversalComponent>()
+        return Pose(moves.state, facing, at, world.getTranslation(Vector3f()), gripsOf(moves))
+    }
+
+    private fun gripsOf(moves: TraversalComponent): Map<HumanoidBone, Vector3f> {
+        val bar = moves.barHold ?: return emptyMap()
+        val right = Vector3f(-bar.along.z, 0f, bar.along.x).mul(moves.climbTuning.handSpread)
+        return mapOf(
+            HumanoidBone.LEFT_HAND to Vector3f(bar.hands).sub(right),
+            HumanoidBone.RIGHT_HAND to Vector3f(bar.hands).add(right),
+        )
     }
 
     private fun play(z: Float, frames: Int, input: List<String>): List<Pose> {
@@ -104,9 +115,9 @@ class ParkourClimbPoseTest {
     fun OnThePole_FacesIt_LimbsNotCrossed() =
         assertFacesIt(TraversalState.POLE, climb(ParkourTemplate.POLE_Z, TraversalState.POLE))
 
-    private fun assertHoldsStill(what: String, poses: List<Pose>) {
+    private fun assertHoldsStill(what: String, poses: List<Pose>, bones: List<HumanoidBone> = STILL) {
         assertEquals(1, poses.map { it.state }.distinct().size, what)
-        for (bone in STILL) {
+        for (bone in bones) {
             val first = poses.first().at.getValue(bone)
             val moved = poses.maxOf { it.at.getValue(bone).distance(first) }
             assertTrue(moved < MAX_SLIP, "$what: $bone moved $moved m while he holds still")
@@ -179,9 +190,17 @@ class ParkourClimbPoseTest {
         val stop = """{"frame": 8, "action": "moveY", "value": 0}"""
         val ledge = play(ParkourTemplate.LEDGE_Z + 0.6f, 220, listOf(walk, stop, jump(10), jump(100)))
         assertHipsPassOver(TraversalState.CLIMB_UP, ledge, LEDGE_TOP)
-        val climb = ledge.filter { it.state == TraversalState.CLIMB_UP }
-        for (pose in climb.take(climb.size / 2)) for (hand in GRIPPING) {
-            val off = offTheEdge(pose.at.getValue(hand), LEDGE_TOP, ParkourTemplate.LEDGE_Z)
+        assertPullsUpByTheEdge(ledge, LEDGE_TOP, ParkourTemplate.LEDGE_Z)
+        val stopAtBox = """{"frame": 130, "action": "moveY", "value": 0}"""
+        val box = play(ParkourTemplate.VAULT_Z + 1.5f, 260, listOf(walk, stopAtBox, jump(150)))
+        assertHipsPassOver(TraversalState.CLIMB_UP, box, top)
+        assertPullsUpByTheEdge(box, top, ParkourTemplate.VAULT_Z, pull = 1f / 3f)
+    }
+
+    private fun assertPullsUpByTheEdge(poses: List<Pose>, height: Float, z: Float, pull: Float = 0.5f) {
+        val climb = poses.filter { it.state == TraversalState.CLIMB_UP }
+        for (pose in climb.take((climb.size * pull).toInt())) for (hand in GRIPPING) {
+            val off = offTheEdge(pose.at.getValue(hand), height, z)
             assertTrue(off < HAND_BY_THE_EDGE, "$hand is $off m off the edge while he pulls himself up")
         }
     }
@@ -197,8 +216,31 @@ class ParkourClimbPoseTest {
         assertTrue(swing.size > 120, "${swing.size} frames on the swing")
         for (pose in swing.drop(BLEND_FRAMES)) for (hand in GRIPPING) {
             val off = offTheEdge(pose.at.getValue(hand), ParkourTemplate.SWING_HEIGHT, ParkourTemplate.SWING_Z - 0.5f)
-            assertTrue(off < HAND_BY_THE_BAR, "$hand is $off m off the bar")
+            assertTrue(off < MAX_SLIP, "$hand is $off m off the bar")
         }
+    }
+
+    @Test
+    fun OnTheMonkeyBars_HisHandsStayOnTheBar_HoldingAndMoving() {
+        fun move(frame: Int, value: Int) = """{"frame": $frame, "action": "moveY", "value": $value}"""
+        val jump = """{"frame": 10, "action": "jump", "tap": true}"""
+        val input = listOf(jump, move(200, 1), move(280, 0), move(400, -1), move(450, 0))
+        val poses = play(ParkourTemplate.BARS_Z, 560, input)
+        val caught = poses.indexOfFirst { it.state == TraversalState.BARS }
+        val on = poses.drop(caught)
+        assertTrue(on.size > 500 && on.all { it.state == TraversalState.BARS }, "${poses.map { it.state }.distinct()}")
+        for ((i, pose) in on.withIndex().drop(BLEND_FRAMES)) for (hand in GRIPPING) {
+            if (i + caught in TURNS) continue
+            val at = pose.at.getValue(hand)
+            val off = at.distance(pose.grips.getValue(hand))
+            assertTrue(off < MAX_SLIP, "$hand is $off m off its place, ${i + caught} frames in")
+            assertEquals(ParkourTemplate.BARS_HEIGHT, at.y, MAX_SLIP, "$hand height, ${i + caught} frames in")
+        }
+        for (held in listOf(40..195, 285..395, 455..555)) {
+            assertHoldsStill("on the bars, frames $held", poses.slice(held), GRIPPING)
+        }
+        val along = poses[280].feet.z - poses[200].feet.z
+        assertTrue(along < -2f, "moved $along m along the bars")
     }
 
     private companion object {
@@ -219,7 +261,7 @@ class ParkourClimbPoseTest {
         const val LEDGE_TOP = 2f
         const val LEAST_OVER_TOP = 0.3f
         const val HAND_BY_THE_EDGE = 0.25f
-        const val HAND_BY_THE_BAR = 0.45f
+        val TURNS = 399..400
         const val AFTER_FRAMES = 18
         const val MAX_JUMP = 0.15f
         const val MAX_STEP = 0.25f

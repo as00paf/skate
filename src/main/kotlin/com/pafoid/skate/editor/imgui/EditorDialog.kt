@@ -16,6 +16,8 @@ abstract class EditorDialog(
 
     protected open fun footerButtons(): List<FooterButton> = listOf(FooterButton("btn.close", FooterButton.Role.CANCEL))
 
+    protected open val enterStaysInField: Boolean get() = false
+
     final override val isDialog: Boolean get() = true
 
     fun open() = bringToFront()
@@ -34,7 +36,7 @@ abstract class EditorDialog(
         if (beginWindow(stringManager, ImGuiWindowFlags.NoDocking or ImGuiWindowFlags.NoCollapse)) {
             header(stringManager)
             content()
-            if (DialogFooter.render(stringManager, footerButtons())?.closes == true) close()
+            if (DialogFooter.render(stringManager, footerButtons(), enterStaysInField)?.closes == true) close()
         }
         ImGui.end()
     }

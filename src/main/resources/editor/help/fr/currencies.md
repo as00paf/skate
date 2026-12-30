@@ -4,7 +4,7 @@ La fenêtre Monnaies modifie les monnaies du jeu, enregistrées dans `Assets/Dat
 
 ## Modifier les monnaies
 
-**Ajouter une monnaie** en crée une. Ouvrez une monnaie pour régler son **Id**, les clés de son nom et de son symbole (clés de textes, traduites par votre jeu), son solde **Initial**, **Min** et **Max**, ses **Décimales** et si elle est **Persistante** (conservée dans les sauvegardes). **Monter**, **Descendre** et **Supprimer** réorganisent et suppriment les monnaies. Chaque modification est **une étape que vous pouvez annuler** avec Ctrl+Z. Un ensemble invalide (identifiants vides ou répétés, solde initial hors du min et du max) est refusé et la raison est écrite dans la console.
+**Ajouter une monnaie** en crée une. Ouvrez une monnaie pour régler son **Id**, les clés de son nom et de son symbole (clés de textes, traduites par votre jeu), son solde **Initial**, **Min** et **Max**, ses **Décimales** et si elle est **Persistante** (conservée dans les sauvegardes). **Monter**, **Descendre** et **Supprimer** réorganisent et suppriment les monnaies. Chaque modification est **une étape que vous pouvez annuler** avec Ctrl+Z. Une valeur inutilisable n'est pas enregistrée : une ligne jaune sous le champ dit pourquoi, jusqu'à votre prochaine modification valide. Sont refusés un id vide ou répété, un montant qui n'est pas un nombre entier, un solde initial hors du min et du max, et des décimales hors de 0 à 9.
 
 Les prix des boutiques et les composants **Portefeuille** des scènes et des prefabs suivent le changement de l'**Id**. Les scripts non : la console nomme ceux qui utilisent encore l'ancien id.
 
