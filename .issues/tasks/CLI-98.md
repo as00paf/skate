@@ -1,6 +1,6 @@
 id: CLI-98
 title: component.set with a material field on a linked RenderComponent is lost on save
-status: doing
+status: done
 priority: P1
 assignee: skate-cli
 deps: CLI-97
