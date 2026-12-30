@@ -1,8 +1,8 @@
 id: ANI-84
 title: A character's first frame shows the T-pose, then blends for 0.4 s
-status: todo
+status: doing
 priority: P1
-assignee: 
+assignee: skate-animation
 deps: 
 note: 
 created: 2026-12-29
