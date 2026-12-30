@@ -1,7 +1,6 @@
 package com.pafoid.skate.engine.render.terrain.deform
 
 import com.pafoid.skate.engine.platform.memory.NativeMemory
-import com.pafoid.skate.engine.render.EngineStats
 import com.pafoid.skate.engine.render.rhi.Filter
 import com.pafoid.skate.engine.render.rhi.PixelFormat
 import com.pafoid.skate.engine.render.rhi.RhiDevice
@@ -17,7 +16,7 @@ import java.nio.ByteBuffer
  * R8, linear and repeating (toroidal addressing), created on the first frame with trails. Until then [texture] is a 1 ×
  * 1 zero texture so the terrain program's sampler is always valid.
  */
-class TrailFieldTexture(private val device: () -> RhiDevice, private val size: Int = DeformationField.DEFAULT_SIZE) : AutoCloseable {
+class TrailFieldTexture(private val device: () -> RhiDevice, val size: Int = DeformationField.DEFAULT_SIZE) : AutoCloseable {
     private var clipmap: DeformationField? = null
     private var full: RhiTexture? = null
     private var empty: RhiTexture? = null
@@ -52,16 +51,16 @@ class TrailFieldTexture(private val device: () -> RhiDevice, private val size: I
         used++
     }
 
-    /** Around the camera. */
-    fun update(cameraX: Float, cameraZ: Float) {
+    /** Around the camera. Returns the texels uploaded. */
+    fun update(cameraX: Float, cameraZ: Float): Long {
         val list = if (used == sources.size) sources else sources.subList(0, used)
         val field = clipmap ?: run {
-            if (list.none { it.store.tileCount > 0 }) return
+            if (list.none { it.store.tileCount > 0 }) return 0
             full = create(size).also { it.upload(0, 0, null) }
             DeformationField(size, ::write).also { clipmap = it }
         }
         field.update(cameraX, cameraZ, list)
-        EngineStats.trailTexelsUploaded.set(field.texelsWritten)
+        return field.texelsWritten
     }
 
     private fun write(x: Int, y: Int, width: Int, height: Int, data: ByteArray, offset: Int, stride: Int) {

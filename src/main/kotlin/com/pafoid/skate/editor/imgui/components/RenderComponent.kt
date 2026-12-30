@@ -45,6 +45,11 @@ fun RenderComponent.imgui(engine: Engine) {
         receiveShadow = !receiveShadow
     }
 
+    val receiveTrailsLabel = engine.stringManager.getString("component.RenderComponent.receiveTrails")
+    if (MImGui.checkbox(receiveTrailsLabel, receiveTrails, "receiveTrails")) {
+        receiveTrails = !receiveTrails
+    }
+
     materialInspector(engine)
 }
 

@@ -228,6 +228,9 @@ object ShaderConst {
         /** Window: (min x, min z, side m, max depth m); side 0 = none. */
         const val TERRAIN_TRAIL_FIELD = "uTrailField"
         const val TERRAIN_TRAIL_WINDOW = "uTrailWindow"
+
+        /** 1: a mesh reads the field three times a pixel instead of five. */
+        const val TRAIL_FAST = "uTrailFast"
         const val TERRAIN_TRAIL_DISPLACE = "uTrailDisplace"
         const val TERRAIN_TRAIL_PATCH_MODE = "uTrailPatchMode"
         const val TERRAIN_TRAIL_PATCH = "uTrailPatch"

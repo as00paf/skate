@@ -56,6 +56,7 @@ import com.pafoid.skate.engine.render.shadow.ShadowSettings
 import com.pafoid.skate.engine.render.terrain.RgbaImage
 import com.pafoid.skate.engine.render.terrain.TerrainRenderer
 import com.pafoid.skate.engine.render.terrain.TerrainScatterRenderer
+import com.pafoid.skate.engine.render.terrain.deform.MeshTrailField
 import com.pafoid.skate.engine.render.vegetation.ImpostorBaker
 import com.pafoid.skate.engine.render.vegetation.VegetationRenderer
 import com.pafoid.skate.engine.render.water.UnderwaterView
@@ -341,6 +342,14 @@ class RenderResourcesFactory(
         geometryPass.instancedShader = {
             assetsManager.getShaderVariant(EngineDefaults.Shaders.DEFAULT_3D, instancedMesh)
         }
+        val trailedMesh = setOf(ShaderFeature.TRAILS)
+        sceneFrame.meshTrails = MeshTrailField(program = { reference ->
+            if (reference != null && assetsManager.materialShader(reference) != null) {
+                assetsManager.materialShaderVariant(reference, ShaderFeature.TRAILS)
+            } else {
+                assetsManager.getShaderVariant(EngineDefaults.Shaders.DEFAULT_3D, trailedMesh)
+            }
+        })
         val presentedViewport = PresentedViewport()
         val bindPresentedTarget = {
             RhiContext.require().commandList()

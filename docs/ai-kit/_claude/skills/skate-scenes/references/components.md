@@ -139,6 +139,7 @@ Add one with `component.add --type <Type>`, set a field with `component.set`. A 
 | `castShadow` | Boolean | `true` | Makes this model cast shadows onto other surfaces. |
 | `receiveShadow` | Boolean | `true` | Lets shadows from other objects appear on this model. |
 | `materialPath` | String | `null` | The .skmat file this object's material is linked to. Pick one, drop one from the Asset Browser, or use Load. Its values are copied into the override; Save writes them back. |
+| `receiveTrails` | Boolean | `false` | Wheels, feet and falls press trails into this model, as into terrain. Its material needs a surface that can be pressed (snow, sand, mud, dirt, gravel), and the object must stay in place and be opaque. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"RenderComponent"` |  |
 

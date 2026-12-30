@@ -16,9 +16,9 @@ class TrailWritersTest {
     private val dt = 1f / 60f
     /** Flat terrain at y = 0 where x < [edge], nothing beyond. */
     private var edge = Float.MAX_VALUE
-    private val ground = TrailGround { x, y, _, reach -> x < edge && y >= 0f && y - reach <= 0f }
     private val stamps = ArrayList<TrailStampRequest>()
     private val sink = TrailStampSink { ax, az, bx, bz, radius, strength, kind -> stamps += TrailStampRequest(ax, az, bx, bz, 0f, radius, strength, kind); true }
+    private val ground = TrailGround { x, y, _, reach -> sink.takeIf { x < edge && y >= 0f && y - reach <= 0f } }
 
     private fun board() = TrailWriterComponent(wheels = true, wheelHalfTrack = 0.08f, wheelHalfBase = 0.23f, wheelHeight = -0.05f)
 
@@ -33,7 +33,7 @@ class TrailWritersTest {
         repeat(10) { i ->
             TrailWriters.wheels(c, boardAt((i + 1) * 0.1f), ground)
             assertEquals(4, c.pending.size, "four wheels, one stamp each this step")
-            assertEquals(4, TrailWriters.flush(c, ground, sink))
+            assertEquals(4, TrailWriters.flush(c, ground))
             assertTrue(c.pending.isEmpty(), "flushed at the step")
         }
         assertEquals(40, stamps.size)
@@ -64,6 +64,28 @@ class TrailWritersTest {
         TrailWriters.wheels(c, flipped, ground)
         TrailWriters.wheels(c, Matrix4f(flipped).setTranslation(0f, 0.05f, 3.1f), ground)
         assertTrue(c.pending.isEmpty(), "a board on its deck draws no wheel lines")
+    }
+
+    @Test
+    fun `a line goes on down a steep slope at speed`() {
+        val c = board().apply { wheelHalfBase = 0f }
+        val slope = TrailGround { _, y, z, reach -> sink.takeIf { y >= -0.6f * z && y - reach <= -0.6f * z } }
+        repeat(11) { i ->
+            val z = i * 25f / 60f
+            TrailWriters.wheels(c, boardAt(z, 0.05f - 0.6f * z), slope)
+            TrailWriters.flush(c, slope)
+        }
+        assertEquals(20, stamps.size, "two wheels, ten steps")
+    }
+
+    @Test
+    fun `a respawn from ground to ground draws no line across the map`() {
+        val c = board()
+        TrailWriters.wheels(c, boardAt(0f), ground)
+        TrailWriters.wheels(c, boardAt(300f), ground)
+        assertTrue(c.pending.isEmpty())
+        TrailWriters.wheels(c, boardAt(300.5f), ground)
+        assertEquals(4, c.pending.size, "the lines go on from there")
     }
 
     @Test
@@ -149,7 +171,7 @@ class TrailWritersTest {
         TrailWriters.plant(c, Vector3f(0f, 0f, 0f), Vector3f(0f, 0f, 1f), left = true)
         TrailWriters.plant(c, Vector3f(8f, 0f, 0f), Vector3f(0f, 0f, 1f), left = true) // past the terrain
         TrailWriters.plant(c, Vector3f(0f, 1f, 0f), Vector3f(0f, 0f, 1f), left = true) // on a box 1 m up
-        assertEquals(1, TrailWriters.flush(c, ground, sink))
+        assertEquals(1, TrailWriters.flush(c, ground))
         assertEquals(1, stamps.size)
         assertTrue(c.pending.isEmpty(), "the rest is dropped, not kept for later")
     }

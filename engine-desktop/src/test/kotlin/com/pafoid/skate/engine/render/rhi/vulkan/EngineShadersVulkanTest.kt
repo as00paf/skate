@@ -36,6 +36,7 @@ class EngineShadersVulkanTest {
         val instanced = setOf(ShaderFeature.INSTANCED.name)
         loader.loadShader("/shaders/shader_3d_default.glsl", instanced)
         loader.loadShader("/shaders/shader_3d_default.glsl", instanced + ShaderFeature.WIND.name)
+        loader.loadShader("/shaders/shader_3d_default.glsl", setOf(ShaderFeature.TRAILS.name))
         loader.loadShader("/shaders/shadow.glsl", instanced)
         loader.loadShader("/shaders/shader_3d_picking.glsl", instanced)
         loader.loadShader("/shaders/terrain.glsl", setOf(ShaderFeature.PICKING.name))
