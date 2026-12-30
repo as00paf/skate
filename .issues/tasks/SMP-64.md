@@ -1,6 +1,6 @@
 id: SMP-64
 title: Racing 102h: new circuit and look (Quaternius assets)
-status: doing
+status: done
 priority: P3
 assignee: skate-samples
 deps: SMP-63, GPL-122, PHY-93, GPL-123, AUD-41, GPL-124
