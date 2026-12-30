@@ -1,6 +1,6 @@
 id: SMP-81
 title: Feature Showcase: five station keys do a second thing
-status: doing
+status: done
 priority: P3
 assignee: skate-samples
 deps: 
