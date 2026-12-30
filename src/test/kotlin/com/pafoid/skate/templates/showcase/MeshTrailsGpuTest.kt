@@ -28,6 +28,7 @@ import com.pafoid.skate.engine.render.rhi.gles.LwjglGlesApi
 import com.pafoid.skate.engine.render.rhi.opengl.OpenGlDevice
 import com.pafoid.skate.engine.render.rhi.vulkan.BackendParityHarness
 import com.pafoid.skate.engine.render.rhi.vulkan.ParityView
+import com.pafoid.skate.engine.render.rhi.vulkan.VulkanDevice
 import com.pafoid.skate.engine.render.rhi.vulkan.look
 import com.pafoid.skate.engine.render.terrain.deform.DeformationField
 import com.pafoid.skate.engine.render.terrain.deform.MeshTrailSettings
@@ -204,6 +205,24 @@ class MeshTrailsGpuTest {
         }
     }
 
+    @Test
+    fun TwoBodies_LeaveTheSameTrailsOnVulkanAsOnOpenGl() {
+        val errorsBefore = BackendParityHarness.assumeVulkan()
+        val harness = BackendParityHarness(File("build/vk29"), WIDTH, HEIGHT)
+        val gl = harness.renderAll({ OpenGlDevice.create() }, gl = true, views)
+        assertTrails("OpenGL", gl)
+        val vulkan = harness.renderAll(::validatedVulkan, gl = false, views)
+        val (report, failures) = harness.compare("Trails on meshes", views, gl, vulkan) {
+            BackendParityHarness.TOLERANCE
+        }
+        assertTrails("Vulkan", vulkan)
+        assertTrue(failures.isEmpty(), report)
+        BackendParityHarness.assertNoValidationErrorsSince(errorsBefore)
+    }
+
+    private fun validatedVulkan() =
+        VulkanDevice.create().also { assertTrue(it.validation, "no Vulkan validation layer") }
+
     private fun assertTrails(backend: String, frames: Map<String, ByteArray>) {
         fun green(view: String, point: String): Int {
             val (x, y) = points.getValue(point)
@@ -225,7 +244,7 @@ class MeshTrailsGpuTest {
 
     private val cost = ParityView("cost", BackendParityHarness.MAIN, { it in PASSES }) { it.measure() }
 
-    private fun Engine.measure() {
+    private fun Engine.crowd(): GameObject {
         val scene = Scene("Run")
         val run = slab("Floor", 0f, 0f, Vector3f(40f, 0.25f, 120f), asks = true)
         scene.addChild(run)
@@ -233,6 +252,21 @@ class MeshTrailsGpuTest {
         repeat(6) { sleds += sled(Vector4f(0.8f, 0.15f, 0.1f, 1f)) }
         sleds.forEach(scene::addChild)
         open(scene)
+        return run
+    }
+
+    private fun Engine.moveCrowd(frame: Int) {
+        val z = -30f + frame * 25f / 60f
+        sleds.forEachIndexed { i, sled ->
+            val x = -6f + 2.4f * i + sin(z * 0.2f)
+            sled.requireComponent<Transform>().translation.set(x, height(z) + 0.02f, z)
+        }
+        look(Vector3f(0f, height(z + 8f) + 4f, z + 8f), Vector3f(0f, height(z), z))
+    }
+
+    private fun Engine.measure() {
+        val run = crowd()
+        val scene = scene()
         resizeFrameBuffer(1920, 1080)
         val stamping = systemManager.getSystem<TrailStampSystem>().orFail().apply { enabled = false }
         val geometry = renderer.renderGraph.getAllPasses().filterIsInstance<GeometryPass>().single()
@@ -243,12 +277,7 @@ class MeshTrailsGpuTest {
                 mesh.receiveTrails = on == 1
                 scene.meshTrails.store.clear()
                 repeat(120) { frame ->
-                    val z = -30f + frame * 25f / 60f
-                    sleds.forEachIndexed { i, sled ->
-                        val x = -6f + 2.4f * i + sin(z * 0.2f)
-                        sled.requireComponent<Transform>().translation.set(x, height(z) + 0.02f, z)
-                    }
-                    look(Vector3f(0f, height(z + 8f) + 4f, z + 8f), Vector3f(0f, height(z), z))
+                    moveCrowd(frame)
                     update(0f)
                     val begun = System.nanoTime()
                     if (on == 1) stamping.fixedUpdate(1f / 60f)
@@ -272,6 +301,48 @@ class MeshTrailsGpuTest {
         )
         stamping.enabled = true
         resizeFrameBuffer(WIDTH, HEIGHT)
+    }
+
+    private fun Engine.countWaits(): Map<Boolean, List<Long>> {
+        val mesh = crowd().requireComponent<RenderComponent>()
+        val trails = scene().meshTrails.store
+        val vulkan = device as VulkanDevice
+        val stamping = systemManager.getSystem<TrailStampSystem>().orFail().apply { enabled = false }
+        val geometry = renderer.renderGraph.getAllPasses().filterIsInstance<GeometryPass>().single()
+        val waits = listOf(false, true).associateWith { asks ->
+            mesh.receiveTrails = asks
+            trails.clear()
+            val cpu = ArrayList<Long>()
+            val perFrame = List(180) { frame ->
+                moveCrowd(frame)
+                if (asks) stamping.fixedUpdate(1f / 60f)
+                val before = vulkan.queueWaits
+                update(0f)
+                cpu += geometry.executionTimeNs
+                vulkan.queueWaits - before
+            }.drop(60)
+            val passMs = cpu.drop(60).sorted()[60] / 1e6
+            val counts = perFrame.groupingBy { it }.eachCount().toSortedMap()
+            println(
+                "Queue waits per frame, six sleds, trails $asks: $counts; " +
+                    "CPU of the geometry pass %.3f ms".format(passMs),
+            )
+            perFrame
+        }
+        assertTrue(trails.tileCount > 40, "six sleds pressed ${trails.tileCount} tiles")
+        stamping.enabled = true
+        return waits
+    }
+
+    @Test
+    fun SixBodies_TrailsOnVulkanNeverWaitForTheQueue() {
+        val errorsBefore = BackendParityHarness.assumeVulkan()
+        var waits = emptyMap<Boolean, List<Long>>()
+        val view = ParityView("waits", BackendParityHarness.MAIN, { it in PASSES }) { waits = it.countWaits() }
+        BackendParityHarness(File("build/vk29/waits"), WIDTH, HEIGHT)
+            .renderAll(::validatedVulkan, gl = false, listOf(view))
+        assertEquals(waits.getValue(false), waits.getValue(true), "queue waits per frame, without and with trails")
+        BackendParityHarness.assertNoValidationErrorsSince(errorsBefore)
     }
 
     private var gpuMs = Double.NaN

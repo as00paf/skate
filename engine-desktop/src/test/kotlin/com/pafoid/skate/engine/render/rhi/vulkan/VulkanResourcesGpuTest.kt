@@ -76,6 +76,46 @@ class VulkanResourcesGpuTest {
     }
 
     @Test
+    fun Regions_InAnOpenFrame_KeepTheirOrderWithoutAWait() {
+        val errors = VulkanDevice.validationErrors
+        assertTrue(device.validation, "no Vulkan validation layer")
+        val desc = TextureDesc(TextureType.TEXTURE_2D, PixelFormat.R8, 4, 4, mipLevels = 3)
+        val a = tex(device.createTexture(desc))
+        val b = tex(device.createTexture(desc))
+        val target = device.createRenderTarget(RenderTargetDesc(4, 4))
+        fun flat(value: Int) = bytes(*IntArray(16) { value })
+        a.upload(0, 0, flat(10))
+        b.upload(0, 0, flat(10))
+        device.beginFrame()
+        val waits = device.queueWaits
+        a.uploadRegion(0, 0, 4, 4, flat(20))
+        a.uploadRegion(1, 1, 2, 1, bytes(30, 31))
+        b.uploadRegion(3, 3, 1, 1, bytes(40))
+        a.uploadRegion(2, 1, 1, 1, bytes(50))
+        device.commandList().beginPass(target)
+        device.commandList().endPass()
+        assertEquals(waits, device.queueWaits, "regions between passes do not wait")
+
+        val texels = a.read(0, 0).map { it.toInt() }
+        assertEquals(List(16) { mapOf(5 to 30, 6 to 50)[it] ?: 20 }, texels, "the last write of a texel wins")
+        a.uploadRegion(0, 0, 4, 4, flat(60))
+        a.generateMips()
+        assertEquals(listOf(60), a.read(2, 0).map { it.toInt() }, "mips follow the region recorded before them")
+        a.uploadRegion(0, 0, 1, 1, bytes(70))
+        a.upload(0, 0, flat(80))
+        assertEquals(List(16) { 80 }, a.read(0, 0).map { it.toInt() }, "a whole upload replaces the region")
+
+        device.commandList().beginPass(target)
+        b.uploadRegion(0, 0, 1, 1, bytes(90))
+        device.commandList().endPass()
+        device.endFrame()
+        val other = b.read(0, 0).map { it.toInt() }
+        assertEquals(List(16) { mapOf(0 to 90, 15 to 40)[it] ?: 10 }, other, "inside a pass it still arrives")
+        listOf(a, b, target).forEach { it.close() }
+        assertEquals(errors, VulkanDevice.validationErrors, "Vulkan validation errors")
+    }
+
+    @Test
     fun ArrayCubeAndRgb8_KeepEveryLayer() {
         val array = tex(device.createTexture(TextureDesc(TextureType.TEXTURE_2D_ARRAY, PixelFormat.RGBA8, 2, 2, layers = 3)))
         for (layer in 0 until 3) array.upload(0, layer, rgba(2, 2) { _, _ -> intArrayOf(layer * 50, 1, 2, 255) })

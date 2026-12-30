@@ -80,7 +80,8 @@ internal class VkCommandList(
 
     private var target: VkRhiRenderTarget? = null
     private var renderPass = VK_NULL_HANDLE
-    private var inPass = false
+    var inPass = false
+        private set
 
     private var passWidth = 0
     private var passHeight = 0

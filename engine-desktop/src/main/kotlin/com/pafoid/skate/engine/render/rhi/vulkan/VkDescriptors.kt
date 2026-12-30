@@ -204,11 +204,15 @@ internal fun descriptorType(kind: SpirvReflection.DescriptorKind) = when (kind) 
 internal class FrameSlot(core: VkCore, allocator: VkAllocator) : AutoCloseable {
     val ring = HostRing(allocator, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, core.minUniformAlignment)
     val vertexRing = HostRing(allocator, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT or VK_BUFFER_USAGE_INDEX_BUFFER_BIT, 16)
+
+    /** 16: the largest texel, which a copy's buffer offset must be a multiple of. */
+    val uploadRing = HostRing(allocator, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, 16)
     val pools = DescriptorPools(core)
 
     fun reset() {
         ring.reset()
         vertexRing.reset()
+        uploadRing.reset()
         pools.reset()
     }
 
@@ -216,6 +220,7 @@ internal class FrameSlot(core: VkCore, allocator: VkAllocator) : AutoCloseable {
         pools.close()
         ring.close()
         vertexRing.close()
+        uploadRing.close()
     }
 }
 
@@ -245,6 +250,10 @@ internal class VkFrameResources(
     fun pushVertexData(data: ByteBuffer, size: Long): Long = slot.vertexRing.push(data, 0, size)
 
     val lastVertexBuffer: Long get() = slot.vertexRing.lastBuffer
+
+    fun pushUpload(bytes: ByteBuffer, size: Long): Long = slot.uploadRing.push(bytes, bytes.position(), size)
+
+    val lastUploadBuffer: Long get() = slot.uploadRing.lastBuffer
 
     fun bindVertexInput(cmd: VkCommandBuffer, input: VkRhiVertexInput, extraBuffers: LongArray, indexed: Boolean) = stackPush().use { s ->
         val count = input.vertexBuffers.size + extraBuffers.size

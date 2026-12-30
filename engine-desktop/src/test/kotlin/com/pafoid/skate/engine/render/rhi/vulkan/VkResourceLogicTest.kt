@@ -8,8 +8,10 @@ import com.pafoid.skate.engine.render.rhi.vulkan.SpirvReflection.Descriptor
 import com.pafoid.skate.engine.render.rhi.vulkan.SpirvReflection.DescriptorKind
 import com.pafoid.skate.engine.render.rhi.vulkan.SpirvReflection.ImageDim
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.lwjgl.vulkan.VK10
@@ -45,6 +47,19 @@ class VkResourceLogicTest {
         assertEquals(DescriptorLayouts.key(a), DescriptorLayouts.key(b), "names and block sizes do not change the layout")
         val c = DescriptorLayouts.merge(listOf(ubo(0, "Params", 64)), listOf(ubo(0, "Params", 64), sampler(1, "uTex")))
         assertNotEquals(DescriptorLayouts.key(a), DescriptorLayouts.key(c), "stage visibility does")
+    }
+
+    @Test
+    fun UploadRects_AskForABarrierOnlyWhereRegionsOverlap() {
+        val rects = UploadRects()
+        assertFalse(rects.add(0, 0, 8, 8))
+        assertFalse(rects.add(8, 0, 8, 8), "touching edges do not overlap")
+        for (i in 0 until 40) assertFalse(rects.add(100 + i, 0, 1, 1))
+        assertTrue(rects.add(7, 7, 2, 2))
+        assertFalse(rects.add(0, 0, 4, 4), "regions before the barrier no longer count")
+        assertTrue(rects.add(8, 8, 1, 1))
+        rects.clear()
+        assertFalse(rects.add(8, 8, 1, 1))
     }
 
     @Test
