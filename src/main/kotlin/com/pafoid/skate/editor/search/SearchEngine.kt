@@ -6,6 +6,7 @@ import com.pafoid.skate.editor.search.providers.ActionSearchProvider
 import com.pafoid.skate.editor.search.providers.AssetSearchProvider
 import com.pafoid.skate.editor.search.providers.ComponentSearchProvider
 import com.pafoid.skate.editor.search.providers.GameObjectSearchProvider
+import com.pafoid.skate.editor.search.providers.WindowSearchProvider
 import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
@@ -23,6 +24,7 @@ class SearchEngine(
     private val logger = engine.logger
 
     init {
+        registerProvider(WindowSearchProvider(stringManager))
         registerProvider(GameObjectSearchProvider(engine.sceneManager, engine.gameObjectManager, stringManager))
         registerProvider(
             AssetSearchProvider(engine.logger, projectDirectory) { path ->
