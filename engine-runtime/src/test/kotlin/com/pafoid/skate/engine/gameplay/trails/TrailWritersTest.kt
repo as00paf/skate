@@ -67,6 +67,18 @@ class TrailWritersTest {
     }
 
     @Test
+    fun `a line goes on down a steep slope at speed`() {
+        val c = board().apply { wheelHalfBase = 0f }
+        val slope = TrailGround { _, y, z, reach -> sink.takeIf { y >= -0.6f * z && y - reach <= -0.6f * z } }
+        repeat(11) { i ->
+            val z = i * 25f / 60f
+            TrailWriters.wheels(c, boardAt(z, 0.05f - 0.6f * z), slope)
+            TrailWriters.flush(c, slope)
+        }
+        assertEquals(20, stamps.size, "two wheels, ten steps")
+    }
+
+    @Test
     fun `a respawn from ground to ground draws no line across the map`() {
         val c = board()
         TrailWriters.wheels(c, boardAt(0f), ground)

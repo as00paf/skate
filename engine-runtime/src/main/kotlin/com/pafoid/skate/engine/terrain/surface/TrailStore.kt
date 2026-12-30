@@ -36,6 +36,33 @@ class TrailTile internal constructor(val tx: Int, val tz: Int) {
     var revision = 0L
         internal set
 
+    /** The texels that changed after revision [changedAfter]: columns [minI]..[maxI], rows [minJ]..[maxJ]. */
+    var changedAfter = 0L
+        private set
+    var minI = 0
+        private set
+    var minJ = 0
+        private set
+    var maxI = -1
+        private set
+    var maxJ = -1
+        private set
+
+    internal fun startChanges(after: Long) {
+        changedAfter = after
+        minI = TrailStore.TILE_TEXELS
+        minJ = TrailStore.TILE_TEXELS
+        maxI = -1
+        maxJ = -1
+    }
+
+    internal fun addChange(i: Int, j: Int) {
+        if (i < minI) minI = i
+        if (i > maxI) maxI = i
+        if (j < minJ) minJ = j
+        if (j > maxJ) maxJ = j
+    }
+
     val key: Long get() = TrailStore.tileKey(tx, tz)
 
     /** Metres. */
@@ -73,6 +100,9 @@ class TrailStore(
     /** Consumers that saw an older revision must refresh everything. */
     var resetRevision = 0L
         private set
+
+    /** The store's revision at the last [changesSince]. */
+    private var readRevision = 0L
 
     private var capLogged = false
     private var lastStampX = 0f
@@ -138,11 +168,13 @@ class TrailStore(
             val units = (metres / DEPTH_UNIT).toInt().coerceIn(0, MAX_UNITS)
             if (units == 0) continue
             val tile = tileFor(gx, gz, time)
-            val p = Math.floorMod(gz, TILE_TEXELS) * TILE_TEXELS + Math.floorMod(gx, TILE_TEXELS)
+            val i = Math.floorMod(gx, TILE_TEXELS)
+            val j = Math.floorMod(gz, TILE_TEXELS)
+            val p = j * TILE_TEXELS + i
             if (tile.depth[p].code >= units) continue
             tile.depth[p] = units.toChar()
             tile.surface[p] = SurfaceTypes.code(surface).toByte()
-            touch(tile)
+            touch(tile, i, j, i, j)
             tile.lastStamp = time
             changed = true
         }
@@ -280,10 +312,12 @@ class TrailStore(
 
     /**
      * False when the consumer must refresh everything instead (it saw a revision before the last [clear] or pruned
-     * removals).
+     * removals). Of a changed tile only the texels in its rectangle changed, if [since] is not before its
+     * [TrailTile.changedAfter].
      */
     fun changesSince(since: Long, changed: MutableList<TrailTile>, removed: MutableList<Long>): Boolean {
         changed.clear(); removed.clear()
+        readRevision = revision
         if (since < resetRevision) return false
         if (since >= revision) return true
         for (t in order) if (t.revision > since) changed += t
@@ -291,7 +325,11 @@ class TrailStore(
         return true
     }
 
-    private fun touch(tile: TrailTile) {
+    /** Texels ([i0], [j0]) to ([i1], [j1]) changed. */
+    private fun touch(tile: TrailTile, i0: Int = 0, j0: Int = 0, i1: Int = TILE_TEXELS - 1, j1: Int = TILE_TEXELS - 1) {
+        if (tile.revision <= readRevision) tile.startChanges(readRevision)
+        tile.addChange(i0, j0)
+        tile.addChange(i1, j1)
         revision++
         tile.revision = revision
     }

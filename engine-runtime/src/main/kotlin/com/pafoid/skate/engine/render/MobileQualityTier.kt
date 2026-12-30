@@ -9,6 +9,8 @@ import com.pafoid.skate.engine.render.renderer.passes.PostProcessQuality
 import com.pafoid.skate.engine.render.shadow.ShadowBudget
 import com.pafoid.skate.engine.render.shadow.ShadowQualityLevel
 import com.pafoid.skate.engine.render.shadow.ShadowSettings
+import com.pafoid.skate.engine.render.terrain.deform.DeformationField
+import com.pafoid.skate.engine.render.terrain.deform.MeshTrailSettings
 import com.pafoid.skate.engine.terrain.streaming.TerrainStreamingSettings
 
 /**
@@ -37,6 +39,8 @@ data class MobileQualityTier(
     /** Caps below the lowest shadow level; desktop players keep [ShadowBudget.UNLIMITED]. */
     val shadowBudget: ShadowBudget = MOBILE_SHADOWS,
     val maxClouds: CloudTier = CloudTier.FLAT,
+    /** Trails on meshes: 1024 texels of 5 cm show them 25 m around the camera, for a quarter of the memory. */
+    val meshTrailTexels: Int = 1024,
 ) {
     /** What the engine ends up with. [lodErrorScale] is never null so the tier does not follow the post quality. */
     data class Resolved(
@@ -49,6 +53,7 @@ data class MobileQualityTier(
         val ssrSteps: Int,
         val shadowBudget: ShadowBudget = ShadowBudget.UNLIMITED,
         val clouds: CloudTier = CloudTier.VOLUMETRIC,
+        val meshTrailTexels: Int = DeformationField.DEFAULT_SIZE,
     )
 
     /**
@@ -75,6 +80,7 @@ data class MobileQualityTier(
                 .coerceIn(0, maxSsrSteps.coerceAtLeast(0)),
             shadowBudget = shadowBudget,
             clouds = maxClouds,
+            meshTrailTexels = meshTrailTexels,
         )
     }
 
@@ -104,6 +110,7 @@ data class MobileQualityTier(
             LodSettings.bias = resolved.lodBias
             TerrainStreamingSettings.applyQuality(resolved.terrainQuality.name)
             CloudSettings.maxTier = resolved.clouds
+            MeshTrailSettings.windowTexels = resolved.meshTrailTexels
         }
     }
 }

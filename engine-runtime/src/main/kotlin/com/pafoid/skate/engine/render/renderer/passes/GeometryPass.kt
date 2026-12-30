@@ -86,6 +86,7 @@ class GeometryPass(
         val camera = cameraManager.camera
         cameraManager.transform.worldMatrix.getTranslation(cameraPosition)
         sceneFrame.begin(scene, camera, cameraPosition, environmentComponent)
+        sceneFrame.meshTrails?.update(scene.meshTrails.store, cameraPosition)
 
         val cmd = RhiContext.require().commandList()
         cmd.beginPass(if (useFbo) frameBuffer.target else null, clear = clear, viewport = presentedViewport.of(frameBuffer, useFbo))
@@ -131,9 +132,11 @@ class GeometryPass(
         if (!culler.isVisible(model, transform.worldMatrix, skinned)) return
         val reference = renderComponent.material?.shader
         val program = reference?.let(materialShader)
-        val item = SceneFrame.DrawItem(go, renderComponent, transform, program ?: defaultShader)
+        val trails = sceneFrame.meshTrails?.takeUnless { skinned }
+            ?.programFor(go, renderComponent, transform.worldMatrix)
+        val item = SceneFrame.DrawItem(go, renderComponent, transform, trails ?: program ?: defaultShader)
         val batched = model != null &&
-            instancing.accepts(renderComponent, model, skinned, customProgram = program != null)
+            instancing.accepts(renderComponent, model, skinned, customProgram = program != null || trails != null)
         when {
             isBlended(renderComponent) ->
                 sceneFrame.transparent.add(transparentKey(model, transform.worldMatrix, cameraPosition, center), item)

@@ -5,7 +5,10 @@ import com.pafoid.skate.engine.terrain.surface.TrailStampKind
 import org.joml.Matrix4f
 import org.joml.Vector3f
 
-/** A capsule from ([ax], [az]) to ([bx], [bz]) at world height [y], pressed to [strength] of the surface's sink depth. */
+/**
+ * A capsule from ([ax], [az]) to ([bx], [bz]), its middle at world height [y], pressed to [strength] of the surface's
+ * sink depth.
+ */
 data class TrailStampRequest(
     val ax: Float, val az: Float, val bx: Float, val bz: Float, val y: Float,
     val radius: Float, val strength: Float, val kind: TrailStampKind,
@@ -45,7 +48,8 @@ object TrailWriters {
             }
             if (last != null && last.distance(p) <= MAX_GAP) {
                 c.pending += TrailStampRequest(
-                    last.x, last.z, p.x, p.z, p.y, c.wheelRadius, c.wheelStrength, TrailStampKind.WHEEL,
+                    last.x, last.z, p.x, p.z, (last.y + p.y) * 0.5f,
+                    c.wheelRadius, c.wheelStrength, TrailStampKind.WHEEL,
                 )
             }
             c.lastWheels[i] = p
