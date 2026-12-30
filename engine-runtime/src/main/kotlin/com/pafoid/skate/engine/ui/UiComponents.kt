@@ -191,6 +191,14 @@ class UITextComponent(
 
     /** Canvas units down. */
     var shadowY: Float = 0f
+
+    /** Breaks a line wider than the element at its spaces, instead of cutting it. */
+    @Transient @JvmTransient
+    internal var wrap: Boolean = false
+
+    /** Height of the lines after the first as last drawn with [wrap], in canvas units, for an owner that grows. */
+    @Transient @JvmTransient
+    internal var extraHeight: Float = 0f
 }
 
 /** Solid color and/or textured rect; 9-slice when any inset is positive. */

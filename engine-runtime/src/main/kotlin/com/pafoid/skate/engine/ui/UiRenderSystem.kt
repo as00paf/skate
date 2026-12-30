@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.render.ui.NineSliceInsets
 import com.pafoid.skate.engine.render.ui.UiDrawList
 import com.pafoid.skate.engine.render.ui.UiFont
 import com.pafoid.skate.engine.render.ui.forEachTextLine
+import com.pafoid.skate.engine.render.ui.wrapTextLines
 import org.joml.Vector4f
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -97,11 +98,21 @@ class UiRenderSystem(
             if (t.key.isNotEmpty()) {
                 val text = resolve(t.key, t.args, t.quantity)
                 val size = t.fontSize * s
-                label(list, text, x, y, w, h, size, t.alignX, t.alignY, t.color, o, t.fontPath, TextEdge.of(t, s))
+                val shown = if (t.wrap) wrapped(t, text, w, size, s) else text
+                label(list, shown, x, y, w, h, size, t.alignX, t.alignY, t.color, o, t.fontPath, TextEdge.of(t, s))
             }
         }
         if (n.element.focused) outline(list, x, y, w, h, 3f * s, focusColorOf(go), o)
     }
+
+    private fun wrapped(t: UITextComponent, text: String, w: Float, size: Float, scale: Float): String {
+        val f = fontOf(t.fontPath) ?: return text
+        val lines = wrapTextLines(text, w) { f.measure(it, size) }
+        t.extraHeight = (f.height(lines, size) - f.lineHeight(size)) / scale
+        return lines
+    }
+
+    private fun fontOf(path: String?): UiFont? = path?.takeIf { it.isNotBlank() }?.let(fontFor) ?: font()
 
     private fun drawClipped(list: UiDrawList, n: UiNodeRef) {
         val clip = n.clip ?: return drawNode(list, n)
@@ -293,7 +304,7 @@ class UiRenderSystem(
         cellH: Float, alignX: Float, alignY: Float, c: Vector4f, o: Float, fontPath: String? = null,
         edge: TextEdge? = null,
     ) {
-        val f = fontPath?.takeIf { it.isNotBlank() }?.let(fontFor) ?: font() ?: return
+        val f = fontOf(fontPath) ?: return
         if (text.isEmpty() || cellH <= 0f) return
         val firstTop = y + (h - f.height(text, cellH)) * alignY
         val reach = edge?.reach ?: 0
