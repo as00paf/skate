@@ -22,6 +22,7 @@ import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.templates.NewProjectSettings
+import com.pafoid.skate.templates.ProjectTemplate
 import com.pafoid.skate.templates.TemplateRegistry
 import imgui.ImGui
 import imgui.flag.ImGuiCol
@@ -60,8 +61,8 @@ class ProjectWizardWindow(
         const val TEMPLATES_WIDTH = 190f
         const val CARD_HEIGHT = 44f
         const val CUSTOM_FPS_WIDTH = 90f
-        const val SETTINGS_WIDTH = 480f
-        const val STRUCTURE_PANEL_WIDTH = SETTINGS_WIDTH - 24f
+        const val FORM_WIDTH = 670f
+        const val STRUCTURE_PANEL_MARGIN = 24f
     }
 
     override fun imgui() = modal.render()
@@ -72,7 +73,7 @@ class ProjectWizardWindow(
         wizard.recheckSuggestion()
     }
 
-    private val modal = object : EditorModal(stringManager, Icons.PLUS, minWidth = TEMPLATES_WIDTH + SETTINGS_WIDTH + 24f) {
+    private val modal = object : EditorModal(stringManager, Icons.PLUS, minWidth = FORM_WIDTH + 24f) {
         override val titleKey = "wizard.project.title"
         override val wantsOpen: Boolean get() = isOpen.get()
         override val helpWindow: EditorWindow get() = this@ProjectWizardWindow
@@ -104,11 +105,12 @@ class ProjectWizardWindow(
 
     private fun renderForm() {
         val height = 430f
-        ImGui.beginChild("##wizard_templates", TEMPLATES_WIDTH, height, true)
+        val templates = templatesWidth()
+        ImGui.beginChild("##wizard_templates", templates, height, true)
         renderTemplateCards()
         ImGui.endChild()
         ImGui.sameLine()
-        ImGui.beginChild("##wizard_settings", SETTINGS_WIDTH, height, false)
+        ImGui.beginChild("##wizard_settings", FORM_WIDTH - templates, height, false)
         ImGui.pushTextWrapPos(0f)
         renderNameAndLocation()
         ImGui.separator()
@@ -121,12 +123,20 @@ class ProjectWizardWindow(
         ImGui.endChild()
     }
 
+    private fun templatesWidth(): Float {
+        val style = ImGui.getStyle()
+        val widest = TemplateRegistry.all().maxOf { ImGui.calcTextSize(cardText(it)).x }
+        return maxOf(TEMPLATES_WIDTH, widest + style.windowPaddingX * 2f + style.scrollbarSize)
+    }
+
+    private fun cardText(template: ProjectTemplate) = "${template.icon}  ${stringManager.getString(template.nameKey)}"
+
     private fun renderTemplateCards() {
         ImGui.text(stringManager.getString("wizard.project.templates"))
         ImGui.separator()
         ImGui.pushStyleVar(ImGuiStyleVar.SelectableTextAlign, 0f, 0.5f)
         for (template in TemplateRegistry.all()) {
-            val label = "${template.icon}  ${stringManager.getString(template.nameKey)}###template.${template.id}"
+            val label = "${cardText(template)}###template.${template.id}"
             if (ImGui.selectable(label, template.id == wizard.templateId, ImGuiSelectableFlags.None, 0f, CARD_HEIGHT)) {
                 wizard.templateId = template.id
             }
@@ -270,7 +280,7 @@ class ProjectWizardWindow(
         val itemHeight = 18f
         val headerHeight = 26f
         val panelHeight = headerHeight + (structureItems.size * itemHeight) + (panelPadding * 3)
-        val panelWidth = STRUCTURE_PANEL_WIDTH
+        val panelWidth = FORM_WIDTH - templatesWidth() - STRUCTURE_PANEL_MARGIN
 
         ImGui.pushStyleColor(ImGuiCol.Border, 0.35f, 0.35f, 0.35f, 1f)
         ImGui.pushStyleColor(ImGuiCol.ChildBg, 0.1f, 0.1f, 0.1f, 0.6f)

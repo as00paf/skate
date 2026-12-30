@@ -116,6 +116,12 @@ class KeyBindingsWindow(
 
         separator()
 
+        MImGui.wrapped(::renderTab)
+
+        capture()
+    }
+
+    private fun renderTab() {
         when (keyBindingTab) {
             TAB_ACTIONS -> {
                 actionsWatch.poll()
@@ -135,8 +141,6 @@ class KeyBindingsWindow(
             TAB_GAMEPAD -> text(stringManager.getString("lbl.keybindings.gamepad_moved"))
             TAB_TEST -> renderTest()
         }
-
-        capture()
     }
 
     private fun renderTest() = testPanel.render()

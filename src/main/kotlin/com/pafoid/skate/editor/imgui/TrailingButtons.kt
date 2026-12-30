@@ -22,14 +22,17 @@ object TrailingButtons {
     fun fitsOnLine(lineEndX: Float, buttonWidth: Float, itemSpacingX: Float, rightX: Float): Boolean =
         lineEndX + itemSpacingX + buttonWidth <= rightX + 0.5f
 
-    fun begin(vararg buttonLabels: String, fieldLabel: String? = null): Row {
+    fun begin(vararg buttonLabels: String, fieldLabel: String? = null, fieldText: String? = null): Row {
         val style = ImGui.getStyle()
         val widths = buttonLabels.map { buttonWidth(ImGui.calcTextSize(it, true).x, style.framePaddingX) }
         val labelText = fieldLabel?.let { ImGui.calcTextSize(it, true).x } ?: 0f
         val labelWidth = if (labelText > 0f) labelText + style.itemInnerSpacingX else 0f
         val available = ImGui.getContentRegionAvailX()
         val rightX = ImGui.getCursorScreenPosX() + available
-        val layout = layout(available, widths, labelWidth, style.itemSpacingX, ImGui.getFontSize() * MIN_FIELD_EMS)
+        val minField = ImGui.getFontSize() * MIN_FIELD_EMS
+        val wholeText = fieldText?.let { MImGui.fieldWidth(minField, it) }
+            ?.takeIf { it <= available - labelWidth } ?: minField
+        val layout = layout(available, widths, labelWidth, style.itemSpacingX, wholeText)
         ImGui.setNextItemWidth(layout.fieldWidth)
         return Row(widths, layout, rightX)
     }

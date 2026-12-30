@@ -120,10 +120,11 @@ class ActionBindingsPanel(
             tip("tip.keybindings.new_action")
             ImGui.sameLine()
         }
-        ImGui.setNextItemWidth(220f)
-        ImGui.inputTextWithHint("##kb_search", s("lbl.keybindings.search_hint"), search)
+        val hint = s("lbl.keybindings.search_hint")
+        ImGui.setNextItemWidth(MImGui.fieldWidth(220f, hint))
+        ImGui.inputTextWithHint("##kb_search", hint, search)
         tip("tip.keybindings.search")
-        ImGui.sameLine()
+        MImGui.sameLineIfFits(MImGui.buttonWidth(s("btn.keybindings.reset_all")))
         if (ImGui.button(s("btn.keybindings.reset_all") + "##kb_reset_all")) {
             send(BindingOperation.Reset(map.names.toList(), "cmd.keybindings.reset_all"))
         }
@@ -135,8 +136,9 @@ class ActionBindingsPanel(
         }
         ImGui.text(s("lbl.keybindings.profile"))
         ImGui.sameLine()
-        ImGui.setNextItemWidth(160f)
-        if (ImGui.beginCombo("##kb_profile", s("lbl.keybindings.profile_load"))) {
+        val load = s("lbl.keybindings.profile_load")
+        ImGui.setNextItemWidth(MImGui.comboWidth(160f, listOf(load)))
+        if (ImGui.beginCombo("##kb_profile", load)) {
             if (profiles.isEmpty()) ImGui.textDisabled(s("lbl.keybindings.no_profiles"))
             for (name in profiles) {
                 if (ImGui.selectable("$name##kb_prof_$name")) loadProfile(name)
@@ -147,26 +149,26 @@ class ActionBindingsPanel(
         ImGui.sameLine()
         ImGui.setNextItemWidth(140f)
         ImGui.inputText("##kb_profile_name", profileName)
-        ImGui.sameLine()
+        MImGui.sameLineIfFits(MImGui.buttonWidth(s("btn.keybindings.profile_save")))
         if (ImGui.button(s("btn.keybindings.profile_save") + "##kb_prof_save")) {
             actionMap()?.let { map -> profileStore()?.save(map.toProfile(profileName.get())) }
             profilesStale = true
             status = s("msg.keybindings.profile_saved")
         }
         tip("tip.keybindings.profile_save")
-        ImGui.sameLine()
+        MImGui.sameLineIfFits(MImGui.buttonWidth(s("btn.keybindings.profile_delete")))
         if (ImGui.button(s("btn.keybindings.profile_delete") + "##kb_prof_delete")) {
             profileStore()?.delete(profileName.get())
             profilesStale = true
         }
         tip("tip.keybindings.profile_delete")
-        ImGui.sameLine()
+        MImGui.sameLineIfFits(MImGui.buttonWidth(s("btn.keybindings.profile_export")))
         if (ImGui.button(s("btn.keybindings.profile_export") + "##kb_prof_export")) {
             ImGui.setClipboardText(map.toProfile(profileName.get()).toJson())
             status = s("msg.keybindings.profile_copied")
         }
         tip("tip.keybindings.profile_export")
-        ImGui.sameLine()
+        MImGui.sameLineIfFits(MImGui.buttonWidth(s("btn.keybindings.profile_import")))
         if (ImGui.button(s("btn.keybindings.profile_import") + "##kb_prof_import")) importClipboard()
         tip("tip.keybindings.profile_import")
         status?.let { ImGui.textDisabled(it) }
@@ -183,7 +185,7 @@ class ActionBindingsPanel(
         }
         ImGui.text(s("lbl.keybindings.preset"))
         ImGui.sameLine()
-        ImGui.setNextItemWidth(200f)
+        ImGui.setNextItemWidth(MImGui.comboWidth(200f, choices.map { it.second }))
         val current = choices.firstOrNull { it.first == presetFilter.selected }?.second ?: choices.first().second
         if (ImGui.beginCombo("##kb_preset", current)) {
             for ((id, label) in choices) {
