@@ -69,6 +69,11 @@ class ParticleEmitter(
      * powder darken at night. Off keeps the colours as authored: right for what glows.
      */
     var lit: Boolean = false,
+    /**
+     * Multiplies the light a [lit] particle takes. White at 1 is as bright as white ground in the same light; powder
+     * needs more to stand out on sunlit snow. No effect on unlit particles.
+     */
+    @Range(min = 0.0) var litBrightness: Float = 1f,
     /** 0 picks a random one each start. */
     var seed: Int = 0,
 ) : Component() {

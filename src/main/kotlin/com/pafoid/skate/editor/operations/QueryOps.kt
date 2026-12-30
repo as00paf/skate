@@ -190,7 +190,7 @@ object QueryOps {
             OpParam("scene", OpParamType.STRING, required = false, doc = "Scene name (default: the project's default scene)"),
             OpParam("frames", OpParamType.INT, required = false, doc = "Frames to run (default $DEFAULT_FRAMES)"),
             OpParam("dt", OpParamType.FLOAT, required = false, doc = "Seconds per frame (default 1/60)"),
-            OpParam("input", OpParamType.STRING, required = false, doc = InputTimelines.DOC),
+            InputTimelines.param(InputTimelines.DOC),
             OpParam(
                 "track", OpParamType.STRING, required = false,
                 doc = "Comma-separated entity paths (Parent/Child) whose world position after the last frame the " +

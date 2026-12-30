@@ -43,7 +43,7 @@ internal object MarbleRunEffects {
             endColor = Vector4f(1f, 0.4f, 0.05f, 0f),
         ),
         "Dust" to ParticleEmitter(
-            maxParticles = 128, shape = EmissionShape.SPHERE, shapeRadius = 0.22f,
+            maxParticles = 128, shape = EmissionShape.SPHERE, shapeRadius = 0.22f, lit = true,
             lifetimeMin = 0.35f, lifetimeMax = 0.8f, speedMin = 0.3f, speedMax = 1.1f, endSpeedScale = 0.1f,
             gravity = Vector3f(0f, 0.3f, 0f),
             startSize = 0.18f, endSize = 0.5f, startColor = Vector4f(0.93f, 0.86f, 0.72f, 0.7f),

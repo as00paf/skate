@@ -1,7 +1,11 @@
 package com.pafoid.skate.cli
 
+import com.pafoid.skate.editor.operations.CaptureOutcome
+import com.pafoid.skate.editor.operations.CaptureRequest
 import com.pafoid.skate.editor.operations.EditorOperations
 import com.pafoid.skate.editor.operations.OpParamType
+import com.pafoid.skate.editor.operations.RenderHost
+import com.pafoid.skate.editor.operations.ScenePlayer
 import com.pafoid.skate.editor.operations.headlessEditorSession
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.ecs.GameObject
@@ -115,6 +119,41 @@ class OperationCommandsTest {
         batch.writeText("{not json}\n")
         assertEquals(2, runner.batch(project, batch, dryRun = false))
         assertEquals(1, runner.batch(project, File(dir, "none.jsonl"), dryRun = false))
+    }
+
+    @Test
+    fun SceneCapture_TakesInputEventsInline_InABatchAndOnTheCommandLine() {
+        val project = TestProjects.create("Inline", dir).path
+        val requests = mutableListOf<CaptureRequest>()
+        val host = object : RenderHost {
+            override fun capture(request: CaptureRequest): CaptureOutcome {
+                requests += request
+                val run = ScenePlayer.Run(request.lastFrame, 1.0, emptyList())
+                return CaptureOutcome(emptyList(), null, run, emptyList(), emptyList())
+            }
+
+            override fun close() = Unit
+        }
+        val capturing = OperationRunner(
+            out = { out += it }, err = { err += it }, log = {},
+            openSession = { file, _ -> headlessEditorSession(file, { host }) { _, _ -> } },
+        )
+        val events = """[{"frame":10,"action":"cb.steer","value":1}]"""
+        val batch = File(dir, "capture.jsonl").apply {
+            writeText(
+                """
+                {"op":"scene.create","args":{"name":"Bluebird"}}
+                {"op":"scene.capture","args":{"scene":"Bluebird","input":$events}}
+                """.trimIndent(),
+            )
+        }
+        assertEquals(0, capturing.batch(project, batch, dryRun = false), err.joinToString())
+
+        val flags = listOf("op", "scene.capture", project, "--scene", "Bluebird", "--input", events)
+        val op = CliArguments.parse(flags) as CliCommand.Op
+        assertEquals(0, capturing.run(op.id, op.project, op.args, dryRun = false), err.joinToString())
+
+        assertEquals(listOf("cb.steer", "cb.steer"), requests.map { it.timeline?.events?.single()?.action })
     }
 
     @Test

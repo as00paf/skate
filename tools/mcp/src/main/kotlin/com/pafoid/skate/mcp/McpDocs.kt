@@ -82,7 +82,10 @@ object McpDocs {
             appendLine("|------|------|-------------|-----------|")
             ops.sortedBy { it.id }.forEach { op ->
                 check(toolName(op) in listed) { "${toolName(op)} is not in tools/list" }
-                val args = op.params.joinToString("<br>") { p -> "`${p.name}`${if (p.required) "*" else ""} (${p.type.jsonType}): ${p.doc}" }
+                val args = op.params.joinToString("<br>") { p ->
+                    val required = if (p.required) "*" else ""
+                    "`${p.name}`$required (${p.jsonTypes.joinToString(" or ")}): ${p.doc}"
+                }
                 appendLine("| `${toolName(op)}` | ${OperationDocs.kind(op)} | ${cell(op.description)} | ${cell(args)} |")
             }
         }

@@ -60,7 +60,7 @@ object WeaponPrefabs {
                 ParticleEmitter(
                     maxParticles = 200, emissionRate = 120f, shape = EmissionShape.SPHERE, shapeRadius = 0.05f,
                     lifetimeMin = 0.5f, lifetimeMax = 1f, speedMin = 0.1f, speedMax = 0.4f,
-                    startSize = 0.2f, endSize = 0.6f,
+                    startSize = 0.2f, endSize = 0.6f, lit = true,
                     startColor = Vector4f(0.85f, 0.8f, 0.75f, 0.8f), endColor = Vector4f(0.6f, 0.6f, 0.6f, 0f),
                 ),
             )

@@ -159,7 +159,7 @@ Enters Play on the open scene (or 'scene'), as the editor's Play button does, ru
 | `--scene` | string | no | Scene name (default: the project's default scene) |
 | `--frames` | int | no | Frames to run (default 60) |
 | `--dt` | float | no | Seconds per frame (default 1/60) |
-| `--input` | string | no | Input timeline: a JSONL file (one {"frame", "action", "value"\|"press"\|"tap"} or {"frame", "text"} per line) or the events inline as a JSON array; actions are project input action ids; a "code" instead of "action" presses a raw key or button, named as in ctx.controls (key.t, mouse.left, pad.a, axis.left_x.neg); text is typed into the focused UI text input |
+| `--input` | string or array | no | Input timeline: a JSONL file (one {"frame", "action", "value"\|"press"\|"tap"} or {"frame", "text"} per line) or the events inline as a JSON array; actions are project input action ids; a "code" instead of "action" presses a raw key or button, named as in ctx.controls (key.t, mouse.left, pad.a, axis.left_x.neg); text is typed into the focused UI text input |
 | `--track` | string | no | Comma-separated entity paths (Parent/Child) whose world position after the last frame the result reports under 'tracked' (null when the entity was removed); a path may name an entity of a scene loaded during the run (ctx.scene.load) or spawned later, and fails the run only when no scene current during the run held it |
 | `--clients` | int | no | Online test: clients that join a host of the scene (1..8, within the project's max players); each plays on its own headless engine in lockstep with the host. The game module (Code/) installs on every peer; the input timeline and the project scripts run on the host. Each peer's scripts get their own session as ctx.net (isHost true only on the host) |
 | `--latencyMs` | int | no | With 'clients': one-way delay of every datagram in milliseconds (default 0) |
@@ -194,7 +194,7 @@ Writes a PNG of the open scene (or 'scene') as the game draws it, edits not yet 
 | `--ui` | bool | no | Draw the game UI (default true) |
 | `--width` | int | no | Image width in pixels (default 1280) |
 | `--height` | int | no | Image height in pixels (default 720); with a FIXED project aspect or viewport.setAspectPreview the image is the largest rect of that ratio inside width x height |
-| `--input` | string | no | Input timeline: a JSONL file (one {"frame", "action", "value"\|"press"\|"tap"} or {"frame", "text"} per line) or the events inline as a JSON array; actions are project input action ids; a "code" instead of "action" presses a raw key or button, named as in ctx.controls (key.t, mouse.left, pad.a, axis.left_x.neg); text is typed into the focused UI text input |
+| `--input` | string or array | no | Input timeline: a JSONL file (one {"frame", "action", "value"\|"press"\|"tap"} or {"frame", "text"} per line) or the events inline as a JSON array; actions are project input action ids; a "code" instead of "action" presses a raw key or button, named as in ctx.controls (key.t, mouse.left, pad.a, axis.left_x.neg); text is typed into the focused UI text input |
 | `--language` | string | no | Locale of the game UI text, one of the project's supported languages, e.g. fr (default: the game language editor Play shows, project.setGameLanguage) |
 | `--out` | path | no | Output folder (default Captures/capture/<scene>-<time> in the project) |
 
@@ -619,8 +619,8 @@ Spreads the objects, in the given order, at equal distances along the polyline t
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
 | `--scene` | string | yes | Scene name |
-| `--entity` | entity | yes | Object path, Parent/Child; several separated by commas (or a JSON array of paths) |
-| `--points` | string | yes | World points in path order, at least 2: x,y,z;x,y,z;... (or a JSON array of [x,y,z]) |
+| `--entity` | entity or array | yes | Object path, Parent/Child; several separated by commas (or a JSON array of paths) |
+| `--points` | string or array | yes | World points in path order, at least 2: x,y,z;x,y,z;... (or a JSON array of [x,y,z]) |
 | `--faceAlong` | bool | no | Turn each object about Y so its local +Z points along the path; default false |
 
 ### `scene.array` (edit)
@@ -630,7 +630,7 @@ Array: count copies of each object (children and components included), each one 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
 | `--scene` | string | yes | Scene name |
-| `--entity` | entity | yes | Object path, Parent/Child; several separated by commas (or a JSON array of paths) |
+| `--entity` | entity or array | yes | Object path, Parent/Child; several separated by commas (or a JSON array of paths) |
 | `--count` | int | yes | Copies of each object, 1..1000 |
 | `--offset` | string | no | x,y,z: the move between two copies, in the parent's space; default 1,0,0 |
 | `--rotation` | string | no | x,y,z: Euler degrees added at each copy; default 0,0,0 |
@@ -655,7 +655,7 @@ Renders still frames of a scene copy as the game draws them (game camera, game U
 | `--ui` | bool | no | Draw the game UI (default true) |
 | `--width` | int | no | Image width in pixels (default 1280) |
 | `--height` | int | no | Image height in pixels (default 720); with a FIXED project aspect or viewport.setAspectPreview the image is the largest rect of that ratio inside width x height |
-| `--input` | string | no | Input timeline: a JSONL file (one {"frame", "action", "value"\|"press"\|"tap"} or {"frame", "text"} per line) or the events inline as a JSON array; actions are project input action ids; a "code" instead of "action" presses a raw key or button, named as in ctx.controls (key.t, mouse.left, pad.a, axis.left_x.neg); text is typed into the focused UI text input |
+| `--input` | string or array | no | Input timeline: a JSONL file (one {"frame", "action", "value"\|"press"\|"tap"} or {"frame", "text"} per line) or the events inline as a JSON array; actions are project input action ids; a "code" instead of "action" presses a raw key or button, named as in ctx.controls (key.t, mouse.left, pad.a, axis.left_x.neg); text is typed into the focused UI text input |
 | `--language` | string | no | Locale of the game UI text, one of the project's supported languages, e.g. fr (default: the game language editor Play shows, project.setGameLanguage) |
 | `--sheet` | bool | no | Also write a contact sheet of the shots (default: when there are several) |
 | `--out` | path | no | Output folder (default Captures/capture/<scene>-<time> in the project) |
@@ -691,7 +691,7 @@ Moves each object straight down (or up, when sunk in) until its bottom rests on 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
 | `--scene` | string | yes | Scene name |
-| `--entity` | entity | yes | Object path, Parent/Child; several separated by commas (or a JSON array of paths) |
+| `--entity` | entity or array | yes | Object path, Parent/Child; several separated by commas (or a JSON array of paths) |
 
 ### `scene.duplicateAsTest` (file)
 
@@ -733,7 +733,7 @@ Records a video of a scene copy, rendered offline at a fixed step (the same on a
 | `--ui` | bool | no | Draw the game UI (default true) |
 | `--width` | int | no | Video width in pixels (default 1280) |
 | `--height` | int | no | Video height in pixels (default 720); with a FIXED project aspect or viewport.setAspectPreview the image is the largest rect of that ratio inside width x height |
-| `--input` | string | no | Input timeline: a JSONL file (one {"frame", "action", "value"\|"press"\|"tap"} or {"frame", "text"} per line) or the events inline as a JSON array; actions are project input action ids; a "code" instead of "action" presses a raw key or button, named as in ctx.controls (key.t, mouse.left, pad.a, axis.left_x.neg); text is typed into the focused UI text input |
+| `--input` | string or array | no | Input timeline: a JSONL file (one {"frame", "action", "value"\|"press"\|"tap"} or {"frame", "text"} per line) or the events inline as a JSON array; actions are project input action ids; a "code" instead of "action" presses a raw key or button, named as in ctx.controls (key.t, mouse.left, pad.a, axis.left_x.neg); text is typed into the focused UI text input |
 | `--language` | string | no | Locale of the game UI text, one of the project's supported languages, e.g. fr (default: the game language editor Play shows, project.setGameLanguage) |
 | `--format` | string | no | mp4 (H.264 through ffmpeg from the PATH) or frames (the numbered PNG sequence only) (default mp4) |
 | `--sheet` | int | no | Frames on the contact sheet, spread evenly over the clip; 0 for none (default 12) |
@@ -766,7 +766,7 @@ Plays a copy of a scene headless for some frames as the game does (physics, game
 | `--scene` | string | no | Scene name (default: the project's default scene) |
 | `--frames` | int | no | Frames to run (default 60) |
 | `--dt` | float | no | Seconds per frame (default 1/60) |
-| `--input` | string | no | Input timeline: a JSONL file (one {"frame", "action", "value"\|"press"\|"tap"} or {"frame", "text"} per line) or the events inline as a JSON array; actions are project input action ids; a "code" instead of "action" presses a raw key or button, named as in ctx.controls (key.t, mouse.left, pad.a, axis.left_x.neg); text is typed into the focused UI text input |
+| `--input` | string or array | no | Input timeline: a JSONL file (one {"frame", "action", "value"\|"press"\|"tap"} or {"frame", "text"} per line) or the events inline as a JSON array; actions are project input action ids; a "code" instead of "action" presses a raw key or button, named as in ctx.controls (key.t, mouse.left, pad.a, axis.left_x.neg); text is typed into the focused UI text input |
 | `--track` | string | no | Comma-separated entity paths (Parent/Child) whose world position after the last frame the result reports under 'tracked' (null when the entity was removed); a path may name an entity of a scene loaded during the run (ctx.scene.load) or spawned later, and fails the run only when no scene current during the run held it |
 | `--clients` | int | no | Online test: clients that join a host of the scene (1..8, within the project's max players); each plays on its own headless engine in lockstep with the host. The game module (Code/) installs on every peer; the input timeline and the project scripts run on the host. Each peer's scripts get their own session as ctx.net (isHost true only on the host) |
 | `--latencyMs` | int | no | With 'clients': one-way delay of every datagram in milliseconds (default 0) |

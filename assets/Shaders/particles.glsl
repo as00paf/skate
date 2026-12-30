@@ -1,4 +1,4 @@
-// @skate-contract 2
+// @skate-contract 3
 #type vertex
 #version 330 core
 // Per-vertex: unit quad corner in [-0.5, 0.5]
@@ -19,6 +19,7 @@ out vec3 fWorldPos;
 flat out float fSoftDistance;
 
 #ifdef LIT
+uniform float uLitBrightness;
 flat out vec3 fLight; // one value per particle, taken at its centre
 
 #include "lighting.glsl"
@@ -63,7 +64,7 @@ void main()
     fSoftDistance = uSoftness * aPosSize.w;
     fLocal = aCorner;
 #ifdef LIT
-    fLight = particleLight(aPosSize.xyz);
+    fLight = particleLight(aPosSize.xyz) * uLitBrightness;
 #endif
     fTexCoords = vec2(aUvRect.x + (aCorner.x + 0.5) * aUvRect.z, aUvRect.y + (0.5 - aCorner.y) * aUvRect.w);
     gl_Position = uProjection * uView * vec4(world, 1.0);

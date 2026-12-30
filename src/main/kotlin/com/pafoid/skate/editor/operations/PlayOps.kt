@@ -54,7 +54,7 @@ object PlayOps {
             OpParam("window", OpParamType.STRING, required = false, doc = "visible or hidden (a hidden window still renders; for a shared desktop) (default visible)"),
             OpParam("width", OpParamType.INT, required = false, doc = "Window width in pixels (default: the project's resolution)"),
             OpParam("height", OpParamType.INT, required = false, doc = "Window height in pixels (default: the project's resolution)"),
-            OpParam("input", OpParamType.STRING, required = false, doc = INPUT_DOC),
+            InputTimelines.param(INPUT_DOC),
             OpParam("shotAt", OpParamType.STRING, required = false, doc = "Screenshots at these times in seconds since the window showed, comma-separated, such as 2.5,10"),
             OpParam("shotEvery", OpParamType.FLOAT, required = false, doc = "A screenshot every N seconds until the end"),
             OpParam("record", OpParamType.BOOL, required = false, doc = "Record the session at the window size: an H.264 mp4 with ffmpeg on the PATH, else the JPEG frames (no audio) (default false)"),

@@ -67,7 +67,8 @@ class CaptureToolTest {
             val created = call(1, "project_create", project)
             assertEquals("false", created.text("isError"))
 
-            val result = call(2, "scene_capture", """{"frames":1}""")
+            val events = """[{"frame":0,"action":"ui.confirm","tap":true}]"""
+            val result = call(2, "scene_capture", """{"frames":1,"input":$events}""")
             assertEquals("false", result.text("isError"), "$result")
             val content = result.getValue("content").jsonArray.map { it.jsonObject }
             assertEquals(listOf("text", "image"), content.map { it.text("type") })

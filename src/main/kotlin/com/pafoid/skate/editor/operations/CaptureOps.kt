@@ -327,7 +327,7 @@ object CaptureOps {
             doc = "$subject height in pixels (default $DEFAULT_HEIGHT); with a FIXED project aspect or " +
                 "viewport.setAspectPreview the image is the largest rect of that ratio inside width x height",
         ),
-        OpParam("input", OpParamType.STRING, required = false, doc = InputTimelines.DOC),
+        InputTimelines.param(InputTimelines.DOC),
         OpParam(
             "language", OpParamType.STRING, required = false,
             doc = "Locale of the game UI text, one of the project's supported languages, e.g. fr " +

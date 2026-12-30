@@ -17,6 +17,7 @@ object PlacementOps {
     private val entitiesParam = OpParam(
         "entity", OpParamType.ENTITY, required = true,
         doc = "Object path, Parent/Child; several separated by commas (or a JSON array of paths)",
+        orArray = true,
     )
 
     private fun OpArgs.targets(): EntityOps.Targets {
@@ -100,6 +101,7 @@ object PlacementOps {
             OpParam(
                 "points", OpParamType.STRING, required = true,
                 doc = "World points in path order, at least 2: x,y,z;x,y,z;... (or a JSON array of [x,y,z])",
+                orArray = true,
             ),
             OpParam(
                 "faceAlong", OpParamType.BOOL, required = false,
