@@ -99,7 +99,9 @@ class ParkourClipsTest {
         skeleton.getAllBones().forEach { locals[it.index].set(it.localTransform) }
         val parents = IkPass.parentsOf(skeleton)
         for (i in globals.indices) globals[i].set(IkSolvers.globalOf(parents, locals, i))
-        val slots = skeleton.getAllBones().mapNotNull { b -> HumanoidBone.fromName(b.name)?.let { it to b.index } }.toMap()
+        val slots = skeleton.getAllBones()
+            .mapNotNull { b -> HumanoidBone.fromName(b.name)?.let { it to b.index } }
+            .toMap()
         return { slot -> globals[slots.getValue(slot)].m31() }
     }
 
@@ -119,7 +121,8 @@ class ParkourClipsTest {
 
     @Test
     fun GltfClip_StandsOnItsOwnSkeleton() {
-        val skeleton = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel(sourceFile).skeleton.orFail()
+        val loader = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true))
+        val skeleton = loader.loadModel(sourceFile).skeleton.orFail()
         val idle = AnimationLoader().loadAnimations(sourceFile).last()
         assertStands("the source's idle", heights(idle, 1f, skeleton))
     }

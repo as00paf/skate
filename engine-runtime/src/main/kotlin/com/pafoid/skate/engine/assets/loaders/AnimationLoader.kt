@@ -62,7 +62,6 @@ class AnimationLoader {
 
     /** Every clip of [scene], which stays the caller's to release; throws when it has none. */
     fun fromScene(scene: AIScene, path: String): List<Animation> {
-        val name = clipName(path)
         val animations = mutableListOf<Animation>()
         val sceneAnimations = scene.mAnimations() ?: throw Error("No animation found in animation file")
 
@@ -70,19 +69,18 @@ class AnimationLoader {
         val rests = if (AssimpLoader.isGltf(path)) nodeRests(scene.mRootNode()) else emptyMap()
         for (i in 0 until scene.mNumAnimations()) {
             val aiAnim = AIAnimation.create(sceneAnimations.get(i))
-            animations.add(processAnimation(path, name, aiAnim, HipsRest.of(scene, aiAnim), metres, rests))
+            animations.add(processAnimation(path, aiAnim, HipsRest.of(scene, aiAnim), metres, rests))
         }
 
         return animations
     }
 
-    fun processAnimation(
+    private fun processAnimation(
         filePath: String,
-        name: String,
         aiAnim: AIAnimation,
-        hipsRest: HipsRest = HipsRest.NONE,
-        metresPerUnit: Float = 1f,
-        nodeRests: Map<String, NodeRest> = emptyMap(),
+        hipsRest: HipsRest,
+        metresPerUnit: Float,
+        nodeRests: Map<String, NodeRest>,
     ): Animation {
         val ticksPerSecond = if (aiAnim.mTicksPerSecond() != 0.0) aiAnim.mTicksPerSecond().toFloat() else 60f
         val channels = mutableListOf<AnimationChannel>()
@@ -108,7 +106,8 @@ class AnimationLoader {
                 }
             }
             if (aiChannel.mNumRotationKeys() > 0) {
-                channels += AnimationChannel(rotations(aiChannel, ticksPerSecond, nodeRest), nodeName, AnimationPath.ROTATION)
+                val sampler = rotations(aiChannel, ticksPerSecond, nodeRest)
+                channels += AnimationChannel(sampler, nodeName, AnimationPath.ROTATION)
             }
             if (aiChannel.mNumScalingKeys() > 0) {
                 channels += AnimationChannel(scales(aiChannel, ticksPerSecond, nodeRest), nodeName, AnimationPath.SCALE)
@@ -117,7 +116,8 @@ class AnimationLoader {
 
         val seconds = aiAnim.mDuration().toFloat() / ticksPerSecond
         return Animation(
-            name, channels, seconds, filePath, rootOffsets = rootOffsets, rootOffsetsBone = rootOffsetsBone,
+            clipName(filePath), channels, seconds, filePath,
+            rootOffsets = rootOffsets, rootOffsetsBone = rootOffsetsBone,
         )
     }
 
@@ -185,8 +185,9 @@ class AnimationLoader {
     private fun nodeRests(node: AINode?, out: MutableMap<String, NodeRest> = HashMap()): Map<String, NodeRest> {
         if (node == null) return out
         out.putIfAbsent(node.mName().dataString(), NodeRest.of(node))
-        val children = node.mChildren() ?: return out
-        for (i in 0 until node.mNumChildren()) nodeRests(AINode.create(children.get(i)), out)
+        node.mChildren()?.let { children ->
+            for (i in 0 until node.mNumChildren()) nodeRests(AINode.create(children.get(i)), out)
+        }
         return out
     }
 
@@ -231,8 +232,9 @@ class AnimationLoader {
     }
 
     /**
-     * A node's rest turn and scale. A glTF key replaces the node's whole local transform, rest included, and the engine
-     * plays a key on top of the bind pose, so the rest is taken out of it. FBX keys come without the bone's pre-rotation.
+     * A node's rest turn and scale. A glTF key replaces the node's whole local transform, rest included, and the
+     * engine plays a key on top of the bind pose, so the rest is taken out of it. FBX keys come without the bone's
+     * pre-rotation.
      */
     class NodeRest(rotation: Quaternionf, val scale: Vector3f) {
         private val inverse = Quaternionf(rotation).conjugate()
