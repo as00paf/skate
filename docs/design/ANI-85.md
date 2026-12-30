@@ -43,7 +43,7 @@ movement is the fault. **Hands** is as each cell says.
 | CLIMB_UP | body on a built-in path, plus clip | 88 / 28 to 43 (122 up after the wall) | up to 121 off the edge in the first 0.4 s | Body, on the clip's path fitted to the edge, so hips, hands and edge agree |
 | DROP | body on the clip's path, plus clip | 12 / 12 | not measured | Body, same path |
 | WALL_CLIMB, climbing | body at the clip's pace, plus clip | 121 / 25 up, 85 / 18 down | up to 38 off target | Body, same pace: it stops with the stick and meets the ground and the top |
-| WALL_CLIMB, **holding** | clip only | **119** / 25, 73 / 16 after climbing down | **move 51**, 95 after climbing down | Nothing. See below |
+| WALL_CLIMB, **holding** | clip only | **119** / 25, 73 / 16 after climbing down | **move 51**, 97 after climbing down | Nothing. See below |
 | LADDER, climbing | body at the clip's pace, plus clip | 50 / 4 | up to 13 off target | Body, same pace |
 | LADDER, **holding** | clip only | **46** / 4 | **move 13** | Nothing. See below |
 | BARS | body; the clip is in place | 17 / 0 moving, 9 / 0 holding | move 27 while he holds | Body, unchanged. The hands miss for another reason: a follow-up task |
