@@ -4,6 +4,9 @@ import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.gameplay.CharacterActions
+import com.pafoid.skate.engine.gameplay.skate.input.ControlScheme
+import com.pafoid.skate.engine.gameplay.skate.input.ControlSchemes
+import com.pafoid.skate.engine.gameplay.skate.input.SkateActions
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionDefinition
 import com.pafoid.skate.engine.input.ActionKind
@@ -111,6 +114,29 @@ class ActionPlaceholdersTest {
         assertEquals(listOf("run", "jump"), listOf("run", "jump").map(placeholders::keyFor))
         scheme = InputScheme.GAMEPAD
         assertEquals(listOf("run.gamepad", "jump"), listOf("run", "jump").map(placeholders::keyFor))
+    }
+
+    @Test
+    fun OnAGamepad_ASkateTrickWithoutAButton_IsNamedByItsStickMove_InEveryControlScheme() {
+        val actions = with(SkateActions) { listOf(PUSH, BRAKE, STEER, OLLIE, FLIP, MANUAL) }
+        fun shown(controls: ControlScheme): List<String> {
+            SkateActions.register(map, controls)
+            return actions.map { placeholders.expand("{action:$it}") }
+        }
+        val keys = listOf("W", "S", "A / D", "Space", "J", "Left Ctrl")
+        ControlSchemes.all.forEach { assertEquals(keys, shown(it), it.id) }
+        scheme = InputScheme.GAMEPAD
+        val flick = listOf(
+            "Right Stick down, then up", "Right Stick down, then up and to a side", "Right Stick half down",
+        )
+        assertEquals(listOf("A", "B", "Left Stick") + flick, shown(ControlSchemes.FLICK_IT))
+        val feet = listOf("Right Stick down and Left Stick up", "Right Stick down and Left Stick up to a side", "LB")
+        assertEquals(listOf("A", "B", "LT / RT") + feet, shown(ControlSchemes.FEET))
+        val buttons = listOf("Left Stick up", "Left Stick down", "Left Stick", "A", "X", "LB")
+        assertEquals(buttons, shown(ControlSchemes.BUTTONS))
+        table = fr
+        locale = "fr"
+        assertEquals("Stick gauche en haut", placeholders.expand("{action:${SkateActions.PUSH}}"))
     }
 
     @Test

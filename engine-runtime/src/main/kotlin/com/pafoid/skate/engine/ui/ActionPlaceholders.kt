@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.ui
 
+import com.pafoid.skate.engine.input.ActionDefinition
 import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.BindingNames
 import com.pafoid.skate.engine.input.InputScheme
@@ -10,9 +11,9 @@ import com.pafoid.skate.engine.input.scheme
  * "Press {action:ui.pause}" reads "Press Esc" on keyboard and "Press Start" on a gamepad. Names come from the game
  * string tables ([BindingNames], `binding.*` keys) in the current locale; several bindings of the scheme are joined
  * with " / ". A stick is named with its direction, except on an action that reads the whole stick. An action
- * with no binding in the active scheme shows its bindings of the other scheme; an unknown action is left as written so
- * a typo stays visible. Placeholders joined by " / " name an input they share once: the two axes of a stick read
- * "Left Stick".
+ * with no binding in the active scheme shows the gamepad move that does it ([ActionDefinition.gestureKey]) on a
+ * gamepad, else its bindings of the other scheme; an unknown action is left as written so a typo stays visible.
+ * Placeholders joined by " / " name an input they share once: the two axes of a stick read "Left Stick".
  *
  * Results are cached per action and dropped when the action map, its [ActionMap.revision], the active scheme or the
  * locale changes, so a rebind or a device switch shows on the next frame.
@@ -63,18 +64,23 @@ class ActionPlaceholders(
     }
 
     private fun names(map: ActionMap, id: String): List<String>? {
-        if (map.definition(id) == null) return null
+        val definition = map.definition(id) ?: return null
         val all = map.bindings(id)
         val active = scheme()
-        val shown = all.filter { it.scheme() == active }.ifEmpty { all }
+        val ofScheme = all.filter { it.scheme() == active }
+        val noButton = ofScheme.isEmpty() && active == InputScheme.GAMEPAD
+        val gesture = definition.gestureKey?.takeIf { noButton }?.let(lookup)
+        val shown = ofScheme.ifEmpty { all }
         val directional = !map.isAnalog(id)
-        return shown.map { BindingNames.of(it, directional).resolve(lookup) }.distinct()
+        val names = shown.map { BindingNames.of(it, directional).resolve(lookup) }.distinct()
+        return gesture?.let(::listOf) ?: names
     }
 
     companion object {
         const val PREFIX = "{action:"
         const val SEPARATOR = " / "
         const val GAMEPAD_SUFFIX = ".gamepad"
+
         /**
          * The placeholder pattern. Every brace is escaped: Android's java.util.regex rejects a bare `}`
          * that the desktop JVM accepts as a literal.

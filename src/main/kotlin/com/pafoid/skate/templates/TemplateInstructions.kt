@@ -127,7 +127,9 @@ class TemplateInstructions(
             val top = pad + title + rowHeight * (i + 1)
             panel.addChild(row(Instructions.lineName(line.id), Instructions.lineKey(line.id), top, rowHeight, 24f, Vector4f(0.8f, 0.86f, 1f, 1f)))
         }
-        return GameObject(Instructions.CANVAS).addComponent(UICanvasComponent(sortOrder = 5)).also { it.addChild(panel) }
+        return GameObject(Instructions.CANVAS)
+            .addComponent(UICanvasComponent(sortOrder = 5).also { it.hiddenByModal = true })
+            .also { it.addChild(panel) }
     }
 
     fun controller(scriptPath: String): GameObject = GameObject(Instructions.CONTROLLER).addComponent(ScriptComponent(scriptPath))

@@ -119,6 +119,9 @@ Every game template (Skate, Feature Showcase, Marble Run, Tetris, Big Island, Pa
 
 - Each control line is `{action:<id>}` placeholders (GUI-35) followed by what the control does. An input two of them share is named once (the move line reads Left Stick on a gamepad). It names the bindings of the active scheme (keyboard and mouse, or gamepad), switches when the player changes device, and follows a rebind in Key Bindings and the game language. Every panel ends with `ui.pause` (pause menu) and `instructions.toggle`.
 - The panel shows when Play starts and hides after 12 s. `instructions.toggle` shows or hides it at any time; once the player has used it, the panel stays as they left it.
+- A line whose text differs on a gamepad has a second string with the suffix `.gamepad`. A Skate trick that is a stick move there is named by that move ("Right Stick down, then up"), in every control scheme.
+- The panel is hidden while a menu is open (`hiddenByModal` of its canvas, **Hidden by menus** in the Inspector).
+- In the Skate template, `SkateHud` with `Assets/Scripts/hud.kts` shows the prompt at a pickup, how to wear what was picked up, and the name of each landed trick.
 - The free-fly camera of Big Island and the Feature Showcase reads W A S D, E / Q, Shift and the right mouse button directly (no actions), so those two lines are fixed text.
 - The panel sits at the bottom right. In the Feature Showcase it sits at the top centre, right of the area list.
 - The old one-line "controls" texts of the HUDs are gone. Hints that name a template's own control (restart, pause, break, throw, save, load) use placeholders too.
@@ -359,7 +362,7 @@ Automated coverage: `FeatureShowcaseSmokeTest` (5 s of Play with the real system
 | ECS-28 | Prefab instance overrides: listed in the inspector, revert per property (undoable) | **Showcase** `Prefabs` (`[Prefabs] Instance`) |
 | GPL-05, GPL-21, GPL-22, GPL-25, GPL-30, GPL-31, GPL-32 | Follow camera, control schemes, camera cycle, water bail | **MainScene** (rule 12) |
 | GPL-26 | Skater configs in project assets | **Editor** |
-| GPL-27 | Items, inventory, health, accessories | **MainScene**: the `Skater` prefab wears the bundled hat and glasses, and the template adds the skinned jacket (`EquipmentComponent`, shown in Play by `AppearanceSystem`; a project's `Assets/Items/` overrides them by id; `SkaterAccessoriesTest`). Generic demo: **Showcase** `Items` (round 44) |
+| GPL-27 | Items, inventory, health, accessories | **MainScene**: the `Skater` prefab wears the bundled hat and glasses; the Skate template takes them off, so the player finds them in the two boxes at the start and wears them from the inventory (SMP-79), and adds the skinned jacket (`EquipmentComponent`, shown in Play by `AppearanceSystem`; a project's `Assets/Items/` overrides them by id; `SkaterAccessoriesTest`). Generic demo: **Showcase** `Items` (round 44) |
 | ECS-14 | Seeded RNG | **Showcase** UI (seed and dice) |
 | ECS-21 | First-person camera edits reach the Game Viewport | **Showcase** `[Camera] FirstPerson`; **MainScene** `FirstPersonCamera` |
 | INP-12, EDT-119 | Input action picker on action reference fields | **Showcase** `[Camera] Cycle` (`actionId`; C cycles the cameras in Play) |
