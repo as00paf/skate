@@ -4,6 +4,7 @@ object FpsOverlayLayout {
     const val INNER_PADDING_X = 8f
     const val INNER_PADDING_Y = 4f
     const val ROUNDING = 4f
+    const val WIDEST_FPS = 100f
 
     val PANEL_COLOR = floatArrayOf(0.06f, 0.06f, 0.07f, 0.75f)
 
@@ -18,11 +19,17 @@ object FpsOverlayLayout {
 
     fun frameMs(fps: Float): Float = if (fps > 0f) 1000f / fps else 0f
 
-    fun panel(imageX: Float, imageY: Float, imageW: Float, imageH: Float, textW: Float, textH: Float, padding: Float): FloatArray {
+    fun panel(freeRow: FloatArray, image: FloatArray, textW: Float, textH: Float, padding: Float): FloatArray {
         val w = textW + 2f * INNER_PADDING_X
         val h = textH + 2f * INNER_PADDING_Y
-        val x = (imageX + padding).coerceAtMost(imageX + imageW - w).coerceAtLeast(imageX)
-        val y = (imageY + padding).coerceAtMost(imageY + imageH - h).coerceAtLeast(imageY)
+        val rowRight = freeRow[2]
+        if (rowRight - freeRow[0] >= w + 2f * padding) {
+            val x = rowRight - padding - w
+            val y = (freeRow[1] + freeRow[3] - h) / 2f
+            return floatArrayOf(x, y, x + w, y + h)
+        }
+        val x = (image[0] + padding).coerceAtMost(image[0] + image[2] - w).coerceAtLeast(image[0])
+        val y = (image[1] + image[3] - h - padding).coerceAtLeast(image[1])
         return floatArrayOf(x, y, x + w, y + h)
     }
 
