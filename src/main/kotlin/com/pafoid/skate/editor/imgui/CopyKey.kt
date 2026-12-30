@@ -11,6 +11,6 @@ object CopyKey {
         if (!ImGui.isWindowFocused(ImGuiFocusedFlags.RootAndChildWindows)) return false
         EditorFocus.claim(EditorShortcuts.COPY.combo())
         val io = ImGui.getIO()
-        return io.keyCtrl && !io.wantTextInput && ImGui.isKeyPressed(ImGuiKey.C, false)
+        return io.keyCtrl && !io.wantTextInput && WindowKeys.pressed(ImGuiKey.C, false)
     }
 }

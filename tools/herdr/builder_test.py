@@ -2256,12 +2256,13 @@ class BuilderTest(unittest.TestCase):
         f = wt / "ui.jsonl"
         f.write_text('// fine\n{"op":"key","keys":"Ctrl+Shift+F12"}\n{"op":"click","pth":"a"}\n{"op":"clik"}\n'
                      '{"op":"key","keys":"ctrl+f13"}\n{"op":"click","path":"a","mods":"cmd"}\n{"op":"shot","name":"a"}\n'
-                     '{"op":"shot","name":"a"}\n{"op":"wait"\n')
+                     '{"op":"shot","name":"a"}\n{"op":"wait"\n{"op":"hover","x":5,"y":9}\n')
         r = self.cli("run", "editor", "--script", "ui.jsonl", "--seconds", "1")
         self.assertEqual(2, r.returncode, r.stdout)
         for line in ("line 3: unknown key 'pth' for 'click' (expected op, timeout, path,", "line 4: unknown op 'clik'",
                      "line 5: unknown key 'f13' in 'ctrl+f13' (a-z, 0-9, f1-f12, enter,", "line 6: unknown modifier 'cmd'",
-                     "line 8: another shot is already named 'a'", "line 9: not valid JSON"):
+                     "line 8: another shot is already named 'a'", "line 9: not valid JSON",
+                     "line 10: missing 'path' for 'hover'"):
             self.assertIn("\n  " + line, r.stdout)
         self.assertNotIn("line 2", r.stdout)
         self.assertNotIn("submitted", r.stdout)

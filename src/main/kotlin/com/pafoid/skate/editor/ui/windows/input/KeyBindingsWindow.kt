@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.ui.windows.input
 
+import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.data.EditorInputMappings
 import com.pafoid.skate.editor.data.EditorShortcut
 import com.pafoid.skate.editor.data.EditorShortcuts
@@ -8,6 +9,7 @@ import com.pafoid.skate.editor.data.ShortcutGroup
 import com.pafoid.skate.editor.imgui.EditorDialog
 import com.pafoid.skate.editor.imgui.FooterButton
 import com.pafoid.skate.editor.imgui.MImGui
+import com.pafoid.skate.editor.imgui.WindowKeys
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.tippedWith
 import com.pafoid.skate.editor.input.BindingProfileStore
@@ -23,7 +25,6 @@ import imgui.internal.ImGui.beginTable
 import imgui.internal.ImGui.button
 import imgui.internal.ImGui.combo
 import imgui.internal.ImGui.endTable
-import imgui.internal.ImGui.isKeyPressed
 import imgui.internal.ImGui.separator
 import imgui.internal.ImGui.tableHeadersRow
 import imgui.internal.ImGui.tableNextRow
@@ -44,7 +45,7 @@ class KeyBindingsWindow(
     override val icon: String = Icons.KEYBOARD
     override val relatedWindows = listOf("window.editor_settings", "window.project_settings")
 
-    private var keyBindingTab = TAB_ACTIONS
+    internal var keyBindingTab = TAB_ACTIONS
 
     private var escapeUsedByCapture = false
 
@@ -96,7 +97,7 @@ class KeyBindingsWindow(
     )
 
     override fun content() {
-        escapeUsedByCapture = isKeyPressed(GLFW.GLFW_KEY_ESCAPE) && (capturing != null || actionPanel.isCapturing)
+        escapeUsedByCapture = (capturing != null || actionPanel.isCapturing) && WindowKeys.pressed(GLFW.GLFW_KEY_ESCAPE)
 
         val tabNames = arrayOf(
             stringManager.getString("lbl.keybindings.tab_actions"),
@@ -148,12 +149,12 @@ class KeyBindingsWindow(
     private fun capture() {
         val shortcut = capturing ?: return
         val binding = shortcut.binding ?: return
-        if (isKeyPressed(GLFW.GLFW_KEY_ESCAPE)) {
+        if (WindowKeys.pressed(GLFW.GLFW_KEY_ESCAPE)) {
             capturing = null
             return
         }
         for (key in GLFW.GLFW_KEY_SPACE..GLFW.GLFW_KEY_LAST) {
-            if (key == GLFW.GLFW_KEY_ESCAPE || key in KeyNames.modifiers || !isKeyPressed(key)) continue
+            if (key == GLFW.GLFW_KEY_ESCAPE || key in KeyNames.modifiers || !WindowKeys.pressed(key)) continue
             val mappings = inputMappings
             binding.set(mappings, binding.get(mappings).copy(keyboardKey = key))
             settingsManager.updateInputMappings(mappings)
@@ -176,8 +177,10 @@ class KeyBindingsWindow(
             text(stringManager.getString(shortcut.labelKey))
             tableSetColumnIndex(1)
             val label = if (capturing === shortcut) stringManager.getString("lbl.keybindings.press_key") else shortcut.display(mappings)
-            if (stringManager.tippedWith(button("$label###bind_${shortcut.id}", 150f, 0f), "lbl.keybindings.rebind.tooltip")) {
-                capturing = shortcut
+            UiProbe.scope(shortcut.labelKey) {
+                if (stringManager.tippedWith(button("$label###bind_${shortcut.id}", 150f, 0f), "lbl.keybindings.rebind.tooltip")) {
+                    capturing = shortcut
+                }
             }
             tableSetColumnIndex(2)
             val others = conflicts.mapNotNull { (a, b) -> if (a === shortcut) b else if (b === shortcut) a else null }

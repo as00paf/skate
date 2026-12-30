@@ -7,6 +7,7 @@ import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.EmptyState
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
+import com.pafoid.skate.editor.imgui.WindowKeys
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
@@ -313,8 +314,8 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
         }
 
         if (!ImGui.isMouseDown(0)) selection.release()
-        val selectAll = ImGui.getIO().keyCtrl && ImGui.isKeyPressed(ImGuiKey.A)
-        if (selectAll && ImGui.isWindowFocused()) selection.selectAll(filteredLogs)
+        val selectAll = ImGui.isWindowFocused() && ImGui.getIO().keyCtrl && WindowKeys.pressed(ImGuiKey.A)
+        if (selectAll) selection.selectAll(filteredLogs)
 
         if (ImGui.beginPopupContextWindow()) {
             if (stringManager.tipped(ImGui.menuItem(

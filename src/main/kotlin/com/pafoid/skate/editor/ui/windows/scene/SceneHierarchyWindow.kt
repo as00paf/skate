@@ -9,6 +9,7 @@ import com.pafoid.skate.editor.imgui.EmptyState
 import com.pafoid.skate.editor.imgui.PlayModeIndicator
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.WindowHeader
+import com.pafoid.skate.editor.imgui.WindowKeys
 import com.pafoid.skate.editor.imgui.components.TerrainEdits
 import com.pafoid.skate.editor.imgui.contextPopupId
 import com.pafoid.skate.editor.imgui.data.Icons
@@ -261,7 +262,8 @@ class SceneHierarchyWindow(
 
         val ctrlDown = ImGui.isKeyDown(GLFW_KEY_LEFT_CONTROL) || ImGui.isKeyDown(GLFW_KEY_RIGHT_CONTROL)
         if (ctrlDown) return
-        val key = keys.entries.firstOrNull { (combo, _) -> combo.isBound && ImGui.isKeyPressed(combo.key) }?.value ?: return
+        val pressed = keys.entries.firstOrNull { (combo, _) -> combo.isBound && WindowKeys.pressed(combo.key) }
+        val key = pressed?.value ?: return
         val scene = sceneManager.currentScene ?: return
 
         val rowHeight = ImGui.getFrameHeightWithSpacing().coerceAtLeast(1f)

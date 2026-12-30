@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.ui.windows.input
 
+import com.pafoid.skate.editor.automation.UiKeyTrace
 import com.pafoid.skate.editor.commands.input.BindingOperation
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
@@ -386,6 +387,7 @@ class ActionBindingsPanel(
     private fun pollCapture(map: ActionMap) {
         val target = capturing ?: return
         val binding = target.capture.poll() ?: return
+        if (binding is ActionBinding.Key) UiKeyTrace.shortcutFired()
         capturing = null
         submit(map, target.actionId, target.index, binding)
     }

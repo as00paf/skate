@@ -2,8 +2,8 @@
 
 The operations, their keys and the key names are read from the tables in the worktree's own editor source (UiScript.kt,
 UiKeys.kt), so there is no second list to keep up: the worktree whose editor plays the script says what it takes. Only
-what costs a window run most often is checked: JSON, operation, keys, key names, a shot name used twice. The editor
-checks the rest, and the run ends soon after it refuses a script.
+what costs a window run most often is checked: JSON, operation, unknown and missing keys, key names, a shot name used
+twice. The editor checks the rest, and the run ends soon after it refuses a script.
 """
 from __future__ import annotations
 
@@ -25,15 +25,19 @@ class Rules:
             except OSError:
                 raise LookupError(f"no {SOURCES}/{name} in {worktree}") from None
         self.common = strings(self.table("UiScript.kt", "COMMON", "setOf"))
-        self.ops = {op: strings(keys) for op, keys in
-                    re.findall(r'"(\w+)" to setOf\(([^)]*)\)', self.table("UiScript.kt", "KEYS", "mapOf"))}
+        self.ops = self.keys_by_op("KEYS")
+        self.required = self.keys_by_op("REQUIRED")
         self.modifiers = re.findall(r'"(\w+)" to', self.table("UiKeys.kt", "MODIFIERS", "mapOf"))
         self.named = re.findall(r'"(\w+)" to', self.table("UiKeys.kt", "NAMED", "mapOf"))
         # "a-z, 0-9, f1-f12, ": the ranges beside NAMED, as the editor's own message gives them
         known = re.search(r'val known = "([^"$]*)\$\{NAMED', self.sources["UiKeys.kt"])
         self.ranges = re.findall(r"(\w+)-(\w+)", known.group(1)) if known else []
-        if not all((self.common, self.ops, self.modifiers, self.named, self.ranges)):
+        if not all((self.common, self.ops, self.required, self.modifiers, self.named, self.ranges)):
             raise LookupError("UiScript.kt or UiKeys.kt no longer holds its tables as tools/herdr/ui_script.py reads them")
+
+    def keys_by_op(self, name: str) -> dict[str, list[str]]:
+        return {op: strings(keys) for op, keys in
+                re.findall(r'"(\w+)" to setOf\(([^)]*)\)', self.table("UiScript.kt", name, "mapOf"))}
 
     def table(self, source: str, name: str, call: str) -> str:
         """The text between the parentheses of `val <name> = <call>(...)`."""
@@ -91,6 +95,9 @@ def step_problem(rules: Rules, line: str, shots: set[str]) -> str:
     unknown = [k for k in step if k not in allowed]
     if unknown:
         return f"unknown key '{unknown[0]}' for '{op}' (expected {', '.join(allowed)})"
+    missing = [k for k in rules.required.get(op, ()) if step.get(k) is None]
+    if missing:
+        return f"missing '{missing[0]}' for '{op}'"
     if op == "shot" and isinstance(step.get("name"), str):
         if step["name"] in shots:
             return f"another shot is already named '{step['name']}'"
