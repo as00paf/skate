@@ -70,7 +70,7 @@ internal fun TraversalStep.onBars(
             hold.hands.set(bar)
             hold.along.set(stick)
             body.face(hold.yaw)
-            moveTo(body, hold.feet(t.handReach), dt)
+            moveTo(c, body, hold.feet(t.handReach), dt)
             TraversalEvent.MOVING
         }
     }
@@ -88,7 +88,7 @@ internal fun TraversalStep.swinging(
         else -> {
             OverheadPlanner.swing(hold, input.move.dot(hold.along), t, dt)
             c.time += dt
-            moveTo(body, hold.feet(t.handReach), dt)
+            moveTo(c, body, hold.feet(t.handReach), dt)
             TraversalEvent.MOVING
         }
     }
@@ -111,7 +111,7 @@ internal fun TraversalStep.sideRunning(
     return when (val step = SideWallRunPlanner.advance(run, body.feet, input, dt, probeOf(input))) {
         is SideWallRunPlanner.Step.End -> finish(c, body, step.feet, step.velocity)
         is SideWallRunPlanner.Step.Run -> {
-            moveTo(body, step.feet, dt)
+            moveTo(c, body, step.feet, dt)
             TraversalEvent.MOVING
         }
     }

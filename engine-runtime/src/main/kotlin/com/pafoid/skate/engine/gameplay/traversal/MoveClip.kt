@@ -44,6 +44,30 @@ class MoveClip(
 
     fun window(name: String): WarpWindow? = windows.firstOrNull { it.name == name }
 
+    /**
+     * The part of the clip that shows [state], in seconds: a vault without its run-up and its run-out, the jump and the
+     * catch of a ledge grab; the whole clip for the other moves, and for a clip without the windows that say it.
+     */
+    fun part(state: TraversalState): ClosedFloatingPointRange<Float> {
+        val first = window(if (state == TraversalState.VAULT) VaultPlanner.PLANT else MoveClips.LEDGE)
+        val last = if (state == TraversalState.VAULT) window(VaultPlanner.LAND) else first
+        val cut = state == TraversalState.VAULT || state == TraversalState.GRAB
+        return if (cut && first != null && last != null) first.start..last.end else 0f..duration
+    }
+
+    /** Only [part] of the clip, from the origin, in [seconds]. */
+    fun fitted(part: ClosedFloatingPointRange<Float>, seconds: Float): MoveClip {
+        val from = part.start
+        val pace = seconds / (part.endInclusive - from).coerceAtLeast(MIN_SECONDS)
+        val origin = at(from)
+        val points = (0..MoveClips.POINTS).map { i ->
+            val t = from + (part.endInclusive - from) * i / MoveClips.POINTS
+            WarpPoint((t - from) * pace, at(t).sub(origin))
+        }
+        val inside = windows.map { it.copy(start = (it.start - from) * pace, end = (it.end - from) * pace) }
+        return MoveClip(name, seconds, points, inside)
+    }
+
     /** [yaw] radians about +Y, 0 = +Z. */
     fun placed(feet: Vector3f, yaw: Float): List<WarpPoint> =
         path.map { p -> WarpPoint(p.time, Vector3f(p.position).rotateY(yaw).add(feet), yaw + p.yaw) }
@@ -61,6 +85,10 @@ class MoveClip(
         val k = duration / fallback.duration
         val scaled = missing.map { it.copy(start = it.start * k, end = it.end * k) }
         return MoveClip(name, duration, path, (windows + scaled).sortedBy { it.start }, loop, sideTravel)
+    }
+
+    private companion object {
+        const val MIN_SECONDS = 1e-3f
     }
 }
 

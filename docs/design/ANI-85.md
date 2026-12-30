@@ -104,6 +104,20 @@ The **before** set is taken first, from landing, before any code. The **after** 
 times moved where a duration changes. Both go side by side in `docs/testing/ANI-85.md`. That is 8 window jobs, plus 2
 for the skater's climb out of the water.
 
+## What was built differently
+
+- **Vault and climb up:** the body keeps a path clear of the box and the edge, and only the pose follows the clip's
+  path. On the clip's own path the body hit the box, because the clip's hips pass low over it.
+- **Vault:** it lands 1.2 m past the box in Parkour, and 0.9 m for the Walker, who has no more room (engine default:
+  0.4 m). The clip needs it.
+- **Swing:** he plays the monkey bars hang and leans with the pendulum. With the swing clip his hands were up to 2.4 m
+  off the bar.
+- **Body speed:** a moved body took its speed from where the physics had left it, so it stopped every other frame and
+  shook by 3 cm on the wall and 20 cm in a vault. It now takes the speed of its path.
+- **Skater:** the skate state replaced the climb out of the water with its jump and fall animations, so the climb of
+  ANI-56 never showed. It now waits for the climb, and his hands have targets on the edge.
+- **Shots:** rendered frame by frame with `build.sh scenario`, not recorded from a window.
+
 ## Decisions of the human (2026-12-29)
 
 All three as recommended. They belong to slice b.

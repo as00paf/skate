@@ -50,6 +50,15 @@ class TraversalClimbOutTest {
     }
 
     @Test
+    fun AMovedBody_KeepsTheSpeedOfThePath_WhereverThePhysicsLeftIt() {
+        val c = TraversalComponent()
+        val b = SlidingBody(Vector3f(0f, 0f, 0.05f), Vector3f())
+        c.placedFeet = Vector3f(0f, 0f, 0f)
+        TraversalStep(BoxWorld()).moveTo(c, b, Vector3f(0f, 0f, 0.05f), dt)
+        assertEquals(3f, b.velocity.z, 1e-3f, "it is there already, and must not stop")
+    }
+
+    @Test
     fun ASmallSwimmerTouchingTheEdge_ClimbsOut_ThoughTheDeckIsAtItsVaultHeight() {
         val small = SwimComponent(bodyHeight = 1f)
         val (world, _) = pool(deckTop = 0.3f)

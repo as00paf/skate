@@ -1,7 +1,9 @@
 package com.pafoid.skate.engine.gameplay.traversal
 
 import com.pafoid.skate.engine.animation.MotionWarp
+import com.pafoid.skate.engine.animation.WarpLimits
 import com.pafoid.skate.engine.animation.WarpPoint
+import com.pafoid.skate.engine.animation.WarpWindow
 import com.pafoid.skate.engine.animation.retarget.HumanoidBone
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.ecs.GameObject
@@ -125,9 +127,24 @@ object TraversalGoals {
         .toMap()
 }
 
-class MovePath(val points: List<WarpPoint>, val duration: Float) {
+class MovePath(
+    val points: List<WarpPoint>,
+    val duration: Float,
+    /** The clip's own path, which the pose keeps to while the body goes along [points]; null without a clip. */
+    val hips: List<WarpPoint>? = null,
+) {
     fun at(time: Float): Vector3f = MotionWarp.sample(points, time).position
     val end: Vector3f get() = points.last().position
+
+    /** The pose starts at [feet], where the character is, and joins [hips] within [seconds]. */
+    fun startingAt(feet: Vector3f, seconds: Float): MovePath {
+        val gap = Vector3f(feet).sub(points.first().position)
+        val joined = hips?.map { p ->
+            val left = 1f - MotionWarp.ease(p.time / seconds)
+            WarpPoint(p.time, Vector3f(p.position).fma(left, gap), p.yaw)
+        }
+        return MovePath(points, duration, joined)
+    }
 }
 
 /** Pure over [ScenePhysicsQueries], so a fake world tests it. */
@@ -208,6 +225,20 @@ object LedgePlanner {
         return MovePath(points, duration)
     }
 
+    /**
+     * [built] with the path of [clip] for the pose, so hips, hands and edge agree; null when it cannot be bent onto the
+     * top. The hips start as close to the wall as in a hang.
+     */
+    fun climbOn(clip: MoveClip, hold: LedgeHold, built: MovePath, limits: WarpLimits, gap: Float): MovePath? {
+        val move = clip.fitted(clip.part(TraversalState.CLIMB_UP), built.duration)
+        val window = WarpWindow(MoveClips.TOP, 0f, move.duration, vertical = true)
+        val top = MoveClip(move.name, move.duration, move.path, listOf(window))
+        val from = Vector3f(built.points.first().position).fma(HIP_GAP - gap, hold.normal)
+        val points = top.warped(from, hold.yaw, mapOf(MoveClips.TOP to built.end), limits)
+        if (points.last().position.distance(built.end) > CLIMB_TOLERANCE) return null
+        return MovePath(built.points, built.duration, hips = points)
+    }
+
     /** Weights fade in over the grab and out over the climb; feet and hips only where the wall is there. */
     fun goals(
         hold: LedgeHold, state: TraversalState, time: Float, tuning: LedgeTuning,
@@ -219,7 +250,7 @@ object LedgePlanner {
             TraversalState.CLIMB_UP -> {
                 val rise = tuning.climbDurationSec * CLIMB_RISE_SHARE
                 val after = ((time - rise) / (tuning.climbDurationSec - rise).coerceAtLeast(1e-3f)).coerceIn(0f, 1f)
-                (1f - after) to (1f - time / rise.coerceAtLeast(1e-3f)).coerceIn(0f, 1f)
+                (1f - after) to (1f - time / OFF_THE_WALL).coerceIn(0f, 1f)
             }
             else -> return emptyList()
         }
@@ -274,6 +305,10 @@ object LedgePlanner {
     private const val FOOT_GAP = 0.05f
     private const val HIP_GAP = 0.15f
     private const val CLIMB_RISE_SHARE = 0.6f
+    private const val CLIMB_TOLERANCE = 0.02f
+
+    /** Seconds: the climb lifts the hips and feet off their place on the wall. */
+    private const val OFF_THE_WALL = 0.15f
     private const val PATH_POINTS = 24
     private const val HALF_PI = (PI / 2).toFloat()
 }

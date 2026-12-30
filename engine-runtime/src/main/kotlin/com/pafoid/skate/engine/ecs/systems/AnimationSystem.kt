@@ -254,6 +254,7 @@ class AnimationSystem(
         }
 
         val root = movedRoot(ago)
+        animator.gameObject?.let { animator.placePose(it.worldMatrix()) }
 
         val machine = animator.stateMachine
         if (machine != null) {

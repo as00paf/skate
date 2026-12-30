@@ -39,6 +39,7 @@ import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.utils.SkeletonMath
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
+import org.joml.Matrix4f
 import org.joml.Vector3f
 import java.io.File
 import java.util.IdentityHashMap
@@ -109,10 +110,19 @@ data class Animator(
         if (blendTime > 0f && previousAnimation != null && !previousHeld) previousTime += dt
     }
 
+    /** Fixes where the timed clip stands off the body, which is drawn at [world] this frame. */
+    fun placePose(world: Matrix4f) {
+        bodyMoves = bodyMoves.drawnAt(world)
+        stateMachine?.bodyMoves?.replaceAll { _, moves -> moves.drawnAt(world) }
+    }
+
     /** Before the blend: each clip leaves out only what the body did while it played. */
     fun poseCurrent(skeleton: Skeleton) = poseClip(currentAnimation, currentTime, bodyMoves, skeleton)
 
-    fun posePrevious(skeleton: Skeleton) = poseClip(previousAnimation, previousTime, previousBodyMoves, skeleton)
+    fun posePrevious(skeleton: Skeleton) {
+        val moves = if (previousBodyMoves.any) previousBodyMoves else bodyMoves.offsetOnly()
+        poseClip(previousAnimation, previousTime, moves, skeleton)
+    }
 
     private fun poseClip(clip: Animation?, time: Float, moves: RootAxes, skeleton: Skeleton) {
         clip ?: return

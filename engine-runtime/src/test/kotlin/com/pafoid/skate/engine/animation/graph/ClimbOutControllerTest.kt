@@ -15,6 +15,7 @@ import org.joml.Quaternionf
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import java.io.File
@@ -60,6 +61,14 @@ class ClimbOutControllerTest {
         val i = james.getBoneByName("LeftArm").orFail().index
         fun q(p: Pose) = Quaternionf(p.rotations[i * 4], p.rotations[i * 4 + 1], p.rotations[i * 4 + 2], p.rotations[i * 4 + 3])
         assertEquals(1f, kotlin.math.abs(q(clip).dot(q(machine.pose))), 1e-4f)
+    }
+
+    @Test
+    fun ClimbUp_HeldAtItsEnd_StaysOnItsLastPose() {
+        val path = "engine:Animations/Parkour/Mixamo/parkour_climb_up.skanim"
+        val end = clipPose("parkour_climb_up", path, 1f)
+        val justBefore = clipPose("parkour_climb_up", path, 0.999f)
+        assertEquals(0f, hips(end).distance(hips(justBefore)), 0.02f, "standing on top, not hanging again")
     }
 
     @ParameterizedTest

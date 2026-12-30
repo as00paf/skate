@@ -130,12 +130,9 @@ class ParkourClimbPoseTest {
     fun ClimbingTheWall_AHandHoldsItsPlaceUntilItReachesOn() {
         val poses = climb(ParkourTemplate.CLIMB_WALL_Z, TraversalState.WALL_CLIMB).subList(10, 55)
         val climbed = poses.last().feet.y - poses.first().feet.y
-        val slid = GRIPPING.minOf { hand ->
-            val way = Vector3f(poses.last().at.getValue(hand)).sub(poses.first().at.getValue(hand))
-            hypot(way.x, way.y)
-        }
+        val slid = GRIPPING.minOf { poses.last().at.getValue(it).distance(poses.first().at.getValue(it)) }
         assertTrue(climbed > 0.3f, "climbed $climbed m")
-        assertTrue(slid < MAX_SLIP, "both hands slid along the wall, the still one by $slid m of $climbed m")
+        assertTrue(slid < MAX_SLIP, "both hands left their place, the still one by $slid m of $climbed m")
     }
 
     private fun assertHipsFollowTheBody(state: TraversalState, poses: List<Pose>, settle: Int = BLEND_FRAMES) {
@@ -152,19 +149,56 @@ class ParkourClimbPoseTest {
         }
     }
 
+    private fun assertHipsPassOver(state: TraversalState, poses: List<Pose>, top: Float) {
+        val first = poses.indexOfFirst { it.state == state }
+        val last = poses.indexOfLast { it.state == state }
+        assertTrue(first >= 0 && last > first, "$state: ${poses.map { it.state }.distinct()}")
+        fun hips(i: Int) = poses[i].at.getValue(HumanoidBone.HIPS)
+        val highest = (first..last).maxOf { hips(it).y }
+        val over = highest - top
+        assertTrue(over in LEAST_OVER_TOP..HIPS_HEIGHT + 0.1f, "$state: hips $over m over the top")
+        for (i in first..last + AFTER_FRAMES) {
+            val jump = hips(i + 1).distance(hips(i))
+            assertTrue(jump < MAX_STEP, "$state: the hips jump $jump m at frame ${i - first}")
+        }
+    }
+
+    private fun offTheEdge(hand: Vector3f, height: Float, z: Float) = hypot(hand.y - height, hand.z - z)
+
     @Test
     fun InEachMove_TheHipsFollowTheBodyOnce() {
         val walk = """{"frame": 0, "action": "moveY", "value": 1}"""
         val run = listOf(walk, """{"frame": 0, "action": "sprint", "value": 1}""")
         fun jump(frame: Int) = """{"frame": $frame, "action": "jump", "tap": true}"""
-        val vault = play(ParkourTemplate.VAULT_Z + 1.2f, 90, listOf(walk, jump(10)))
-        assertHipsFollowTheBody(TraversalState.VAULT, vault)
+        val top = ParkourTemplate.VAULT_HEIGHT
+        assertHipsPassOver(TraversalState.VAULT, play(ParkourTemplate.VAULT_Z + 1.2f, 90, listOf(walk, jump(10))), top)
+        assertHipsPassOver(TraversalState.VAULT, play(ParkourTemplate.VAULT_Z + 6f, 100, run), top)
         assertHipsFollowTheBody(TraversalState.STEP_UP, play(ParkourTemplate.STEP_UP_Z + 1.5f, 140, listOf(walk)))
         val wallRun = play(ParkourTemplate.WALL_RUN_Z + 6.5f, 180, run + jump(38))
         assertHipsFollowTheBody(TraversalState.WALL_RUN, wallRun)
         val stop = """{"frame": 8, "action": "moveY", "value": 0}"""
-        val ledge = play(ParkourTemplate.LEDGE_Z + 0.6f, 200, listOf(walk, stop, jump(10), jump(100)))
-        assertHipsFollowTheBody(TraversalState.CLIMB_UP, ledge, settle = HANG_FADE_FRAMES)
+        val ledge = play(ParkourTemplate.LEDGE_Z + 0.6f, 220, listOf(walk, stop, jump(10), jump(100)))
+        assertHipsPassOver(TraversalState.CLIMB_UP, ledge, LEDGE_TOP)
+        val climb = ledge.filter { it.state == TraversalState.CLIMB_UP }
+        for (pose in climb.take(climb.size / 2)) for (hand in GRIPPING) {
+            val off = offTheEdge(pose.at.getValue(hand), LEDGE_TOP, ParkourTemplate.LEDGE_Z)
+            assertTrue(off < HAND_BY_THE_EDGE, "$hand is $off m off the edge while he pulls himself up")
+        }
+    }
+
+    @Test
+    fun OnTheSwing_HisHandsStayByTheBar() {
+        val input = listOf(
+            """{"frame": 0, "action": "moveY", "value": 1}""",
+            """{"frame": 0, "action": "sprint", "value": 1}""",
+            """{"frame": 50, "action": "jump", "tap": true}""",
+        )
+        val swing = play(ParkourTemplate.SWING_Z + 6f, 300, input).filter { it.state == TraversalState.SWING }
+        assertTrue(swing.size > 120, "${swing.size} frames on the swing")
+        for (pose in swing.drop(BLEND_FRAMES)) for (hand in GRIPPING) {
+            val off = offTheEdge(pose.at.getValue(hand), ParkourTemplate.SWING_HEIGHT, ParkourTemplate.SWING_Z - 0.5f)
+            assertTrue(off < HAND_BY_THE_BAR, "$hand is $off m off the bar")
+        }
     }
 
     private companion object {
@@ -182,9 +216,13 @@ class ParkourClimbPoseTest {
 
         const val BLEND_FRAMES = 18
 
-        const val HANG_FADE_FRAMES = 28
+        const val LEDGE_TOP = 2f
+        const val LEAST_OVER_TOP = 0.3f
+        const val HAND_BY_THE_EDGE = 0.25f
+        const val HAND_BY_THE_BAR = 0.45f
         const val AFTER_FRAMES = 18
         const val MAX_JUMP = 0.15f
+        const val MAX_STEP = 0.25f
         val GRIPPING = listOf(HumanoidBone.LEFT_HAND, HumanoidBone.RIGHT_HAND)
         val STILL = GRIPPING + HumanoidBone.HIPS
         val TRUNK = setOf(HumanoidBone.HIPS, HumanoidBone.CHEST, HumanoidBone.HEAD)

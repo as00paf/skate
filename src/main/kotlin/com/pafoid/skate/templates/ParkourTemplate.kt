@@ -78,6 +78,13 @@ object ParkourTemplate : ProjectTemplate {
     const val RUNNER_TURN_RATE = 16f
     const val RUNNER_AUTO_VAULT_SPEED = 4f
 
+    const val VAULT_MAX_RATE = 1.57f
+
+    const val VAULT_LANDING = 1.2f
+    const val CLIMB_UP_SECONDS = 1.2f
+
+    const val SHIMMY_SPEED = 0.8f
+
     private val RUNNER_EXTRA_CLIPS = setOf(
         "parkour_roll_to_run", "parkour_rope_swing", "parkour_run_slide", "parkour_crawl", "parkour_balance",
     )
@@ -429,8 +436,12 @@ object ParkourTemplate : ProjectTemplate {
             addComponent(FootIkComponent())
             addComponent(TraversalComponent().apply {
                 animations = animations + mapOf(TraversalState.SHIMMY.name to "shimmy_right",
-                    TraversalState.SWING.name to "rope_swing")
+                    TraversalState.SWING.name to "monkey_bars")
                 autoVaultSpeed = RUNNER_AUTO_VAULT_SPEED
+                vaultTuning.maxRate = VAULT_MAX_RATE
+                bands.vaultLandingDistance = VAULT_LANDING
+                ledgeTuning.climbDurationSec = CLIMB_UP_SECONDS
+                ledgeTuning.shimmySpeed = SHIMMY_SPEED
             })
             addComponent(IkSetup(IkPreset.PARKOUR.chains.toMutableList()))
         })
