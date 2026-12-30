@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
+import java.io.IOException
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
 
@@ -109,7 +110,8 @@ class MocapProcessRunnerTest {
         }), { MocapSettings() }, fakeModels(dir), { File(dir, "s.py") }).checkSetup()
         assertFalse(store.ok); assertEquals(SetupHint.INSTALL_PYTHON, store.hint)
 
-        val missing = backend(FakeMocapTool(checkLine = """{"error":"MediaPipe is not installed: pip install mediapipe"}""")).checkSetup()
+        val noMediaPipe = FakeMocapTool(toolsError = "MediaPipe is not installed: pip install mediapipe")
+        val missing = backend(noMediaPipe).checkSetup()
         assertEquals(SetupHint.INSTALL_MEDIAPIPE, missing.hint)
         assertEquals(SetupHint.MODEL_FILE, MediaPipeBackend.hintFor("Model file not found: x.task"))
         assertEquals(SetupHint.INSTALL_PYTHON, MediaPipeBackend.hintFor("Could not download the pose model from u: x. Could not start python: error=2"))
@@ -117,6 +119,31 @@ class MocapProcessRunnerTest {
         val badOverride = backend(FakeMocapTool(), MocapSettings(modelPath = File(dir, "gone.task").path)).checkSetup()
         assertFalse(badOverride.ok)
         assertEquals(SetupHint.MODEL_FILE, badOverride.hint, badOverride.problem)
+    }
+
+    @Test
+    fun `Backend_WithoutPython_DownloadsNothing`() {
+        val fetcher = FakeModelFetcher()
+        val noPython = backend({ _, _ -> throw IOException("CreateProcess error=2") }, fetcher = fetcher)
+        assertEquals(SetupHint.INSTALL_PYTHON, noPython.checkSetup().hint)
+        val e = assertThrows<MocapException> {
+            noPython.extract(File(dir, "v.mp4"), File(dir, "out.json"), AtomicBoolean(false)) {}
+        }
+        assertTrue(e.message.orFail().startsWith("Could not start python"), e.message)
+        assertEquals(0, fetcher.fetches, "Python is looked for before the model is downloaded")
+    }
+
+    @Test
+    fun `Backend_CheckWithoutDownload_LeavesTheModelForLater`() {
+        val fetcher = FakeModelFetcher()
+        val tool = FakeMocapTool()
+        val pending = backend(tool, fetcher = fetcher).checkSetup(download = false)
+        assertTrue(pending.ok && pending.modelPending, pending.problem)
+        assertEquals(0, fetcher.fetches)
+        backend(tool, fetcher = fetcher).checkSetup()
+        val full = backend(tool, fetcher = fetcher).checkSetup(download = false)
+        assertEquals("tasks", full.api, "with the model on disk, the check opens it")
+        assertFalse(full.modelPending)
     }
 
     @Test
@@ -137,7 +164,7 @@ class MocapProcessRunnerTest {
             backend(tool).extract(File(dir, "v.mp4"), File(dir, "out.json"), cancel, onModelProgress = { if (it >= 0.5f) cancel.set(true) }) {}
         }
         assertEquals("cancelled", e.message)
-        assertTrue(tool.calls.isEmpty())
+        assertTrue(tool.calls.none { it[2] == "extract" })
         assertFalse(File(dir, "models/${PoseModelStore.FILE_NAME}").exists(), "no half model is kept")
     }
 

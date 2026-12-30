@@ -57,18 +57,27 @@ class VideoToAnimationController(
     private var previewCancel = AtomicBoolean(false)
 
     private var cancel = AtomicBoolean(false)
+    private var setupCancel = AtomicBoolean(false)
 
     val busy: Boolean get() = phase == MocapPhase.PROBING || phase == MocapPhase.DOWNLOADING_MODEL ||
         phase == MocapPhase.EXTRACTING || phase == MocapPhase.SOLVING
     val canCreate: Boolean get() = video != null && !busy && animationsDir() != null
 
-    fun checkSetup() {
-        if (checkingSetup) return
+    fun checkSetup(download: Boolean = true) {
+        setupCancel.set(true)
+        val token = AtomicBoolean(false).also { setupCancel = it }
         checkingSetup = true
+        setupDownload = null
         background {
-            val check = runCatching { backend.checkSetup { setupDownload = it.takeIf { p -> p < 1f } } }
-                .getOrElse { SetupCheck(false, problem = it.message, hint = SetupHint.OTHER) }
-            main { setup = check; checkingSetup = false; setupDownload = null }
+            val check = runCatching {
+                backend.checkSetup(token, download) { if (!token.get()) setupDownload = it.takeIf { p -> p < 1f } }
+            }.getOrElse { SetupCheck(false, problem = it.message, hint = SetupHint.OTHER) }
+            main {
+                if (token.get()) return@main
+                setup = check
+                checkingSetup = false
+                setupDownload = null
+            }
         }
     }
 

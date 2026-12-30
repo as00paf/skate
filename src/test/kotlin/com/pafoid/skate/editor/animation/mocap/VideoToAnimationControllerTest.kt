@@ -40,7 +40,7 @@ class VideoToAnimationControllerTest {
     private val created = ArrayList<File>()
     private var project: File? = null
 
-    private fun controller(rig: Skeleton? = skater) = VideoToAnimationController(
+    private fun controller(rig: Skeleton? = skater, background: (() -> Unit) -> Unit = { it() }) = VideoToAnimationController(
         backend = MediaPipeBackend(MocapProcessRunner(tool), { MocapSettings() }, fakeModels(dir, fetcher), { File(dir, "extract.py") }),
         workDir = { File(dir, "work") },
         animationsDir = { project?.let { File(it, "Assets/Animations") } },
@@ -48,7 +48,7 @@ class VideoToAnimationControllerTest {
         loadAnimationFile = { f -> AnimationLoader().loadAnimations(f.absolutePath).first() to null },
         saveClip = { clip, file -> CreateAnimationClipCommand(clip, file).execute() },
         onCreated = { created += it },
-        background = { it() },
+        background = background,
         main = { it() },
     )
 
@@ -190,6 +190,22 @@ class VideoToAnimationControllerTest {
         assertEquals(MocapPhase.DONE, c.phase, "error: ${c.error}")
         val clip = SkAnimFormat.decode(c.result.orFail().readText())
         assertTrue(clip.tracks.all { skater.getBoneByName(it.bone) != null })
+    }
+
+    @Test
+    fun `VideoToAnimation_ANewSetupCheckReplacesTheOneThatRuns`() {
+        val jobs = ArrayList<() -> Unit>()
+        val c = controller(background = { jobs += it })
+        c.checkSetup(download = false)
+        c.checkSetup(download = false)
+        tool.toolsError = "MediaPipe is not installed"
+        jobs[0]()
+        assertTrue(c.checkingSetup, "the replaced check does not answer for the new Python path")
+        assertNull(c.setup)
+        tool.toolsError = null
+        jobs[1]()
+        assertFalse(c.checkingSetup)
+        assertTrue(c.setup.orFail().ok)
     }
 
     @Test

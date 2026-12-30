@@ -1,6 +1,6 @@
 # ANI-17 — Video to Animation: how to test
 
-Needs Python with the current MediaPipe from pip (`python -m pip install mediapipe opencv-python`, docs/mocap-setup.md),
+Needs Python with the current MediaPipe from pip (`python -m pip install mediapipe opencv-python`, steps in Help > Video to Animation),
 an internet connection the first time (the pose model is downloaded once) and a short local video of one person,
 whole body in view.
 
