@@ -1,8 +1,8 @@
 id: ANI-85
 title: Traversal moves play twice: the clip's own movement is added to the body's
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-animation
 deps: 
 note: 
 created: 2026-12-29
