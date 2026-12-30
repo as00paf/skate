@@ -16,6 +16,7 @@ import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.RegisterExtension
@@ -28,11 +29,12 @@ class ConsoleCopyShortcutTest {
     private val logger = LoggerService()
     private lateinit var console: ConsoleWindow
     private var clipboard = "old text"
+    private val requested = mutableListOf<String>()
 
     @BeforeEach
     fun setup() {
         val engine = mockk<Engine>(relaxed = true)
-        every { engine.stringManager } returns keyStrings(mutableListOf())
+        every { engine.stringManager } returns keyStrings(requested)
         every { engine.eventSystem } returns EventSystem()
         every { engine.logger } returns logger
         console = ConsoleWindow(engine)
@@ -106,5 +108,13 @@ class ConsoleCopyShortcutTest {
         click("lbl.search")
         copy()
         assertFalse("second" in clipboard)
+    }
+
+    @Test
+    fun ALevelWithoutMessages_NamesTheFilter_NotTheSearch() {
+        click("btn.console.filter.warn")
+        frame()
+        assertTrue("lbl.console.no_level.hint" in requested)
+        assertFalse("empty.search.hint" in requested)
     }
 }
