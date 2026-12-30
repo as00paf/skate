@@ -48,7 +48,7 @@ class KeyBindingsWindow(
 
     private var escapeUsedByCapture = false
 
-    private val actionPanel = ActionBindingsPanel(
+    internal val actionPanel = ActionBindingsPanel(
         stringManager,
         { engine.systemManager.getSystem<InputSystem>()?.actionMap.takeIf { projectManager.hasProject() } },
         ProviderRawInput(engine.inputProvider),

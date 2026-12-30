@@ -6,9 +6,12 @@ Export Project builds a copy of your game that other people can play without the
 
 Exporting collects the scenes and assets your game needs, packs them into one file (`game.bin` with a `manifest.json`) and, for a Windows build, adds the game program as a `.exe` named after your project. The `.exe` has the project icon and carries its own Java, so players do not need to install anything. The result goes in an output folder you choose.
 
-There are two targets:
+There are five targets:
 
 - **Windows build**: a complete game folder you can zip and share. It needs the game program (the **game jar**). If the window cannot find it, run `gradlew gameJar` in the engine's source folder or choose a jar yourself.
+- **Linux build**: the game program for Linux and `run-game.sh`, which starts it. Players need Java 17 or later.
+- **macOS build**: the same for macOS (Intel and Apple silicon). Players need Java 17 or later.
+- **Android**: an APK to install on a device, or an App Bundle for Google Play. It needs the Android SDK and the engine's Android player template; the package id and the signing keystore are in [Project Settings](project_settings.md) > **Android**.
 - **Asset pack only**: only `game.bin` and `manifest.json`, for an existing game program.
 
 ## How to use it

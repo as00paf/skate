@@ -8,11 +8,16 @@ Compare it with [Editor Settings](editor_settings.md): Editor Settings is about 
 
 - **Project Metadata**: the name, version, description and folder of the project, and your recent projects.
 - **Game**: the **Startup scene** that opens with the project and starts the exported game, and the language the game's text starts in.
+- **Collision Layers**: the names of the layers your bodies use, and which layers collide.
 - **Graphics**: how the exported game renders: the graphics backend (OpenGL or Vulkan), overall quality, shadows, textures, MSAA, fullscreen and V-Sync. The editor itself always renders with OpenGL.
 - **Physics**: how many physics steps run per second.
 - **Random**: the **seed** of the random numbers. The same seed gives the same "random" results every time you play, which helps when you hunt a bug. **Randomize** picks a new one.
 - **Replay**: how many seconds of play a scene with a **Replay** component keeps, how many frames it records per second, and the quality, HUD, folder and length of the videos made from it.
-- **Input**: settings of the game's controls.
+- **Network**: multiplayer timing and limits, such as the tick rate and the number of players.
+- **Steam**: the Steam application id and the game's achievements on Steam.
+- **Online**: the Skate online service and the game's leaderboards.
+- **Android**: the package id and the signing keystore of Android exports.
+- **Input**: gamepad dead zones, sensitivity and triggers. The controls themselves are in [Key Bindings](keybindings.md).
 
 ## How to use it
 

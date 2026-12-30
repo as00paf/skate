@@ -4,11 +4,12 @@ Key Bindings lists every keyboard shortcut of the editor and every control of yo
 
 ## What it is
 
-A **binding** links an input (a key, a mouse button, a gamepad button or stick) to an **action** (jump, move forward, open search...). The window has tabs:
+A **binding** links an input (a key, a mouse button, a gamepad button or stick) to an **action** (jump, move forward, open search...). The list at the top chooses a page:
 
 - **Game Actions**: the controls of your game, saved with the project. Each action can have several bindings, for example a key and a gamepad button. Actions are grouped by context, such as **Gameplay**, **UI** or **Skateboard**.
-- **Editor Shortcuts**: the keys you use in the editor, such as the gizmo tools or Play.
+- **Editor**, **Camera**, **Hierarchy** and **Tool Windows**: the keys you use in the editor, such as the gizmo tools or Play.
 - **Fixed shortcuts**: standard shortcuts such as Ctrl+C. They cannot be changed.
+- **Gamepad**: where to find the dead zones: [Project Settings](project_settings.md) > **Input**.
 - **Test**: press keys or move a gamepad stick and see which action fires.
 
 ## How to use it
@@ -27,4 +28,4 @@ Changes to game actions can be undone with **Ctrl+Z**.
 
 - [Keyboard shortcuts](shortcuts.md): the default keys on one page.
 - [Editor Settings](editor_settings.md): your other preferences.
-- [Project Settings](project_settings.md): input settings saved with the game.
+- [Project Settings](project_settings.md): gamepad dead zones, on the **Input** page.
