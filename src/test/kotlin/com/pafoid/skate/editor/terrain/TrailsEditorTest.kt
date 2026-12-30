@@ -40,7 +40,7 @@ class TrailsEditorTest {
         val before = depths(store)
         assertTrue(before.all { it > 0f })
 
-        val command = ClearTrailsCommand(terrain)
+        val command = ClearTrailsCommand(store, "Hills")
         assertFalse(command.isNoOp)
         command.execute()
         assertEquals(0, store.tileCount)

@@ -19,9 +19,9 @@ game language).
 6. Click **Skills**, then press **=**.
    - Expected: the text of Quick feet ends with "+25%." (one percent sign).
 7. Close the tree. Click **Map** (bottom left).
-   - Expected: 33 whole names, each under its square, none over another, and nothing of the area list or the title behind them. **Close**.
+   - Expected: 34 whole names, each under its square, none over another, and nothing of the area list or the title behind them. **Close**.
 8. Open **Characters**, click **Weapons**, wait until the camera stops and press **T**.
-   - Expected: "Pistol" and "12 / 36" stand left of the blue UI sample, not over its bars.
+   - Expected: "Pistol" and "12 / 36" stand alone at the bottom right (SMP-84 moved the blue UI sample to its own station).
 9. Stop. Open **Window > Achievements**, change the goal of the stars from 3 to 5, save and press **Play**. Click
    **Achievements**.
    - Expected: the panel says "/ 5".

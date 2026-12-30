@@ -1724,6 +1724,14 @@ Renders still frames of a scene copy as the game draws them (game camera, game U
 | `--sheet` | bool | no | Also write a contact sheet of the shots (default: when there are several) |
 | `--out` | path | no | Output folder (default Captures/capture/<scene>-<time> in the project) |
 
+#### `scene.clearMeshTrails` (edit)
+
+Clears the trails (ruts, footprints) of every mesh with receiveTrails in a scene; terrain.clearTrails clears a terrain's
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | yes | Scene name |
+
 #### `scene.create` (file)
 
 Creates a scene file in the project's scenes folder, adds it to the project's scene list and opens it

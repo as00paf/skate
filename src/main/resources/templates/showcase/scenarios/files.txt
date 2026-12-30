@@ -12,6 +12,7 @@ areas/weapons.scenario.json
 areas/worldtext.scenario.json
 areas/destruction.scenario.json
 areas/fog.scenario.json
+areas/gameui.scenario.json
 areas/items.scenario.json
 areas/joints.scenario.json
 areas/lights.scenario.json

@@ -16,6 +16,7 @@ internal class VkFrameLoop(
     private val core: VkCore,
     val swapchain: VkSwapchain?,
     framesInFlight: Int,
+    private val uploads: VkRegionUploads,
     private val onSlotReady: (slot: Int) -> Unit,
 ) : AutoCloseable {
     private val fences = LongArray(framesInFlight) { createFence() }
@@ -49,8 +50,11 @@ internal class VkFrameLoop(
 
     fun commandBuffer(): VkCommandBuffer {
         if (!ring.isOpen) open()
-        return commandBuffers[ring.slot]
+        return recordingBuffer.also(uploads::finish)
     }
+
+    /** For [VkRegionUploads] alone: it leaves a group of uploads open. */
+    val recordingBuffer: VkCommandBuffer get() = commandBuffers[ring.slot]
 
     fun beginFrame() {
         if (ring.isOpen) endFrame()
@@ -94,7 +98,7 @@ internal class VkFrameLoop(
     fun endFrame() {
         if (!ring.isOpen) return
         val slot = ring.slot
-        val cmd = commandBuffers[slot]
+        val cmd = commandBuffer()
         val sc = swapchain?.takeIf { backbuffer >= 0 }
         if (sc != null && backbufferLayout != PRESENT_LAYOUT) {
             sc.transition(cmd, backbuffer, backbufferLayout, PRESENT_LAYOUT)
@@ -117,12 +121,11 @@ internal class VkFrameLoop(
             return
         }
         val slot = ring.slot
-        val cmd = commandBuffers[slot]
+        val cmd = commandBuffer()
         vk(vkEndCommandBuffer(cmd), "vkEndCommandBuffer")
         submit(cmd, signal = VK_NULL_HANDLE, fence = VK_NULL_HANDLE)
         core.submissions.submit()
-        core.checked(vkQueueWaitIdle(core.queue), "vkQueueWaitIdle")
-        core.submissions.completeAll()
+        core.awaitQueue()
         onSlotReady(slot)
         beginRecording(slot)
     }
@@ -147,7 +150,7 @@ internal class VkFrameLoop(
 
     override fun close() {
         if (ring.isOpen) {
-            vk(vkEndCommandBuffer(commandBuffers[ring.slot]), "vkEndCommandBuffer")
+            vk(vkEndCommandBuffer(commandBuffer()), "vkEndCommandBuffer")
             if (acquireWaitPending && !core.deviceLost) {
                 submit(commandBuffers[ring.slot], signal = VK_NULL_HANDLE, fence = VK_NULL_HANDLE)
             }

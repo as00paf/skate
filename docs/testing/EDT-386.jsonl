@@ -1,0 +1,46 @@
+// EDT-386: Receive Trails, its reasons, Show Trails and Clear Trails, on the scene of EDT-386.ops.jsonl. --seconds 90
+{"op":"wait","path":"window.hierarchy/Run","timeout":2400}
+{"op":"wait","seconds":2}
+{"op":"click","path":"window.hierarchy/Ice"}
+{"op":"wait","frames":20}
+{"op":"click","path":"window.properties/RenderComponent"}
+{"op":"wait","frames":20}
+{"op":"expect","path":"window.properties/component.RenderComponent.trails.none.surface"}
+{"op":"shot","name":"ice"}
+{"op":"click","path":"window.hierarchy/Mover"}
+{"op":"wait","frames":20}
+{"op":"expect","path":"window.properties/component.RenderComponent.trails.none.moves"}
+{"op":"click","path":"window.hierarchy/Glass"}
+{"op":"wait","frames":20}
+{"op":"expect","path":"window.properties/component.RenderComponent.trails.none.seeThrough"}
+{"op":"click","path":"window.hierarchy/Run"}
+{"op":"wait","frames":20}
+{"op":"expect","path":"window.properties/component.RenderComponent.clearTrails","visible":false}
+{"op":"click","path":"window.properties/Receive Trails"}
+{"op":"wait","frames":20}
+{"op":"expect","path":"window.properties/component.RenderComponent.trails.count","text":"Trails: 0 tiles"}
+{"op":"key","keys":"ctrl+z"}
+{"op":"wait","frames":20}
+{"op":"expect","path":"window.properties/component.RenderComponent.clearTrails","visible":false}
+{"op":"key","keys":"ctrl+y"}
+{"op":"wait","frames":20}
+{"op":"shot","name":"ticked"}
+{"op":"click","path":"window.game_viewport/toolbar.play_pause"}
+{"op":"wait","seconds":6}
+{"op":"click","path":"window.hierarchy/Run"}
+{"op":"wait","frames":20}
+{"op":"shot","name":"trails"}
+{"op":"click","path":"window.properties/Show Trails"}
+{"op":"wait","frames":20}
+{"op":"shot","name":"overlay"}
+{"op":"click","path":"window.properties/component.RenderComponent.clearTrails"}
+{"op":"wait","frames":20}
+{"op":"expect","path":"window.properties/component.RenderComponent.trails.count","text":"Trails: 0 tiles"}
+{"op":"shot","name":"cleared"}
+{"op":"click","path":"window.game_viewport/toolbar.stop"}
+{"op":"wait","seconds":1}
+{"op":"click","path":"menu/menu.settings/menu.settings.language/language_fr"}
+{"op":"wait","frames":20}
+{"op":"click","path":"window.hierarchy/Ice"}
+{"op":"wait","frames":20}
+{"op":"shot","name":"french"}
