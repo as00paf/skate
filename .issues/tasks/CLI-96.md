@@ -1,8 +1,8 @@
 id: CLI-96
 title: scene.capture takes its input events inline in a batch file, as its help says
-status: todo
+status: doing
 priority: P3
-assignee: 
+assignee: skate-cli
 deps: 
 note: 
 created: 2026-12-30

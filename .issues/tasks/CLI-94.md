@@ -1,8 +1,8 @@
 id: CLI-94
 title: scene.delete leaves the scene's .meta file behind
-status: todo
+status: doing
 priority: P3
-assignee: 
+assignee: skate-cli
 deps: 
 note: 
 created: 2026-12-30
