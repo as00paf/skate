@@ -16,7 +16,7 @@ The window shows a preview of the clip on a character, the bone list, the timeli
 ## How to use it
 
 1. Open it from **View > Windows > Assets**. Choose a clip in the **Clip** list, or click **Open...** to pick an animation file. An FBX or glTF clip opens as an editable `.skanim` copy.
-2. Choose the **Rig** to preview on: the skater, or the selected object if it has a skeleton.
+2. Choose the **Rig** to preview on: the skater, or the selected object if it has a skeleton. The preview is under the timeline, or beside it when the window is low. The eye button after the tabs hides or shows it, to leave more room for the keys.
 3. Click the ruler to move the playhead. Use **Play** (or **Space**), **Previous frame** and **Next frame** (**Left** and **Right**), and **To start** and **To end** (**Home** and **End**). **Loop**, **Speed** and **Snap** change how it plays.
 4. Click a key to select it; **Ctrl**+click adds keys; drag a box to select several. Drag selected keys to move them in time. **Ctrl+A** selects all keys.
 5. With keys selected, use **Scale** with a **Factor**, **Copy** (**Ctrl+C**), **Paste** (**Ctrl+V**) and **Delete keys** (**Delete**).
