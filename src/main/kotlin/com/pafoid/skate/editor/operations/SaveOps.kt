@@ -51,8 +51,8 @@ object SaveOps {
 
     val reloadScene = object : Operation<Reload>(
         "scene.reload",
-        "Loads an open scene again from its file, as another program saved it; the session's unsaved changes to the " +
-            "scene are lost, and undo cannot bring them back",
+        "Loads an open scene (or prefab) again from its file, as another program saved it; the session's " +
+            "unsaved changes to the scene are lost, and undo cannot bring them back",
         OpKind.FILE,
         listOf(OpParam("scene", OpParamType.STRING, required = true, doc = "Scene name")),
     ) {

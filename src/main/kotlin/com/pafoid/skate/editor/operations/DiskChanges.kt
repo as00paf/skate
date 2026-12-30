@@ -8,7 +8,9 @@ import com.pafoid.skate.engine.ecs.Scene
 import java.io.File
 import java.io.IOException
 
-enum class DiskConflictKind { SCRIPT, SCENE, PROJECT }
+enum class DiskConflictKind { SCRIPT, SCENE, PREFAB, PROJECT }
+
+internal val Scene.savedFile: File? get() = (prefabSource?.file ?: sourceFile)?.absoluteFile?.normalize()
 
 class DiskConflict(
     val file: File,
@@ -50,12 +52,13 @@ class DiskChanges internal constructor(internal val session: EditorSession) {
     val isWriting: Boolean get() = sceneManager.isWritingScenes
 
     internal fun document(scene: Scene): Document? {
-        val file = scene.sourceFile?.takeIf { scene.prefabSource == null } ?: return null
+        val file = scene.savedFile ?: return null
+        val prefab = scene.prefabSource != null
         return Document(
-            file, DiskConflictKind.SCENE, scene.fileVersion,
+            file, if (prefab) DiskConflictKind.PREFAB else DiskConflictKind.SCENE, scene.fileVersion,
             hasUnsavedChanges = { scene.isDirty },
             save = { session.execute(SaveSceneCommand(scene, projects, sceneManager)) },
-            load = { reload.scene(file) },
+            load = { if (prefab) reload.prefab(file) else reload.scene(file) },
         )
     }
 

@@ -56,12 +56,13 @@ class PrefabLibrary(
 
 /**
  * Saves [asset] to [file] and makes sure the file's modification time moves forward, so every [PrefabLibrary] sees
- * the change even when two saves fall in the same clock tick (an Apply undone right away).
+ * the change even when two saves fall in the same clock tick (an Apply undone right away). Returns the text written.
  */
-fun PrefabStore.saveChanged(asset: PrefabAsset, file: File) {
+fun PrefabStore.saveChanged(asset: PrefabAsset, file: File): String {
     val before = if (file.exists()) file.lastModified() else 0L
-    save(asset, file)
+    val text = save(asset, file)
     if (file.lastModified() <= before) file.setLastModified(before + MTIME_STEP_MS)
+    return text
 }
 
 private const val MTIME_STEP_MS = 1000L

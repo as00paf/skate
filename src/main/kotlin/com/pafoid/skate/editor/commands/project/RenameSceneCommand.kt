@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.commands.project
 
 import com.pafoid.skate.editor.commands.KeepsSceneData
 import com.pafoid.skate.editor.commands.ReportsFailure
+import com.pafoid.skate.editor.commands.WritesSceneFile
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.Scene
@@ -16,8 +17,7 @@ class RenameSceneCommand(
     private val projectManager: ProjectManager,
     private val sceneManager: SceneManager,
     private val eventSystem: EventSystem,
-    private val beforeWrite: (Scene) -> Unit = {},
-) : KeepsSceneData, ReportsFailure {
+) : KeepsSceneData, ReportsFailure, WritesSceneFile {
     override val errorTitleKey = "error.rename_scene.title"
 
     private val oldName = scene.name
@@ -25,10 +25,11 @@ class RenameSceneCommand(
     private var failure: String? = null
     private var undoFailure: String? = null
 
+    override val writtenScene: Scene? get() = scene.takeIf { isOpen }
+
     private val isOpen get() = scene in sceneManager.openScenes
 
     override fun execute() {
-        beforeWrite(scene)
         val project = projectManager.currentProject
         fileBefore = scene.sourceFile
         val target = project?.let { File(folderIn(it), "$newName.scene") }
@@ -37,7 +38,6 @@ class RenameSceneCommand(
     }
 
     override fun undo() {
-        beforeWrite(scene)
         val project = projectManager.currentProject
         val renamed = scene.sourceFile
         val target = project?.let { fileBefore ?: File(folderIn(it), "$oldName.scene") }

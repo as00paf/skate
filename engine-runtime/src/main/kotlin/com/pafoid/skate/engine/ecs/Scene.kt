@@ -174,7 +174,10 @@ class Scene(@SerialName("sceneName") override var name: String = "MainScene") : 
             field = value?.absoluteFile?.normalize()
         }
 
-    /** What [sourceFile] holds as far as this scene knows. Null when nobody recorded it. Editor state, never saved. */
+    /**
+     * What [sourceFile], or a prefab stage's `.prefab`, holds as far as this scene knows. Null when nobody recorded
+     * it. Editor state, never saved.
+     */
     @Transient
     var fileVersion: FileVersion? = null
 
