@@ -463,10 +463,11 @@ A car-racing time trial (TLG-57, TLG-13b) built by `RacingTemplate`: **Racing** 
 
 | Part | Contents |
 |---|---|
-| Circuit | `Ground` (asphalt), a raised grass `Infield`, 1 m walls `Wall_East/West/North/South`, and red 45° blocks `Corner_0..3` in the corners of the walls. The centre line is a 40 x 100 m rectangle (280 m), the asphalt track 12 m wide, and the walls stand behind the run-off. |
-| `Gate_0` .. `Gate_3` | Checkpoints in driving order (every corner is a right turn): `Gate_0` is the start/finish line on the +X straight (white banner, wide white line), then the far end, the -X straight and the near end. Each gate is an empty object on the centre line whose local +Z is the driving direction; its posts, banner and line are children. Moving or turning a gate moves the checkpoint. |
-| `Car` | A 1500 kg dynamic box (1.8 x 0.6 x 4 m) with a tuned `VehicleComponent` (`racingVehicle()`: rear-wheel drive, front steering, automatic gearbox, `surfaceGrip` on), a low centre of mass and a `VehicleDriveComponent` (driver assists): 0-100 km/h in about 5 s, 200 km/h, 1 g in corners with 3 to 4° of lean; children `Body`, `Cabin`, `Wheel_0..3`. Each wheel has a `VehicleWheelComponent` (PHY-61, TLG-58) for its wheel index, with rest rotation (0, 0, 90) to lay the cylinder on its side. In Play it follows its wheel's suspension, steer angle and spin. The car's root is unscaled, so the spinning wheels are not skewed. Its engine is heard from its rpm, throttle and gear (AUD-41). A `TyreEffectsComponent` leaves tyre marks and raises smoke, or dust in the surface's colour, when a tyre slips over its limits (GPL-124). |
-| Run-off (`RacingTemplate.RUNOFF`) | Flat static boxes 2 cm above the ground that fill the band between the track and the walls, 6 m wide beside the straights and 10 m deep at both ends. `Verge_East` is dirt, `Verge_North/South` and `Verge_West_0..4` are grass, `GravelTrap_North/South` lie behind the corner after each long straight. The grass verge of the -X straight holds four 12 m patches: `Surface_Concrete`, `Surface_Sand`, `Surface_Snow`, `Surface_Water`. Each box's material names its surface, so tyre and skid sounds change. The car's tyres follow it too: gravel, grass and dirt slide and slow the car, so leaving the track costs time. |
+| `Circuit` | A 1106 m lap, 12 m wide: a 360 m straight with the start line, a hairpin (radius 14 m), two 20 m corners, a chicane, a back straight with a 0.9 m jump, and a 180° bend (radius 74 m). `RacingTrack` holds the centre line; `RacingRoad` sweeps the road along it as models in pieces of at most 90 m: `Road_*` (asphalt), `Paint_*` (lines, not solid), `Kerb_*` and `Barrier_Left/Right_*` (concrete, 1.1 m). Each solid piece collides with its own mesh. |
+| Run-off | Between the road and the barriers, 12 to 22 m from the centre line: `Verge_Left/Right_*` (grass), `GravelTrap_*` outside the hairpin and the two corners after it, and beside the start straight `Verge_Dirt` and the patches `Surface_Concrete`, `Surface_Sand`, `Surface_Snow`, `Surface_Water`. Each piece's material names its surface, so tyre and skid sounds, dust and grip change: leaving the road costs time. `Ground_*` is the grass beyond the barriers. |
+| `Gate_0` .. `Gate_4` | Checkpoints in driving order: `Gate_0` is the start/finish line (chequered), then after the hairpin, between the two corners, after the chicane, and in the last bend. Each gate is an empty object on the centre line whose local +Z is the driving direction; its posts, banner and line are children. Moving or turning a gate moves the checkpoint. |
+| `Car` | The *Sports Car* of the Quaternius *Cars* pack at 1.1 times its size: a 1500 kg body with a tuned `VehicleComponent` (`racingVehicle()`: rear-wheel drive, front steering, automatic gearbox, `surfaceGrip` on), a low centre of mass and a `VehicleDriveComponent` (driver assists). Children `Body` and `Wheel_0..3`: the pack's two front wheels, used at the rear too, each with a `VehicleWheelComponent` that follows its wheel's suspension, steer angle and spin. The vehicle's wheel radius and hubs are those of the models. Its engine is heard from its rpm, throttle and gear (AUD-41). A `TyreEffectsComponent` leaves tyre marks and raises smoke, or dust in the surface's colour, when a tyre slips over its limits (GPL-124). |
+| `Town`, `Skyline`, `Roadside`, `Trees` | Scenery, not solid: a town block of the Quaternius *Modular Streets* tiles with buildings, lamps and parked cars; buildings along the start straight; street lamps, warning signs before corners and traffic lights at the start; 150 of the engine's trees. |
 | `Camera` | `FollowCameraComponent` on `Car`, 8 m behind, swinging back behind the car at once, however far a spin turned it (**Auto Align Max Angle** 180). It stays 8 m behind at any speed (**Max Trail** 0.5), widens the view by up to 13° with speed (**Speed FOV**) and looks into corners (**Look Ahead** 0.6 s). The pause menu's **Camera** page sets its distance, height and field of view. |
 | `RaceController` | `Assets/Scripts/race.kts`. |
 
@@ -474,14 +475,16 @@ Controls (project actions in `Assets/Data/input.actions.json`, rebindable in Key
 - `racing.drive`: W / S, Up / Down, right / left trigger. Back brakes while the car rolls forward, then reverses.
 - `racing.steer`: A / D, Left / Right, left stick.
 - `racing.handbrake`: Space, gamepad B. With steering it starts a drift, which throttle and steering hold at about 30°; centring the steering or lifting the throttle ends it (GPL-122).
-- `racing.reset`: R, gamepad Y.
+- `racing.reset`: R, gamepad Y. A tap restarts the race; holding it for 0.6 s puts the car back on the last gate passed, and the clock runs on.
 
 Rules (the script):
 - The clock starts at the first crossing of the start line.
-- A gate counts only when it is the next one: crossing its line forward, within 6.5 m of its centre. The next gate's banner is yellow.
+- A gate counts only when it is the next one: crossing its line forward, within 7.6 m of its centre. The next gate's banner is yellow.
 - Three laps finish the race. The car is then held on the brake. *Finished in ...! Best lap ...*.
 - A car on its side or roof for 1.5 s, or below -5 m, is put back on the last gate passed (the start before it).
-- Reset restarts the race. The best lap stays until the game is closed.
+- A restart keeps the best lap: the best lap stays until the game is closed.
+
+A fast lap takes 45 to 55 s, with 150 km/h at the end of the start straight. The models are CC0 (Quaternius), built by `tools/scripts/quaternius_racing.py` and credited in the project's `.skate/attribution.json`.
 
 HUD: `LapText`, `TimeText`, `LastLapText`, `BestText`, `SpeedText` (km/h) and `HintText`; the controls are in the how-to-play panel (TLG-64). The string keys are `racing.*` in `Assets/strings.properties`.
 
