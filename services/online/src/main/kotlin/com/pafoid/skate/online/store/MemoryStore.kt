@@ -67,6 +67,8 @@ class MemoryStore : Store {
         return SubmitResult(score, improved = true)
     }
 
+    @Synchronized override fun clearScores(board: Board): Int = scores.remove(board.gameId to board.id)?.size ?: 0
+
     @Synchronized override fun rank(board: Board, installId: UUID): Int? {
         val index = ranked(board).indexOfFirst { it.first == installId }
         return if (index < 0) null else index + 1

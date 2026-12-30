@@ -75,7 +75,8 @@ private suspend fun submitScore(call: ApplicationCall, service: OnlineService) {
     call.respondJson(ScoreResponse.serializer(), ScoreResponse(rank, result.best, result.improved))
 }
 
-private fun ApplicationCall.board(service: OnlineService): Board {
+/** The declared board of the path's `{g}` and `{b}`, or `404`. */
+internal fun ApplicationCall.board(service: OnlineService): Board {
     val gameId = pathId("g")
     val boardId = pathId("b")
     return service.store.board(gameId, boardId) ?: notFound("Unknown board $boardId of game $gameId.")

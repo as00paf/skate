@@ -27,6 +27,7 @@ class GoldenFixturesTest {
         roundTrip("boards-response.json", BoardsResponse.serializer())
         roundTrip("scores-submit-request.json", ScoreRequest.serializer())
         roundTrip("scores-submit-response.json", ScoreResponse.serializer())
+        roundTrip("scores-clear-response.json", ClearScoresResponse.serializer())
         roundTrip("entries-response.json", EntriesResponse.serializer())
         roundTrip("codes-register-request.json", CodeRegisterRequest.serializer())
         roundTrip("codes-register-response.json", CodeRegisterResponse.serializer())
@@ -37,6 +38,6 @@ class GoldenFixturesTest {
     @Test
     fun EveryFixture_IsCovered() {
         val files = File("src/test/resources/api").list().orEmpty().filter { it.endsWith(".json") }.toSet()
-        assertEquals(11, files.size, "a new fixture needs a line in EveryFixture_MatchesTheServiceBodies: $files")
+        assertEquals(12, files.size, "a new fixture needs a line in EveryFixture_MatchesTheServiceBodies: $files")
     }
 }

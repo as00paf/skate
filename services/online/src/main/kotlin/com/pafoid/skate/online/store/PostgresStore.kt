@@ -113,6 +113,9 @@ class PostgresStore(private val dataSource: DataSource) : Store {
         }
     }
 
+    override fun clearScores(board: Board): Int =
+        tx { c -> c.update("DELETE FROM scores WHERE game_id = ? AND board_id = ?", board.gameId, board.id) }
+
     override fun rank(board: Board, installId: UUID): Int? {
         val mine = read(
             "SELECT s.score, s.updated_at FROM scores s JOIN installs i ON i.id = s.install_id " +
