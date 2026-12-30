@@ -1,0 +1,53 @@
+{"op": "wait", "seconds": 4}
+{"op": "key", "keys": "f12"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "x": 247, "y": 624}
+{"op": "wait", "seconds": 0.5}
+{"op": "click", "x": 330, "y": 557}
+{"op": "wait", "seconds": 3.2}
+{"op": "shot", "name": "ratios"}
+{"op": "click", "x": 1443, "y": 299}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "ratios-on"}
+{"op": "click", "x": 1443, "y": 299}
+{"op": "wait", "seconds": 0.5}
+{"op": "wait", "seconds": 1.5}
+{"op": "shot", "name": "c1"}
+{"op": "wait", "seconds": 1.5}
+{"op": "shot", "name": "c2"}
+{"op": "wait", "seconds": 1.5}
+{"op": "shot", "name": "c3"}
+{"op": "wait", "seconds": 1.5}
+{"op": "shot", "name": "c4"}
+{"op": "click", "x": 330, "y": 620}
+{"op": "wait", "seconds": 3.2}
+{"op": "shot", "name": "netcode"}
+{"op": "wait", "seconds": 2.5}
+{"op": "shot", "name": "netcode2"}
+{"op": "click", "x": 330, "y": 651}
+{"op": "wait", "seconds": 3.2}
+{"op": "shot", "name": "audio"}
+{"op": "click", "x": 330, "y": 588}
+{"op": "wait", "seconds": 3.2}
+{"op": "shot", "name": "online"}
+{"op": "wait", "seconds": 0.5}
+{"op": "wait", "seconds": 4.5}
+{"op": "shot", "name": "online-run"}
+{"op": "wait", "seconds": 8}
+{"op": "shot", "name": "online-end"}
+{"op": "wait", "seconds": 0.2}
+{"op": "click", "x": 672, "y": 317}
+{"op": "wait", "seconds": 2}
+{"op": "shot", "name": "online-host"}
+{"op": "click", "x": 410, "y": 1010}
+{"op": "wait", "seconds": 1.5}
+{"op": "shot", "name": "settings"}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "settings-esc"}
+{"op": "click", "x": 410, "y": 1082}
+{"op": "wait", "seconds": 1.5}
+{"op": "shot", "name": "map"}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "map-esc"}
+{"op": "wait", "seconds": 1.5}
+{"op": "shot", "name": "pause"}

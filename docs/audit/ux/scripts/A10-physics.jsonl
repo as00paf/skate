@@ -1,0 +1,42 @@
+{"op": "wait", "seconds": 4}
+{"op": "key", "keys": "f12"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "x": 247, "y": 528}
+{"op": "wait", "seconds": 0.5}
+{"op": "click", "x": 330, "y": 304}
+{"op": "wait", "seconds": 3.2}
+{"op": "shot", "name": "physics"}
+{"op": "click", "x": 330, "y": 336}
+{"op": "wait", "seconds": 3.2}
+{"op": "shot", "name": "joints"}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "joints2"}
+{"op": "click", "x": 330, "y": 367}
+{"op": "wait", "seconds": 3.2}
+{"op": "shot", "name": "vehicle"}
+{"op": "wait", "seconds": 2.2}
+{"op": "shot", "name": "car-i"}
+{"op": "wait", "seconds": 0.2}
+{"op": "wait", "seconds": 2.2}
+{"op": "shot", "name": "car-kj"}
+{"op": "wait", "seconds": 1}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "car-n"}
+{"op": "click", "x": 330, "y": 399}
+{"op": "wait", "seconds": 3.2}
+{"op": "shot", "name": "destruction"}
+{"op": "click", "x": 330, "y": 430}
+{"op": "wait", "seconds": 3.2}
+{"op": "shot", "name": "surfaces"}
+{"op": "wait", "seconds": 1.5}
+{"op": "shot", "name": "ride-t"}
+{"op": "wait", "seconds": 3.2}
+{"op": "shot", "name": "ride-w"}
+{"op": "wait", "seconds": 1.5}
+{"op": "shot", "name": "ride-e"}
+{"op": "wait", "seconds": 3}
+{"op": "shot", "name": "ride-w2"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "x": 527, "y": 273}
+{"op": "wait", "seconds": 3}
+{"op": "shot", "name": "zone"}
