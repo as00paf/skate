@@ -10,6 +10,6 @@ object SaveKey {
     fun pressedInWindow(): Boolean {
         if (!ImGui.isWindowFocused(ImGuiFocusedFlags.RootAndChildWindows)) return false
         EditorFocus.claim(EditorShortcuts.SAVE_SCENE.combo(), EditorShortcuts.SAVE_SCENE_AS.combo())
-        return ImGui.getIO().keyCtrl && ImGui.isKeyPressed(ImGuiKey.S, false)
+        return ImGui.getIO().keyCtrl && WindowKeys.pressed(ImGuiKey.S, false)
     }
 }

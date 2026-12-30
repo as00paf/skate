@@ -57,6 +57,7 @@ class UiScriptTest {
         assertTrue(error("\n{\"op\":\"jump\"}").startsWith("line 2: unknown op 'jump'"))
         assertTrue(error("{\"op\":\"click\",\"path\":\"a\",\"text\":\"x\"}").contains("unknown key 'text' for 'click'"))
         assertTrue(error("{\"op\":\"click\"}").contains("missing 'path'"))
+        assertTrue(error("{\"op\":\"hover\",\"x\":0.5,\"y\":0.5}").contains("missing 'path' for 'hover'"))
         assertTrue(error("not json").startsWith("line 1: not valid JSON"))
         assertTrue(error("[1]").contains("must be a JSON object"))
         assertTrue(error("{\"op\":\"click\",\"path\":\"a//b\"}").contains("empty segment"))

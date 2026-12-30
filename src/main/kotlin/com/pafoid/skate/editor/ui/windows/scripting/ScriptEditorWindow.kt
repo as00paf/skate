@@ -13,6 +13,7 @@ import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.ModalPopup
 import com.pafoid.skate.editor.imgui.SaveKey
 import com.pafoid.skate.editor.imgui.Tooltips
+import com.pafoid.skate.editor.imgui.WindowKeys
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
@@ -397,11 +398,11 @@ class ScriptEditorWindow(
         if (!ImGui.isWindowFocused(imgui.flag.ImGuiFocusedFlags.RootAndChildWindows)) return
         EditorFocus.claim(*CLAIMED)
         val ctrl = ImGui.getIO().keyCtrl
-        if (ctrl && ImGui.isKeyPressed(ImGuiKey.F, false)) openFind(doc, replace = false)
-        if (ctrl && ImGui.isKeyPressed(ImGuiKey.H, false)) openFind(doc, replace = true)
-        if (ctrl && ImGui.isKeyPressed(ImGuiKey.G, false)) openGoTo = true
-        if (findOpen && ImGui.isKeyPressed(ImGuiKey.F3, false)) findNext(doc, backwards = ImGui.getIO().keyShift)
-        if (findOpen && session == null && ImGui.isKeyPressed(ImGuiKey.Escape, false)) findOpen = false
+        if (ctrl && WindowKeys.pressed(ImGuiKey.F, false)) openFind(doc, replace = false)
+        if (ctrl && WindowKeys.pressed(ImGuiKey.H, false)) openFind(doc, replace = true)
+        if (ctrl && WindowKeys.pressed(ImGuiKey.G, false)) openGoTo = true
+        if (findOpen && WindowKeys.pressed(ImGuiKey.F3, false)) findNext(doc, backwards = ImGui.getIO().keyShift)
+        if (findOpen && session == null && WindowKeys.pressed(ImGuiKey.Escape, false)) findOpen = false
     }
 
     private fun openFind(doc: ScriptDocument, replace: Boolean) {

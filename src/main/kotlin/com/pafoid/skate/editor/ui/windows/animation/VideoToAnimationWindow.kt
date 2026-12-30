@@ -10,6 +10,7 @@ import com.pafoid.skate.editor.animation.mocap.VideoToAnimationWiring
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
+import com.pafoid.skate.editor.imgui.WindowKeys
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
@@ -158,11 +159,11 @@ class VideoToAnimationWindow(
 
         if (ImGui.isWindowFocused(ImGuiFocusedFlags.RootAndChildWindows) && !ImGui.getIO().wantTextInput) {
             when {
-                ImGui.isKeyPressed(ImGuiKey.Space) && !busy -> player.togglePlay()
-                ImGui.isKeyPressed(ImGuiKey.LeftArrow) -> player.step(-1)
-                ImGui.isKeyPressed(ImGuiKey.RightArrow) -> player.step(1)
-                ImGui.isKeyPressed(ImGuiKey.I) -> player.markIn()
-                ImGui.isKeyPressed(ImGuiKey.O) -> player.markOut()
+                !busy && WindowKeys.pressed(ImGuiKey.Space) -> player.togglePlay()
+                WindowKeys.pressed(ImGuiKey.LeftArrow) -> player.step(-1)
+                WindowKeys.pressed(ImGuiKey.RightArrow) -> player.step(1)
+                WindowKeys.pressed(ImGuiKey.I) -> player.markIn()
+                WindowKeys.pressed(ImGuiKey.O) -> player.markOut()
             }
         }
     }

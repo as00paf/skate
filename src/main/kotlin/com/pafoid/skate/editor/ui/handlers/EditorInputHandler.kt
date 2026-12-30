@@ -126,6 +126,7 @@ class EditorInputHandler(
         if (pressed(EditorShortcuts.CAMERA_RESET)) editorInputState.resetPressed = true
         if (!rightHeld) {
             editorInputState.toolKey = GizmoTool.pressed(inputMappings, inputProvider.isControlKeyDown(), inputProvider::isKeyPressed)
+            if (editorInputState.toolKey != GizmoTool.NONE) UiKeyTrace.shortcutFired()
         }
     }
 }

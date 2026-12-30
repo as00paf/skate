@@ -10,6 +10,7 @@ import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.SaveKey
 import com.pafoid.skate.editor.imgui.Tooltips
+import com.pafoid.skate.editor.imgui.WindowKeys
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tippedWith
@@ -471,18 +472,18 @@ class AnimationEditorWindow(
         if (!ImGui.isWindowFocused(ImGuiFocusedFlags.RootAndChildWindows) || ImGui.getIO().wantTextInput) return
         val ctrl = ImGui.getIO().keyCtrl
         when {
-            ImGui.isKeyPressed(ImGuiKey.Delete) -> deleteSelection()
-            ctrl && ImGui.isKeyPressed(ImGuiKey.C) -> controller.copySelection()
-            ctrl && ImGui.isKeyPressed(ImGuiKey.X) -> controller.cutSelection()
-            ctrl && ImGui.isKeyPressed(ImGuiKey.V) -> controller.paste()
-            ctrl && ImGui.isKeyPressed(ImGuiKey.A) -> controller.selectAllKeys()
-            ImGui.isKeyPressed(ImGuiKey.K) -> controller.keySelectedBones()
-            ImGui.isKeyPressed(ImGuiKey.Space) -> controller.togglePlay()
-            ImGui.isKeyPressed(ImGuiKey.LeftArrow) -> controller.stepFrames(-1)
-            ImGui.isKeyPressed(ImGuiKey.RightArrow) -> controller.stepFrames(1)
-            ImGui.isKeyPressed(ImGuiKey.Home) -> controller.toStart()
-            ImGui.isKeyPressed(ImGuiKey.End) -> controller.toEnd()
-            ImGui.isKeyPressed(ImGuiKey.Escape) -> escape()
+            WindowKeys.pressed(ImGuiKey.Delete) -> deleteSelection()
+            ctrl && WindowKeys.pressed(ImGuiKey.C) -> controller.copySelection()
+            ctrl && WindowKeys.pressed(ImGuiKey.X) -> controller.cutSelection()
+            ctrl && WindowKeys.pressed(ImGuiKey.V) -> controller.paste()
+            ctrl && WindowKeys.pressed(ImGuiKey.A) -> controller.selectAllKeys()
+            WindowKeys.pressed(ImGuiKey.K) -> controller.keySelectedBones()
+            WindowKeys.pressed(ImGuiKey.Space) -> controller.togglePlay()
+            WindowKeys.pressed(ImGuiKey.LeftArrow) -> controller.stepFrames(-1)
+            WindowKeys.pressed(ImGuiKey.RightArrow) -> controller.stepFrames(1)
+            WindowKeys.pressed(ImGuiKey.Home) -> controller.toStart()
+            WindowKeys.pressed(ImGuiKey.End) -> controller.toEnd()
+            WindowKeys.pressed(ImGuiKey.Escape) -> escape()
         }
     }
 

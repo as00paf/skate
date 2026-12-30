@@ -286,7 +286,7 @@ class ImGuiLayer(
                     ImGui.getWindowContentRegionMinY() + margin,
                 )
                 FullScreenButton.renderExit(stringManager)
-                if (!engine.runtimePlaying && ImGui.isKeyPressed(ImGuiKey.Escape, false)) fullScreen.toggle()
+                if (!engine.runtimePlaying && WindowKeys.pressed(ImGuiKey.Escape, false)) fullScreen.toggle()
             }
 
             end()

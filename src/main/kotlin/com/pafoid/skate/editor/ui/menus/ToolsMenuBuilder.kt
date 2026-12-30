@@ -3,6 +3,7 @@ package com.pafoid.skate.editor.ui.menus
 import com.pafoid.skate.editor.data.EditorShortcuts
 import com.pafoid.skate.editor.imgui.HamburgerMenuRenderer
 import com.pafoid.skate.editor.imgui.MenuAction
+import com.pafoid.skate.editor.imgui.WindowKeys
 import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.windows.input.KeyBindingsWindow
 import com.pafoid.skate.engine.core.StringManager
@@ -22,7 +23,8 @@ class ToolsMenuBuilder(
     fun handleShortcut() {
         val io = ImGui.getIO()
         val combo = EditorShortcuts.INPUT_TESTING.combo()
-        if (io.keyCtrl == combo.ctrl && io.keyShift == combo.shift && ImGui.isKeyPressed(combo.key, false)) openTestInput()
+        val modifiersMatch = io.keyCtrl == combo.ctrl && io.keyShift == combo.shift
+        if (modifiersMatch && WindowKeys.pressed(combo.key, false)) openTestInput()
     }
 
     private fun openTestInput() = EditorViews.windows.show(KeyBindingsWindow.TEST_TAB)
