@@ -2,6 +2,7 @@
 # Comment census for GameEngine.md rule 13, per owning domain (comment-cleanup round).
 #   comment-scan.sh                 per-domain totals
 #   comment-scan.sh <PREFIX>        per-file counts for one domain (REN, EDT, ...), worst first
+#   comment-scan.sh '??'            the files no rule of owner() maps: give them an owner there, they are nobody's
 #   comment-scan.sh <PREFIX> -v     also print every task-id, banner and commented-out-code line
 # Kinds: taskid (comment naming a task such as REN-12, or a design section such as §4.2), banner (// --- or // ===),
 # code (commented-out code), kdoc (/** ... */ lines), line (other // or /* comments). "refused" counts the lines the
@@ -51,8 +52,10 @@ def owner(rel):
         return "AND"
     if p.startswith("guards/"):
         return "QA"
-    if PKG not in p:
+    if p in ("build.gradle.kts", "settings.gradle"):
         return "QA"
+    if PKG not in p:
+        return "??"
     p = p.split(PKG, 1)[1]
     def under(*dirs):
         return any(p == d or p.startswith(d + "/") for d in dirs)
@@ -68,7 +71,8 @@ def owner(rel):
     if under("engine/animation", "engine/gameplay/ik"): return "ANI"
     if under("engine/audio"): return "AUD"
     if under("engine/input"): return "INP"
-    if under("engine/scripting"): return "SCR"
+    if under("engine/launcher"): return "TLG"
+    if under("engine/scripting", "engine/modules"): return "SCR"
     if under("engine/net", "engine/platform"): return "NET"
     if under("engine/ui"): return "GUI"
     if under("templates"): return "SMP"
@@ -81,7 +85,8 @@ def owner(rel):
         return "ECS"
     if under("engine/core", "engine/events", "engine/utils", "engine/project", "engine/settings") or p.startswith("engine/") and "/" not in p[len("engine/"):]:
         return "ECS"
-    return "QA"
+    if under("architecture", "testing"): return "QA"
+    return "??"
 
 def scan(path):
     c = collections.Counter(); hits = []
