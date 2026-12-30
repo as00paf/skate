@@ -193,7 +193,9 @@ class EditorSettingsWindow(
             }
         }
 
-        val unitOptions = UnitSystem.entries.map { it.name }.toTypedArray()
+        val unitOptions = UnitSystem.entries
+            .map { stringManager.getString("settings.unit.${it.name.lowercase()}") }
+            .toTypedArray()
         val unitSel = ImInt(tempUnitSystem.ordinal)
         MImGui.propertyRow(label = stringManager.getString("settings.editor.interface.unit_system")) {
             if (combo("##unit", unitSel, unitOptions, unitOptions.size)) {

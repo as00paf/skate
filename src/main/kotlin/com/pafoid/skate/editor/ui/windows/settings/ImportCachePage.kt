@@ -40,7 +40,8 @@ internal class ImportCachePage(
             val gb = floatArrayOf(budgetGb)
             val min = EditorSettings.MIN_IMPORT_CACHE_GB
             val max = EditorSettings.MAX_IMPORT_CACHE_GB
-            if (ImGui.dragFloat("##import_cache_budget", gb, DRAG_SPEED, min, max, "%.2f GB")) edit(gb[0])
+            val format = strings.getString("settings.editor.import_cache.budget.format")
+            if (ImGui.dragFloat("##import_cache_budget", gb, DRAG_SPEED, min, max, format)) edit(gb[0])
         }
     }
 

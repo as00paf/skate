@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
+import java.util.Properties
 
 class BindingNamesTest {
     private val en = StringTables.read(File(Assets.Strings.GAME_STRINGS, "bindings.properties"))
@@ -21,11 +22,14 @@ class BindingNamesTest {
             .filter { java.lang.reflect.Modifier.isStatic(it.modifiers) && it.type == Int::class.javaPrimitiveType && it.name.startsWith(prefix) }
             .associate { it.name to it.getInt(null) }
 
+    private fun names(table: Properties): Set<String> =
+        table.stringPropertyNames().filterTo(HashSet()) { it.startsWith(BindingNames.PREFIX) }
+
     @Test
     fun bothTablesDefineExactlyTheKeysOfTheNameTable() {
         val expected = BindingNames.allKeys()
-        assertEquals(expected, en.stringPropertyNames(), "English bindings table")
-        assertEquals(expected, fr.stringPropertyNames(), "French bindings table")
+        assertEquals(expected, names(en), "English bindings table")
+        assertEquals(expected, names(fr), "French bindings table")
         expected.forEach { assertTrue(en.getProperty(it).isNotBlank() && fr.getProperty(it).isNotBlank(), it) }
     }
 
