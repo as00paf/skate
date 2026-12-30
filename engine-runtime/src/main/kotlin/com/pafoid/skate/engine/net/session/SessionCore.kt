@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.net.session
 
 import com.pafoid.skate.engine.net.HostEndpoint
 import com.pafoid.skate.engine.net.JoinMessages
+import com.pafoid.skate.engine.net.LanAddresses
 import com.pafoid.skate.engine.net.LobbySession
 import com.pafoid.skate.engine.net.NetConfig
 import com.pafoid.skate.engine.net.NetFailure
@@ -45,6 +46,7 @@ internal class SessionCore(
     var failure: NetFailure? = null
     var code: String? = null
     var publicAddress: String? = null
+    var lanAddresses: List<String> = emptyList()
     var acceptingPlayers = true
 
     /** Starts a client on resolved addresses ([SessionStarter.connect]). */
@@ -125,6 +127,7 @@ internal class SessionCore(
         lobby = null
         code = null
         publicAddress = null
+        lanAddresses = emptyList()
         acceptingPlayers = true
         parts.reset(localName)
         this.status = status
@@ -225,6 +228,7 @@ internal class SessionStarter(private val core: SessionCore) {
         val h = SessionHost(core.parts, core.config(), ready.transport, maxPlayers) { core.acceptingPlayers }
         core.host = h
         core.hostPort = ready.port
+        if (ready.lobby == null) core.lanAddresses = core.joinCodes?.lanAddresses?.invoke() ?: LanAddresses.local()
         h.start(ready.port)
         core.status = NetStatus.HOSTING
         core.link.emit(HOSTED, emptyMap())
