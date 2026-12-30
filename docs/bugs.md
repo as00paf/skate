@@ -33,15 +33,17 @@ scan of `TODO`/`FIXME` markers in `src/main`. Runtime repro steps are marked
   0-1.5 ms: 3 leaks in 20000 cycles, all 3 packs locked; 0 in 20000 with the gc on the calling thread.
 - Fix: `JGitAutoGc` (in `JGitVcsService.kt`) runs the automatic gc on the calling thread, so it ends before the close.
 
-### BUG-046 — The Tests window runs scenarios without the project's `Code/` (P1, owner: CLI, SCR reviews) — OPEN (found in EDT-378)
+### BUG-046 — The Tests window runs scenarios without the project's `Code/` (P1, owner: CLI, SCR reviews) — FIXED (CLI-95; found in EDT-378)
 - Repro: a fresh Feature Showcase, **View > Windows > Tests**, run `swim-take-control` or `weapons-take-control`: FAIL, the character never moves. `skate test` passes both on the same project.
 - Cause: only headless sessions set `EditorSession.moduleHost` (`attachCodeModule`); the editor's host lives in `CodeModuleController`, so `QueryOps.sceneRun` plays with `module = null`. A trace of the UI input shows the same key presses in both runs, but a click on a legend header folds nothing in the editor: `ShowcaseGame.install` never subscribed. `requireLoaded` does not see code errors either.
 - Impact: any project with game code can get a wrong PASS or FAIL in this window.
 - Setting `moduleHost` on the editor's session is not enough: scenarios run on their own thread, `startPlay` stops a Play that runs in the editor (and the reverse), and a reload of `Code/` would install systems on an engine in the middle of an update.
+- Fix: the window runs its scenarios in a process of their own (`ScenarioProcess`, `ScenarioWorker`), on a headless session as `skate test` does.
 
-### BUG-047 — Render graph: most resources have the same blue (P3, owner: EDT) — OPEN (found in EDT-376)
+### BUG-047 — Render graph: most resources have the same blue (P3, owner: EDT) — FIXED (EDT-390; found in EDT-376)
 - Repro: open the Render Graph on the Feature Showcase: Shadow Map, Local Shadow Maps, Cloud Shadow Map, Cloud Layer, Scene Colour and Scene Depth are all the same blue, so crossing lines cannot be told apart.
 - Cause: `resourceColorIndex` takes the hash of the id modulo 5 colours.
+- Fix: `ResourceColors` gives each of the 9 resources its own colour, one set for dark and one for light backgrounds (`ResourceColorsTest`).
 
 ### BUG-045 — Opening a scene searches the whole project once per missing asset (P2, owner: AST) — FIXED (AST-127, 84926067d; found in QA-92)
 - Repro: open a scene whose saved GUIDs no file in the project has (assets deleted, or `.meta` files not in version control). Decoding the Feature Showcase scene of one project while another project was open took 60.7 s on the dev PC and 4.7 to 21.7 s in CI; with its own project open it takes 0.07 to 0.09 s.

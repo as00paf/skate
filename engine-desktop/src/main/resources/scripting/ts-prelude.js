@@ -258,6 +258,8 @@ globalThis.__skateHandler = function (name) {
             set gravity(v) { p.setGravity(v); },
             get lit() { return p.getLit(); },
             set lit(v) { p.setLit(!!v); },
+            get litBrightness() { return p.getLitBrightness(); },
+            set litBrightness(v) { p.setLitBrightness(Number(v)); },
             play: () => { p.play(); },
             stop: () => { p.stop(); },
             clear: () => { p.clear(); },

@@ -5,6 +5,7 @@ import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.data.models.AlphaMode
 import com.pafoid.skate.engine.assets.data.models.Material
+import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
@@ -77,7 +78,30 @@ class MeshTrailRowsTest {
     }
 
     @Test
+    fun ReceiveTrails_WithoutColliderOrBody_SaysSo_InBothLanguages() {
+        render.receiveTrails = true
+        snow.surface = "ice"
+        rig.frames()
+        assertEquals(listOf("collider"), reasonShown())
+        assertTrue("need a collider" in shown("$NONE.collider").orFail().node.text.orEmpty())
+        rig.engine.stringManager.setLocale("fr")
+        rig.frames()
+        assertTrue("demandent un collisionneur" in shown("$NONE.collider").orFail().node.text.orEmpty())
+
+        val mesh = render.gameObject.orFail()
+        mesh.addComponent(BoxCollider3D())
+        rig.frames()
+        assertEquals(listOf("collider"), reasonShown(), "a collider without a rigid body is not in the physics")
+        mesh.addComponent(RigidBody3D(bodyType = BodyType.Static))
+        snow.surface = "snow"
+        rig.frames()
+        assertEquals(emptyList<String>(), reasonShown())
+    }
+
+    @Test
     fun ReceiveTrails_WithoutEffect_SaysTheFirstReason() {
+        val body = RigidBody3D(bodyType = BodyType.Static)
+        render.gameObject.orFail().addComponent(BoxCollider3D()).addComponent(body)
         render.receiveTrails = true
         rig.frames()
         assertEquals(emptyList<String>(), reasonShown())
@@ -95,7 +119,7 @@ class MeshTrailRowsTest {
         rig.frames()
         assertEquals(listOf("seeThrough"), reasonShown())
 
-        render.gameObject.orFail().addComponent(RigidBody3D(bodyType = BodyType.Kinematic))
+        body.bodyType = BodyType.Kinematic
         rig.frames()
         assertEquals(listOf("moves"), reasonShown())
 
@@ -127,6 +151,6 @@ class MeshTrailRowsTest {
     private companion object {
         const val NONE = "component.RenderComponent.trails.none"
         const val CLEAR = "component.RenderComponent.clearTrails"
-        val REASONS = listOf("surface", "moves", "seeThrough", "shader")
+        val REASONS = listOf("collider", "surface", "moves", "seeThrough", "shader")
     }
 }

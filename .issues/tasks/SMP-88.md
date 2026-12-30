@@ -1,8 +1,8 @@
 id: SMP-88
 title: The rocket's smoke trail and the Marble Run dust take the scene's light
-status: todo
+status: done
 priority: P3
-assignee: 
+assignee: skate-samples
 deps: REN-160
 note: 
 created: 2026-12-30

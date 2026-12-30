@@ -782,7 +782,8 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
             ).also { it.splashShowing = { isSplashShowing } },
             AchievementToastSystem(eventSystem, achievements),
             QuestUiSystem(eventSystem, quests),
-            CurrencyUiSystem(eventSystem, currency, shops, items, text = { gameStrings.getString(it) }),
+            CurrencyUiSystem(eventSystem, currency, shops, items, text = { gameStrings.getString(it) })
+                .also { it.textRevision = gameStrings::revision },
             WeaponUiSystem(eventSystem),
             ScreenOverlaySystem(eventSystem, forward = { cameraManager.camera.camForward }),
             UiMapSystem(),

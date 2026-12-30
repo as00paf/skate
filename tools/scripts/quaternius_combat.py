@@ -8,8 +8,7 @@ Universal Animation Library 1 (CC0 1.0, https://quaternius.com). Run it again wh
 The input is the root-motion ("_RM") GLB export from the zip's Unreal-Godot folder. The output is made the same way
 as the parkour file (see quaternius_parkour.py): the mannequin mesh and skin, Mixamo-style bone names, the root's
 movement folded into the hips, and only the clips in CLIPS, in this order (`CombatClips.SPECS` matches them by
-position). Unlike the parkour file, its rotation keys are relative to the rest pose (`bind_relative`), as the engine
-plays them.
+position).
 """
 import os
 import sys
@@ -29,5 +28,4 @@ CLIPS = [
 
 if __name__ == "__main__":
     quaternius_parkour.build([sys.argv[1]], CLIPS, sys.argv[2],
-                             "tools/scripts/quaternius_combat.py (ANI-57) from Quaternius UAL 1 Standard, CC0 1.0",
-                             bind_relative=True)
+                             "tools/scripts/quaternius_combat.py (ANI-57) from Quaternius UAL 1 Standard, CC0 1.0")

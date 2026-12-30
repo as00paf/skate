@@ -3,6 +3,7 @@ package com.pafoid.skate.editor.ui.windows.tests
 import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.EmptyState
+import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
@@ -17,6 +18,7 @@ class ScenarioTestsWindow(
     private val engine: Engine,
     private val tests: ScenarioTests,
     private val hasProject: () -> Boolean,
+    private val hasUnsavedChanges: () -> Boolean,
 ) : EditorWindow("window.scenario_tests") {
     private val strings = engine.stringManager
 
@@ -53,6 +55,7 @@ class ScenarioTestsWindow(
             tests.refresh()
             listed = true
         }
+        tests.followProject()
         val running = tests.running
         if (running && !wasRunning) dropSheet()
         wasRunning = running
@@ -62,6 +65,9 @@ class ScenarioTestsWindow(
             EmptyState.nothingYet(strings, Icons.FLASK, "lbl.scenario_tests.empty", "lbl.scenario_tests.empty_hint")
         } else {
             summary(entries)
+            if (hasUnsavedChanges()) {
+                MImGui.warningText("${Icons.WARNING} ${strings.getString("lbl.scenario_tests.unsaved")}")
+            }
             val shown = entries.firstOrNull { it.path == selected }
             list(entries, if (shown == null) 0f else ImGui.getContentRegionAvailY() * LIST_SHARE)
             shown?.let { details(it) }
@@ -73,6 +79,11 @@ class ScenarioTestsWindow(
         ImGui.beginDisabled(!hasProject() || tests.running || tests.entries.isEmpty())
         val runAll = ImGui.button(strings.label("btn.scenario_tests.run_all", "${Icons.PLAY} "))
         if (strings.tipped(runAll, "btn.scenario_tests.run_all")) tests.runAll()
+        ImGui.endDisabled()
+        ImGui.sameLine()
+        ImGui.beginDisabled(!tests.running)
+        val stop = ImGui.button(strings.label("btn.scenario_tests.stop", "${Icons.STOP} "))
+        if (strings.tipped(stop, "btn.scenario_tests.stop")) tests.stop()
         ImGui.endDisabled()
         ImGui.sameLine()
         ImGui.beginDisabled(!hasProject() || tests.running)

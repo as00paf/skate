@@ -143,11 +143,17 @@ class CurrencyUiSystem(
 
     override val runsWhilePaused get() = true
 
+    /** `StringManager.revision` of [text]: the prices are built again when the language changes. */
+    var textRevision: () -> Int = { 0 }
+
     private val players = query(PlayerController::class, InventoryComponent::class)
     private val deltas = LinkedHashMap<String, Long>()
     private val remaining = HashMap<String, Float>()
     private val subscriptions = mutableListOf<() -> Unit>()
     private var uiScene: Scene? = null
+
+    /** Null until the first update of a scene: the item names may load in the `init` of a later system. */
+    private var shownRevision: Int? = null
 
     init {
         listen<CurrencyChanged> {
@@ -186,13 +192,16 @@ class CurrencyUiSystem(
     override fun init(scene: Scene) {
         super.init(scene)
         uiScene = scene
+        shownRevision = null
         refresh()
     }
 
     override fun update(dt: Float) {
         val fresh = uiScene?.findByTag(ShopWidget.NAME).orEmpty()
             .filter { it.getComponent<UIListComponent>()?.onActivated == null }
-        if (fresh.isNotEmpty()) refresh()
+        val revision = textRevision()
+        if (fresh.isNotEmpty() || shownRevision != revision) refresh()
+        shownRevision = revision
         if (remaining.isEmpty()) return
         remaining.replaceAll { _, left -> left - dt }
         val done = remaining.filterValues { it <= 0f }.keys

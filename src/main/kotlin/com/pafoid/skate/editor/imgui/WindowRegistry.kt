@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.imgui
 
 import com.pafoid.skate.editor.Editor
 import com.pafoid.skate.editor.assetimport.osm.map.OsmMapServices
+import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.help.HelpArticleLoader
 import com.pafoid.skate.editor.help.HelpArticleSource
 import com.pafoid.skate.editor.help.HelpRouter
@@ -10,12 +11,12 @@ import com.pafoid.skate.editor.operations.AssetOps
 import com.pafoid.skate.editor.operations.CurrencyOps
 import com.pafoid.skate.editor.operations.GameDataIds
 import com.pafoid.skate.editor.operations.QuestOps
-import com.pafoid.skate.editor.operations.ScenarioOps
 import com.pafoid.skate.editor.operations.ShopOps
 import com.pafoid.skate.editor.operations.SkillOps
 import com.pafoid.skate.editor.operations.WeaponOps
 import com.pafoid.skate.editor.operations.runInEditor
 import com.pafoid.skate.editor.operations.succeeded
+import com.pafoid.skate.editor.scenarios.ScenarioProcess
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.actions.ImportCacheActions
@@ -73,8 +74,6 @@ import com.pafoid.skate.editor.ui.windows.vcs.VcsModals
 import com.pafoid.skate.editor.ui.windows.vcs.VersionControlWindow
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.systems.InputSystem
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
 import java.io.File
 import java.util.concurrent.Executors
 
@@ -93,9 +92,13 @@ class WindowRegistry(
         AssetOps.saveConfigFile.runInEditor(session, AssetOps.ConfigFile(null, text, file)).succeeded
     }
 
+    private val scenarioProcess = ScenarioProcess { message, level, source ->
+        engine.logger.log(message, level, source)
+    }
+
     private val scenarioTests = ScenarioTests(
         projectManager::getProjectDirectory,
-        { path -> ScenarioOps.run.invoke(session, buildJsonObject { put("scenarios", path) }) },
+        { paths, cancel, onResult -> scenarioProcess.run(session.projectFile, paths, cancel, onResult) },
         Executors.newSingleThreadExecutor { r -> Thread(r, "scenario-tests").apply { isDaemon = true } },
     )
 
@@ -135,7 +138,9 @@ class WindowRegistry(
         },
         ShellWindow(engine, projectManager),
         VersionControlWindow(engine, projectManager, editor.vcsSession, vcsModals),
-        ScenarioTestsWindow(engine, scenarioTests, projectManager::hasProject),
+        ScenarioTestsWindow(engine, scenarioTests, projectManager::hasProject) {
+            editor.closeGuard.mayLoseChanges || projectManager.hasUnsavedSettings
+        },
         CommitDialog(engine, editor.vcsSession, vcsModals, projectManager::hasProject),
         ConflictsDialog(engine, editor.vcsSession, vcsModals),
         ExportWizardWindow(engine, projectManager, editor.settingsManager),
@@ -157,6 +162,7 @@ class WindowRegistry(
     val dockableWindows: List<EditorWindow> get() = dockable(windows)
 
     init {
+        engine.eventSystem.subscribe<ProjectEvent.Closed> { scenarioTests.stop() }
         HelpRouter.open = { topic -> helpWindow.openTopic(topic) }
         HelpRouter.renderInline = { topic -> helpWindow.renderInline(topic) }
     }
