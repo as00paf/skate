@@ -187,8 +187,11 @@ class AnimationCurveEditor(
                 }
                 hitKey >= 0 -> {
                     val ref = KeyRef(track.bone, track.path, track.keys[hitKey].time)
-                    if (io.keyCtrl) controller.selectKey(ref, additive = true)
-                    else if (ref !in controller.selection) controller.selectKey(ref)
+                    when {
+                        io.keyCtrl -> controller.selectKey(ref, additive = true)
+                        ref !in controller.selection -> controller.selectKey(ref)
+                        else -> controller.seekToKey(ref)
+                    }
                     controller.beginCurveDrag(hitComponent)
                 }
                 else -> { curveBox = floatArrayOf(mouseX, mouseY); curveDragStart = null }
@@ -217,8 +220,7 @@ class AnimationCurveEditor(
         if (box != null && !ImGui.isMouseDown(ImGuiMouseButton.Left)) {
             curveBox = null
             if (abs(mouseX - box[0]) < 3f && abs(mouseY - box[1]) < 3f) {
-                if (!io.keyCtrl) controller.clearSelection()
-                controller.seek(clipTimeline.timeline.xToTime(mouseX, keysX))
+                controller.clickEmptyAt(clipTimeline.timeline.xToTime(mouseX, keysX), keepKeys = io.keyCtrl)
             } else {
                 val t0 = clipTimeline.timeline.xToTime(minOf(box[0], mouseX), keysX); val t1 = clipTimeline.timeline.xToTime(maxOf(box[0], mouseX), keysX)
                 val v0 = curveView.yToValue(maxOf(box[1], mouseY), top, plotH); val v1 = curveView.yToValue(minOf(box[1], mouseY), top, plotH)
