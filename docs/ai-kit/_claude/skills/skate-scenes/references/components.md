@@ -123,6 +123,7 @@ Add one with `component.add --type <Type>`, set a field with `component.set`. A 
 | `animateFrames` | Boolean | `true` | Plays the atlas frames in order over each particle's life instead of showing the first frame. |
 | `additive` | Boolean | `false` | Adds particle colors for glowing effects like fire or sparks. Off uses alpha blending for smoke. |
 | `softness` | Float | `1` | Fades a particle where it nears a floor or wall, within this many of its own sizes, so no straight cut shows. 0 = hard edges, right for sparks. |
+| `lit` | Boolean | `false` | Lights the particles with the sun, the sky and nearby lights, so dust, smoke and snow darken at night. Off keeps their own colors, right for fire, sparks and stars. |
 | `seed` | Int | `0` | Random seed for repeatable effects. 0 picks a new random seed each start. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"ParticleEmitter"` |  |

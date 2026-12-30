@@ -41,6 +41,7 @@ class EngineShadersVulkanTest {
         loader.loadShader("/shaders/terrain.glsl", setOf(ShaderFeature.PICKING.name))
         loader.loadShader("/shaders/world_text.glsl", setOf(ShaderFeature.PICKING.name))
         loader.loadShader("/shaders/terrain.glsl", setOf(ShaderFeature.DEPTH_ONLY.name))
+        loader.loadShader("/shaders/particles.glsl", setOf(ShaderFeature.LIT.name))
 
         for (shader in device.shaders) {
             val name = shader.desc.name
