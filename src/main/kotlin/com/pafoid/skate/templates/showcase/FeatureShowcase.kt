@@ -359,6 +359,11 @@ object FeatureShowcase {
     const val SWIM_DECK_WEST = "[Swim] Deck west"
     const val SWIM_DECK_SOUTH = "[Swim] Deck south"
     private const val SWIM_SLAB = 0.5f
+    const val SWIMMER = "[Swim] Swimmer"
+    const val SWIMMER_BOARD = "[Swim] Skateboard"
+    const val SWIMMER_CAMERA = "[Swim] Camera"
+    private const val SWIMMER_X = -1f
+    private const val SWIMMER_Z = -2f
     val SWIM_WATER_LEVEL get() = -SWIM_FREEBOARD
     val SWIM_BOTTOM get() = SWIM_WATER_LEVEL - SWIM_DEPTH
     val SWIM_SLOPE_DEG get() = Math.toDegrees(atan2(-SWIM_BOTTOM, SWIM_MAX_X - SWIM_MIN_X).toDouble()).toFloat()
@@ -1408,6 +1413,7 @@ object FeatureShowcase {
 
     fun focusTarget(area: Area): CameraFocusTarget = when (area.key) {
         "city" -> cityFocusTarget(area)
+        "weapons" -> weaponsFocusTarget(area)
         ShowcaseClouds.AREA -> ShowcaseClouds.focusTarget(area.center)
         else -> footprintTarget(area)
     }
@@ -1439,6 +1445,15 @@ object FeatureShowcase {
     }
 
     const val CITY_FOCUS_DISTANCE = 340f
+
+    private fun weaponsFocusTarget(area: Area): CameraFocusTarget {
+        val eye = Vector3f(area.center).add(WEAPONS_EYE)
+        val lookAt = Vector3f(area.center).add(WEAPONS_LOOK_AT)
+        return focusTargetLookingAt(area.key, eye, lookAt, focusButtonName(area.key))
+    }
+
+    private val WEAPONS_EYE = Vector3f(-20.5f, 6f, 4f)
+    private val WEAPONS_LOOK_AT = Vector3f(-4.5f, 0.5f, 0f)
 
     fun focusButtonName(key: String) = "Focus_$key"
 
@@ -2758,7 +2773,30 @@ object FeatureShowcase {
                 windDrivenWaves = true, material = WaterMaterials.POOL, cutsOcean = true,
             )))
             swimDeck()
+            swimmer()
         }
+
+        private fun swimmer() {
+            val start = at("swim", SWIMMER_X, 0.15f, SWIMMER_Z)
+            val beside = Vector3f(start.x, 0.06f, start.z - 1f)
+            add(prefabs.spawn(PrefabType.SKATEBOARD, beside).apply { name = SWIMMER_BOARD })
+            add(swimmingSkater(SWIMMER, SWIMMER_BOARD, start, yaw = -90f)
+                .addComponent(TakeControlComponent(cameraName = SWIMMER_CAMERA)))
+            add(GameObject(SWIMMER_CAMERA)
+                .addComponent(CameraComponent())
+                .addComponent(Transform(Vector3f(start.x + 3.9f, 2.2f, start.z)))
+                .addComponent(FollowCameraComponent(targetName = SWIMMER)))
+        }
+
+        private fun swimmingSkater(name: String, board: String, position: Vector3f, yaw: Float): GameObject =
+            prefabs.spawn(PrefabType.SKATER, position).also { skater ->
+                skater.name = name
+                skater.requireComponent<Transform>().rotation.y = yaw
+                skater.requireComponent<InputStateComponent>().source = InputSource.NONE
+                skater.requireComponent<MountRiderComponent>().mountTargetName = board
+                skater.requireComponent<PlayerController>().waterResponse = WaterResponse.SWIM
+                if (skater.getComponent<SwimComponent>() == null) skater.addComponent(SwimComponent())
+            }
 
         private fun swimDeck() {
             val color = Vector4f(ShowcaseLayout.WORLD.color)
@@ -2849,15 +2887,10 @@ object FeatureShowcase {
                 name = SURFACES_BOARD
                 requireComponent<Transform>().rotation.y = 180f
             })
-            add(prefabs.spawn(PrefabType.SKATER, at("surfaces", startX, 0.15f, SURFACE_START_Z)).apply {
-                name = SURFACES_SKATER
-                requireComponent<Transform>().rotation.y = 180f
-                requireComponent<InputStateComponent>().source = InputSource.NONE
-                requireComponent<MountRiderComponent>().mountTargetName = SURFACES_BOARD
+            val start = at("surfaces", startX, 0.15f, SURFACE_START_Z)
+            add(swimmingSkater(SURFACES_SKATER, SURFACES_BOARD, start, yaw = 180f).apply {
                 requireComponent<EquipmentComponent>().equipped["TORSO"] = ItemStack(SkateItems.JACKET, 1)
                 addComponent(AppearanceComponent(SKIN_MATERIAL, tattoos = mutableListOf(EngineDefaults.Tattoos.STAR)))
-                requireComponent<PlayerController>().waterResponse = WaterResponse.SWIM
-                if (getComponent<SwimComponent>() == null) addComponent(SwimComponent())
             })
             add(GameObject(SURFACES_CAMERA)
                 .addComponent(CameraComponent())
