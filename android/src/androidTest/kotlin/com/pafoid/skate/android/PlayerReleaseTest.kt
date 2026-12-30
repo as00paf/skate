@@ -41,8 +41,8 @@ class PlayerReleaseTest {
         Log.i(PlayerActivity.TAG, "Release test: first showcase playing (${first.frames} frames)")
         scenario.close()
 
-        first.await("the game to close") { RhiContext.device == null && !first.contextAlive() }
-        assertEquals("the context's device is gone", null, RhiContext.device)
+        first.await("the game to close") { RhiContext.caps == null && !first.contextAlive() }
+        assertEquals("the context's device is gone", null, RhiContext.caps)
         assertFalse("the EGL context is destroyed", first.contextAlive())
         first.awaitCollected()
         Log.i(PlayerActivity.TAG, "Release test: the first game was collected")

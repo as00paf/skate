@@ -69,7 +69,7 @@ class TextureLoader(
     }
 
     /** What [RhiTexture.uploadBlocks][com.pafoid.skate.engine.render.rhi.RhiTexture.uploadBlocks] takes; empty on desktop or with no device yet. */
-    fun blockFormats(): Set<BlockFormat> = runCatching { device().caps.blockFormats }.getOrDefault(emptySet())
+    fun blockFormats(): Set<BlockFormat> = RhiContext.caps?.blockFormats.orEmpty()
 
     /**
      * On a device with block formats the cooked file wins over the image (no decode, a fraction of the memory): the

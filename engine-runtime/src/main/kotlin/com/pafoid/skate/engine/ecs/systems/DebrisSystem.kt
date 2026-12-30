@@ -449,7 +449,7 @@ class DebrisSystem(
 
 /** Behind an interface so tests need no GPU. */
 interface PieceMeshUploads {
-    /** False without a GPU (headless runs, servers): pieces then have no look. */
+    /** False without a GPU on this thread (headless runs, servers): pieces then have no look. */
     val available: Boolean
 
     /** Uploads [mesh] with [material]; null when this frame's upload budget is spent (try again next step). */
