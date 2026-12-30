@@ -13,8 +13,6 @@ data class GraphRect(val x: Float, val y: Float, val w: Float, val h: Float) {
     fun overlaps(o: GraphRect): Boolean = x < o.right && o.x < right && y < o.bottom && o.y < bottom
 }
 
-enum class GraphOrientation { HORIZONTAL, VERTICAL }
-
 data class GraphLayoutStyle(
     val lineHeight: Float = 18f,
     val padding: Float = 8f,
@@ -51,101 +49,33 @@ data class GraphEdge(
 
 data class GraphLayout(
     val version: Int,
-    val orientation: GraphOrientation,
+    val rows: Int,
     val nodes: List<GraphNode>,
     val edges: List<GraphEdge>,
     val width: Float,
     val height: Float,
-    val laneCount: Int,
 )
 
 object RenderGraphLayout {
 
     const val TIMING_TEMPLATE = "GPU 00.00 ms  CPU 00.00 ms"
 
-    fun compute(
+    fun candidates(
         info: RenderGraphInfo,
         measure: (String) -> Float,
         label: (String) -> String,
         expanded: Set<String> = emptySet(),
-        orientation: GraphOrientation = GraphOrientation.HORIZONTAL,
         style: GraphLayoutStyle = GraphLayoutStyle(),
-    ): GraphLayout {
+    ): List<GraphLayout> {
         val passes = info.passes
         val sizes = passes.map { nodeSize(it, it.id in expanded, measure, label, style) }
-        val links = links(passes)
-        val lanes = assignLanes(links)
-        val laneCount = lanes.maxOrNull() ?: 0
-        val horizontal = orientation == GraphOrientation.HORIZONTAL
-
-        val crossStart = style.margin + laneCount * style.laneGap + if (laneCount > 0) style.laneGap else 0f
-        var main = style.margin
-        val nodes = passes.mapIndexed { i, pass ->
-            val (w, h) = sizes[i]
-            val rect = if (horizontal) GraphRect(main, crossStart, w, h) else GraphRect(crossStart, main, w, h)
-            main += (if (horizontal) w else h) + style.columnGap
-            node(i, pass, rect, pass.id in expanded, horizontal, passes, style)
-        }
-
-        val stub = style.columnGap * 0.3f
-        val edges = links.mapIndexed { k, link ->
-            val from = nodes[link.from].outputs.first { it.resource == link.resource }
-            val to = nodes[link.to].inputs[link.inputIndex]
-            val lane = lanes[k]
-            val points = if (lane == 0) {
-                listOf(from.x to from.y, to.x to to.y)
-            } else {
-                val laneAt = crossStart - lane * style.laneGap
-                if (horizontal) listOf(
-                    from.x to from.y, from.x + stub to from.y, from.x + stub to laneAt,
-                    to.x - stub to laneAt, to.x - stub to to.y, to.x to to.y,
-                ) else listOf(
-                    from.x to from.y, from.x to from.y + stub, laneAt to from.y + stub,
-                    laneAt to to.y - stub, to.x to to.y - stub, to.x to to.y,
-                )
-            }
-            GraphEdge(link.from, link.to, link.resource, lane, points)
-        }
-
-        val mainEnd = main - style.columnGap + style.margin
-        val crossEnd = crossStart + (nodes.maxOfOrNull { if (horizontal) it.rect.h else it.rect.w } ?: 0f) + style.margin
-        return GraphLayout(
-            info.version, orientation, nodes, edges,
-            width = if (horizontal) mainEnd else crossEnd,
-            height = if (horizontal) crossEnd else mainEnd,
-            laneCount = laneCount,
-        )
+        val rows = RenderGraphRows(info, sizes, style) { i, rect -> node(i, rect, expanded, passes, style) }
+        return (1..passes.size).groupBy(rows::count).toSortedMap()
+            .map { (_, sameRows) -> rows.layout(sameRows.first()) }
     }
 
-    fun chooseOrientation(availableWidth: Float, availableHeight: Float, horizontalWidth: Float): GraphOrientation =
-        if (availableHeight > availableWidth && availableWidth < 0.6f * horizontalWidth) GraphOrientation.VERTICAL
-        else GraphOrientation.HORIZONTAL
-
-    internal data class Link(val from: Int, val to: Int, val resource: String, val inputIndex: Int)
-
-    internal fun links(passes: List<PassInfo>): List<Link> = passes.flatMapIndexed { to, pass ->
-        pass.reads.mapIndexedNotNull { k, resource ->
-            val from = (to - 1 downTo 0).firstOrNull { resource in passes[it].writes } ?: return@mapIndexedNotNull null
-            Link(from, to, resource, k)
-        }
-    }
-
-    internal fun assignLanes(links: List<Link>): List<Int> {
-        val lanes = IntArray(links.size)
-        val laneSpans = ArrayList<MutableList<IntRange>>()
-        links.indices.filter { links[it].to - links[it].from > 1 }
-            .sortedWith(compareBy({ links[it].to - links[it].from }, { links[it].from }))
-            .forEach { k ->
-                val span = links[k].from..links[k].to
-                val free = laneSpans.indexOfFirst { used -> used.none { overlaps(it, span) } }
-                val lane = if (free >= 0) free else laneSpans.size.also { laneSpans += mutableListOf<IntRange>() }
-                laneSpans[lane] += span
-                lanes[k] = lane + 1
-            }
-        return lanes.toList()
-    }
-
-    internal fun overlaps(a: IntRange, b: IntRange): Boolean = a.first < b.last && b.first < a.last
+    fun best(layouts: List<GraphLayout>, viewW: Float, viewH: Float): GraphLayout =
+        layouts.maxBy { RenderGraphView.fitZoom(it.width, it.height, viewW, viewH) }
 
     private fun pinRows(pass: PassInfo) = maxOf(pass.reads.size, pass.writes.size)
 
@@ -165,7 +95,15 @@ object RenderGraphLayout {
         return width to rows * style.lineHeight + style.padding * 2
     }
 
-    private fun node(index: Int, pass: PassInfo, rect: GraphRect, expanded: Boolean, horizontal: Boolean, passes: List<PassInfo>, style: GraphLayoutStyle): GraphNode {
+    private fun node(
+        index: Int,
+        rect: GraphRect,
+        expandedIds: Set<String>,
+        passes: List<PassInfo>,
+        style: GraphLayoutStyle,
+    ): GraphNode {
+        val pass = passes[index]
+        val expanded = pass.id in expandedIds
         val lh = style.lineHeight
         fun row(r: Int) = GraphRect(rect.x + style.padding, rect.y + style.padding + r * lh, rect.w - style.padding * 2, lh)
         val header = row(0)
@@ -176,15 +114,11 @@ object RenderGraphLayout {
 
         val inputs = pass.reads.mapIndexed { k, resource ->
             val r = row(3 + k)
-            val (px, py) = if (horizontal) rect.x to r.y + lh / 2
-            else rect.x + rect.w * (k + 1) / (pass.reads.size + 1) to rect.y
-            GraphPin(resource, true, px, py, r.x, r.y, writtenBefore(resource))
+            GraphPin(resource, true, rect.x, r.y + lh / 2, r.x, r.y, writtenBefore(resource))
         }
         val outputs = pass.writes.mapIndexed { k, resource ->
             val r = row(3 + k)
-            val (px, py) = if (horizontal) rect.right to r.y + lh / 2
-            else rect.x + rect.w * (k + 1) / (pass.writes.size + 1) to rect.bottom
-            GraphPin(resource, false, px, py, r.right, r.y, true)
+            GraphPin(resource, false, rect.right, r.y + lh / 2, r.right, r.y, true)
         }
         val firstStage = 3 + pinRows(pass)
         val stages = (0 until stageRows(pass, expanded)).map { row(firstStage + it) }
@@ -194,30 +128,24 @@ object RenderGraphLayout {
     fun resourceKey(resource: String): String = RenderResourceIds.labelKey(resource)
 }
 
-class RenderGraphLayoutCache(private val compute: (GraphOrientation) -> GraphLayout) {
+class RenderGraphLayoutCache(private val compute: () -> List<GraphLayout>) {
     private var key: List<Any>? = null
-    private var horizontal: GraphLayout? = null
-    private var vertical: GraphLayout? = null
+    private var layouts: List<GraphLayout> = emptyList()
+    private var rows = 0
 
     var computeCount = 0
         private set
+
+    var keepRows = false
 
     fun get(version: Int, expanded: Set<String>, fontSize: Float, viewW: Float, viewH: Float): GraphLayout {
         val k = listOf(version, expanded.toSet(), fontSize)
         if (k != key) {
             key = k
-            horizontal = null
-            vertical = null
+            computeCount++
+            layouts = compute()
         }
-        val h = horizontal ?: run(GraphOrientation.HORIZONTAL).also { horizontal = it }
-        return when (RenderGraphLayout.chooseOrientation(viewW, viewH, h.width)) {
-            GraphOrientation.HORIZONTAL -> h
-            GraphOrientation.VERTICAL -> vertical ?: run(GraphOrientation.VERTICAL).also { vertical = it }
-        }
-    }
-
-    private fun run(orientation: GraphOrientation): GraphLayout {
-        computeCount++
-        return compute(orientation)
+        val kept = if (keepRows) layouts.firstOrNull { it.rows == rows } else null
+        return (kept ?: RenderGraphLayout.best(layouts, viewW, viewH)).also { rows = it.rows }
     }
 }

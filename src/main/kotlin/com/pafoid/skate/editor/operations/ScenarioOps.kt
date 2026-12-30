@@ -132,9 +132,14 @@ object ScenarioOps {
         val status = when {
             skip -> SKIPPED
             checks.any { it.status == ScenarioCheck.Status.FAIL } -> FAILED
+            checks.any { it.status == ScenarioCheck.Status.SKIP } -> SKIPPED
             else -> PASSED
         }
-        val note = if (skip) "windowed scenario: run with 'windowed' (skate test --windowed) on a desktop" else null
+        val note = when {
+            skip -> "windowed scenario: run with 'windowed' (skate test --windowed) on a desktop"
+            status == SKIPPED -> ScenarioImages.NO_CAPTURE
+            else -> null
+        }
         return Report(path, scenario.name, mode, status, checks, note).also { it.sheet = outcome?.imageSheet }
     }
 

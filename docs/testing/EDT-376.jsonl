@@ -1,0 +1,27 @@
+// EDT-376: the fitted render graph, the Tests list at full height, the empty level filter of the Console. Setup and command: EDT-376.md
+{"op":"wait","seconds":4}
+{"op":"tab","window":"window.render_graph"}
+{"op":"wait","seconds":1}
+{"op":"shot","name":"graph_docked"}
+{"op":"click","path":"window.render_graph/btn.window.maximize"}
+{"op":"wait","seconds":1}
+{"op":"shot","name":"graph_full"}
+{"op":"click","window":"window.render_graph","x":300,"y":330}
+{"op":"wait","frames":20}
+{"op":"shot","name":"graph_details"}
+{"op":"click","path":"window.render_graph/btn.window.restore"}
+{"op":"wait","frames":20}
+{"op":"click","path":"menu/menu.view/menu.view.windows/window.scenario_tests"}
+{"op":"wait","seconds":1}
+{"op":"shot","name":"tests_docked"}
+{"op":"click","path":"window.scenario_tests/row.1"}
+{"op":"wait","frames":20}
+{"op":"shot","name":"tests_selected"}
+{"op":"tab","window":"window.console"}
+{"op":"wait","frames":20}
+{"op":"click","path":"window.console/btn.console.filter.error"}
+{"op":"wait","frames":20}
+{"op":"shot","name":"console_filter"}
+{"op":"type","path":"window.console/lbl.search","text":"zzzz"}
+{"op":"wait","frames":20}
+{"op":"shot","name":"console_filter_search"}

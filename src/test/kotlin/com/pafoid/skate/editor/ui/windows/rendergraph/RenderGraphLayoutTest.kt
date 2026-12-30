@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import kotlin.math.abs
 
 class RenderGraphLayoutTest {
     private val measure = { text: String -> text.length * 7f }
@@ -32,8 +33,13 @@ class RenderGraphLayoutTest {
             pass("UiPass", writes = listOf("SceneColor")),
         ))
 
-    private fun layout(info: RenderGraphInfo = realGraph(), expanded: Set<String> = emptySet(), orientation: GraphOrientation = GraphOrientation.HORIZONTAL) =
-        RenderGraphLayout.compute(info, measure, label, expanded, orientation)
+    private fun layout(info: RenderGraphInfo = realGraph(), expanded: Set<String> = emptySet()) =
+        RenderGraphLayout.candidates(info, measure, label, expanded).first()
+
+    private fun longGraph() = RenderGraphInfo(1, List(17) { i ->
+        val reads = listOfNotNull("r${i - 1}", "r${i - 5}".takeIf { i % 2 == 0 }, "r0".takeIf { i % 3 == 0 })
+        pass("Pass$i", reads.distinct(), listOf("r$i", "extra$i"))
+    })
 
     @Test
     fun Columns_FollowExecutionOrder() {
@@ -43,11 +49,31 @@ class RenderGraphLayoutTest {
     }
 
     @Test
-    fun Nodes_DoNotOverlap_AndFitInTheGraph() {
-        listOf(GraphOrientation.HORIZONTAL, GraphOrientation.VERTICAL).forEach { o ->
-            val l = layout(expanded = setOf("PostProcessPass"), orientation = o)
-            l.nodes.forEachIndexed { i, a -> l.nodes.drop(i + 1).forEach { b -> assertFalse(a.rect.overlaps(b.rect), "$o ${a.pass.id}/${b.pass.id}") } }
-            l.nodes.forEach { assertTrue(it.rect.right <= l.width && it.rect.bottom <= l.height, "$o ${it.pass.id} inside") }
+    fun Nodes_DoNotOverlap_AndFitInTheGraph_WhateverTheRows() {
+        RenderGraphLayout.candidates(longGraph(), measure, label).forEach { l ->
+            val rects = l.nodes.map { it.rect }
+            rects.forEachIndexed { i, a ->
+                rects.drop(i + 1).forEach { b -> assertFalse(a.overlaps(b), "${l.rows} rows") }
+            }
+            assertTrue(rects.all { it.right <= l.width && it.bottom <= l.height }, "${l.rows} rows")
+            assertEquals(l.rows, rects.map { it.y }.distinct().size)
+        }
+    }
+
+    @Test
+    fun Edges_GoAroundTheNodes_WhateverTheRows() {
+        RenderGraphLayout.candidates(longGraph(), measure, label).forEach { l ->
+            l.edges.forEach { e ->
+                e.points.zipWithNext().forEach { (a, b) ->
+                    val line = GraphRect(
+                        minOf(a.first, b.first), minOf(a.second, b.second),
+                        abs(a.first - b.first), abs(a.second - b.second),
+                    )
+                    val crossed = l.nodes.filter { it.rect.overlaps(line) }.map { it.pass.id }
+                    assertEquals(emptyList<String>(), crossed, "${l.rows} rows: ${e.fromNode}->${e.toNode} at $a to $b")
+                    assertTrue(minOf(a.first, a.second) >= 0f && a.first <= l.width && a.second <= l.height)
+                }
+            }
         }
     }
 
@@ -73,18 +99,15 @@ class RenderGraphLayoutTest {
     }
 
     @Test
-    fun Lanes_NeverShareAnOverlappingSpan_AndNeighboursLinkDirectly() {
+    fun Neighbours_LinkDirectly_AndLongerLinksOfTwoResourcesNeverShareALane() {
         val l = layout()
-        l.edges.forEach { e -> assertEquals(e.toNode - e.fromNode == 1, e.lane == 0, "${e.resource} ${e.fromNode}->${e.toNode}") }
-        val routed = l.edges.filter { it.lane > 0 }
-        routed.forEachIndexed { i, a ->
-            routed.drop(i + 1).filter { it.lane == a.lane }.forEach { b ->
-                assertFalse(RenderGraphLayout.overlaps(a.fromNode..a.toNode, b.fromNode..b.toNode), "$a / $b")
-            }
+        l.edges.forEach { e ->
+            assertEquals(e.toNode - e.fromNode == 1, e.lane == 0, "${e.resource} ${e.fromNode}->${e.toNode}")
         }
-        assertEquals(2, l.laneCount, "ShadowMap and LocalShadowMap share a span; SceneDepth reuses the inner lane")
-        val top = l.nodes.minOf { it.rect.y }
-        routed.forEach { e -> assertTrue(e.points.drop(2).take(2).all { (_, y) -> y < top }) }
+        val lanes = l.edges.filter { it.lane > 0 }.groupBy({ it.resource }, { it.lane })
+        assertEquals(setOf("ShadowMap", "LocalShadowMap", "SceneDepth"), lanes.keys)
+        assertNotEquals(lanes["ShadowMap"], lanes["LocalShadowMap"])
+        assertEquals(1, lanes.getValue("SceneDepth").distinct().size, "links of one output run together")
     }
 
     @Test
@@ -100,7 +123,8 @@ class RenderGraphLayoutTest {
     @Test
     fun Nodes_GrowWithTheirLabels() {
         val short = layout().nodes[2].rect.w
-        val long = RenderGraphLayout.compute(realGraph(), measure, { if (it == "lbl.render_pass.GeometryPass") "x".repeat(60) else label(it) }).nodes[2].rect.w
+        val longLabel = { key: String -> if (key == "lbl.render_pass.GeometryPass") "x".repeat(60) else label(key) }
+        val long = RenderGraphLayout.candidates(realGraph(), measure, longLabel).first().nodes[2].rect.w
         assertTrue(long > short)
         assertTrue(long >= 60 * 7f)
     }
@@ -131,23 +155,12 @@ class RenderGraphLayoutTest {
     }
 
     @Test
-    fun Vertical_FlowsTopToBottom_WithTheSameLanes() {
-        val h = layout()
-        val v = layout(orientation = GraphOrientation.VERTICAL)
-        v.nodes.zipWithNext().forEach { (a, b) -> assertTrue(a.rect.bottom < b.rect.y) }
-        assertEquals(h.edges.map { it.lane }, v.edges.map { it.lane })
-        v.nodes.forEach { n ->
-            n.inputs.forEach { assertEquals(n.rect.y, it.y) }
-            n.outputs.forEach { assertEquals(n.rect.bottom, it.y) }
-        }
-    }
-
-    @Test
-    fun Orientation_TurnsVerticalOnlyWhenTallAndTooNarrow() {
-        assertEquals(GraphOrientation.HORIZONTAL, RenderGraphLayout.chooseOrientation(1600f, 300f, 1400f))
-        assertEquals(GraphOrientation.HORIZONTAL, RenderGraphLayout.chooseOrientation(500f, 300f, 1400f), "short dock: pan instead")
-        assertEquals(GraphOrientation.VERTICAL, RenderGraphLayout.chooseOrientation(300f, 900f, 1400f))
-        assertEquals(GraphOrientation.HORIZONTAL, RenderGraphLayout.chooseOrientation(900f, 1000f, 1400f))
+    fun Best_WrapsIntoRowsUntilTheGraphIsAsLargeAsTheViewAllows() {
+        val layouts = RenderGraphLayout.candidates(longGraph(), measure, label)
+        fun rows(w: Float, h: Float) = RenderGraphLayout.best(layouts, w, h).rows
+        assertEquals(1, rows(9000f, 900f), "fits at full size")
+        assertTrue(rows(1800f, 900f) in 2..6, "${rows(1800f, 900f)}")
+        assertEquals(17, rows(200f, 4000f))
     }
 
     @Test
@@ -197,25 +210,30 @@ class RenderGraphLayoutTest {
     }
 
     @Test
-    fun Cache_RebuildsOnlyWhenVersionExpansionOrFontChange() {
-        var info = realGraph(version = 1)
-        val cache = RenderGraphLayoutCache { o -> RenderGraphLayout.compute(info, measure, label, emptySet(), o) }
-        val first = cache.get(1, emptySet(), 16f, 2000f, 300f)
-        repeat(10) { cache.get(1, emptySet(), 16f, 2000f + it, 300f) }
+    fun View_StaysFittedUntilTheUserMovesIt() {
+        val view = RenderGraphView()
+        view.fit(1000f, 100f, 500f, 100f)
+        assertTrue(view.fitted)
+        view.zoomAt(1.1f, 0f, 0f)
+        assertFalse(view.fitted)
+    }
+
+    @Test
+    fun Cache_RebuildsOnlyWhenVersionExpansionOrFontChange_AndKeepsTheRowsOnRequest() {
+        val cache = RenderGraphLayoutCache { RenderGraphLayout.candidates(longGraph(), measure, label) }
+        val wide = cache.get(1, emptySet(), 16f, 9000f, 900f)
+        repeat(10) { cache.get(1, emptySet(), 16f, 9000f + it, 900f) }
         assertEquals(1, cache.computeCount)
 
-        info = realGraph(version = 2, debugEnabled = false)
-        val second = cache.get(2, emptySet(), 16f, 2000f, 300f)
-        assertEquals(2, cache.computeCount)
-        assertNotEquals(first.version, second.version)
+        cache.keepRows = true
+        assertEquals(wide.rows, cache.get(1, emptySet(), 16f, 200f, 4000f).rows)
+        cache.keepRows = false
+        assertEquals(17, cache.get(1, emptySet(), 16f, 200f, 4000f).rows)
+        assertEquals(1, cache.computeCount)
 
-        cache.get(2, setOf("PostProcessPass"), 16f, 2000f, 300f)
-        cache.get(2, setOf("PostProcessPass"), 18f, 2000f, 300f)
+        cache.get(2, emptySet(), 16f, 9000f, 900f)
+        cache.get(2, setOf("Pass3"), 16f, 9000f, 900f)
+        cache.get(2, setOf("Pass3"), 18f, 9000f, 900f)
         assertEquals(4, cache.computeCount)
-
-        val v = cache.get(2, setOf("PostProcessPass"), 18f, 200f, 1200f)
-        cache.get(2, setOf("PostProcessPass"), 18f, 210f, 1200f)
-        assertEquals(GraphOrientation.VERTICAL, v.orientation)
-        assertEquals(5, cache.computeCount)
     }
 }

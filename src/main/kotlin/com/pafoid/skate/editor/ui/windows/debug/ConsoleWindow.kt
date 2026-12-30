@@ -20,6 +20,7 @@ import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService.LogEntry
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
+import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 import imgui.flag.ImGuiCol
 import imgui.flag.ImGuiHoveredFlags
@@ -263,7 +264,7 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
             if (logs.isEmpty()) {
                 EmptyState.nothingYet(stringManager, Icons.LIST, "lbl.console.empty")
             } else {
-                EmptyState.noResults(stringManager) {
+                renderNoMatch(stringManager, logLevelFilter, searchFilter.isNotEmpty()) {
                     searchText.set("")
                     logLevelFilter = null
                 }
@@ -364,3 +365,22 @@ private val TIME_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm:
 
 private fun consoleRowText(entry: LogEntry): String =
     "${TIME_FORMAT.format(Instant.ofEpochMilli(entry.timestamp))} [${entry.level}] ${entry.message}"
+
+private fun renderNoMatch(strings: StringManager, level: LogLevel?, searching: Boolean, showAll: () -> Unit) {
+    if (level == null) {
+        if (searching) {
+            EmptyState.noResults(strings, showAll)
+        } else {
+            EmptyState.nothingYet(strings, Icons.LIST, "lbl.console.empty", "lbl.console.only_debug.hint")
+        }
+        return
+    }
+    val name = strings.getString("btn.console.filter.${level.name.lowercase()}")
+    val hintKey = if (searching) "lbl.console.no_level.search_hint" else "lbl.console.no_level.hint"
+    EmptyState.renderText(
+        strings,
+        "${Icons.LIST}  ${strings.getString("lbl.console.no_level", name)}",
+        strings.getString(hintKey, name),
+        listOf(EmptyState.Action("btn.console.show_all", Icons.WINDOW_CLOSE, showAll)),
+    )
+}
