@@ -1,0 +1,16 @@
+// QA-51 A11: Play with the edited pistol (magazine 5): fire six times. Use A11-play-weapons-keys.jsonl. --seconds 50
+{"op":"wait","seconds":4}
+{"op":"key","keys":"f12"}
+{"op":"wait","seconds":1}
+{"op":"click","x":247,"y":592}
+{"op":"wait","seconds":0.5}
+{"op":"click","x":330,"y":462}
+{"op":"wait","seconds":14}
+{"op":"wait","frames":12}
+{"op":"shot","name":"g-gun"}
+{"op":"wait","seconds":1.5}
+{"op":"wait","frames":12}
+{"op":"shot","name":"g-shots"}
+{"op":"wait","seconds":3}
+{"op":"wait","frames":12}
+{"op":"shot","name":"g-later"}
