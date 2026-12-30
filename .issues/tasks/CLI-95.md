@@ -1,8 +1,8 @@
 id: CLI-95
 title: The Tests window runs scenarios without the project's Code/ (BUG-046)
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-cli
 deps: EDT-378
 note: 
 created: 2026-12-30
