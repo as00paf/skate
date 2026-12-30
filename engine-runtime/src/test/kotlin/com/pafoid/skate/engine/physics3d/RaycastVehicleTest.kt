@@ -7,8 +7,10 @@ import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
+import com.pafoid.skate.engine.ecs.components.WHEEL_GRIP_MAX
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.ecs.systems.SystemManager
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -120,6 +122,26 @@ class RaycastVehicleTest {
 
         assertTrue(rig.vehicle.wheelStates.all { it.grounded && it.angularVelocity == 0f })
         assertEquals(0f, rig.velocity.length(), 0.1f)
+    }
+
+    @ParameterizedTest
+    @MethodSource("com.pafoid.skate.engine.physics3d.PhysicsBackends#joints")
+    fun vehicle_WithTheLargestGrip_StopsSlidingAndStaysOnItsWheels(backend: PhysicsBackend) {
+        for (runner in listOf(false, true)) {
+            val rig = Rig(backend)
+            rig.body.centerOfMass.set(0f, -0.6f, 0f)
+            rig.vehicle.wheels.forEach { wheel ->
+                wheel.runner = runner
+                (wheel.lateralFriction + wheel.longitudinalFriction).forEach { it.y = WHEEL_GRIP_MAX.toFloat() }
+            }
+            rig.step(120)
+            rig.body.rawBody.orFail().linearVelocity = Vector3f(4f, 0f, 0f)
+
+            rig.step(120)
+
+            assertEquals(0f, rig.velocity.length(), 0.1f, "runner=$runner")
+            assertTrue(rig.vehicle.wheelStates.all { it.grounded }, "runner=$runner")
+        }
     }
 
     @ParameterizedTest

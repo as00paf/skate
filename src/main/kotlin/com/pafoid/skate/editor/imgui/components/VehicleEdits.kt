@@ -8,16 +8,24 @@ import com.pafoid.skate.engine.ecs.components.VehicleAntiRollBar
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
 import com.pafoid.skate.engine.ecs.components.VehicleDifferential
 import com.pafoid.skate.engine.ecs.components.VehicleEngine
+import com.pafoid.skate.engine.ecs.components.WHEEL_GRIP_MAX
 import com.pafoid.skate.engine.ecs.components.WheelConfig
 import java.lang.reflect.Field
 import kotlin.math.abs
 
 internal object VehicleEdits {
-    class CurveSpec(val key: String, val x: FieldRange, val y: FieldRange)
+    class CurveSpec(val key: String, val x: FieldRange, val y: FieldRange, private val plotTop: Float) {
+        fun plotTop(samples: FloatArray): Float = maxOf(plotTop, samples.maxOrNull() ?: 0f)
+    }
 
-    val TORQUE = CurveSpec("component.VehicleEngine.torqueCurve", FieldRange(0.0, 1.0, 0.01), FieldRange(0.0, 1.0, 0.01))
-    val LONGITUDINAL = CurveSpec("component.WheelConfig.longitudinalFriction", FieldRange(0.0, 10.0, 0.005), FieldRange(0.0, 5.0, 0.01))
-    val LATERAL = CurveSpec("component.WheelConfig.lateralFriction", FieldRange(0.0, 90.0, 0.1), FieldRange(0.0, 5.0, 0.01))
+    private val GRIP = FieldRange(0.0, WHEEL_GRIP_MAX, 0.01)
+    private const val GRIP_PLOT_TOP = 5f
+
+    private val UNIT = FieldRange(0.0, 1.0, 0.01)
+    val TORQUE = CurveSpec("component.VehicleEngine.torqueCurve", UNIT, UNIT, 1f)
+    val LONGITUDINAL =
+        CurveSpec("component.WheelConfig.longitudinalFriction", FieldRange(0.0, 10.0, 0.005), GRIP, GRIP_PLOT_TOP)
+    val LATERAL = CurveSpec("component.WheelConfig.lateralFriction", FieldRange(0.0, 90.0, 0.1), GRIP, GRIP_PLOT_TOP)
 
     private val curves: Map<Field, CurveSpec> = mapOf(
         VehicleEngine::class.java.getDeclaredField("torqueCurve") to TORQUE,
