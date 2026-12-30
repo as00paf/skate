@@ -1,0 +1,42 @@
+{"op": "wait", "seconds": 4}
+{"op": "key", "keys": "f12"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "x": 330, "y": 273}
+{"op": "wait", "seconds": 3.5}
+{"op": "shot", "name": "lights"}
+{"op": "click", "x": 330, "y": 304}
+{"op": "wait", "seconds": 3.5}
+{"op": "shot", "name": "shadows"}
+{"op": "click", "x": 330, "y": 336}
+{"op": "wait", "seconds": 3.5}
+{"op": "shot", "name": "materials"}
+{"op": "click", "x": 330, "y": 367}
+{"op": "wait", "seconds": 3.5}
+{"op": "shot", "name": "particles"}
+{"op": "click", "x": 330, "y": 399}
+{"op": "wait", "seconds": 3.5}
+{"op": "shot", "name": "postfx"}
+{"op": "click", "x": 330, "y": 430}
+{"op": "wait", "seconds": 3.5}
+{"op": "shot", "name": "worldtext"}
+{"op": "click", "x": 330, "y": 462}
+{"op": "wait", "seconds": 3.5}
+{"op": "shot", "name": "clouds"}
+{"op": "click", "x": 330, "y": 493}
+{"op": "wait", "seconds": 3.5}
+{"op": "shot", "name": "fog"}
+{"op": "click", "x": 1722, "y": 62}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "fog1"}
+{"op": "click", "x": 1722, "y": 62}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "fog2"}
+{"op": "click", "x": 1722, "y": 62}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "fog3"}
+{"op": "click", "x": 1722, "y": 62}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "fog4"}
+{"op": "click", "x": 527, "y": 242}
+{"op": "wait", "seconds": 3.5}
+{"op": "shot", "name": "zone"}

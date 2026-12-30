@@ -1,0 +1,55 @@
+{"op": "wait", "seconds": 4}
+{"op": "key", "keys": "f12"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "x": 247, "y": 624}
+{"op": "wait", "seconds": 0.5}
+{"op": "click", "x": 330, "y": 399}
+{"op": "wait", "seconds": 3}
+{"op": "shot", "name": "achievements-a"}
+{"op": "wait", "seconds": 4.5}
+{"op": "shot", "name": "achievements-b"}
+{"op": "click", "x": 330, "y": 430}
+{"op": "wait", "seconds": 3}
+{"op": "shot", "name": "quests-a"}
+{"op": "wait", "seconds": 4.5}
+{"op": "shot", "name": "quests-b"}
+{"op": "click", "x": 330, "y": 462}
+{"op": "wait", "seconds": 3}
+{"op": "shot", "name": "coop-a"}
+{"op": "wait", "seconds": 4.5}
+{"op": "shot", "name": "coop-b"}
+{"op": "click", "x": 330, "y": 493}
+{"op": "wait", "seconds": 3}
+{"op": "shot", "name": "currency-a"}
+{"op": "wait", "seconds": 4.5}
+{"op": "shot", "name": "currency-b"}
+{"op": "click", "x": 330, "y": 525}
+{"op": "wait", "seconds": 3}
+{"op": "shot", "name": "stats-a"}
+{"op": "wait", "seconds": 4.5}
+{"op": "shot", "name": "stats-b"}
+{"op": "click", "x": 330, "y": 557}
+{"op": "wait", "seconds": 3}
+{"op": "shot", "name": "ratios-a"}
+{"op": "wait", "seconds": 4.5}
+{"op": "shot", "name": "ratios-b"}
+{"op": "click", "x": 330, "y": 588}
+{"op": "wait", "seconds": 3}
+{"op": "shot", "name": "online-a"}
+{"op": "wait", "seconds": 4.5}
+{"op": "shot", "name": "online-b"}
+{"op": "click", "x": 330, "y": 620}
+{"op": "wait", "seconds": 3}
+{"op": "shot", "name": "netcode-a"}
+{"op": "wait", "seconds": 4.5}
+{"op": "shot", "name": "netcode-b"}
+{"op": "click", "x": 330, "y": 651}
+{"op": "wait", "seconds": 3}
+{"op": "shot", "name": "audio-a"}
+{"op": "wait", "seconds": 4.5}
+{"op": "shot", "name": "audio-b"}
+{"op": "click", "x": 330, "y": 683}
+{"op": "wait", "seconds": 3}
+{"op": "shot", "name": "skills-a"}
+{"op": "wait", "seconds": 4.5}
+{"op": "shot", "name": "skills-b"}

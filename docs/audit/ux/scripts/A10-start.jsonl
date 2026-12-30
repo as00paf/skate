@@ -1,0 +1,7 @@
+{"op":"wait","seconds":4}
+{"op":"shot","name":"play"}
+{"op":"key","keys":"f12"}
+{"op":"wait","seconds":2}
+{"op":"shot","name":"full"}
+{"op":"wait","seconds":14}
+{"op":"shot","name":"nopanel"}

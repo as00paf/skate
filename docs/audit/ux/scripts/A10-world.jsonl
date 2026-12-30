@@ -1,0 +1,53 @@
+{"op": "wait", "seconds": 4}
+{"op": "key", "keys": "f12"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "x": 247, "y": 560}
+{"op": "wait", "seconds": 0.5}
+{"op": "click", "x": 330, "y": 336}
+{"op": "wait", "seconds": 3.2}
+{"op": "shot", "name": "nature"}
+{"op": "click", "x": 1722, "y": 137}
+{"op": "wait", "seconds": 3}
+{"op": "shot", "name": "wind1"}
+{"op": "click", "x": 1722, "y": 137}
+{"op": "wait", "seconds": 3}
+{"op": "shot", "name": "wind2"}
+{"op": "click", "x": 330, "y": 367}
+{"op": "wait", "seconds": 3.2}
+{"op": "shot", "name": "terrain"}
+{"op": "click", "x": 1722, "y": 300}
+{"op": "wait", "seconds": 2.5}
+{"op": "shot", "name": "reroll"}
+{"op": "click", "x": 330, "y": 399}
+{"op": "wait", "seconds": 3.2}
+{"op": "shot", "name": "city"}
+{"op": "click", "x": 330, "y": 430}
+{"op": "wait", "seconds": 3.2}
+{"op": "shot", "name": "items"}
+{"op": "wait", "seconds": 1.5}
+{"op": "shot", "name": "items-t"}
+{"op": "wait", "seconds": 1.8}
+{"op": "shot", "name": "items-w"}
+{"op": "wait", "seconds": 0.8}
+{"op": "shot", "name": "items-f"}
+{"op": "wait", "seconds": 1.2}
+{"op": "shot", "name": "items-b"}
+{"op": "wait", "seconds": 1}
+{"op": "wait", "seconds": 0.6}
+{"op": "shot", "name": "items-g"}
+{"op": "wait", "seconds": 0.6}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "items-v"}
+{"op": "wait", "seconds": 5}
+{"op": "wait", "seconds": 1}
+{"op": "click", "x": 330, "y": 462}
+{"op": "wait", "seconds": 3.2}
+{"op": "shot", "name": "replay"}
+{"op": "wait", "seconds": 1.2}
+{"op": "shot", "name": "replay-throw"}
+{"op": "click", "x": 330, "y": 493}
+{"op": "wait", "seconds": 3.2}
+{"op": "shot", "name": "swim"}
+{"op": "click", "x": 527, "y": 305}
+{"op": "wait", "seconds": 3}
+{"op": "shot", "name": "zone"}

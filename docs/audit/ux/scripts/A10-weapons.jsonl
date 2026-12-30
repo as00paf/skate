@@ -1,0 +1,43 @@
+{"op": "wait", "seconds": 4}
+{"op": "key", "keys": "f12"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "x": 247, "y": 592}
+{"op": "wait", "seconds": 0.5}
+{"op": "click", "x": 330, "y": 462}
+{"op": "wait", "seconds": 5}
+{"op": "shot", "name": "weapons"}
+{"op": "wait", "seconds": 1.5}
+{"op": "shot", "name": "weapons-rest"}
+{"op": "wait", "seconds": 3}
+{"op": "shot", "name": "weapons-t"}
+{"op": "wait", "seconds": 3}
+{"op": "shot", "name": "weapons-t-off"}
+{"op": "wait", "seconds": 2.5}
+{"op": "wait", "seconds": 2}
+{"op": "shot", "name": "fly"}
+{"op": "wait", "seconds": 3}
+{"op": "shot", "name": "gun"}
+{"op": "wait", "seconds": 1.5}
+{"op": "wait", "seconds": 0.6}
+{"op": "shot", "name": "gun-shots"}
+{"op": "wait", "seconds": 2}
+{"op": "shot", "name": "gun-aim"}
+{"op": "wait", "seconds": 1.5}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "gun-r"}
+{"op": "wait", "seconds": 1.5}
+{"op": "wait", "seconds": 3}
+{"op": "click", "x": 247, "y": 305}
+{"op": "wait", "seconds": 0.6}
+{"op": "click", "x": 330, "y": 493}
+{"op": "wait", "seconds": 5}
+{"op": "shot", "name": "swim"}
+{"op": "wait", "seconds": 3}
+{"op": "shot", "name": "swim-t"}
+{"op": "wait", "seconds": 3}
+{"op": "click", "x": 410, "y": 1082}
+{"op": "wait", "seconds": 2}
+{"op": "shot", "name": "map"}
+{"op": "wait", "seconds": 1}
+{"op": "wait", "seconds": 3}
+{"op": "shot", "name": "map-esc"}
