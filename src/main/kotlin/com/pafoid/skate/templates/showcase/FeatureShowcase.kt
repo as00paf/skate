@@ -1803,7 +1803,7 @@ object FeatureShowcase {
             )))
             add(node("[Particles] Smoke", at("particles", -1f, 0.1f, 0f)).addComponent(ParticleEmitter(
                 shape = EmissionShape.CONE, coneAngle = 10f, emissionRate = 15f, lifetimeMin = 2.5f, lifetimeMax = 4f,
-                speedMin = 0.5f, speedMax = 1f, endSpeedScale = 0.3f, startSize = 0.4f, endSize = 1.5f,
+                speedMin = 0.5f, speedMax = 1f, endSpeedScale = 0.3f, startSize = 0.4f, endSize = 1.5f, lit = true,
                 startColor = Vector4f(0.5f, 0.5f, 0.5f, 0.6f), endColor = Vector4f(0.3f, 0.3f, 0.3f, 0f),
             )))
             add(node("[Particles] Sparks", at("particles", 1.5f, 1.5f, 0f)).addComponent(ParticleEmitter(
@@ -1815,7 +1815,7 @@ object FeatureShowcase {
             add(node("[Particles] Fountain", at("particles", 4f, 0.1f, 0f)).addComponent(ParticleEmitter(
                 shape = EmissionShape.CONE, coneAngle = 8f, emissionRate = 80f, maxParticles = 512, lifetimeMin = 1.2f,
                 lifetimeMax = 1.6f, speedMin = 6f, speedMax = 7f, gravity = Vector3f(0f, -9.81f, 0f),
-                startSize = 0.15f, endSize = 0.08f, softness = 0f,
+                startSize = 0.15f, endSize = 0.08f, softness = 0f, lit = true,
                 startColor = Vector4f(0.4f, 0.7f, 1f, 0.9f), endColor = Vector4f(0.6f, 0.8f, 1f, 0f),
             )))
             add(node("[Particles] Powder (lit)", at("particles", -1.6f, 0.4f, 3.2f)).addComponent(powder(lit = true)))
@@ -2872,6 +2872,7 @@ object FeatureShowcase {
                 Vector3f(SURFACE_PATCH_SIZE / 2f, 0.005f, SURFACE_PATCH_SIZE / 2f),
                 Material(baseColor = Vector4f(0.6f, 0.85f, 1f, 0.45f), roughnessFactor = 0.05f, alphaMode = AlphaMode.BLEND), castShadow = false))
             add(node(SNOW_SLOPE, at("surfaces", SNOW_SLOPE_X, SURFACE_LIFT, SURFACE_FAR_Z + SNOW_SLOPE_SIZE / 2f)).addComponent(snowSlope()))
+            ShowcaseSnowMeshes.objects(at("surfaces", 0f, 0f, 0f)).forEach(::add)
 
             val laneHalfZ = (SURFACE_START_Z - 3f - SURFACE_FAR_Z) / 2f
             val laneZ = SURFACE_FAR_Z + laneHalfZ
