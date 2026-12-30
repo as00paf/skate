@@ -5,13 +5,13 @@ import com.pafoid.skate.editor.animation.clipeditor.AnimationEditorController
 import com.pafoid.skate.editor.animation.clipeditor.AnimationEditorWiring
 import com.pafoid.skate.editor.animation.clipeditor.widestFrameNumber
 import com.pafoid.skate.editor.animation.mocap.TargetRig
+import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.SaveKey
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
-import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.imgui.tippedWith
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.engine.animation.edit.KeyRef
@@ -248,10 +248,21 @@ class AnimationEditorWindow(
         ImGui.setNextItemWidth(if (besideTabs) room.coerceAtMost(NAME_W) else NAME_W - spacing)
         ImGui.inputTextWithHint("##anim_filter", strings.getString("lbl.animation_editor.filter_hint"), filter)
         ImGui.sameLine()
-        if (strings.tipped(ImGui.button(keyBones), "btn.animation_editor.key_bones")) controller.keySelectedBones()
+        keyBonesButton(keyBones)
         ImGui.sameLine()
         if (strings.tippedWith(ImGui.button(Icons.EXPAND), "btn.animation_editor.fit")) clipTimeline.refit()
         if (besideTabs) ImGui.setCursorScreenPos(belowX, belowY)
+    }
+
+    private fun keyBonesButton(label: String) {
+        val noBone = controller.selectedBones.isEmpty()
+        ImGui.beginDisabled(noBone)
+        val clicked = ImGui.button(label)
+        ImGui.endDisabled()
+        UiProbe.item("btn.animation_editor.key_bones", label)
+        val tooltip = if (noBone) "btn.animation_editor.key_bones.no_bone" else "btn.animation_editor.key_bones.tooltip"
+        Tooltips.text(strings.getString(tooltip))
+        if (clicked) controller.keySelectedBones()
     }
 
     private fun dopeSheet(clip: SkClip) {
@@ -408,7 +419,11 @@ class AnimationEditorWindow(
                 hitKey != null -> {
                     if (ctrl || shift) {
                         controller.selectKey(hitKey, additive = true)
-                    } else if (hitKey !in controller.selection) controller.selectKey(hitKey)
+                    } else if (hitKey !in controller.selection) {
+                        controller.selectKey(hitKey)
+                    } else {
+                        controller.seekToKey(hitKey)
+                    }
                     controller.beginKeyDrag()
                     keyDragStartX = mouseX
                 }
@@ -427,8 +442,7 @@ class AnimationEditorWindow(
         if (box != null && !ImGui.isMouseDown(ImGuiMouseButton.Left)) {
             boxStart = null
             if (abs(mouseX - box[0]) < 3f && abs(mouseY - box[1]) < 3f) {
-                if (!ctrl) controller.clearSelection()
-                controller.seek(clipTimeline.timeline.xToTime(mouseX, keysX))
+                controller.clickEmptyAt(clipTimeline.timeline.xToTime(mouseX, keysX), keepKeys = ctrl)
             } else {
                 val r0 = ((minOf(box[1], mouseY) - top) / ROW_H).toInt().coerceAtLeast(0)
                 val r1 = ((maxOf(box[1], mouseY) - top) / ROW_H).toInt().coerceAtMost(rows.size - 1)
@@ -468,7 +482,16 @@ class AnimationEditorWindow(
             ImGui.isKeyPressed(ImGuiKey.RightArrow) -> controller.stepFrames(1)
             ImGui.isKeyPressed(ImGuiKey.Home) -> controller.toStart()
             ImGui.isKeyPressed(ImGuiKey.End) -> controller.toEnd()
-            ImGui.isKeyPressed(ImGuiKey.Escape) -> { controller.cancelDrag(); boxStart = null }
+            ImGui.isKeyPressed(ImGuiKey.Escape) -> escape()
+        }
+    }
+
+    private fun escape() {
+        if (controller.dragging || boxStart != null) {
+            controller.cancelDrag()
+            boxStart = null
+        } else {
+            controller.clearSelection()
         }
     }
 
