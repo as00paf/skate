@@ -36,6 +36,7 @@ class FittedMotion(val inner: Motion, private val hips: Int, private val localSh
     override fun rootMotion(params: AnimParameters, from: Float, to: Float, loop: Boolean, root: RootBone, settings: RootMotionSettings, out: RootDelta) =
         inner.rootMotion(params, from, to, loop, root, settings, out)
     override val warpWindows get() = inner.warpWindows
+    override val marks get() = inner.marks
 
     override fun evaluate(params: AnimParameters, normalizedTime: Float, out: Pose) {
         inner.evaluate(params, normalizedTime, out)

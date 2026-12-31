@@ -42,12 +42,13 @@ def check(move, skeleton):
 def write(move, skeleton, out):
     if move.name == "kickflip":
         pop, land = move.marks["pop"], move.marks["land"]
-        parts = [("skate_kickflip_crouch", 0., pop), ("skate_kickflip", pop, land), ("skate_kickflip_land", land, move.duration)]
+        parts = [("skate_kickflip_crouch", 0., pop, ("crouch", "snap")),
+                 ("skate_kickflip", pop, land, ("pop", "flick", "catch", "land")), ("skate_kickflip_land", land, move.duration, ())]
     else:
-        parts = [(f"skate_{move.name}_regular", 0., move.duration)]
-    for name, start, end in parts:
+        parts = [(f"skate_{move.name}_regular", 0., move.duration, None)]
+    for name, start, end, marks in parts:
         path = os.path.join(out, name + ".skanim")
-        motion.save(path, motion.bake(move, skeleton, start, end, name))
+        motion.save(path, motion.bake(move, skeleton, start, end, name, marks=marks))
         print(f"{path}: {end - start:.3f} s, {os.path.getsize(path) // 1024} KB")
 
 

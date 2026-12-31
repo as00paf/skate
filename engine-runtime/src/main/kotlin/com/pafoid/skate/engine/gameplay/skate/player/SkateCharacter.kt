@@ -1,6 +1,8 @@
 package com.pafoid.skate.engine.gameplay.skate.player
+import com.pafoid.skate.engine.animation.ClipMark
 import com.pafoid.skate.engine.animation.graph.ParameterDef
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.FootIkComponent
 import com.pafoid.skate.engine.ecs.components.LocomotionComponent
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
@@ -16,6 +18,7 @@ import com.pafoid.skate.engine.gameplay.skate.input.SkateInputContext
 import com.pafoid.skate.engine.gameplay.skate.input.SkateIntent
 import com.pafoid.skate.engine.gameplay.skate.input.SkateTrickInput
 import com.pafoid.skate.engine.gameplay.skate.input.TrickStyle
+import com.pafoid.skate.engine.gameplay.skate.skateboard.PreferredStance
 import com.pafoid.skate.engine.getComponent
 import org.joml.Quaternionf
 import org.joml.Vector3f
@@ -33,6 +36,9 @@ class SkateCharacter(
     /** Sinks the planted feet into soft ground. */
     val footIk: FootIkComponent? = null,
 ) {
+    /** The marks of the clip an animation request plays. */
+    private var marks: (String) -> List<ClipMark> = { emptyList() }
+
     /** Tricks, grinds and manuals between two flat-ground landings. */
     val combo = ComboTracker(comboState)
 
@@ -79,9 +85,12 @@ class SkateCharacter(
     /** Degrees, + = nose up too far. Stick forward corrects it. */
     val manualAngle: Float get() = skate.manualAngle
 
-    /** Board frame, timed by the trick flick's snap. */
+    val goofy: Boolean get() = skate.preferredStance == PreferredStance.GOOFY
+
+    /** Board frame, timed by the trick flick's snap. Goofy turns it the other way. */
     val mountSpin: Quaternionf?
         get() = trick?.let { t -> TrickSpin.of(t, trickProgress(t), snap = skate.tricks.trickFlick.snap) }
+            ?.also { if (goofy) it.set(it.x, -it.y, -it.z, it.w) }
 
     /** 0 at the pop, 1 at the catch. */
     private fun trickProgress(t: TrickType): Float {
@@ -160,12 +169,17 @@ class SkateCharacter(
         rider.sinkDepth = if (mounted) sink else 0f
         footIk?.sinkDepth = if (mounted) 0f else sink
         val motion = if (mounted) steps.get().update(skate, combo, input, dt) else walks.get().update(locomotion, input, dt)
-        if (skate.ollie) skate.popFlick.play(skate.tricks.popFlick) else skate.popFlick.advance(dt)
+        if (skate.ollie) popped() else skate.popFlick.advance(dt)
         if (!mounted) skate.popFlick.stop()
         rider.mountSpin = mountSpin
         boardFlick(rider.mountFlickOffset, rider.mountFlickRotation)
         trickFeet()
         return motion.copy(mount = request)
+    }
+
+    private fun popped() {
+        skate.popMarks = skate.popTrick?.let { skate.animations[it.name] }?.let(marks).orEmpty()
+        skate.popFlick.play(skate.tricks.popFlick)
     }
 
     /** A board in the hand is thrown down first; `MountSystem` flies it to the feet. */
@@ -229,7 +243,7 @@ class SkateCharacter(
                 go.getComponent<MountRiderComponent>() ?: return null,
                 go.getComponent<LocomotionComponent>() ?: return null,
                 go.getComponent<FootIkComponent>(),
-            )
+            ).also { it.marks = { state -> go.getComponent<Animator>()?.marksOf(state).orEmpty() } }
         }
     }
 }

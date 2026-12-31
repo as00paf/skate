@@ -77,14 +77,14 @@ Real timings come from the reference clips, frame by frame. Pictures of every st
 | Mark | In the samples | The game |
 |---|---|---|
 | `crouch` | 0.21 s | The deepest point: he stays here while the stick is pulled back |
-| `pop` | 0.42 s | The flick of the stick is the pop: the jump gets its impulse at once and the clip goes on from here |
+| `pop` | 0.33 s | The flick of the stick is the pop: the jump gets its impulse at once and the clip goes on from here |
 | `flick` | pop + 0.13 s | Sound |
 | `catch` | pop + 0.47 s | From here a landing counts; before it is a bail (today: 0.40 s) |
 | `land` | pop + 0.79 s | The jump's real landing. The time between `catch` and `land` stretches to fit |
 | `plant`, `toe_off` | 0.50 s, 0.70 s | Speed is added only between them (GPL-160) |
 
-The stretch is needed: a full ollie is in the air for 0.79 s, a short tap for only 0.62 s. It is not built yet, so a tapped
-kickflip lands on a small jump in the pose. Going the other way (the game decides, the clip is squeezed to fit) is what
+The stretch is needed: a full ollie is in the air for 0.79 s, a short tap for only 0.62 s. A hop that short also plays faster
+from the flick on, so that the legs do not rush at the end (ANI-98). Going the other way (the game decides, the clip is squeezed to fit) is what
 we have now, and it is why feet and board never agree.
 
 **Built for the samples, off for everyone else:**
@@ -97,21 +97,19 @@ we have now, and it is why feet and board never agree.
 the crouch could play. It is gone: the crouch now comes from the stick, and in the Buttons scheme from holding the pop
 button. The sample is cut at the pop, so `skate_kickflip` starts there and the crouch is `skate_kickflip_crouch`.
 
-For ANI-98 and ANI-100: standing up from the crouch takes 0.2 s in the sample, and the stick is faster than that. It has to
-start when the stick leaves the back position, and be quick enough to be done at the flick.
+Standing up from the crouch took 0.2 s in the first sample. ANI-98 made it 0.12 s from the deepest point to the pop
+(`crouch` 0.21 s, `pop` 0.33 s). It has to start when the stick leaves the back position.
 
 **Known limits of the samples:**
 
-- In the test project he pops without a crouch, as nothing plays the crouch clip yet (ANI-98). The video was filmed with the
+- In the test project he pops without a crouch, as nothing plays the crouch clip yet (it waits for INP-44's stick). The video was filmed with the
   delay still in place, so it shows the whole trick.
 
-- The marks are written in the clips but the engine does not read them yet; the test project repeats the numbers.
-- On a slope the board tilts and the feet do not follow it.
 - A push slides when the board is much slower or faster than 3.75 m/s, so the first push from standing slides.
 - A flip asked after the pop still gets the old look.
 
-**Goofy:** the same clips, mirrored. The engine can mirror a clip's bones; the `Mount` track has to be mirrored too. No
-second set to draw.
+**Goofy:** the same clips, mirrored. The bones and the `Mount` track are swapped left to right while he plays (ANI-98).
+No second set to draw.
 
 **Mongo:** one extra push clip and a skater setting, regular push by default. Goofy mirrors it as well.
 

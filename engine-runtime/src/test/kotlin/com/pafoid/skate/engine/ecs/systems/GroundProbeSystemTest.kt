@@ -114,6 +114,36 @@ class GroundProbeSystemTest {
         assertNull(state.groundSurface)
     }
 
+    /** Goes down 1 m for each metre along z. */
+    private object Slope : GroundQueries {
+        override fun raycast(from: Vector3f, to: Vector3f, layerMask: Int, exclude: IPhysicsBody3D?): PhysicsHit? =
+            if (from.y < -from.z || to.y > -from.z) {
+                null
+            } else {
+                PhysicsHit(null, Vector3f(from.x, -from.z, from.z), Vector3f(0f, 1f, 1f).normalize(), 0f)
+            }
+
+        override fun sphereCast(
+            radius: Float, from: Vector3f, to: Vector3f, layerMask: Int, exclude: IPhysicsBody3D?,
+        ): PhysicsHit? = raycast(from, to, layerMask, exclude)
+    }
+
+    @Test
+    fun FallProbe_FindsWhenAnArcMeetsTheGround() {
+        val body = RigidBody3D(80f)
+        fun seconds(up: Float, along: Float, ground: GroundQueries) =
+            FallProbe(ground, -1, body).seconds(Vector3f(0f, 0.05f, 0f), Vector3f(0f, up, along), 0.05f)
+
+        assertEquals(2f * 4f / 9.81f, seconds(4f, 0f, FlatFloor()), 1e-3f)
+        assertEquals(2f * (4f + 3f) / 9.81f, seconds(4f, 3f, Slope), 0.05f)
+    }
+
+    @Test
+    fun FallProbe_WithNoGroundBelow_IsNotANumber() {
+        val abovePlane = FallProbe(FlatFloor(), -1, RigidBody3D(80f))
+        assertTrue(abovePlane.seconds(Vector3f(0f, -5f, 0f), Vector3f(), 0.1f).isNaN())
+    }
+
     @Test
     fun GroundProbe_TuningFieldsRoundTripThroughTheConfig() {
         val state = GroundStateComponent(stepHeight = 0.7f, snapToGround = false)

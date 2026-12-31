@@ -20,7 +20,8 @@
     {
       "name": "jump",
       "motion": "jump",
-      "loop": false
+      "loop": false,
+      "mirrorBy": "goofy"
     },
     {
       "name": "falling idle",
@@ -55,42 +56,50 @@
     {
       "name": "ride_idle",
       "motion": "skate riding",
-      "loop": true
+      "loop": true,
+      "mirrorBy": "goofy"
     },
     {
       "name": "push",
       "motion": "push",
-      "loop": true
+      "loop": true,
+      "mirrorBy": "goofy"
     },
     {
       "name": "ride",
       "motion": "skate riding",
-      "loop": true
+      "loop": true,
+      "mirrorBy": "goofy"
     },
     {
       "name": "ollie",
       "motion": "ollie",
-      "loop": false
+      "loop": false,
+      "mirrorBy": "goofy"
     },
     {
       "name": "land",
       "motion": "land",
-      "loop": false
+      "loop": false,
+      "mirrorBy": "goofy"
     },
     {
       "name": "grind",
       "motion": "grind",
-      "loop": true
+      "loop": true,
+      "mirrorBy": "goofy"
     },
     {
       "name": "manual",
       "motion": "manual",
-      "loop": true
+      "loop": true,
+      "mirrorBy": "goofy"
     },
     {
       "name": "bail",
       "motion": "falling idle",
-      "loop": true
+      "loop": true,
+      "mirrorBy": "goofy"
     },
     {
       "name": "swim_tread",

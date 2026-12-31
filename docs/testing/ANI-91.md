@@ -15,8 +15,8 @@ must come from this branch's build.
 7. **Kickflip, on the keyboard:** hold **Space**, let go and press **J** in the same instant. `J` pressed even a little
    late gives the old kickflip. The new controls (INP-44) replace this.
 
-He does not crouch before the pop yet: the crouch is in its own clip, `skate_kickflip_crouch`, and ANI-98 plays it while
-the stick is pulled back. The videos in [docs/design/ANI-91](../design/ANI-91.md) show it.
+He does not crouch before the pop yet: the crouch is in its own clip, `skate_kickflip_crouch`, to be played while the stick
+is pulled back once the new controls (INP-44) are in. The videos in [docs/design/ANI-91](../design/ANI-91.md) show it.
 
 Only riding, the push and the kickflip are new. The other tricks keep the old poses.
 

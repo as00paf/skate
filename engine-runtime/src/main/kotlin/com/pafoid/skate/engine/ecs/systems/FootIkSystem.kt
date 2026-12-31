@@ -101,7 +101,7 @@ class FootIkSystem(private val queries: GroundQueries) : System() {
         }
         binder.pelvis?.let { it.offset.set(0f, ik.pelvisOffset - ik.sink, 0f); it.weight = pelvisWeight }
         tmpWorldToModel.set(world).invert()
-        if (deck.lock(go, ik, binder.deck, world, dt)) solveDeckFeet(go, animator, skeletonComponent, binder)
+        if (deck.lock(go, ik, binder, world, dt)) solveDeckFeet(go, animator, skeletonComponent, binder)
     }
 
     /**
@@ -114,7 +114,10 @@ class FootIkSystem(private val queries: GroundQueries) : System() {
         if (keepsItsPose(go, animator)) return
         val pose = skeletonComponent.pose
         val legs = binder.deck.filterNotNull()
-        if (!IkPass.solveAgain(animator.ik, pose.skeleton, pose.localTransforms, tmpWorldToModel, legs)) return
+        val again = IkPass.solveAgain(
+            animator.ik, pose.skeleton, pose.localTransforms, tmpWorldToModel, legs, binder.deckPelvis,
+        )
+        if (!again) return
         SkeletonMath.buildSkinMatrices(pose, skeletonComponent.matrixPalette)
         skeletonComponent.markPaletteDirty()
     }

@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.gameplay.SurfaceRide
 import kotlinx.serialization.Contextual
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
+import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
 
@@ -98,6 +99,10 @@ class MountRiderComponent(
     @Transient
     val tilt = MountTilt()
 
+    /** World space: takes the rider's pose from level ground onto the mount as it lies now. Identity on the flat. */
+    @Transient
+    val lean = Matrix4f()
+
     val hoverHeight: Float get() = (rideHeight - sinkDepth.coerceAtLeast(0f)).coerceAtLeast(minOf(rideHeight, MIN_HOVER))
 
     val cameraPreset: CameraPreset?
@@ -119,6 +124,7 @@ class MountRiderComponent(
         sinkDepth = 0f
         surface.release()
         tilt.level()
+        lean.identity()
     }
 
     companion object {

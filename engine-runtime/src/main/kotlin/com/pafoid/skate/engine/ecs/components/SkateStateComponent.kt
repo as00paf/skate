@@ -1,4 +1,5 @@
 package com.pafoid.skate.engine.ecs.components
+import com.pafoid.skate.engine.animation.ClipMark
 import com.pafoid.skate.engine.animation.graph.ParameterDef
 import com.pafoid.skate.engine.animation.graph.ParameterType
 import com.pafoid.skate.engine.animation.ik.CarrySide
@@ -25,6 +26,7 @@ import com.pafoid.skate.engine.gameplay.skate.player.SkateControllerConfig
 import com.pafoid.skate.engine.gameplay.skate.player.SkateState
 import com.pafoid.skate.engine.gameplay.skate.player.SkateSurfaceResponse
 import com.pafoid.skate.engine.gameplay.skate.player.SurfaceResponseTuning
+import com.pafoid.skate.engine.gameplay.skate.player.TrickClip
 import com.pafoid.skate.engine.gameplay.skate.player.TrickTuning
 import com.pafoid.skate.engine.gameplay.skate.player.TrickType
 import com.pafoid.skate.engine.gameplay.skate.skateboard.PreferredStance
@@ -116,6 +118,12 @@ class SkateStateComponent(
     /** What was asked with the pop: its clip plays through the jump. */
     @Transient var popTrick: TrickType? = null
 
+    /** Of the clip of [popTrick]; empty when it has none of its own. */
+    @Transient var popMarks: List<ClipMark> = emptyList()
+
+    /** Seconds into the clip of [popTrick]. */
+    @Transient var popClipTime: Float = 0f
+
     /** Null when none, e.g. rolled off a ledge. */
     @Transient var trick: TrickType? = null
     @Transient var trickTime: Float = 0f
@@ -140,7 +148,10 @@ class SkateStateComponent(
     val softenedImpact: Float get() = SkateSurfaceResponse.landingImpact(fallSpeed, responseSurface, surfaceResponse)
 
     /** Touching down now is a bail. */
-    val trickUnfinished: Boolean get() = trick?.let { trickTime < tricks.duration(it) } ?: false
+    val trickUnfinished: Boolean get() = trick?.let { trickTime < secondsToCatch(it) } ?: false
+
+    private fun secondsToCatch(trick: TrickType): Float =
+        TrickClip.caughtAfter(popMarks).takeIf { trick == popTrick } ?: tricks.duration(trick)
 
     override val animationParameters: List<ParameterDef> get() = ANIMATION_PARAMETERS
 
@@ -180,6 +191,8 @@ class SkateStateComponent(
         move.zero()
         requestedTrick = null
         popTrick = null
+        popMarks = emptyList()
+        popClipTime = 0f
         trick = null
         trickTime = 0f
         popFlick.stop()
@@ -194,6 +207,9 @@ class SkateStateComponent(
         const val P_LAND_IMPACT = "landImpact"
         const val P_MANUAL_BALANCE = "manualBalance"
         const val P_TURN = "turn"
+
+        /** A bool: riding states with this as `mirrorBy` play mirrored for a goofy rider. */
+        const val P_GOOFY = "goofy"
 
         /**
          * Units: `speed`, `verticalSpeed` (+ up) and `landImpact` in m/s, `airTime` in s, `manualBalance` and `turn` -1..1.

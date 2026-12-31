@@ -59,21 +59,7 @@ object IkPass {
             IkSolvers.globalOf(parents, locals, end).getTranslation(c.sourceEnd)
         }
 
-        for (c in rig.boneOffsets) {
-            if (c.weight <= 0f) continue
-            val bone = skeleton.getBoneByName(c.bone)?.index ?: continue
-            val goal = c.target
-            val offset = if (goal == null) toModelDirection(c.offset, c.space, worldToModel) else {
-                val way = toModel(goal, c.space, worldToModel).sub(IkSolvers.globalOf(parents, locals, bone).getTranslation(Vector3f()))
-                if (way.length() > c.maxDistance) way.normalize(c.maxDistance.coerceAtLeast(0f)) else way
-            }
-            offset.mul(c.weight)
-            val parent = parents[bone]
-            if (parent >= 0) IkSolvers.globalOf(parents, locals, parent).invert().transformDirection(offset)
-            val local = locals[bone]
-            local.setTranslation(local.m30() + offset.x, local.m31() + offset.y, local.m32() + offset.z)
-            solved++
-        }
+        for (c in rig.boneOffsets) if (moveBone(c, skeleton, parents, locals, worldToModel)) solved++
 
         for (c in rig.chains) {
             if (c.weight <= 0f) continue
@@ -104,23 +90,48 @@ object IkPass {
         return solved
     }
 
+    private fun moveBone(
+        c: BoneOffsetConstraint, skeleton: Skeleton, parents: IntArray, locals: Array<Matrix4f>,
+        worldToModel: Matrix4f?,
+    ): Boolean {
+        val bone = skeleton.getBoneByName(c.bone)?.index?.takeIf { c.weight > 0f } ?: return false
+        val goal = c.target
+        val offset = if (goal == null) {
+            toModelDirection(c.offset, c.space, worldToModel)
+        } else {
+            val from = IkSolvers.globalOf(parents, locals, bone).getTranslation(Vector3f())
+            val way = toModel(goal, c.space, worldToModel).sub(from)
+            if (way.length() > c.maxDistance) way.normalize(c.maxDistance.coerceAtLeast(0f)) else way
+        }
+        offset.mul(c.weight)
+        val parent = parents[bone]
+        if (parent >= 0) IkSolvers.globalOf(parents, locals, parent).invert().transformDirection(offset)
+        val local = locals[bone]
+        local.setTranslation(local.m30() + offset.x, local.m31() + offset.y, local.m32() + offset.z)
+        return true
+    }
+
     /**
      * Solves the [limbs] of the last [run] again from its pre-IK pose, with every constraint [rig] has on them: their
-     * targets moved after it. Does nothing when that run solved no IK.
+     * targets moved after it. The bone of [offset] is moved again before them. Does nothing when that run solved no IK.
      */
+    @Suppress("LongParameterList")
     fun solveAgain(
         rig: IkRig,
         skeleton: Skeleton,
         locals: Array<Matrix4f>,
         worldToModel: Matrix4f?,
         limbs: List<TwoBoneIkConstraint>,
+        offset: BoneOffsetConstraint? = null,
     ): Boolean {
         val base = rig.basePose?.takeIf { it.size == locals.size } ?: return false
-        limbs.flatMap { listOf(it.rootBone, it.midBone, it.endBone) }.distinct().forEach { name ->
+        val bones = limbs.flatMap { listOf(it.rootBone, it.midBone, it.endBone) } + listOfNotNull(offset?.bone)
+        bones.distinct().forEach { name ->
             skeleton.getBoneByName(name)?.index?.let { locals[it].set(base[it]) }
         }
         val ends = limbs.map { it.endBone }
         val parents = parentsOf(skeleton)
+        rig.boneOffsets.forEach { if (it.bone == offset?.bone) moveBone(it, skeleton, parents, locals, worldToModel) }
         rig.twoBone.forEach { if (it.endBone in ends) solveTwoBone(it, skeleton, parents, locals, worldToModel) }
         return true
     }

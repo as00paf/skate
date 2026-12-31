@@ -29,6 +29,7 @@ class MountFollowSystem : System() {
     private val clip = MountPose()
     private val clipPosition = Vector3f()
     private val clipRotation = Quaternionf()
+    private val level = Vector3f()
 
     override fun update(dt: Float) {
         riders.forEach { go ->
@@ -44,6 +45,7 @@ class MountFollowSystem : System() {
                 )
                 position.set(pose.position)
                 rotation.set(pose.rotation)
+                lean(mountRider, go.worldPosition, yaw)
                 mountRider.flight.underFeet(position, rotation, go.worldPosition, yaw)
                 val byClip = go.getComponent<Animator>()?.mountPose(clip) ?: 0f
                 rotation.transform(clip.position, clipPosition).add(position)
@@ -56,6 +58,11 @@ class MountFollowSystem : System() {
             }
             mount.setWorldPose(position, rotation)
         }
+    }
+
+    private fun lean(rider: MountRiderComponent, feet: Vector3f, yaw: Float) {
+        MountMath.mountPosition(feet, yaw, rider.mountOffset, level)
+        rider.lean.translation(position).rotate(rotation).rotateY(-yaw).translate(level.negate())
     }
 
     /** A flick ([flickOffset] in the heading frame, [flickRotation] in the mount's frame) sits under the spin. */

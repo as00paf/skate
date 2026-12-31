@@ -53,7 +53,8 @@ class ControllerFormatTest {
                         "loop": true,
                         "events": [],
                         "ik": {},
-                        "pinRoot": false
+                        "pinRoot": false,
+                        "mirrorBy": ""
                     }
                 ],
                 "transitions": [],
