@@ -23,11 +23,11 @@ object TraversalPose {
     fun bodyMoves(c: TraversalComponent, clip: MoveClip, footOffset: Float = 0f): RootAxes {
         val plan = c.plan
         val vault = plan?.hips
-        val climb = c.path?.hips
+        val climb = climbingHips(c)
         return when {
             c.state == TraversalState.VAULT && plan != null && vault != null ->
                 along(vault, c.time, footOffset + landingCrouch(plan, c, clip))
-            c.state == TraversalState.CLIMB_UP && climb != null -> along(climb, c.time, footOffset)
+            climb != null -> along(climb, c.time, footOffset)
             c.state == TraversalState.POLE -> ALL.copy(lean = c.climbHold?.pole?.lean ?: 0f)
             c.state == TraversalState.BARS -> RootAxes(place = underBar(c, clip))
             c.state == TraversalState.SWING -> {
@@ -84,10 +84,8 @@ object TraversalPose {
             TraversalState.WALL_CLIMB, TraversalState.LADDER, TraversalState.POLE, TraversalState.BARS,
             TraversalState.SWING,
             -> wrapped(c.time, clip)
-            TraversalState.SHIMMY -> {
-                val cycle = abs(clip.sideTravel)
-                if (cycle < MIN_CYCLE) Float.NaN else wrapped(c.time / cycle * clip.duration, clip)
-            }
+            TraversalState.SHIMMY -> shimmyTime(c, clip)
+            TraversalState.WALL_RUN_SIDE -> sideRunTime(c, clip)
             else -> Float.NaN
         }
     }
@@ -96,16 +94,33 @@ object TraversalPose {
     private fun along(share: Float, clip: MoveClip, part: ClosedFloatingPointRange<Float>): Float =
         held(part.start + share * (part.endInclusive - part.start), clip)
 
-    /** A clip asked for its very end starts over. */
-    private fun held(time: Float, clip: MoveClip) = time.coerceIn(0f, (clip.duration - END_MARGIN).coerceAtLeast(0f))
-
-    private fun wrapped(time: Float, clip: MoveClip) = time - floor(time / clip.duration) * clip.duration
-
     private val LOOPS =
         setOf(TraversalState.WALL_CLIMB, TraversalState.LADDER, TraversalState.POLE, TraversalState.SHIMMY)
+}
 
-    private const val END_MARGIN = 1e-3f
+private const val END_MARGIN = 1e-3f
 
-    /** Metres. */
-    private const val MIN_CYCLE = 0.05f
+/** Metres. */
+private const val MIN_CYCLE = 0.05f
+
+/** A clip asked for its very end starts over. */
+private fun held(time: Float, clip: MoveClip) = time.coerceIn(0f, (clip.duration - END_MARGIN).coerceAtLeast(0f))
+
+private fun wrapped(time: Float, clip: MoveClip) = time - floor(time / clip.duration) * clip.duration
+
+private fun shimmyTime(c: TraversalComponent, clip: MoveClip): Float {
+    val cycle = abs(clip.sideTravel)
+    return if (cycle < MIN_CYCLE) Float.NaN else wrapped(c.time / cycle * clip.duration, clip)
+}
+
+/** Slower than the clip when the run may last longer, so the clip never starts over on the wall. */
+private fun sideRunTime(c: TraversalComponent, clip: MoveClip): Float {
+    val longest = c.sideRun?.tuning?.maxTime ?: return Float.NaN
+    return held(c.time * clip.duration / longest.coerceAtLeast(clip.duration), clip)
+}
+
+private fun climbingHips(c: TraversalComponent): List<WarpPoint>? = when (c.state) {
+    TraversalState.CLIMB_UP -> c.path?.hips
+    TraversalState.WALL_RUN -> c.move?.hips
+    else -> null
 }
