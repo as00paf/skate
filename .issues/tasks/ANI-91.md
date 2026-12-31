@@ -1,8 +1,8 @@
 id: ANI-91
 title: Skate animations worth looking at: study, references, own clips
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-animation
 deps: 
 note: 
 created: 2026-12-31

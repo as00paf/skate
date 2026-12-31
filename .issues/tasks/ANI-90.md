@@ -1,6 +1,6 @@
 id: ANI-90
 title: Parkour moves flow into each other
-status: doing
+status: done
 priority: P2
 assignee: skate-animation
 deps: 
