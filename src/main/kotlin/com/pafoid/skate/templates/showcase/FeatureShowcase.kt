@@ -35,6 +35,7 @@ import com.pafoid.skate.engine.assets.meta.ModelImportSettings
 import com.pafoid.skate.engine.assets.meta.TextureCompression
 import com.pafoid.skate.engine.assets.meta.TextureImportSettings
 import com.pafoid.skate.engine.assets.prefab.MaterialType
+import com.pafoid.skate.engine.assets.prefab.Jimbo
 import com.pafoid.skate.engine.assets.prefab.PrefabCatalog
 import com.pafoid.skate.engine.assets.prefab.PrefabStore
 import com.pafoid.skate.engine.assets.prefab.PrefabType
@@ -775,7 +776,7 @@ object FeatureShowcase {
     const val ITEMS_WEARER = "[Items] Mannequin"
 
     const val SKIN_MATERIAL = "Ch06_body"
-    val WEARER_SKIN_TINT: Vector4f get() = Vector4f(0.8f, 0.68f, 0.6f, 1f)
+    val WEARER_ACCENT: Vector4f get() = Vector4f(0.6f, 0.82f, 0.2f, 1f)
     const val ITEMS_CHEST = "[Items] Chest"
 
     const val ITEMS_PLAYER = "[Items] Player (T, then F picks up, B opens the equip screen)"
@@ -834,9 +835,9 @@ object FeatureShowcase {
     const val AI_RUSHER_SIGHT = 10f
     const val AI_GUARD_DAMAGE = 2f
     const val AI_GUARD_COOLDOWN = 1.5f
-    val AI_GUARD_TINT: Vector4f get() = Vector4f(0.45f, 0.55f, 0.85f, 1f)
-    val AI_RUSHER_TINT: Vector4f get() = Vector4f(0.85f, 0.35f, 0.3f, 1f)
-    val AI_FOLLOWER_TINT: Vector4f get() = Vector4f(0.4f, 0.8f, 0.45f, 1f)
+    val AI_GUARD_TINT: Vector4f get() = Jimbo.ACCENT
+    val AI_RUSHER_TINT: Vector4f get() = Vector4f(0.9f, 0.08f, 0.05f, 1f)
+    val AI_FOLLOWER_TINT: Vector4f get() = Vector4f(0.1f, 0.75f, 0.15f, 1f)
 
     fun guardProfile(): AiProfile = AiProfile(
         sightRange = AI_GUARD_SIGHT, reactionTime = 0.6f, preferredRange = 6f, aimError = 4f, burstShots = 1,
@@ -2753,7 +2754,7 @@ object FeatureShowcase {
 
         private fun aiCharacter(name: String, pos: Vector3f, tint: Vector4f): GameObject {
             val clips = listOf(EngineDefaults.Animations.IDLE_0, EngineDefaults.Animations.RUNNING, EngineDefaults.Animations.JUMP, EngineDefaults.Animations.FALLING_IDLE)
-            return prefabs.spawnAnimatedCharacter(name, pos, EngineDefaults.Animations.WALKING, clips).apply {
+            return prefabs.spawnAnimatedCharacter(name, pos, EngineDefaults.Animations.WALKING, clips, accent = tint).apply {
                 getComponent<Animator>()?.rootMotion = RootMotionSettings(enabled = true, vertical = true)
                 addComponent(CharacterBody3D(radius = WALKER_RADIUS, height = WALKER_HEIGHT - 2f * WALKER_RADIUS, mass = WALKER_MASS))
                 addComponent(InputStateComponent(source = InputSource.AI))
@@ -2761,7 +2762,6 @@ object FeatureShowcase {
                 addComponent(GroundStateComponent())
                 addComponent(LocomotionComponent().apply { animations = animations + ("IDLE" to "idle_0") })
                 addComponent(CharacterAnimationComponent())
-                addComponent(AppearanceComponent(SKIN_MATERIAL, Vector4f(tint)))
             }
         }
 
@@ -2946,10 +2946,9 @@ object FeatureShowcase {
         private fun surfaced(go: GameObject, surface: String) = go.apply { requireMaterial().surface = surface }
 
         private fun items() {
-            add(prefabs.spawnAnimatedCharacter(ITEMS_WEARER, at("items", -1f, 0f, 0f), EngineDefaults.Animations.IDLE_0)
+            add(prefabs.spawnAnimatedCharacter(ITEMS_WEARER, at("items", -1f, 0f, 0f), EngineDefaults.Animations.IDLE_0, accent = WEARER_ACCENT)
                 .addComponent(EquipmentComponent(linkedMapOf("HEAD" to ItemStack(ITEMS_HAT, 1), "EYES" to ItemStack(SkateItems.GLASSES, 1),
-                    "TORSO" to ItemStack(SkateItems.JACKET, 1))))
-                .addComponent(AppearanceComponent(SKIN_MATERIAL, Vector4f(WEARER_SKIN_TINT), mutableListOf(EngineDefaults.Tattoos.STAR)))
+                    "TORSO" to ItemStack(ShowcaseCloth.JACKET_ITEM, 1))))
                 .addComponent(InventoryComponent(capacity = 4).apply { inventory.put(ItemStack(SkateItems.GLASSES, 1)) })
                 .addComponent(HealthComponent(max = 100f, current = 65f)))
             add(mesh(ITEMS_CHEST, EngineDefaults.Models.CUBE, at("items", 1.5f, 0.35f, 0f), Vector3f(0.6f, 0.35f, 0.4f),
@@ -2972,7 +2971,7 @@ object FeatureShowcase {
                 addComponent(GroundStateComponent())
                 addComponent(LocomotionComponent().apply { animations = animations + ("IDLE" to "idle_0") })
                 addComponent(CharacterAnimationComponent())
-                addComponent(InventoryComponent(capacity = ITEMS_PLAYER_CAPACITY).apply { inventory.put(ItemStack(SkateItems.JACKET, 1)) })
+                addComponent(InventoryComponent(capacity = ITEMS_PLAYER_CAPACITY).apply { inventory.put(ItemStack(ShowcaseCloth.JACKET_ITEM, 1)) })
                 addComponent(EquipmentComponent())
                 addComponent(TakeControlComponent(cameraName = ITEMS_PLAYER_CAMERA))
             })

@@ -1,10 +1,11 @@
-"""Builds the engine's default humanoid, a jointed mannequin (AST-130), on the default skeleton. Our own work, no outside mesh.
+"""Builds Jimbo, the engine's default humanoid, a jointed mannequin (AST-130), on the default skeleton, and his jacket. Our own work, no outside mesh.
 
-    blender --background --factory-startup --python-exit-code 1 --python tools/scripts/humanoid.py -- assets/Models/humanoid.glb
+    blender --background --factory-startup --python-exit-code 1 --python tools/scripts/jimbo.py -- assets/Models/jimbo.glb
+    the same with -- jacket src/main/resources/templates/showcase/models/ShowcaseJacket.glb
 
-Usage: the line above. Needs Blender 5 (its python brings numpy) and humanoid_kit.py. The mesh names are the default character's part names, the bones are
-humanoid_rig.json's. Every ball sits exactly on its bone's joint, so it stays whole however far the joint bends. The accent (material humanoid_accent) is white here,
-because an AppearanceComponent's tint multiplies: that tint is the one colour to change, blue by default."""
+Usage: the lines above. Needs Blender 5 (its python brings numpy) and jimbo_kit.py. The mesh names are the default character's part names, the bones are
+jimbo_rig.json's. Every ball sits exactly on its bone's joint, so it stays whole however far the joint bends. The accent is the material
+jimbo_accent, blue in the file; an AppearanceComponent's tint replaces the colour of a material whose name ends in _accent."""
 import os
 import sys
 
@@ -12,7 +13,7 @@ import numpy as np
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from humanoid_kit import J, Model, frame, smooth, unit
+from jimbo_kit import J, NAMES, Mesh, Model, colour, frame, outline, smooth, unit, write_glb
 
 UP = (np.array((1.0, 0, 0)), np.array((0, 0, 1.0)), np.array((0, 1.0, 0)))                # a block that stands: across, front, along
 AHEAD = (np.array((1.0, 0, 0)), np.array((0, 1.0, 0)), np.array((0, 0, 1.0)))               # a plate that faces the front
@@ -152,6 +153,7 @@ def skull(m, rings, count, bevel):
 
 
 LOOKS = {"shell": ("B9B1A4", 1.0, "body"), "joint": ("41444A", .80, "body"), "accent": ("FFFFFF", .85, "accent")}
+MATERIALS = {"body": "FFFFFF", "accent": "1A6BF2"}
 
 
 def head(m):
@@ -166,8 +168,8 @@ def head(m):
     m.scale = None
 
 
-def humanoid(out):
-    m = Model("Humanoid", LOOKS)
+def jimbo(out):
+    m = Model("Jimbo", LOOKS, MATERIALS)
     body(m, dict(
         chest=[(1.222, .080, .064, .032, -.010), (1.29, .108, .085, .040, -.012), (1.385, .164, .108, .048, -.018), (1.460, .180, .102, .048, -.028), (1.536, .096, .068, .036, -.034)],
         upper_waist=(.080, .074, .064), belly=[(1.106, .076, .062, .034, -.008), (1.196, .080, .064, .034, -.012)], waist=(.082, .078, .066),
@@ -185,5 +187,73 @@ def humanoid(out):
     m.save(out)
 
 
+
+def tube(rows, corners=5):
+    """A surface through rounded rectangles: rows of (centre, across, front, half across, half front, corner radius, {bone: share}). Its ends stay open."""
+    n = 4 * (corners + 1)
+    v, faces, share = [], [], []
+    for at, across, front, w, d, r, bones in rows:
+        o = outline(w, d, r, corners)
+        v += list(at + across * o[:, :1] + front * o[:, 1:])
+        s = np.zeros(len(NAMES))
+        for b, q in bones.items():
+            s[NAMES.index(b)] = q
+        share += [s] * n
+    for i in range(len(rows) - 1):
+        faces += [(i * n + k, i * n + (k + 1) % n, (i + 1) * n + (k + 1) % n, (i + 1) * n + k) for k in range(n)]
+    return Mesh(v, faces, flat=70), np.array(share)
+
+
+def between(x, marks):
+    """Shares at x between (place, bone) marks, with a soft change from one to the next."""
+    for (a, one), (b, two) in zip(marks, marks[1:]):
+        if x <= b:
+            t = np.clip((x - a) / (b - a), 0, 1)
+            t = t * t * (3 - 2 * t)
+            return {one: 1 - t, two: t} if one != two else {one: 1.0}
+    return {marks[-1][1]: 1.0}
+
+
+def jacket(out):
+    """A plain jacket cut to his body, with room for the balls of his shoulders and elbows: torso with collar and hem, two sleeves with cuffs, a zip."""
+    x, y, z = np.eye(3)
+    spine = [(1.00, "Hips"), (J["Spine"][1] + .02, "Spine"), (J["Spine1"][1] + .02, "Spine1"), (J["Spine2"][1] + .02, "Spine2"), (1.54, "Spine2"), (1.60, "Neck")]
+    sizes = smooth([(.985, .137, .114, .055, -.010), (1.10, .131, .106, .055, -.010), (1.24, .140, .108, .055, -.012), (1.385, .186, .130, .062, -.018), (1.460, .212, .126, .066, -.028), (1.505, .196, .104, .066, -.031),
+                    (1.540, .128, .084, .058, -.031), (1.560, .080, .074, .058, -.029), (1.592, .069, .072, .062, -.024)], 30)
+    body = [(np.array((0, h, c)), x, z, w, d, r, between(h, spine)) for h, w, d, r, c in sizes]
+    inside = lambda row, up, by: (row[0] + y * up, row[1], row[2], row[3] - by, row[4] - by, max(row[5] - by, .01), row[6])
+    hem = [inside(body[0], .040, .016), inside(body[0], .004, .010), inside(body[0], -.002, .004)]
+    collar = [inside(body[-1], .003, .004), inside(body[-1], -.001, .009), inside(body[-1], -.030, .012)]
+    parts = [("jacket", 0, tube(hem + body + collar))]
+    for side, k in (("Left", 1), ("Right", -1)):
+        u, e, w = J[side + "Arm"], J[side + "ForeArm"], J[side + "Hand"]
+        rows = []
+        across, front, along = frame(u, e, z)
+        low_across, low_front, low_along = frame(e, w, z)
+        upper, lower = np.linalg.norm(e - u), np.linalg.norm(w - e)
+        for q in np.radians(np.linspace(-80, 0, 6)):       # a dome about the shoulder's joint, so it stays whole when the arm turns
+            size = .065 * np.cos(q) + .002
+            rows.append((u + along * .065 * np.sin(q), across, front, size, size, 1.0, {side + "Arm": 1.0}))
+        for s, size in smooth([(.035, .0655), (.12, .061), (upper - .03, .060), (upper + .03, .061), (upper + .10, .055), (upper + lower - .030, .043)], 15):
+            over = s - upper
+            at = u + along * s if over <= 0 else e + low_along * over
+            t = np.clip(over / .08 + .5, 0, 1)
+            rows.append((at, unit(across * (1 - t) + low_across * t), unit(front * (1 - t) + low_front * t), size, size, size * .62, between(s, [(upper - .022, side + "Arm"), (upper + .022, side + "ForeArm")])))
+        last = rows[-1]
+        rows += [(last[0] + low_along * q, last[1], last[2], last[3] - by, last[4] - by, last[5] - by, last[6]) for q, by in ((.003, .004), (.001, .008), (-.030, .010))]
+        parts.append(("jacket", 0, tube(rows)))
+        cap = [(e + low_along * .053 * np.sin(q), low_across, low_front, .053 * np.cos(q) + .001, .053 * np.cos(q) + .001, 1.0, {side + "ForeArm": 1.0}) for q in np.radians(np.linspace(-85, 40, 9))]
+        parts.append(("jacket", 0, tube(cap)))            # the elbow of a bent arm, where the sleeve's bend goes flat
+    zip_rows = [(np.array((0, h, c + d + .0005)), x, z, .0055, .0026, .002, between(h, spine)) for h, w, d, r, c in sizes if .99 < h < 1.585]
+    parts.append(("jacket_zip", 1, tube(zip_rows, 1)))
+    merged = {}
+    for name, look, (m, share) in parts:
+        merged.setdefault((name, look), []).append((m.v[m.t].reshape(-1, 3), m.normal.reshape(-1, 3), share[m.t].reshape(-1, len(NAMES))))
+    plain = lambda name, tint, rough: {"name": name, "pbrMetallicRoughness": {"baseColorFactor": colour(tint) + [1.0], "metallicFactor": 0.0, "roughnessFactor": rough}}
+    write_glb(out, "JimboJacket", [(name, look, *(np.concatenate([c[i] for c in chunks]) for i in (0, 1)), None, None, np.concatenate([c[2] for c in chunks])) for (name, look), chunks in merged.items()],
+              [plain("jacket", "CC5214", .85), plain("jacket_zip", "2B2D31", .6)])
+
+
 if __name__ == "__main__":
-    humanoid(sys.argv[sys.argv.index("--") + 1])
+    args = sys.argv[sys.argv.index("--") + 1:]
+    jacket(args[1]) if args[0] == "jacket" else jimbo(args[0])

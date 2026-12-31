@@ -1,11 +1,11 @@
-"""Bevelled blocks, balls, the baked texture atlas and the glTF file of the default humanoid (AST-130), for humanoid.py beside it.
+"""Bevelled blocks, balls, the baked texture atlas and the glTF files of Jimbo, the default humanoid (AST-130), for jimbo.py beside it.
 
-Usage: imported by humanoid.py, not run alone. Needs Blender 5, whose python brings bpy, mathutils and numpy.
+Usage: imported by jimbo.py, not run alone. Needs Blender 5, whose python brings bpy, mathutils and numpy.
 
 Every piece is made twice from the same numbers: a fine one with round bevels, seams and grooves, and a light one that is saved. What the light one lacks is baked
 into the atlas: colour with shading and worn edges, normals, roughness. Left and right pieces share their place in it.
 
-Metres, in the engine's own axes: +Y up, facing +Z, the left side at +X. humanoid_rig.json holds the 65 bones [name, parent, translation, rotation] at rest;
+Metres, in the engine's own axes: +Y up, facing +Z, the left side at +X. jimbo_rig.json holds the 65 bones [name, parent, translation, rotation] at rest;
 every clip of the engine is made for these names and this pose."""
 import json
 import os
@@ -16,7 +16,7 @@ import bpy
 import numpy as np
 from mathutils.bvhtree import BVHTree
 
-with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "humanoid_rig.json")) as _f:
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "jimbo_rig.json")) as _f:
     RIG = json.load(_f)
 _PREFIX = RIG[0][0][: -len("Hips")]
 NAMES = [r[0][len(_PREFIX):] for r in RIG]
@@ -74,7 +74,7 @@ def smooth(points, count):
     return np.array(out)
 
 
-def _outline(w, d, r, n):
+def outline(w, d, r, n):
     """A rounded rectangle, 4 * (n + 1) points."""
     r = min(r, w * .999, d * .999)
     out = []
@@ -186,9 +186,9 @@ class Piece:
 
 
 class Model:
-    def __init__(self, name, looks):
-        """looks: {name: (hex colour, roughness, material)}."""
-        self.name, self.looks, self.pieces, self.scale = name, looks, [], None
+    def __init__(self, name, looks, materials):
+        """looks: {name: (hex colour, roughness, material)}; materials: {material: the hex colour its part of the atlas is multiplied by}."""
+        self.name, self.looks, self.materials, self.pieces, self.scale = name, looks, materials, [], None
 
     def _add(self, fine, light, bone, part, look, detail, ball=False):
         move = (lambda v: v) if self.scale is None else (lambda v: self.scale[0] + (np.array(v) - self.scale[0]) * self.scale[1])
@@ -229,7 +229,7 @@ class Model:
             n = 4 * (corners + 1)
             v, faces, tone = [], [], []
             for q, _ in seq:
-                o = _outline(q[1], q[2], q[3], corners)
+                o = outline(q[1], q[2], q[3], corners)
                 v += list(origin + along * q[0] + across * (o[:, :1] + q[4]) + front * (o[:, 1:] + q[5]))
             for i in range(len(seq) - 1):
                 for k in range(n):
@@ -261,7 +261,7 @@ class Model:
         u = u if right else -u
         uv = [((u[k], h[i]), (u[k + 1], h[i]), (u[k + 1], h[i + 1]), (u[k], h[i + 1])) for i in range(len(seq) - 1) for k in range(n)]
         for q, top in ((seq[0][0], False), (seq[-1][0], True)):
-            o = _outline(q[1], q[2], q[3], corners)
+            o = outline(q[1], q[2], q[3], corners)
             uv.append([(x if top == right else -x, y) for x, y in (o if top else o[::-1])])
         chart = [0] * (len(faces) - 2) + [1, 2]
         self._add(fine, (v, faces, None, uv, chart), bone, part, look, detail)
@@ -499,61 +499,69 @@ class Model:
     def save(self, path):
         print(f"{self.name}: {self._trim()} hidden triangles dropped, {self._pack():.0f} pixels a metre")
         maps = self._bake()
-        looks = list(dict.fromkeys(q[2] for q in self.looks.values()))
+        looks = list(self.materials)
         groups = {}
         for p in self.pieces:
             m = p.light
-            groups.setdefault((p.part, self.looks[p.look][2]), []).append([q.reshape(-1, q.shape[-1]) for q in (m.v[m.t], m.normal, m.tangent, m.uv / ATLAS, p.share()[m.t])])
-        blob, views, accessors, meshes, count, total, used = bytearray(), [], [], [], {}, 0, set()
+            groups.setdefault((p.part, looks.index(self.looks[p.look][2])), []).append([q.reshape(-1, q.shape[-1]) for q in (m.v[m.t], m.normal, m.tangent, m.uv / ATLAS, p.share()[m.t])])
+        parts = [(part, look, *(np.concatenate([c[i] for c in chunks]) for i in range(5))) for (part, look), chunks in sorted(groups.items())]
+        images = [(f"jimbo_{n}", jpeg(q, quality)) for n, q, quality in zip(("colour", "relief", "shine"), maps, (90, 90, 88))]
+        materials = [{"name": f"jimbo_{name}", "normalTexture": {"index": 1}, "pbrMetallicRoughness": {
+            "baseColorFactor": colour(tint) + [1.0], "baseColorTexture": {"index": 0}, "metallicFactor": 0.0, "metallicRoughnessTexture": {"index": 2}}} for name, tint in self.materials.items()]
+        write_glb(path, self.name, parts, materials, images)
 
-        def view(data, target=None):
-            while len(blob) % 4:
-                blob.append(0)
-            views.append({"buffer": 0, "byteOffset": len(blob), "byteLength": len(data)} | ({"target": target} if target else {}))
-            blob.extend(data)
-            return len(views) - 1
 
-        def put(data, kind, code, target=None, bounds=False):
-            a = {"bufferView": view(data.tobytes(), target), "componentType": code, "count": len(data), "type": kind}
-            if bounds:
-                a |= {"min": data.min(axis=0).tolist(), "max": data.max(axis=0).tolist()}
-            accessors.append(a)
-            return len(accessors) - 1
-        for (part, look), chunks in sorted(groups.items()):
-            v, n, t, uv, share = (np.concatenate([c[i] for c in chunks]) for i in range(5))
-            key = np.concatenate([np.round(v * 1e5), np.round(n * 50), np.round(t * 50), np.round(uv * ATLAS * 8)], axis=1).astype(np.int64)
-            _, first, index = np.unique(key, axis=0, return_index=True, return_inverse=True)
-            index, share = index.reshape(-1), share[first]
-            ids = np.argsort(-share, axis=1)[:, :4]
-            w = np.take_along_axis(share, ids, 1)
-            w /= w.sum(axis=1, keepdims=True)
-            ids[w == 0] = 0
-            used |= set(ids[w > 0].tolist())
-            at = {"POSITION": put(v[first].astype("<f4"), "VEC3", 5126, 34962, True), "NORMAL": put(n[first].astype("<f4"), "VEC3", 5126, 34962),
-                  "TANGENT": put(np.column_stack([t[first], np.ones(len(first))]).astype("<f4"), "VEC4", 5126, 34962), "TEXCOORD_0": put(uv[first].astype("<f4"), "VEC2", 5126, 34962),
-                  "JOINTS_0": put(ids.astype("<u2"), "VEC4", 5123, 34962), "WEIGHTS_0": put(w.astype("<f4"), "VEC4", 5126, 34962)}
-            meshes.append({"name": part, "primitives": [{"attributes": at, "indices": put(index.astype("<u2"), "SCALAR", 5123, 34963), "material": looks.index(look)}]})
-            count[part] = count.get(part, 0) + len(index) // 3
-            total += len(first)
-        images = [{"mimeType": "image/jpeg", "name": f"humanoid_{n}", "bufferView": view(jpeg(q, quality))} for n, q, quality in zip(("colour", "relief", "shine"), maps, (90, 90, 88))]
-        nodes = [{"name": r[0], "translation": r[2], "rotation": r[3]} for r in RIG]
-        for i, r in enumerate(RIG):
-            if r[1] >= 0:
-                nodes[r[1]].setdefault("children", []).append(i)
-        bodies = [{"name": f"{self.name}_{m['name']}_{i}", "mesh": i, "skin": 0} for i, m in enumerate(meshes)]
-        inverse = np.array([np.linalg.inv(b).T for b in BIND], "<f4").reshape(-1, 16)
-        materials = [{"name": f"humanoid_{name}", "normalTexture": {"index": 1},
-                      "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicFactor": 0.0, "metallicRoughnessTexture": {"index": 2}}} for name in looks]
-        doc = {"asset": {"version": "2.0", "generator": "tools/scripts/humanoid.py"}, "scene": 0, "scenes": [{"nodes": [0] + [len(nodes) + i for i in range(len(bodies))]}],
-               "nodes": nodes + bodies, "meshes": meshes, "materials": materials, "images": images, "samplers": [{"wrapS": 33071, "wrapT": 33071, "magFilter": 9729, "minFilter": 9987}],
-               "textures": [{"source": i, "sampler": 0} for i in range(3)], "skins": [{"joints": list(range(len(RIG))), "skeleton": 0, "inverseBindMatrices": put(inverse, "MAT4", 5126)}],
-               "accessors": accessors, "bufferViews": views}
+def write_glb(path, name, parts, materials, images=()):
+    """A model on the default skeleton. parts: (mesh name, material number, positions, normals, tangents or None, uv or None, bone shares), three rows a triangle."""
+    blob, views, accessors, meshes, count, total, used = bytearray(), [], [], [], {}, 0, set()
+
+    def view(data, target=None):
         while len(blob) % 4:
             blob.append(0)
-        doc["buffers"] = [{"byteLength": len(blob)}]
-        text = json.dumps(doc, separators=(",", ":")).encode()
-        text += b" " * (-len(text) % 4)
-        with open(path, "wb") as out:
-            out.write(struct.pack("<4sII", b"glTF", 2, 28 + len(text) + len(blob)) + struct.pack("<I4s", len(text), b"JSON") + text + struct.pack("<I4s", len(blob), b"BIN\0") + blob)
-        print(count)
-        print(f"{self.name}: {sum(count.values())} triangles, {total} vertices, {len(meshes)} meshes, {len(used)} skinned bones, {28 + len(text) + len(blob)} bytes")
+        views.append({"buffer": 0, "byteOffset": len(blob), "byteLength": len(data)} | ({"target": target} if target else {}))
+        blob.extend(data)
+        return len(views) - 1
+
+    def put(data, kind, code, target=None, bounds=False):
+        a = {"bufferView": view(data.tobytes(), target), "componentType": code, "count": len(data), "type": kind}
+        if bounds:
+            a |= {"min": data.min(axis=0).tolist(), "max": data.max(axis=0).tolist()}
+        accessors.append(a)
+        return len(accessors) - 1
+    for part, look, v, n, t, uv, share in parts:
+        key = np.concatenate([np.round(v * 1e5), np.round(n * 50)] + ([np.round(t * 50), np.round(uv * ATLAS * 8)] if t is not None else []), axis=1).astype(np.int64)
+        _, first, index = np.unique(key, axis=0, return_index=True, return_inverse=True)
+        index, share = index.reshape(-1), share[first]
+        ids = np.argsort(-share, axis=1)[:, :4]
+        w = np.take_along_axis(share, ids, 1)
+        w /= w.sum(axis=1, keepdims=True)
+        ids[w == 0] = 0
+        used |= set(ids[w > 0].tolist())
+        at = {"POSITION": put(v[first].astype("<f4"), "VEC3", 5126, 34962, True), "NORMAL": put(n[first].astype("<f4"), "VEC3", 5126, 34962)}
+        if t is not None:
+            at |= {"TANGENT": put(np.column_stack([t[first], np.ones(len(first))]).astype("<f4"), "VEC4", 5126, 34962), "TEXCOORD_0": put(uv[first].astype("<f4"), "VEC2", 5126, 34962)}
+        at |= {"JOINTS_0": put(ids.astype("<u2"), "VEC4", 5123, 34962), "WEIGHTS_0": put(w.astype("<f4"), "VEC4", 5126, 34962)}
+        meshes.append({"name": part, "primitives": [{"attributes": at, "indices": put(index.astype("<u2"), "SCALAR", 5123, 34963), "material": look}]})
+        count[part] = count.get(part, 0) + len(index) // 3
+        total += len(first)
+    pictures = [{"mimeType": "image/jpeg", "name": n, "bufferView": view(data)} for n, data in images]
+    nodes = [{"name": r[0], "translation": r[2], "rotation": r[3]} for r in RIG]
+    for i, r in enumerate(RIG):
+        if r[1] >= 0:
+            nodes[r[1]].setdefault("children", []).append(i)
+    bodies = [{"name": f"{name}_{m['name']}_{i}", "mesh": i, "skin": 0} for i, m in enumerate(meshes)]
+    inverse = np.array([np.linalg.inv(b).T for b in BIND], "<f4").reshape(-1, 16)
+    doc = {"asset": {"version": "2.0", "generator": "tools/scripts/jimbo.py"}, "scene": 0, "scenes": [{"nodes": [0] + [len(nodes) + i for i in range(len(bodies))]}],
+           "nodes": nodes + bodies, "meshes": meshes, "materials": materials, "skins": [{"joints": list(range(len(RIG))), "skeleton": 0, "inverseBindMatrices": put(inverse, "MAT4", 5126)}],
+           "accessors": accessors, "bufferViews": views}
+    if pictures:
+        doc |= {"images": pictures, "samplers": [{"wrapS": 33071, "wrapT": 33071, "magFilter": 9729, "minFilter": 9987}], "textures": [{"source": i, "sampler": 0} for i in range(len(pictures))]}
+    while len(blob) % 4:
+        blob.append(0)
+    doc["buffers"] = [{"byteLength": len(blob)}]
+    text = json.dumps(doc, separators=(",", ":")).encode()
+    text += b" " * (-len(text) % 4)
+    with open(path, "wb") as out:
+        out.write(struct.pack("<4sII", b"glTF", 2, 28 + len(text) + len(blob)) + struct.pack("<I4s", len(text), b"JSON") + text + struct.pack("<I4s", len(blob), b"BIN\0") + blob)
+    print(count)
+    print(f"{name}: {sum(count.values())} triangles, {total} vertices, {len(meshes)} meshes, {len(used)} skinned bones, {28 + len(text) + len(blob)} bytes")

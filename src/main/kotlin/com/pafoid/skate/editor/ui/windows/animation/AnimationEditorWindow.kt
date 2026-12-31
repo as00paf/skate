@@ -200,7 +200,7 @@ class AnimationEditorWindow(
         val rigLabel = labelIf(rigFits, "lbl.animation_editor.rig")
         ImGui.setNextItemWidth(rigRoom.coerceIn(1f, RIG_W))
         val rigs = TargetRig.entries
-        val rigKeys = mapOf(TargetRig.SKATER to "lbl.mocap.target.skater", TargetRig.SELECTED to "lbl.mocap.target.selected")
+        val rigKeys = mapOf(TargetRig.JIMBO to "lbl.mocap.target.jimbo", TargetRig.SELECTED to "lbl.mocap.target.selected")
         if (ImGui.beginCombo(rigLabel, strings.getString(rigKeys.getValue(controller.rig)))) {
             for (r in rigs) if (ImGui.selectable(strings.getString(rigKeys.getValue(r)), r == controller.rig)) controller.rig = r
             ImGui.endCombo()

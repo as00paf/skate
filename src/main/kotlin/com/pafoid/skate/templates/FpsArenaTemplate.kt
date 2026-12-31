@@ -442,7 +442,7 @@ object FpsArenaTemplate : ProjectTemplate {
     private fun enemy(prefabs: PrefabsGenerator, name: String, kind: EnemyKind, at: Vector3f): GameObject {
         val clips = listOf(EngineDefaults.Animations.IDLE_0, EngineDefaults.Animations.RUNNING, EngineDefaults.Animations.JUMP, EngineDefaults.Animations.FALLING_IDLE)
         val feet = Vector3f(at).add(0f, 0.05f, 0f)
-        return prefabs.spawnAnimatedCharacter(name, feet, EngineDefaults.Animations.WALKING, clips).apply {
+        return prefabs.spawnAnimatedCharacter(name, feet, EngineDefaults.Animations.WALKING, clips, accent = kind.color).apply {
             getComponent<Transform>()?.rotation?.y = 180f
             getComponent<RenderComponent>()?.material = material(kind.color)
             getComponent<Animator>()?.controllerPath = HUMANOID_CONTROLLER

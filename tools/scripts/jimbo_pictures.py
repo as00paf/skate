@@ -1,8 +1,8 @@
-"""The pictures of the default humanoid beside James (AST-130): writes a skate batch file that builds a throw-away scene and captures it.
+"""The pictures of Jimbo beside James (AST-130): writes a skate batch file that builds a throw-away scene and captures it.
 
-    skate create Looks --folder <folder>            then humanoid.py -- <folder>/Looks/Assets/Models/humanoid.glb
+    skate create Looks --folder <folder>            then jimbo.py -- <folder>/Looks/Assets/Models/jimbo.glb
     copy assets/Animations/{Skate,Parkour,Combat,Swim} of this repo to <folder>/Looks/Assets/Animations
-    python3 tools/scripts/humanoid_pictures.py out.jsonl [idle] [close] [run] [moves] [accent] [worn] [clips]
+    python3 tools/scripts/jimbo_pictures.py out.jsonl [idle] [close] [run] [moves] [accent] [worn] [clips]
     skate batch <folder>/Looks out.jsonl --dry-run  the pictures land in Looks/Captures/<name>/"""
 import json
 import sys
@@ -10,7 +10,7 @@ import sys
 SCENE = "MainScene"
 SUN = 13.6
 BLUE = (.10, .42, .95)
-WHO = {"James": "engine:Models/james.glb", "Humanoid": "Assets/Models/humanoid.glb"}
+WHO = {"James": "engine:Models/james.glb", "Jimbo": "Assets/Models/jimbo.glb"}
 CLIPS = "Assets/Animations/"
 CHECKED = [f"Parkour/Mixamo/parkour_{n}.skanim" for n in ("balance", "braced_hop_right", "climb_up", "crawl", "hang", "jump_down", "ladder", "ledge_drop", "ledge_grab", "monkey_bars", "roll_to_run", "rope_swing",
            "run_and_swing", "run_slide", "shimmy_left", "shimmy_right", "step_up", "vault", "vault_2", "wall_down", "wall_run_climb", "wall_run_left", "wall_run_right", "wall_up")]
@@ -38,7 +38,7 @@ def person(name, who, x, clip, turn=0.0, z=0.0):
 
 
 def accent(name, tint):
-    op("component.set", entity=name, component="AppearanceComponent", fields={"skinMaterial": "humanoid_accent", "skinTint": dict(zip("xyzw", (*tint, 1)))})
+    op("component.set", entity=name, component="AppearanceComponent", fields={"skinMaterial": "jimbo_accent", "skinTint": dict(zip("xyzw", (*tint, 1)))})
 
 
 def shot(name, view, yaw=0.0, pitch=0.0, fov=30, size=(1600, 900), at="30"):
@@ -69,14 +69,14 @@ def main():
             shot(f"idle-{name}", (0, .97, 6.6), pitch=1, fov=18, size=(1000, 1000))
             clear()
     if "close" in want:
-        person("P_Humanoid", "Humanoid", 0, "idle_0.fbx", 25)
+        person("P_Jimbo", "Jimbo", 0, "idle_0.fbx", 25)
         shot("close-head", (0, 1.60, 2.4), fov=14, size=(1200, 1000))
         shot("close-chest", (0, 1.25, 3.0), fov=18, size=(1200, 1000))
         shot("close-legs", (0, .42, 3.4), pitch=4, fov=17, size=(1200, 1000))
-        op("entity.delete", entity="P_Humanoid")
-        person("P_Humanoid", "Humanoid", 0, "Combat/combat_aim_neutral.skanim", 20)
+        op("entity.delete", entity="P_Jimbo")
+        person("P_Jimbo", "Jimbo", 0, "Combat/combat_aim_neutral.skanim", 20)
         shot("close-hands", (.35, 1.45, 2.4), fov=13, size=(1200, 1000), at="10")
-        op("entity.delete", entity="P_Humanoid")
+        op("entity.delete", entity="P_Jimbo")
     if "run" in want:
         for name, turn in (("side", 90), ("angle", 35), ("back", 145)):
             row("running.fbx", turn, 1.5)
@@ -91,7 +91,7 @@ def main():
             clear()
     if "accent" in want:
         for i, tint in enumerate((BLUE, (.94, .50, .12), (.60, .82, .20), (.88, .18, .30))):
-            person(f"P_{i}", "Humanoid", (i - 1.5) * .8, "idle_0.fbx", 25)
+            person(f"P_{i}", "Jimbo", (i - 1.5) * .8, "idle_0.fbx", 25)
             accent(f"P_{i}", tint)
         shot("accent", (0, .97, 6.6), pitch=1, fov=18, size=(1600, 1000))
         for i in range(4):

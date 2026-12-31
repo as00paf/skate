@@ -529,8 +529,8 @@ default shown.
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `skinMaterial` | String | `""` | Name of the body material that is skin, as in the model file (e.g. Ch06_body for the James skater). Skin Tint and tattoos change this material. Empty: no change. |
-| `skinTint` | Vector4f | `(1, 1, 1, 1)` | Colour multiplied into the skin material (skin tone). White keeps the model's own colour. |
+| `skinMaterial` | String | `""` | Name of the body material to colour, as in the model file: the skin (Ch06_body for the James skater) or the accent (jimbo_accent for Jimbo). Skin Tint and tattoos change this material. Empty: no change. |
+| `skinTint` | Vector4f | `(1, 1, 1, 1)` | Colour multiplied into the skin material (skin tone); white keeps the model's own colour. A material whose name ends in _accent takes this colour as it is. |
 | `tattoos` | List<String> | `[]` | Tattoo files (*.tattoo.json), each an image placed on the skin material's texture (or on the material it names). A later tattoo is drawn over an earlier one. Changes show at once, in Play too. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"AppearanceComponent"` |  |

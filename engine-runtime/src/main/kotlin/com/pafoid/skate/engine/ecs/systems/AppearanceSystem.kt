@@ -266,6 +266,11 @@ class AppearanceSystem(
             val base = materialNamed(rc, name)
             val material = MaterialOverride.tinted(base, look.tint)
             val layers = Tattoos.layers(look.tattoos, loadTexture)
+            if (layers.isEmpty() && rc.material == null && material.baseColor.equals(base.baseColor, SAME_COLOR)) {
+                w.composites.remove(name)?.release()
+                rc.materialOverrides.remove(name)
+                return@forEach
+            }
             val texture = base.baseColorTexture
             if (layers.isNotEmpty() && texture == null) logger.warning("'${go.name}': material '$name' has no base colour texture to tattoo")
             if (layers.isNotEmpty() && texture != null) {
@@ -304,3 +309,6 @@ class AppearanceSystem(
 }
 
 const val APPEARANCE_PREFIX = "Equip:"
+
+/** A model file rounds its colours. */
+private const val SAME_COLOR = 0.005f
