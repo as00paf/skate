@@ -34,7 +34,7 @@ always flicked over the toes.
 
 | Action | Gamepad |
 |---|---|
-| Push | **A** (hold): right foot, **X** (hold): left foot. For a regular rider X is mongo; for a goofy one A is |
+| Push | **A** (hold): left foot, **X** (hold): right foot. For a regular rider A is mongo; for a goofy one X is |
 | Steer | Left stick |
 | Brake | **B** |
 | Crouch, ready to pop | Right stick back (hold) |

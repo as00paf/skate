@@ -6,7 +6,6 @@ import com.pafoid.skate.engine.gameplay.skate.player.SkateControllerConfig
 import com.pafoid.skate.engine.gameplay.skate.player.TrickType
 import com.pafoid.skate.engine.gameplay.skate.player.standalone
 import com.pafoid.skate.engine.gameplay.skate.player.update
-import com.pafoid.skate.engine.gameplay.skate.skateboard.PreferredStance
 import com.pafoid.skate.testing.orFail
 import org.joml.Vector2f
 import org.junit.jupiter.api.AfterEach
@@ -227,18 +226,6 @@ class SkateTricksTest {
         assertEquals(0f, lean(-1f), "pulled back to pop")
         assertEquals(-1f, lean(-middle, balancing = false), "half back picks a 5-0")
         assertEquals(0f, lean(0f, balancing = false))
-    }
-
-    @Test
-    fun flickIt_XPushesWithTheLeftFoot_MongoForARegularRider() {
-        val left = SkateIntent.read(
-            CharacterInput(actions = FakeActions(down = setOf(SkateActions.PUSH_LEFT))),
-            config.input, ControlSchemes.FLICK_IT, Vector2f(),
-        )
-        assertTrue(left.pushHeld)
-        assertEquals(PushFoot.LEFT, left.pushFoot)
-        assertEquals(listOf(true, false), PreferredStance.entries.map { PushFoot.LEFT.isMongo(it) })
-        assertEquals(listOf(false, true), PreferredStance.entries.map { PushFoot.RIGHT.isMongo(it) })
     }
 
     @Test

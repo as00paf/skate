@@ -31,7 +31,7 @@ RS and LS are the right and left stick. Directions are for a regular rider.
 | Frontside shove-it | Quarter circle, back to left [S3] | Same trick on both sides | **New:** the board turns the other way |
 | 360 shove-it | Half circle, left through back to right [S3] | Full circle | **Change:** half circle |
 | Nollie, 360 flip | RS up then back; left, back, then up-right [S3] | None | **Later:** new tricks, no clip planned |
-| Push | A and X [S3]. A right foot, X left foot [S2]. New skate. Classic: X back foot, A front foot [G], order as in [N1] | A | **Change:** A right foot, X left foot. Regular: A normal, X mongo. Goofy: the reverse. Hold to repeat, as today; EA (?) |
+| Push | A and X [S3]. A right foot, X left foot [S2]. New skate. Classic: X back foot, A front foot [G], order as in [N1] | A | **Change:** A left foot, X right foot (question 2). Regular: X normal, A mongo. Goofy: the reverse. Hold to repeat, as today; EA (?) |
 | Steer | LS [S3, N1] | Same | **Keep** |
 | Brake | B [S3, G] | Same | **Keep** |
 | Manual, nose manual | RS [S3], part way [O] | RS half back / half forward | **Keep** |
@@ -82,7 +82,7 @@ riding shows it too. It lives in the HUD script of the Skate template and of the
 | Skate template: how-to-play panel | Riding lines always show the gamepad, under "On the board (gamepad)", from getting on to a landed kickflip. EN, FR |
 | Pause menu | **Controls** and **Input** both go; the device follows the last one used |
 | Key Bindings | Riding shows gamepad only; stick moves are listed, not editable |
-| MainScene scenarios: push, steer, brake, recall, yard, swim, kicker-ride | Unchanged: they drive actions (`skate.push`), not keys. `skate.push` stays the right foot, `skate.pushLeft` is new |
+| MainScene scenarios: push, steer, brake, recall, yard, swim, kicker-ride | Unchanged: they drive actions (`skate.push`), not keys. `skate.push` stays the right foot (X), `skate.pushLeft` is new (A) |
 | MainScene `ollie` scenario | Drives the stick (`skate.trickY`). A new `kickflip` scenario runs with a scripted pad, from getting on to landing |
 | Input scripts in `docs/testing` (ANI-81, EDT-280, GPL-113 ×2, GPL-115, GUI-59, SMP-63) | Still run: `skate.ollie`, `skate.flip` and `skate.manual` stay as actions for scripts, with no button |
 | Feature Showcase, Surfaces skater | Same controls and message. Its scenarios use no riding key |
@@ -97,7 +97,7 @@ Feet and Buttons stay in the code, switched off, with their tests. The bindings 
 
 1. **Goofy: mirror the stick?** Recommended: yes, a goofy rider flicks a kickflip up-left, so the flick always goes to the same
    side of his board. I found no source for what EA does.
-2. **Which button is which foot?** Recommended: A right, X left (Skate 2), so A stays the normal push for a regular rider. The
-   other way: X normal and A mongo, as the new skate. has it.
+2. **Which button is which foot?** Answered by the human, 2026-12-31 (INP-45): as in the new skate., A left foot and X right
+   foot, so X is the normal push and A the mongo one for a regular rider. Skate 2 has them the other way round.
 3. **Grabs: wait for clips?** Recommended: yes, a new task for clips and rules together, LT / RT kept free for it. The other
    way: the rules now, with no hand on the board.
