@@ -78,6 +78,12 @@
       "mirrorBy": "goofy"
     },
     {
+      "name": "skate_crouch",
+      "motion": "skate_crouch",
+      "loop": false,
+      "mirrorBy": "goofy"
+    },
+    {
       "name": "land",
       "motion": "land",
       "loop": false,
@@ -399,6 +405,17 @@
       "exceptFrom": [
         "land"
       ]
+    },
+    {
+      "from": null,
+      "to": "skate_crouch",
+      "conditions": [
+        {
+          "parameter": "skate_crouch",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.1
     },
     {
       "from": null,
@@ -799,6 +816,7 @@
   "clips": [
     "engine:Animations/Skate/skate_push.skanim",
     "engine:Animations/Skate/skate_ollie.skanim",
+    "engine:Animations/Skate/skate_crouch.skanim",
     "engine:Animations/Swim/Mixamo/swim_tread.skanim",
     "engine:Animations/Swim/Mixamo/swim_surface.skanim",
     "engine:Animations/Swim/Mixamo/swim_under_idle.skanim",

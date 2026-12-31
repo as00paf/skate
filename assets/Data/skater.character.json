@@ -139,13 +139,15 @@
         "GRIND": "grind",
         "MANUAL": "manual",
         "BAIL": "bail",
-        "THROW_DOWN": "jump"
+        "THROW_DOWN": "jump",
+        "CROUCH": "skate_crouch"
     },
     "blendTimes": {
         "ride_idle": 0.2,
         "push": 0.2,
         "ride": 0.2,
         "ollie": 0.05,
+        "skate_crouch": 0.1,
         "land": 0.05,
         "grind": 0.15,
         "manual": 0.2,

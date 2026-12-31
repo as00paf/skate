@@ -8,7 +8,8 @@ Blender 5.2 and skate_clips_pictures.py for pictures)
     blender --background --factory-startup --python-exit-code 1 --python tools/scripts/skate_clips.py -- [names]
         [--out DIR] [--pictures DIR] [--every SECONDS] [--from T] [--to T] [--views side,front,feet]
 
-The clips go to docs/testing/ANI-91 until the skate set takes them. Without --pictures `uv run --no-project --with numpy
+The clips go to docs/testing/ANI-91 until the skate set takes them; the crouch of every trick already goes to
+assets/Animations/Skate, without the board. Without --pictures `uv run --no-project --with numpy
 python tools/scripts/skate_clips.py` is enough. It also says where a leg cannot reach.
 Check the result with skate_clips_overlap.py.
 """
@@ -28,6 +29,7 @@ import skate_clips_skin as skins
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 MODELS = os.path.join(ROOT, "assets", "Models")
 JAMES = os.path.join(MODELS, "james.glb")
+SHIPPED = os.path.join(ROOT, "assets", "Animations", "Skate")
 
 
 def check(move, skeleton):
@@ -39,17 +41,22 @@ def check(move, skeleton):
             print(f"{move.name} {t:.3f} s: a leg is {body.short * 100:.1f} cm too short")
 
 
+def report(path, clip):
+    motion.save(path, clip)
+    print(f"{path}: {clip['duration']:.3f} s, {os.path.getsize(path) // 1024} KB")
+
+
 def write(move, skeleton, out):
     if move.name == "kickflip":
         pop, land = move.marks["pop"], move.marks["land"]
+        crouch = motion.bake(move, skeleton, 0., move.marks["snap"], "skate_crouch", marks=("crouch", "snap"), carries=False)
+        report(os.path.join(SHIPPED, "skate_crouch.skanim"), crouch)
         parts = [("skate_kickflip_crouch", 0., pop, ("crouch", "snap")),
                  ("skate_kickflip", pop, land, ("pop", "flick", "catch", "land")), ("skate_kickflip_land", land, move.duration, ())]
     else:
         parts = [(f"skate_{move.name}_regular", 0., move.duration, None)]
     for name, start, end, marks in parts:
-        path = os.path.join(out, name + ".skanim")
-        motion.save(path, motion.bake(move, skeleton, start, end, name, marks=marks))
-        print(f"{path}: {end - start:.3f} s, {os.path.getsize(path) // 1024} KB")
+        report(os.path.join(out, name + ".skanim"), motion.bake(move, skeleton, start, end, name, marks=marks))
 
 
 def main():

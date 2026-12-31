@@ -130,11 +130,12 @@ def thin(times, values, slack):
     return sorted(keep)
 
 
-def bake(move, skeleton, start=0., end=None, name=None, loop=None, marks=None):
+def bake(move, skeleton, start=0., end=None, name=None, loop=None, marks=None, carries=True):
     """The .skanim as a dict, with the board as the track `Mount`: its own middle, from where it rests.
 
     `marks` are the names of the move's marks that go in this part. The engine sends each as an event, so a mark where
-    two parts meet belongs to one of them.
+    two parts meet belongs to one of them. `carries` False leaves the board out: the game's foot lock then keeps the
+    feet on it.
     """
     end = move.duration if end is None else end
     n = int(round((end - start) * FPS))
@@ -146,7 +147,8 @@ def bake(move, skeleton, start=0., end=None, name=None, loop=None, marks=None):
         drop = move.root(start + t) + rig.RIDE_HEIGHT
         tracks = body.tracks(drop)
         centre = board.centre() - (0, drop, 0) - REST
-        tracks["Mount"] = (centre, rig.quat(board.turned))
+        if carries:
+            tracks["Mount"] = (centre, rig.quat(board.turned))
         for bone, (at, q) in tracks.items():
             moves.setdefault(bone, []).append(at)
             row = turns.setdefault(bone, [])
