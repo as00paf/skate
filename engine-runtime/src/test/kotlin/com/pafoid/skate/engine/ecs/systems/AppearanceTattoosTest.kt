@@ -112,7 +112,7 @@ class AppearanceTattoosTest {
 
         look.tattoos.clear()
         appearance.update(0f)
-        assertSame(skinTexture, skin().baseColorTexture, "no tattoos: the skin's own texture")
+        assertFalse("skin" in rc.materialOverrides, "no tattoos and no tint: the model's own skin")
         assertTrue(composite.released)
     }
 
