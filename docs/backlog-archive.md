@@ -1858,6 +1858,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **PHY-109** `P1` Native library install fails when another process installs it at the same moment
   - Do: batch 97's second CI run failed in NativeExtractorTest.NativeExtractor_ConcurrentInstalls_AllGetTheCompleteFile on Windows: 'installed native ... does not match the bundled binary'. Older than the batch (code unchanged since 2026-12-22). Likely cause, to confirm: NativeExtractor.holds retries only on IOException, but while another process moves its copy over the file, isFile gives false or length gives 0 without an exception, so the last check gives up at once. Two games or editors started together could then fail to start. Fix the cause in the code (for instance do not replace a file that already holds the bytes, and let the final check wait for a file that is briefly gone); do not weaken or retry the test.
   - Done when: the cause is shown by a test that fails before the fix (or many repeats on Windows, count given), and the concurrent test passes a few hundred times in a row on Windows.
+- [x] **PHY-110** `P2` A moving platform carries the character standing on it
+  - Do: SMP-94 plan, section 5 (docs/design/SMP-94.md). A CharacterBody3D standing on a moving or turning body (kinematic, animated, dynamic) moves and turns with it, on Bullet and Jolt; a lift neither bounces nor drops him; jumping off keeps the platform's speed. Check first what the backends offer (Jolt's CharacterVirtual ground velocity) and what the code already does up and down.
+  - Done when: tests on both backends: platform at 1 and 3 m/s, one that turns, a lift up and down, a jump off; the relative position drifts less than 2 cm in 10 s; network prediction still matches.
 
 ## Animation — `ANI` (`skate-animation`)
 
@@ -2193,6 +2196,14 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **ANI-89** `P3` Replay: cheaper pose capture on the mobile tier
   - Do: QA-96 (docs/testing/QA-96.md) found that the replay recorder's PoseTrack inverts the bone matrices of every skeleton 30 times a second: 0.17 ms a frame on the desktop, a tenth of the rise in a build without JIT. Make the capture cheaper (skip skeletons that did not move, avoid the inversion), or let the mobile tier record less often. Measure first; close as not worth it when a release build gains nothing.
   - Done when: before/after capture time is recorded and replays still look the same (existing replay tests green).
+- [x] **ANI-90** `P2` Parkour moves flow into each other
+  - Do: human, 2026-12-31: his reference video (https://www.instagram.com/reel/DfGFY35k5ZM/; two screenshots in /home/alex/skate-refs/parkour, look only) shows how fluid the movements should be. Study first, no code: record the Parkour runner through every move and every pair of moves that can follow each other (picture strips and numbers), and list what breaks the flow: stops and speed lost at the start and end of a move, pops between clips, blend times, feet or hands sliding, input that has to wait for a clip to end, camera jerks, moves that always start from the same foot. Say for each whether it is animation, IK, controller or camera, and what fixes it. Clips stay the ones we have; what they lack is done with blending, warping, IK or early exits. Then docs/design/<this task>.md with tasks for ANI and GPL, ordered by what a player feels most.
+  - Done when: the note is approved, with a number for each fault (speed curve, pop in degrees or cm, wait in ms) that a later test can check.
+- [x] **ANI-94** `P1` Animation fades start from the pose shown and end exactly
+  - Do: docs/design/ANI-90.md task 1 (faults 1 and 2). An interrupted fade starts from the pose shown, keeps its speed, and its last frame ends exactly; the study's throwaway version took a grab from 94 to 9 cm.
+  - Done when: ParkourFlowTest's pop ceilings are lowered to the note's targets (15 cm, 20 degrees, 10 cm at a fade's end) or as near as measured, with the reason; characters with a controller look as before.
+  - Lead-assigned to skate-render: skate-animation is on ANI-91.
+  - Deps: ANI-90
 
 ## Audio — `AUD` (`skate-audio`)
 
@@ -3067,6 +3078,14 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **GPL-148** `P1` Auto-vault at a block with a small gap beside it throws the player through walls
   - Do: engine fault found in SMP-69. With a 0.5 m gap between a 1.1 m high block and the wall, a player sprinting along the wall starts a vault 6 m before the block and is thrown at about 96 m/s through the end wall. Repro project build/projects/launch-repro in the samples worktree, Scenarios/t/parkour.scenario.json (Bullet, 60 fps; copy the project, run it with tools/herdr/build.sh scenario). Find the cause: a vault must start only near a block the character really hits, and no parkour move may leave the character with a speed it could not reach. Fix the cause, not only the speed.
   - Done when: a test with the gap, on Bullet and Jolt at 30, 60 and 144 fps, shows no launch and no early vault; normal vaults, climbs and pole moves keep passing.
+- [x] **GPL-149** `P1` C4 does not shatter the showcase crate when engine assets are referenced
+  - Do: found by the quick GPU run on batch 98. In a Feature Showcase made with --engine-defaults reference, Scenarios/areas/weapons-charge.scenario.json fails: '[Weapons] Crate 1 piece 1' never exists, no fracture warning is logged. With engine defaults copied it passes. Reproduce: skate create <name> --template feature-showcase --engine-defaults reference, then build.sh scenario <project> Scenarios/areas/weapons-charge.scenario.json. Find why (weapons, destruction, or engine: asset references) and fix the cause; check that other breakable things and thrown weapons work in such a project too.
+  - Done when: the scenario passes in both modes and CaptureThenHeadlessGpuTest passes; a silent failure to fracture is logged.
+- [x] **GPL-155** `P2` The follow camera ignores thin bars and never enters the head
+  - Do: docs/design/ANI-90.md task 3 (fault 6): 3.6 m in one frame on the swing, 1.6 to 2.7 on the bars. And its task 4 (fault 5), together: a step of 0.30 to 0.45 m is run over without stopping (this replaces part 2 of GPL-153).
+  - Done when: camera at most 0.3 m a frame and never under 2 m away on swing and bars; a 0.35 and a 0.45 m step cost at most 0.1 s at 8 m/s; walls still pull the camera in.
+  - Lead-assigned to skate-input: skate-gameplay has a long queue.
+  - Deps: ANI-90
 
 ## In-game UI — `GUI` (`skate-gameui`)
 
@@ -3680,6 +3699,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **SCR-92** `P2` Scripts can tell that a destructible prop broke
   - Do: found in SMP-89. A broken prop with remains stays in the scene as a hidden entity, so range.kts reads visible == false; a prop hidden for another reason would look broken. Give scripts a clear way: a broken field on a facade and a hook or event when it breaks (who and where, if the engine knows), in every script language. Check what the engine already publishes first. Then use it in range.kts and drop the visible check.
   - Done when: tests in Kotlin, Lua and TypeScript see a prop break once; range.kts uses it and its tests pass; docs/scripting-api.md and the AI kit describe it.
+- [x] **SCR-93** `P2` Scripts can read what the character is doing
+  - Do: SMP-94 plan, section 5. Scripts in every language can read the traversal state, posture (standing, crouching, crawling, sliding, balancing), swim state and grounded or not, get an event when it changes, and learn why a move was refused (too high, too far, angle, no headroom, too slow). Check first what gameplay events and facades already give. The refusal reason comes from the traversal code: a small edit there is allowed.
+  - Done when: tests in Kotlin, Lua and TypeScript; docs/scripting-api.md and the AI kit describe it; SMP-94's HUD can show the reason.
 
 ## Networking & platform — `NET` (`skate-online`)
 

@@ -42,7 +42,7 @@ class Kickflip(Move):
     AIR = 2 * SPEED / GRAVITY
     LAND = POP + AIR
     duration = LAND + .55
-    marks = {"pop": POP, "flick": POP + .13, "catch": POP + .47, "land": LAND}
+    marks = {"crouch": .21, "pop": POP, "flick": POP + .13, "catch": POP + .47, "land": LAND}
 
     def root(self, t):
         a = np.clip(t - self.POP, 0, self.AIR)

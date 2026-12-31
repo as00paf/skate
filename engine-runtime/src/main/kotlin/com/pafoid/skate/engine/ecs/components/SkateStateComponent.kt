@@ -1,6 +1,8 @@
 package com.pafoid.skate.engine.ecs.components
 import com.pafoid.skate.engine.animation.graph.ParameterDef
 import com.pafoid.skate.engine.animation.graph.ParameterType
+import com.pafoid.skate.engine.animation.ik.CarrySide
+import com.pafoid.skate.engine.gameplay.CarriesByStance
 import com.pafoid.skate.engine.gameplay.FlickPlayback
 import com.pafoid.skate.engine.gameplay.MountRequest
 import com.pafoid.skate.engine.gameplay.ProvidesSkeletonConfig
@@ -47,7 +49,7 @@ class SkateStateComponent(
     var manual: ManualTuning = ManualTuning(),
     var bail: BailTuning = BailTuning(),
     var tricks: TrickTuning = TrickTuning(),
-    /** Decides which way a body spin is frontside. */
+    /** Decides which way a body spin is frontside, and the hand that carries the board: left when regular. */
     var preferredStance: PreferredStance = PreferredStance.REGULAR,
     var spotCamera: SpotCameraTuning = SpotCameraTuning(),
     var lookPreview: LookPreviewTuning = LookPreviewTuning(),
@@ -57,7 +59,7 @@ class SkateStateComponent(
     override var skeletonConfig: String = "",
     /** Controller state request per [SkateState] name, or per [TrickType] name for a trick with its own clip. */
     var animations: Map<String, String> = DEFAULT_SKATE_ANIMATIONS,
-) : Component(), WritesAnimationParameters, ProvidesSkeletonConfig {
+) : Component(), WritesAnimationParameters, ProvidesSkeletonConfig, CarriesByStance {
 
     /** Meaningful while the `MountRiderComponent` is mounted. */
     @Transient var state: SkateState = SkateState.IDLE
@@ -76,6 +78,13 @@ class SkateStateComponent(
     @Transient var fallSpeed: Float = 0f
     /** Kept for the animation after the air state ends. */
     @Transient var landingImpact: Float = 0f
+
+    /** How far a board thrown from the hand is on its way under the feet: 0 to 1, 1 when there is none. */
+    @Transient var throwProgress: Float = 1f
+
+    /** m/s, kept from the run through the throw. */
+    @Transient var throwSpeed: Float = 0f
+
     @Transient var pushHeld: Boolean = false
     @Transient var brakeHeld: Boolean = false
     @Transient var manualHeld: Boolean = false
@@ -104,12 +113,7 @@ class SkateStateComponent(
     @Transient val move: Vector2f = Vector2f()
     @Transient var requestedTrick: TrickType? = null
 
-    /** Seconds until the asked ollie pops; 0 when none is on its way. */
-    @Transient var windUp: Float = 0f
-
-    @Transient var windUpStrength: Float = 1f
-
-    /** Chosen before the pop, so its clip can play from the start. */
+    /** What was asked with the pop: its clip plays through the jump. */
     @Transient var popTrick: TrickType? = null
 
     /** Null when none, e.g. rolled off a ledge. */
@@ -140,6 +144,9 @@ class SkateStateComponent(
 
     override val animationParameters: List<ParameterDef> get() = ANIMATION_PARAMETERS
 
+    override val carrySide: CarrySide
+        get() = if (preferredStance == PreferredStance.GOOFY) CarrySide.RIGHT else CarrySide.LEFT
+
     override fun reset() {
         state = SkateState.IDLE
         stateTime = 0f
@@ -152,6 +159,8 @@ class SkateStateComponent(
         airborneTime = 0f
         fallSpeed = 0f
         landingImpact = 0f
+        throwProgress = 1f
+        throwSpeed = 0f
         pushHeld = false
         brakeHeld = false
         manualHeld = false
@@ -170,8 +179,6 @@ class SkateStateComponent(
         ollie = false
         move.zero()
         requestedTrick = null
-        windUp = 0f
-        windUpStrength = 1f
         popTrick = null
         trick = null
         trickTime = 0f

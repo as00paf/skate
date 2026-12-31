@@ -1,5 +1,6 @@
-"""James's skinned meshes and the board's mesh as arrays, and where a shoe rests on them. His vertices are in metres and his bind matrices in centimetres, so the meshes
-follow the rest pose of the skeleton instead. See skate_clips.py.
+"""James's skinned meshes and the board's mesh as arrays, and where a shoe rests on the board. See skate_clips.py.
+
+His vertices are in metres and his bind matrices in centimetres, so the meshes follow the rest pose of the skeleton.
 
 Usage: imported by the other skate_clips files (needs numpy, skate_clips_rig.py).
 """

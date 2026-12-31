@@ -2,14 +2,15 @@
 
 The board is a part of each clip, as the track `Mount`.
 
-Usage: (needs numpy and skate_clips_rig.py, skate_clips_motion.py, skate_clips_moves.py, skate_clips_skin.py; Blender 5.2 and
-skate_clips_pictures.py for pictures)
+Usage: (needs numpy and skate_clips_rig.py, skate_clips_motion.py, skate_clips_moves.py, skate_clips_skin.py;
+Blender 5.2 and skate_clips_pictures.py for pictures)
 
     blender --background --factory-startup --python-exit-code 1 --python tools/scripts/skate_clips.py -- [names]
         [--out DIR] [--pictures DIR] [--every SECONDS] [--from T] [--to T] [--views side,front,feet]
 
 The clips go to docs/testing/ANI-91 until the skate set takes them. Without --pictures `uv run --no-project --with numpy
 python tools/scripts/skate_clips.py` is enough. It also says where a leg cannot reach.
+Check the result with skate_clips_overlap.py.
 """
 import argparse
 import os
@@ -40,8 +41,8 @@ def check(move, skeleton):
 
 def write(move, skeleton, out):
     if move.name == "kickflip":
-        land = move.marks["land"]
-        parts = [("skate_kickflip", 0., land), ("skate_kickflip_land", land, move.duration)]
+        pop, land = move.marks["pop"], move.marks["land"]
+        parts = [("skate_kickflip_crouch", 0., pop), ("skate_kickflip", pop, land), ("skate_kickflip_land", land, move.duration)]
     else:
         parts = [(f"skate_{move.name}_regular", 0., move.duration)]
     for name, start, end in parts:

@@ -1,12 +1,14 @@
 # ANI-91: skate animations worth looking at
 
-**Status: awaiting approval.** A study with two sample clips, a push and a kickflip. The shipped skater is unchanged.
+**Status: approved by the human on 2026-12-31**, with the changes in [his answers](#answers-from-the-human-2026-12-31). The
+tasks are filed: ANI-98 to ANI-104, INP-44 and GPL-160. A study with two sample clips, a push and a kickflip. The shipped
+skater is unchanged until ANI-99 and ANI-100.
 
-**Watch first:** [kickflip.mp4](ANI-91/kickflip.mp4) (17 s) and [push.mp4](ANI-91/push.mp4) (20 s), filmed in the engine
+**Look first at the flick:** [ten frames close up](#the-shoe-and-the-board), then [kickflip.mp4](ANI-91/kickflip.mp4) (17 s) and [push.mp4](ANI-91/push.mp4) (20 s), filmed in the engine
 at normal and quarter speed. To play them yourself: [docs/testing/ANI-91.md](../testing/ANI-91.md).
 
 **In short:** today's clips move only the skater and code turns the board under him, so no foot ever causes anything. In
-the samples the board is part of the clip. That is what makes the flick visible, and I propose it for every trick.
+the samples the board is part of the clip. That is what makes the flick visible, and every trick will work that way.
 
 ## The samples
 
@@ -21,6 +23,27 @@ heel edge, then the ankle snaps straight. The back foot catches first.*
 
 Both are keyed by a script (`tools/scripts/skate_clips.py`) on James's skeleton. They are our own work: the reference clips
 were only watched, never traced, and no frame of them is in the repo.
+
+### The shoe and the board
+
+![The flick close up, ten frames from the toe side and ten from the heel side](ANI-91/flick.jpg)
+
+*The flick, every 1/60 s, in the engine: toe side above, heel side below.*
+
+In the first sample the front shoe sank up to 3.4 cm into the board while it dragged up the deck and left it, and the back
+shoe 3.0 cm at the catch. The script placed the shoes with 8 points for a sole and a flat deck. Now it uses the shoe's
+real skin and the board's real shape, and the keys of the flick and the catch lead the shoes round the edge.
+
+`tools/scripts/skate_clips_overlap.py` measures it in the finished clips, every 1/120 s, against deck, trucks and wheels:
+
+| Clip | Front shoe, deepest | Back shoe, deepest |
+|---|---|---|
+| Kickflip, crouch to landing | 0.28 cm | 0.18 cm |
+| Push | 0.10 cm | 0.49 cm, for an instant as it steps off |
+| Ride | 0.06 cm | none |
+
+The shins never touch the board. Every later trick has to pass this check: under 0.5 cm. `push.mp4` and the push strip are
+from before this fix; the push changed only by millimetres.
 
 ## What real skating does, and what we show today
 
@@ -53,11 +76,12 @@ Real timings come from the reference clips, frame by frame. Pictures of every st
 
 | Mark | In the samples | The game |
 |---|---|---|
-| `pop` | 0.42 s | Gives the jump its impulse here, not at the press |
+| `crouch` | 0.21 s | The deepest point: he stays here while the stick is pulled back |
+| `pop` | 0.42 s | The flick of the stick is the pop: the jump gets its impulse at once and the clip goes on from here |
 | `flick` | pop + 0.13 s | Sound |
 | `catch` | pop + 0.47 s | From here a landing counts; before it is a bail (today: 0.40 s) |
 | `land` | pop + 0.79 s | The jump's real landing. The time between `catch` and `land` stretches to fit |
-| `plant`, `toe_off` | 0.50 s, 0.70 s | Speed is added only between them |
+| `plant`, `toe_off` | 0.50 s, 0.70 s | Speed is added only between them (GPL-160) |
 
 The stretch is needed: a full ollie is in the air for 0.79 s, a short tap for only 0.62 s. It is not built yet, so a tapped
 kickflip lands on a small jump in the pose. Going the other way (the game decides, the clip is squeezed to fit) is what
@@ -67,15 +91,24 @@ we have now, and it is why feet and board never agree.
 
 - A clip can carry a track called `Mount`: the board's place and turn relative to the rider. While it plays it replaces
   the board's coded flip, and the foot lock lets go. It fades in and out with the pose.
-- `popDelaySec` on the skater (0 by default) holds the pop back for the crouch. A flip asked meanwhile is taken.
 - A trick can have its own clip: `KICKFLIP` in the skater's `animations`.
 
+**No delay before the pop.** The samples first had a setting, `popDelaySec`, that held the pop back after a button so that
+the crouch could play. It is gone: the crouch now comes from the stick, and in the Buttons scheme from holding the pop
+button. The sample is cut at the pop, so `skate_kickflip` starts there and the crouch is `skate_kickflip_crouch`.
+
+For ANI-98 and ANI-100: standing up from the crouch takes 0.2 s in the sample, and the stick is faster than that. It has to
+start when the stick leaves the back position, and be quick enough to be done at the flick.
+
 **Known limits of the samples:**
+
+- In the test project he pops without a crouch, as nothing plays the crouch clip yet (ANI-98). The video was filmed with the
+  delay still in place, so it shows the whole trick.
 
 - The marks are written in the clips but the engine does not read them yet; the test project repeats the numbers.
 - On a slope the board tilts and the feet do not follow it.
 - A push slides when the board is much slower or faster than 3.75 m/s, so the first push from standing slides.
-- A flip asked after the pop still gets the old look: there is no wind-up left to play.
+- A flip asked after the pop still gets the old look.
 
 **Goofy:** the same clips, mirrored. The engine can mirror a clip's bones; the `Mount` track has to be mirrored too. No
 second set to draw.
@@ -88,31 +121,28 @@ miss the deck. The script solves each pose for the skeleton it is given, so we b
 **Motion capture** would only make sense if you film yourself. It gives good hips and arms, but loses the feet behind the
 board, and the feet are the point here. Keys by script are better for tricks.
 
-## Proposed tasks, in order
+## Tasks, in order
 
 Each one ends with picture strips checked against the reference sheets. S, M, L are relative sizes.
 
 | # | Task | Owner | Size |
 |---|---|---|---|
-| 1 | Read the marks, stretch to the landing, feet on slopes, mirror the board track | ANI, GPL for the pop and catch rules | M |
-| 2 | Push, start and end of a push, speed match, mongo option; ride, carve lean, foot brake | ANI | M |
-| 3 | Crouch while the ollie is held; ollie, kickflip, heelflip | ANI, GPL for the hold | M |
-| 4 | Shove-it, 360 shove-it, frontside and backside spins, fakie | ANI | M |
-| 5 | Grinds (50-50, 5-0, nosegrind, boardslide) and manuals with lifted wheels and balance | ANI | L |
-| 6 | Landings (soft, hard, sketchy) and bails that leave the board | ANI, PHY if he falls as a ragdoll | L |
-| 7 | Throw-down and jump on, standing and running; step off | ANI; GPL-152 wires it | S |
+| ANI-98 | Read the marks, stretch to the landing, feet on slopes, mirror the board track | ANI, GPL for the pop and catch rules | M |
+| ANI-99 | Push, start and end of a push, speed match, mongo option; ride, carve lean, foot brake | ANI | M |
+| ANI-100 | Crouch while the stick is back; ollie, kickflip, heelflip | ANI, INP-44 for the stick | M |
+| ANI-101 | Shove-it, 360 shove-it, frontside and backside spins, fakie | ANI | M |
+| ANI-102 | Grinds (50-50, 5-0, nosegrind, boardslide) and manuals with lifted wheels and balance | ANI | L |
+| ANI-103 | Landings (soft, hard, sketchy) and bails that leave the board | ANI, PHY if he falls as a ragdoll | L |
+| ANI-104 | Throw-down and jump on, standing and running; step off | ANI; GPL-152 wires it | S |
+| INP-44 | The controls of EA Skate by default, no pop button | INP | |
+| GPL-160 | A push gives speed between `plant` and `toe_off`, then the board rolls | GPL | |
 
-The new push and kickflip ship with tasks 2 and 3, together with the clips around them, so old and new poses never mix.
+The new push and kickflip ship with ANI-99 and ANI-100, together with the clips around them, so old and new poses never mix.
 
-## Questions for the human
+## Answers from the human, 2026-12-31
 
-1. **Is this the look you want?**
-   - Yes, make the rest like this (recommended).
-   - Yes, but change something: say what (arms, height of the knees, size of the flick, speed).
-   - No.
-2. **When does the board leave the ground?** A real pop needs a crouch first.
-   - Crouch while you hold the button, pop about 0.15 s after you let go (recommended).
-   - Pop the moment you let go, as today: quicker, but a tap shows no crouch.
-3. **How does a push speed you up?**
-   - In a surge while the foot pushes, then the board rolls (recommended).
-   - Evenly while you hold the button, as today: smoother, but the foot does not seem to cause it.
+1. **The look: yes.** "The push animation looks great. The kickflip animation is very good but the flicking shoe of the
+   character seems to clip with the skateboard." Fixed, see [The shoe and the board](#the-shoe-and-the-board).
+2. **When the board leaves the ground: at the flick, with no button.** The Skate template gets the controls of EA Skate by
+   default (INP-44). He crouches while the right stick is pulled back.
+3. **How a push speeds you up: in a surge while the foot pushes**, then the board rolls (GPL-160).

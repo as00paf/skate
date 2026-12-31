@@ -9,7 +9,7 @@ import com.pafoid.skate.engine.gameplay.skate.skateboard.PreferredStance
 import kotlinx.serialization.Serializable
 import org.joml.Vector3f
 
-enum class SkateState { IDLE, PUSH, RIDE, AIR, GRIND, MANUAL, BAIL }
+enum class SkateState { IDLE, PUSH, RIDE, AIR, GRIND, MANUAL, BAIL, THROW_DOWN }
 
 /** The state requests of configs/skater.controller.json. A trick with its own clip adds its [TrickType] name. */
 val DEFAULT_SKATE_ANIMATIONS: Map<String, String> = mapOf(
@@ -20,6 +20,7 @@ val DEFAULT_SKATE_ANIMATIONS: Map<String, String> = mapOf(
     "GRIND" to "grind",
     "MANUAL" to "manual",
     "BAIL" to "bail",
+    "THROW_DOWN" to "jump",
 )
 
 /** Plus the controller-only `land`. */
@@ -53,7 +54,7 @@ data class SkateControllerConfig(
     val bail: BailTuning = BailTuning(),
     val tricks: TrickTuning = TrickTuning(),
     val combo: ComboTuning = ComboTuning(),
-    /** Decides which way a body spin is frontside. */
+    /** Decides which way a body spin is frontside, and the hand that carries the board: left when regular. */
     val preferredStance: PreferredStance = PreferredStance.REGULAR,
     val spotCamera: SpotCameraTuning = SpotCameraTuning(),
     val lookPreview: LookPreviewTuning = LookPreviewTuning(),
@@ -116,8 +117,6 @@ data class RideTuning(
 data class AirTuning(
     /** N·s; with the 180 kg skater about 0.76 m, enough to get onto a 0.5 m ledge at ride height. */
     var ollieImpulse: Float = 700f,
-    /** Seconds from the press to the pop, for a clip that winds up first. */
-    var popDelaySec: Float = 0f,
     /** The ground probe lags behind the take-off. */
     var minAirTime: Float = 0.15f,
     var coyoteTime: Float = 0.1f,

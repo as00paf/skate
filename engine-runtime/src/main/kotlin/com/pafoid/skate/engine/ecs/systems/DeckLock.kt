@@ -61,7 +61,8 @@ internal class DeckLock(private val queries: GroundQueries, private val scene: (
     }
 
     private fun deckPose(go: GameObject, ik: FootIkComponent, world: Matrix4f): DeckPose? {
-        val rider = go.getComponent<MountRiderComponent>()?.takeIf { it.enabled && it.mounted && ik.deckLock }
+        val rider = go.getComponent<MountRiderComponent>()
+            ?.takeIf { it.enabled && it.mounted && ik.deckLock && !it.flight.feetOff }
         val mount = rider?.let { findMountObject(scene(), it.mountTargetName, go) }
         val board = mount?.getComponent<Transform>()?.worldMatrix ?: return null
         val frame = DeckFeet.frame(board, rider.mountSpin, ik.deckFollowSpin, boardFrame)

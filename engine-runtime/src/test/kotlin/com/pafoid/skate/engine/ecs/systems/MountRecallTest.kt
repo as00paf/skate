@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.animation.ik.CarrySide
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
@@ -11,6 +12,7 @@ import com.pafoid.skate.engine.ecs.components.MotionIntent
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
+import com.pafoid.skate.engine.ecs.components.SkateStateComponent
 import com.pafoid.skate.engine.ecs.components.SwimComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.WaterComponent
@@ -27,6 +29,7 @@ import com.pafoid.skate.engine.gameplay.ground.GroundInfo
 import com.pafoid.skate.engine.gameplay.interaction.Interaction
 import com.pafoid.skate.engine.gameplay.skate.input.ControlSchemes
 import com.pafoid.skate.engine.gameplay.skate.input.SkateActions
+import com.pafoid.skate.engine.gameplay.skate.skateboard.PreferredStance
 import com.pafoid.skate.engine.gameplay.skills.SkillSlots
 import com.pafoid.skate.engine.gameplay.swim.SwimState
 import com.pafoid.skate.engine.gameplay.weapons.WeaponDefinition
@@ -44,6 +47,7 @@ import com.pafoid.skate.engine.physics3d.water.BuoyancyMode
 import com.pafoid.skate.engine.requireComponent
 import io.mockk.every
 import io.mockk.mockk
+import org.joml.Quaternionf
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -58,7 +62,6 @@ class MountRecallTest {
     private val scene = Scene("recall").apply { isRunning = true }
     private val events = EventSystem()
     private val recalled = mutableListOf<MountRecalled>().also { list -> events.subscribe<MountRecalled> { list += it } }
-    private val puffs = mutableListOf<Vector3f>()
     private val weaponLibrary = WeaponLibrary().apply {
         define(WeaponSet(listOf(WeaponDefinition("pistol", ammoType = "", magazineSize = 3, drawSeconds = 0f))))
     }
@@ -66,7 +69,7 @@ class MountRecallTest {
     private val reloads = mutableListOf<WeaponReloadStarted>().also { list ->
         events.subscribe<WeaponReloadStarted> { list += it }
     }
-    private val mounts = MountSystem(events, weapons::takesReloadPress) { puffs += it }
+    private val mounts = MountSystem(events, weapons::takesReloadPress)
 
     private val boardHandle = Handle(Vector3f(10f, 0f, 5f))
     private val board = GameObject("Board").addComponent(Transform(Vector3f(10f, 0f, 5f)))
@@ -85,25 +88,32 @@ class MountRecallTest {
         mounts.init(scene)
     }
 
-    private val hand get() = Vector3f(MountCarry.FALLBACK_HAND).add(player.requireComponent<Transform>().translation)
+    private val hand get() = Vector3f().also { MountCarry.handPose(player, rider, it, Quaternionf()) }
 
     private fun recall() {
         input.recallPressed = true
         mounts.update(dt)
         input.recallPressed = false
+        repeat(20) { mounts.update(dt) }
     }
 
     @Test
-    fun Recall_OnLand_PutsTheBoardInTheHand_OnceWithAPuffAtBothEnds() {
-        recall()
+    fun Recall_OnLand_MovesTheBoardToTheHand_InOneSmoothPath() {
+        input.recallPressed = true
+        mounts.update(dt)
+        input.recallPressed = false
         assertTrue(rider.carried)
-        assertEquals(0f, boardHandle.location.distance(hand), 1e-5f, "in the hand (no skeleton: the fallback hand)")
         assertTrue(boardHandle.isKinematic, "carried: kinematic")
         assertEquals(0, boardHandle.collisionMask, "and collides with nothing")
-        assertEquals(listOf(Vector3f(10f, 0f, 5f), hand), puffs)
         assertEquals(1, recalled.size)
         assertEquals(Vector3f(10f, 0f, 5f), recalled[0].from)
+        assertEquals(0f, recalled[0].to.distance(hand), 1e-5f)
         assertTrue(recalled[0].mount === board && recalled[0].rider === player)
+
+        val path = List(16) { boardHandle.location.distance(hand).also { mounts.update(dt) } }
+        assertTrue(path.first() in 1f..3f, "far away, only the last metres are seen: ${path.first()} m")
+        assertTrue(path.zipWithNext().all { (a, b) -> b <= a && a - b < 0.4f }, "straight to the hand: $path")
+        assertEquals(0f, path.last(), 1e-5f, "in the hand (no skeleton: the fallback hand)")
 
         recall()
         assertEquals(1, recalled.size, "already carried: nothing more")
@@ -111,6 +121,20 @@ class MountRecallTest {
         player.requireComponent<Transform>().translation.set(3f, 0f, -2f)
         mounts.update(dt)
         assertEquals(0f, boardHandle.location.distance(hand), 1e-5f)
+    }
+
+    @Test
+    fun TheStancePicksTheHand_WhateverTheSocketSays() {
+        fun side() = hand.x
+        assertTrue(side() < -0.2f, "no stance: the right hand of the socket")
+        val skate = SkateStateComponent()
+        player.addComponent(skate)
+        assertTrue(side() > 0.2f, "regular: the left hand")
+        assertEquals(CarrySide.LEFT, MountCarry.handOf(player, rider))
+        skate.preferredStance = PreferredStance.GOOFY
+        assertTrue(side() < -0.2f, "goofy: the right hand")
+        rider.carrySocket = "back"
+        assertEquals(null, MountCarry.handOf(player, rider), "a socket that is not a hand stays")
     }
 
     @Test
@@ -134,20 +158,28 @@ class MountRecallTest {
     }
 
     @Test
-    fun MountFromTheHand_DropsTheBoardUnderTheFeet_AndRides() {
+    fun MountFromTheHand_ThrowsTheBoardDownUnderTheFeet_AndKeepsTheSpeed() {
         recall()
         assertEquals(
             0f, mountDistance(scene, player, rider, player.requireComponent<RigidBody3D>()), "carried: always in range",
         )
         assertEquals(MountRequest.MOUNT, MountMath.toggle(false, true, 0f, rider.range))
 
-        riderHandle.location.set(2f, 0f, 1f)
+        riderHandle.linearVelocity.set(0f, 0f, 5f)
         rider.mounted = true // the game applies the toggle (the skater's SkateCharacter)
         player.requireComponent<MotionIntent>().mount = MountRequest.MOUNT
+        val start = Vector3f(boardHandle.location)
         mounts.update(dt)
         assertFalse(rider.carried)
-        assertEquals(0f, boardHandle.location.distance(2f, 0.05f, 1f), 1e-5f, "under the feet, at the mount offset")
-        assertEquals(0f, riderHandle.location.distance(2f, 0f, 1f), 1e-5f, "the rider stays where it stood")
+        assertTrue(rider.flight.feetOff)
+        assertEquals(0f, boardHandle.location.distance(start), 1e-4f, "it leaves from the hand")
+        val path = List(30) { mounts.update(dt); Vector3f(boardHandle.location) }
+        assertTrue(path.zipWithNext().all { (a, b) -> a.distance(b) < 0.12f }, "no jump: $path")
+        assertTrue(path.maxOf { it.z } > 0.4f, "it lands ahead of the feet")
+        assertFalse(rider.flight.active)
+        assertEquals(0f, boardHandle.location.distance(0f, 0.05f, 0f), 1e-5f, "under the feet, at the mount offset")
+        assertEquals(0f, riderHandle.location.length(), 1e-5f, "the rider is not moved")
+        assertEquals(5f, riderHandle.linearVelocity.z, "nor stopped")
         assertTrue(boardHandle.isKinematic, "ridden")
     }
 

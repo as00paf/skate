@@ -10,10 +10,15 @@ must come from this branch's build.
 4. Open the project in the editor and press Play. Walk to the board and press **E** to get on.
 5. **Push:** hold **W**. After two or three pushes the back foot plants, pushes and returns over the tail, with the front
    foot on the board all along. The first pushes slide: he is still too slow for the clip.
-6. **Kickflip:** hold **Space** for half a second, let go and press **J** in the same moment. He crouches, pops, flicks the
-   board over with the front foot, catches it and lands with bent knees.
-7. `J` pressed late (once he is in the air) gives the old kickflip. That is expected.
+6. **Kickflip, with a gamepad:** pull the right stick back, then flick it up-left. He pops at the flick, turns the board
+   over with the front foot, catches it and lands with bent knees. The shoe never goes through the board.
+7. **Kickflip, on the keyboard:** hold **Space**, let go and press **J** in the same instant. `J` pressed even a little
+   late gives the old kickflip. The new controls (INP-44) replace this.
 
-Only riding, the push and the kickflip are new. The other tricks keep the old poses and wait 0.4 s before the pop.
+He does not crouch before the pop yet: the crouch is in its own clip, `skate_kickflip_crouch`, and ANI-98 plays it while
+the stick is pulled back. The videos in [docs/design/ANI-91](../design/ANI-91.md) show it.
 
-To build the clips again after a change to the keys: `tools/scripts/README.md`, `skate_clips.py`.
+Only riding, the push and the kickflip are new. The other tricks keep the old poses.
+
+To build the clips again after a change to the keys, and to check that no shoe goes through the board:
+`tools/scripts/README.md`, `skate_clips.py` and `skate_clips_overlap.py`.
