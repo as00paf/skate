@@ -1,6 +1,6 @@
 id: ANI-91
 title: Skate animations worth looking at: study, references, own clips
-status: doing
+status: done
 priority: P2
 assignee: skate-animation
 deps: 
