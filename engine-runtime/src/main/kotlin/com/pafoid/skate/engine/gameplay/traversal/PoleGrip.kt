@@ -43,6 +43,10 @@ class PoleMotion(val section: PoleSection, private val from: Vector3f) {
         slide = (slide + if (sliding) dt / CHANGE_SECONDS else -dt / CHANGE_SECONDS).coerceIn(0f, 1f)
     }
 
+    internal fun carry(carrier: HoldCarrier) {
+        carrier.carry(from)
+    }
+
     /** From where he caught the pole to his place [feet] on it, within [JOIN_SECONDS]. */
     fun placed(feet: Vector3f): Vector3f {
         val left = 1f - MotionWarp.ease(seconds / JOIN_SECONDS)
