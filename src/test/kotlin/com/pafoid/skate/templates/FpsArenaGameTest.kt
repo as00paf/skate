@@ -74,9 +74,14 @@ class FpsArenaGameTest {
         private fun dead(go: GameObject) = go.requireComponent<HealthComponent>().dead
     }
 
-    private fun play(seconds: Float, input: List<String> = emptyList(), eachFrame: (Frame) -> Unit) {
+    private fun play(
+        seconds: Float,
+        input: List<String> = emptyList(),
+        sceneName: String = FpsArenaTemplate.SCENE_NAME,
+        eachFrame: (Frame) -> Unit,
+    ) {
         val serializer = session.engine.serializer
-        val scene = session.scene(FpsArenaTemplate.SCENE_NAME)
+        val scene = session.scene(sceneName)
         scene.children.filter { it.getComponent<DestructibleComponent>() != null }.forEach { it.guid = it.name }
         val host = session.playEngine()
         host.engine.random.reseed(GAME_SEED)
@@ -108,6 +113,27 @@ class FpsArenaGameTest {
         }
         assertTrue(died in 16f..30f, "time to read, then a loss: $died s")
         assertEquals("fps.lost", hint)
+    }
+
+    @Test
+    fun Range_ABrokenTargetIsCountedOnceAndComesBackWhole() {
+        val name = FpsRange.targetName(10)
+        val shots = listOf(0.3f, 0.7f, 1.1f, 1.5f)
+            .map { """{"t": $it, "action": "${FpsArenaTemplate.FIRE_ACTION}", "tap": true}""" }
+        var broke = false
+        var standing = emptyList<Boolean>()
+        var remains = true
+        var counted = emptyList<String>()
+        play(7f, shots, FpsRange.SCENE_NAME) { f ->
+            standing = f.scene.children.filter { it.name == name }.map { it.isVisible }
+            remains = f.scene.children.any { it.name == "$name (remains)" }
+            counted = f.scene.named("RangeDown").requireComponent<UITextComponent>().args
+            if (standing == listOf(false)) broke = true
+        }
+        assertTrue(broke, "the shots break the target")
+        assertEquals(listOf(true), standing)
+        assertFalse(remains, "the remains are gone")
+        assertEquals(listOf("1"), counted)
     }
 
     private fun firstTime(known: Float, frame: Frame, happened: Boolean) =

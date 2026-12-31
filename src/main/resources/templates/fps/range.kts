@@ -2,8 +2,8 @@
 // back. This script
 //   - counts the shots and what they break;
 //   - puts each target, crate, glass, stone and barrel back RESPAWN seconds after it broke, from its prefab;
-//   - goes back to the arena on fps.range (T, gamepad Back) and starts the range over on fps.restart (Backspace,
-//     gamepad Y).
+//   - goes back to the arena, which starts over, on fps.range (T, gamepad Back), and starts the range over on
+//     fps.restart (Backspace, gamepad Y).
 
 import org.joml.Vector3f
 
@@ -52,14 +52,14 @@ onCreate { ctx ->
 onUpdate { ctx, dt ->
     if (ctx.input.wasActionPressed(RESTART)) ctx.scene.restart()
     if (ctx.input.wasActionPressed(RANGE)) {
-        // A scene that is left stays as it is: whole again for the next visit.
-        for (name in PROPS.keys) if (ctx.scene.find(name) == null) putBack(ctx, name)
         ctx.scene.load(ARENA)
         return@onUpdate
     }
     for (name in PROPS.keys) {
         if (name !in spots) continue
-        if (ctx.scene.find(name) != null) {
+        // A broken prop with remains stays in the scene, hidden; destroying it takes the remains away.
+        val prop = ctx.scene.find(name)
+        if (prop?.visible == true) {
             gone.remove(name)
             continue
         }
@@ -67,6 +67,7 @@ onUpdate { ctx, dt ->
         val waited = (gone[name] ?: 0f) + dt
         gone[name] = waited
         if (waited < RESPAWN) continue
+        if (prop != null) ctx.scene.destroy(prop)
         putBack(ctx, name)
         gone[name] = 0f
     }
