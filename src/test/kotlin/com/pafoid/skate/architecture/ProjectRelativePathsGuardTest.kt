@@ -53,7 +53,9 @@ class ProjectRelativePathsGuardTest {
         every { assetsManager.loadModel(any<String>()) } answers { `3dModel`(firstArg(), skeleton = Skeleton(Bone(0, "root"), 1)) }
         every { assetsManager.getTexture(any()) } answers { Texture(filePath = firstArg()) }
         every { assetsManager.getBundledTexture(any()) } answers { Texture(filePath = firstArg()) }
-        every { assetsManager.loadAnimationSync(any()) } answers { Animation("clip", emptyList(), 1f, firstArg()) }
+        every { assetsManager.loadAnimationSync(any(), any()) } answers {
+            Animation("clip", emptyList(), 1f, firstArg())
+        }
         every { sceneManager.createNewScene(any(), any()) } answers { Scene(firstArg()) }
 
         val generator = PrefabsGenerator(engine).apply { projectAssetsDir = assets.absolutePath + File.separator }

@@ -35,8 +35,10 @@ import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.IkSetup
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import java.io.File
@@ -127,33 +129,54 @@ object AnimationOps {
         }
     }
 
-    fun applyAnimation(gameObject: GameObject, animation: Animation, logger: LoggerService, execute: (Command) -> Unit): ApplyAnimationCommand =
-        ApplyAnimationCommand(gameObject, animation, logger).also(execute)
+    fun applyAnimation(
+        gameObject: GameObject,
+        animation: Animation,
+        logger: LoggerService,
+        skipMissingBones: Boolean,
+        execute: (Command) -> Unit,
+    ): ApplyAnimationCommand = ApplyAnimationCommand(gameObject, animation, logger, skipMissingBones).also(execute)
 
-    data class Apply(val entity: Ref<GameObject>, val animation: Ref<Animation>)
+    data class Apply(val entity: Ref<GameObject>, val animation: Ref<Animation>, val skipMissingBones: Boolean = false)
 
     val apply = object : Operation<Apply>(
         "animation.apply", "Adds an animation to an entity's Animator (and the Animator if it has none); the entity needs a skeleton", OpKind.EDIT,
         listOf(
             SCENE, ENTITY,
             OpParam("animation", OpParamType.PATH, required = true, doc = "Animation file (.skanim, .fbx, .glb...), absolute or relative to the project folder"),
-            OpParam("name", OpParamType.STRING, required = false, doc = "Which animation of the file (default: the first)"),
+            OpParam(
+                "name", OpParamType.STRING, required = false,
+                doc = "Which animation of a file with several, by its name in the file (default: the first)",
+            ),
+            OpParam(
+                "skipMissingBones", OpParamType.BOOL, required = false,
+                doc = "Apply it even if it moves bones the skeleton lacks; their tracks are left out (default: false)",
+            ),
         ),
     ) {
         override fun parse(args: OpArgs): Apply {
             val path = args.string("animation")
             val name = args.optString("name")
-            return Apply(entityRef(args), Ref { session ->
+            val animation = Ref { session: EditorSession ->
                 val file = projectFile(session, path)
                 if (!file.isFile) throw OpFailure("Animation file not found: ${file.path}")
                 val animations = AnimationLoader().loadAnimations(file.path)
+                val names = animations.joinToString { it.name }
                 (if (name == null) animations.firstOrNull() else animations.firstOrNull { it.name == name })
-                    ?: throw OpFailure("No animation${name?.let { " '$it'" }.orEmpty()} in ${file.name} (has: ${animations.joinToString { it.name }})")
-            })
+                    ?: throw OpFailure("No animation${name?.let { " '$it'" }.orEmpty()} in ${file.name} (has: $names)")
+            }
+            return Apply(entityRef(args), animation, args.optBool("skipMissingBones") ?: false)
         }
         override fun run(session: EditorSession, args: Apply): OpResult {
-            applyAnimation(args.entity.resolve(session), args.animation.resolve(session), session.engine.logger, session::execute)
-            return edited(true)
+            val entity = args.entity.resolve(session)
+            val animation = args.animation.resolve(session)
+            val logger = session.engine.logger
+            val command = applyAnimation(entity, animation, logger, args.skipMissingBones, session::execute)
+            val skipped = command.missingBones
+            return OpResult.Ok(buildJsonObject {
+                put("changed", true)
+                if (skipped.isNotEmpty()) put("skippedBones", JsonArray(skipped.map(::JsonPrimitive)))
+            })
         }
     }
 

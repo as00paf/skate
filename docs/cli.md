@@ -182,7 +182,8 @@ Adds an animation to an entity's Animator (and the Animator if it has none); the
 | `--scene` | string | yes | Scene name |
 | `--entity` | entity | yes | Entity path, Parent/Child |
 | `--animation` | path | yes | Animation file (.skanim, .fbx, .glb...), absolute or relative to the project folder |
-| `--name` | string | no | Which animation of the file (default: the first) |
+| `--name` | string | no | Which animation of a file with several, by its name in the file (default: the first) |
+| `--skipMissingBones` | bool | no | Apply it even if it moves bones the skeleton lacks; their tracks are left out (default: false) |
 
 #### `animation.createClip` (file)
 

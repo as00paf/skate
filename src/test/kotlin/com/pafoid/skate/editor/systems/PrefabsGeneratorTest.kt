@@ -75,7 +75,8 @@ class PrefabsGeneratorTest {
         val model = `3dModel`(mesh = listOf(), skeleton = Skeleton(Bone(0, "root"), 1))
         every { assetsManager.loadModel(any()) } returns model
         every { assetsManager.getModel(any()) } returns model
-        every { assetsManager.loadAnimationSync(any()) } returns Animation("idle", emptyList(), 1.0f, "anim/idle")
+        val idle = Animation("idle", emptyList(), 1.0f, "anim/idle")
+        every { assetsManager.loadAnimationSync(any(), any()) } returns idle
         every { assetsManager.getTexture(any()) } returns Texture()
         every { assetsManager.getBundledTexture(any()) } returns Texture()
         every { sceneManager.createNewScene(any(), any()) } answers { Scene(firstArg()) }
@@ -323,7 +324,7 @@ class PrefabsGeneratorTest {
 
         verify(exactly = 0) { assetsManager.loadModel(any()) }
         verify(exactly = 0) { assetsManager.getTexture(any()) }
-        verify(exactly = 0) { assetsManager.loadAnimationSync(any()) }
+        verify(exactly = 0) { assetsManager.loadAnimationSync(any(), any()) }
         val render = bank.requireComponent<RenderComponent>()
         assertEquals(PrefabCatalog.entry(PrefabType.BANK).modelPath, render.model.orFail().path)
         assertEquals(MaterialType.CONCRETE.texturePath, render.material.orFail().baseColorTexture.orFail().filePath)

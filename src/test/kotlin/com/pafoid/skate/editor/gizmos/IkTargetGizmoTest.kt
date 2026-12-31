@@ -61,6 +61,22 @@ class IkTargetGizmoTest {
     }
 
     @Test
+    fun Gizmo_TargetsOfOneName_ShowOnlyTheChainThatReachesForThem() {
+        val chain = IkPreset.HUMANOID_WALKER.chains.first { it.target.isNotEmpty() }
+        val sleds = List(2) { i ->
+            val rider = GameObject("Rider").addComponent(Transform()).addComponent(SkeletonComponent(pose))
+                .addComponent(IkSetup(mutableListOf(chain)))
+            val grip = GameObject(chain.target).addComponent(Transform()).addComponent(IkTarget())
+            rider.requireComponent<Transform>().worldMatrix.translation(i * 10f, 0f, 0f)
+            GameObject("Sled $i").apply { listOf(rider, grip).forEach(::addChild) }
+        }
+        val both = Scene("s").apply { sleds.forEach(::addChild) }
+
+        val drawn = chainsDrivenBy(both, sleds[1].children.last()).single()
+        assertEquals(10.1f, drawn.first().a.x, 1e-4f, "the second rider's leg")
+    }
+
+    @Test
     fun Tripod_FollowsTheRotation() {
         val axes = tripod(Vector3f(1f, 0f, 0f), Quaternionf().rotateY(Math.toRadians(90.0).toFloat()), 2f)
         assertEquals(3, axes.size)

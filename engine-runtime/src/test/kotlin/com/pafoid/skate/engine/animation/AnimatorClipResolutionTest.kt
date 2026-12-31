@@ -21,7 +21,9 @@ class AnimatorClipResolutionTest {
 
     private fun assets(paths: AssetPaths) = mockk<AssetsManager>().also {
         every { it.paths } returns paths
-        every { it.loadAnimationSync(any()) } answers { Animation(File(firstArg<String>()).nameWithoutExtension, emptyList(), 1f, firstArg()) }
+        every { it.loadAnimationSync(any(), any()) } answers {
+            Animation(File(firstArg<String>()).nameWithoutExtension, emptyList(), 1f, firstArg())
+        }
     }
 
     private fun animator(vararg paths: String) =

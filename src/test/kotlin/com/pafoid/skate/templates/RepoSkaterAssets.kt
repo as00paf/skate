@@ -28,7 +28,7 @@ class RepoSkaterAssets {
             val path: String = firstArg()
             if (path.endsWith("james.glb")) james else `3dModel`(path, skeleton = Skeleton(Bone(0, "root"), 1))
         }
-        every { it.loadAnimationSync(any()) } answers {
+        every { it.loadAnimationSync(any(), any()) } answers {
             val path: String = firstArg()
             clips.getOrPut(path) {
                 val file = engineFile(path).takeIf { f -> f.isFile }

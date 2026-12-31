@@ -27,7 +27,11 @@ class FakeAssetCodec(private val fail: Set<String> = emptySet()) : AssetCodec {
     override fun decodeModel(path: String): DecodedModel { record("decodeModel", path); check(path); return FakeModel(path) }
     override fun buildModel(decoded: DecodedModel, path: String) = `3dModel`(path = path).also { record("buildModel", path) }
     override fun discardModel(decoded: DecodedModel) = record("discardModel", decoded.path)
-    override fun decodeAnimation(path: String): Animation { record("decodeAnimation", path); check(path); return Animation("clip", emptyList(), 1f, path) }
+    override fun decodeAnimations(path: String): List<Animation> {
+        record("decodeAnimation", path)
+        check(path)
+        return listOf(Animation("clip", emptyList(), 1f, path))
+    }
 
     fun decodeThreads(): Set<String> = synchronized(calls) { calls.filter { it.first.startsWith("decode") }.map { it.second }.toSet() }
     fun ops(op: String): List<Pair<String, String>> = synchronized(calls) { calls.filter { it.first.startsWith("$op ") } }
