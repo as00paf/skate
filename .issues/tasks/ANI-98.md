@@ -1,6 +1,6 @@
 id: ANI-98
 title: Skate clips lead the trick: marks, stretch to the landing, feet on slopes, mirrored board
-status: doing
+status: done
 priority: P2
 assignee: skate-animation
 deps: ANI-91
