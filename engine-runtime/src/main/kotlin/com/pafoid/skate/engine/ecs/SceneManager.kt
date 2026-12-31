@@ -72,6 +72,12 @@ class SceneManager(
     private val stageTemplates = WeakHashMap<Scene, PrefabAsset>()
     var activeSceneIndex: Int = -1
 
+    /**
+     * Set while a scene plays outside an exported game: puts an open scene back as it was before the play touched it, in
+     * the same tab, and returns the scene now there. Null when the play has not touched that scene.
+     */
+    var restoreForPlay: ((Scene) -> Scene?)? = null
+
     val currentScene: Scene?
         get() = openScenes.getOrNull(activeSceneIndex)
 

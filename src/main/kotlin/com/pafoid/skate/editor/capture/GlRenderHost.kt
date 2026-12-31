@@ -69,7 +69,7 @@ class GlRenderHost(private val console: ((String, LogLevel) -> Unit)? = null) : 
                 request.language?.let(engine.gameLocale.strings::setLocale)
                 engine.uiDisplay.safeArea = UiInsets.NONE
                 RunSaves.startEmpty(engine)
-                val job = ReplayVideoJob(engine, request, progress)
+                val job = ReplayVideoJob(engine, host.project, request, progress)
                 var streaming: StreamingWait? = null
                 val video = job.run { scene ->
                     val wait = StreamingWait(engine, scene).also { streaming = it }
@@ -149,7 +149,7 @@ class GlRenderHost(private val console: ((String, LogLevel) -> Unit)? = null) : 
             val copy = EnginePlayWorld.load(engine, request.sceneName, request.snapshot)
             engine.resizeFrameBuffer(request.width, request.height)
             engine.uiDisplay.safeArea = request.safeArea
-            val world = EnginePlayWorld(engine, copy)
+            val world = host.project.playWorld(copy)
             val target = (request.view as? CaptureViewSpec.LookAt)?.let { find(copy, it.target) }
             val camera = (request.view as? CaptureViewSpec.Camera)?.let { find(copy, it.path) }
             fun aim() {

@@ -19,11 +19,17 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotSame
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
 class SceneSwitchDuringPlayTest {
+    @TempDir
+    lateinit var dir: File
+
     private var playing = false
     private val rig = EditorSceneRig { playing }
     private val events = rig.events
@@ -146,6 +152,52 @@ class SceneSwitchDuringPlayTest {
         assertEquals(PlayMode.PLAYING, playMode.controller.mode)
         assertEquals("Showcase", sceneManager.currentScene?.name)
         assertEquals(-10f, sceneManager.openScenes.single { it.name == "Main" }.boxY())
+    }
+
+    private fun savedText(scene: Scene): String {
+        assertTrue(sceneManager.saveScene(scene, dir.path), sceneManager.saveError)
+        sceneManager.flushSaves()
+        return scene.saveFile(dir).readText()
+    }
+
+    private fun Scene.moveBox(y: Float) {
+        children.single { it.name == "Box" }.requireComponent<Transform>().translation.y = y
+    }
+
+    @Test
+    fun SceneSwitch_StopAfterAScriptSwitch_RestoresEveryVisitedScene_AndSavingWritesTheEditState() {
+        val before = listOf(scene("Main", 1f), scene("Showcase", 2f)).onEach(sceneManager::openScene).map(::savedText)
+        val (main, showcase) = sceneManager.openScenes.toList()
+        sceneManager.switchScene(main)
+        playMode.request(PlayRequest.Play)
+        playMode.update()
+        main.moveBox(-10f)
+        sceneManager.switchScene(showcase)
+        showcase.moveBox(-20f)
+        showcase.addChild(GameObject("Spawned"))
+
+        playMode.request(PlayRequest.Stop)
+        playMode.update()
+
+        assertEquals("Main", sceneManager.currentScene?.name)
+        assertEquals(listOf(false, false), sceneManager.openScenes.map { it.isDirty })
+        assertEquals(before, sceneManager.openScenes.toList().map(::savedText))
+    }
+
+    @Test
+    fun SceneSwitch_AVisitedSceneEnteredFresh_IsAsBeforePlay_AndStopStillRestoresIt() {
+        val (main, showcase) = playOnMain()
+        sceneManager.switchScene(showcase)
+
+        val fresh = sceneManager.restoreForPlay.orFail()(main).orFail()
+        assertEquals(1f, fresh.boxY())
+        sceneManager.switchScene(fresh)
+        fresh.moveBox(-30f)
+        playMode.request(PlayRequest.Stop)
+        playMode.update()
+
+        assertEquals(listOf(1f, 2f), sceneManager.openScenes.map { it.boxY() })
+        assertNull(sceneManager.restoreForPlay)
     }
 
     @Test
