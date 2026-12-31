@@ -435,7 +435,7 @@ The course is 20 m wide and runs along -Z, one station per move (`ParkourTemplat
 |---|---|---|
 | `Vault box` | -10 | 1 m high, 0.4 m deep: run into it, or jump close to it |
 | `Stairs` | -22 | 0.15 m risers up to a landing and down again: the feet stay on the treads |
-| `Step up` | -34 | 0.35 m high: walk into it |
+| `Step up` | -34 | 0.35 m high: walk into it, or run over it |
 | `Wall run` | -46 | 2 m brick wall: run at it and press Space 1.2 to 3 m before it |
 | `Ledge` | -58 | 2 m wall: Space to grab, W or Space to climb |
 | `Drop` | -70 | 1.8 m wall: grab it, Ctrl to let go, then climb |
@@ -453,6 +453,8 @@ The course is 20 m wide and runs along -Z, one station per move (`ParkourTemplat
 | `Goal` | -242 | glowing yellow pad: stops the clock |
 
 Surfaces (AUD-32c, `CourseBox.surface`, set on each block's material): concrete floor, stairs and ledges, a gravel patch between the vault box and the stairs (`Gravel patch`, z -13 to -19), a wooden vault crate, climbing wall and balance beam, brick wall-run walls, metal roofs (`Shimmy roof`, `Ladder platform`) and metal ladder, pole, bars and slide bar, tiled pool. The runner's footsteps and landings play each block's surface (AUD-33; steps in `docs/testing/AUD-32.md`).
+
+**Test area** (SMP-94), left of the course over the bridge at the start, for testing how the character meets the environment: one row per kind of move, one station per variant (`ParkourLab.ROWS`, entities `Lab / 3 vault / 3.4`), green inside the move's limit, orange at it, red past it. Rows so far: 1 steps and stairs, 2 slopes and feet, 3 vault, 4 walls. Keys `1` to `4` go to a row, Page Down and Page Up to the next and previous station (D-pad on a gamepad), R back to the pad, `L` to free line A, line B, the yard, then the start of the course; the HUD says what should happen. `Assets/Scripts/lab.kts` runs it and logs `LAB 3.4: PASS` or `FAIL` for each station he leaves. `skate test <project>` plays every station with the scenarios `Scenarios/lab-*.scenario.json`. The two lines (`ParkourLines`) are moves that follow each other at a run, on the ground and high up with water; the yard (`ParkourYard`) has something for every move. The limits are in `docs/design/SMP-94.md`.
 
 HUD: `TimeText`, `BestText`, `HintText` (the hint for the station ahead, then *Finished in ...*); the controls are in the how-to-play panel (TLG-64). String keys `parkour.*` in `Assets/strings.properties`. Falling off the course (below -5 m, or -2 m in the pits past the pool) puts the runner back at the last station he reached, the clock still running; R puts him back at the start. The last station and the time he reached it are in `ctx.saves.data` (`parkour.station`, `parkour.station.time`): the template offers no Save, but a save slot a game adds continues from that station. The best time stays until the game is closed.
 

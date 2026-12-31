@@ -401,29 +401,40 @@ object ParkourTemplate : ProjectTemplate {
         listOf(
             InstructionLine("move", listOf(CharacterActions.MOVE_Y, CharacterActions.MOVE_X), "move, shimmy", "se déplacer, longer"),
             InstructionLine("run", listOf(CharacterActions.SPRINT), "run", "courir"),
-            InstructionLine("jump", listOf(CharacterActions.JUMP), "jump, vault, grab, climb", "sauter, franchir, s'agripper, grimper"),
+            InstructionLine("jump", listOf(CharacterActions.JUMP), "jump, vault, grab, climb",
+                "sauter, franchir, s'agripper, grimper"),
             InstructionLine("drop", listOf(CharacterActions.CROUCH), "crouch, slide, crawl, let go",
                 "s'accroupir, glisser, ramper, lâcher prise"),
+            InstructionLine("lab", listOf(ParkourLabTexts.PREVIOUS, ParkourLabTexts.NEXT),
+                "test area, station by station", "zone de test, poste par poste"),
+            InstructionLine("lab_row", ParkourLabTexts.groups,
+                "test area: rows, lines and yard", "zone de test : rangées, lignes et cour"),
             InstructionLine("restart", listOf(RESTART_ACTION), "restart", "recommencer"),
         ),
     )
-    override val ownFiles = listOf("Assets/Scripts/$SCRIPT_FILE", ProjectActionSet.DEFAULT_PATH)
+    override val ownFiles = listOf(
+        "Assets/Scripts/$SCRIPT_FILE", "Assets/Scripts/${ParkourLab.SCRIPT_FILE}", ProjectActionSet.DEFAULT_PATH,
+    )
 
     override val inputActions = ProjectActionSet(
         actions = listOf(
             buttonAction(RESTART_ACTION, "Restart", "Parkour", listOf(Keys.R), listOf(GamepadConstants.BUTTON_Y)),
-        ),
+        ) + ParkourLabTexts.actions,
     )
 
     override fun writeFiles(ctx: TemplateContext) {
-        val script = File(ctx.assetsDir, "Scripts/$SCRIPT_FILE").also { it.parentFile.mkdirs() }
-        val input = ParkourTemplate::class.java.getResourceAsStream(SCRIPT_RESOURCE) ?: error("Missing resource $SCRIPT_RESOURCE")
-        input.use { source -> script.outputStream().use { source.copyTo(it) } }
-        TemplateStrings.write(ctx.assetsDir, strings)
+        val scripts = mapOf(SCRIPT_FILE to SCRIPT_RESOURCE, ParkourLab.SCRIPT_FILE to ParkourLab.SCRIPT_RESOURCE)
+        scripts.forEach { (file, resource) ->
+            val script = File(ctx.assetsDir, "Scripts/$file").also { it.parentFile.mkdirs() }
+            val input = ParkourTemplate::class.java.getResourceAsStream(resource) ?: error("Missing resource $resource")
+            input.use { source -> script.outputStream().use { source.copyTo(it) } }
+        }
+        TemplateStrings.write(ctx.assetsDir, strings + ParkourLabTexts.strings)
+        ParkourLabScenarios.write(ctx.projectDir)
     }
 
     override fun buildScenes(ctx: TemplateContext, prefabs: PrefabsGenerator): List<Scene> =
-        listOf(course(prefabs, File(ctx.assetsDir, "Scripts/$SCRIPT_FILE").absolutePath))
+        listOf(course(prefabs, File(ctx.assetsDir, "Scripts").absolutePath))
 
     override fun configure(project: Project) {
         project.description = "Parkour arena: one station per traversal move (vault, step up, wall run, ledge, drop, " +
@@ -460,14 +471,17 @@ object ParkourTemplate : ProjectTemplate {
         it.addChild(text("BestText", "parkour.best", 90f, 34f, anchorX = 0f, x = 40f)
             .also { t -> t.requireComponent<UITextComponent>().args = listOf("-") })
         it.addChild(text("HintText", "parkour.ready", 160f, 36f, Vector4f(0.85f, 0.95f, 1f, 1f)))
+        it.addChild(text("LabTitle", "parkour.ready", 160f, 36f, YELLOW))
+        it.addChild(text("LabExpect", "parkour.ready", 210f, 30f))
     }
 
-    fun course(prefabs: PrefabsGenerator, scriptPath: String? = null): Scene {
+    fun course(prefabs: PrefabsGenerator, scripts: String? = null): Scene {
         val scene = Scene(SCENE_NAME)
         scene.addComponent(EnvironmentComponent(skyTexture = Texture(filePath = EngineDefaults.Textures.SKY_HDRI), renderFog = false))
             .addComponent(ScenePhysicsComponent())
         scene.addChild(SceneSun.create())
         COURSE.forEach { scene.addChild(solid(it)) }
+        scene.addChild(ParkourLabScene.build(scripts?.let { File(it, ParkourLab.SCRIPT_FILE).path }))
         scene.addChild(pool())
         val goalMin = Vector3f(-GOAL_HALF, 0f, GOAL_Z - GOAL_HALF)
         val goalMax = Vector3f(GOAL_HALF, 0.04f, GOAL_Z + GOAL_HALF)
@@ -509,7 +523,9 @@ object ParkourTemplate : ProjectTemplate {
                 .addComponent(FollowCameraComponent(targetName = RUNNER, distance = 4.5f, pitch = 15f))
         )
         scene.addChild(hud())
-        if (scriptPath != null) scene.addChild(GameObject(CONTROLLER).addComponent(ScriptComponent(scriptPath)))
+        if (scripts != null) {
+            scene.addChild(GameObject(CONTROLLER).addComponent(ScriptComponent(File(scripts, SCRIPT_FILE).path)))
+        }
         return scene
     }
 }

@@ -114,8 +114,8 @@ a string key (`skate-game-ui`). Write the script file directly or with `script.s
 
 - **Find once, use often**: look entities up in `onCreate` when they never change; `ctx.scene.find` walks the
   scene.
-- **Moving things**: set `transform.position` for kinematic or non-physics objects; for a Rigid Body set
-  `linearVelocity` (or `teleport`) in `onFixedUpdate`, never its position, or physics fights you.
+- **Moving things**: set `transform.position` for objects without a Rigid Body; for one with a Rigid Body,
+  `Kinematic` ones too, set `linearVelocity` (or `teleport`) in `onFixedUpdate`: its position is overwritten.
 - **Fixed steps**: a frame can have several `onFixedUpdate` calls or none, so read `wasActionPressed` in
   `onUpdate` and keep the result in a top-level `var` for the next fixed step.
 - **Timers**: count `dt` down in a top-level `var`, or compare against `ctx.time.elapsed`.

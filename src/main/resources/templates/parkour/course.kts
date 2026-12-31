@@ -6,7 +6,8 @@
 //   - puts the runner back at the last station it reached when it falls off the course (below FALL_HEIGHT) or into one
 //     of the pits past the pool (below PIT_HEIGHT), the clock still running;
 //   - keeps that station and its time in ctx.saves.data, so a loaded save continues from there.
-// The course runs along -Z; the hints change at the Z positions in HINTS.
+// The course runs along -Z; the hints change at the Z positions in HINTS. Left of it is the test area, which lab.kts runs:
+// going there gives the run up.
 
 import org.joml.Vector3f
 import kotlin.math.abs
@@ -17,6 +18,8 @@ val STATION_TIME = "parkour.station.time"
 val START_RADIUS = 1.5f
 val GOAL_HALF = 1.5f
 val FALL_HEIGHT = -5f
+/** Left of this X he is in the test area. */
+val COURSE_LEFT = -10.5f
 val PIT_HEIGHT = -2f
 /** The pits start past the pool, whose water is deeper than PIT_HEIGHT. */
 val PITS_FROM = -131f
@@ -120,7 +123,15 @@ onUpdate { ctx, dt ->
         continueSave(ctx)
         return@onUpdate
     }
-    if (ctx.input.wasActionPressed(RESTART)) {
+    val restart = ctx.input.wasActionPressed(RESTART)
+    if (p.x < COURSE_LEFT && p.y > FALL_HEIGHT) {
+        running = false
+        finished = false
+        time = 0f
+        forgetStation(ctx)
+        return@onUpdate
+    }
+    if (restart) {
         reset(ctx)
         return@onUpdate
     }
