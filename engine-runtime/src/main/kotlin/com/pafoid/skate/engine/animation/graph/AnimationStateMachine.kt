@@ -57,6 +57,9 @@ class AnimationStateMachine(
     private var fadeDuration = 0f
     private var fadeFromFrozen = false
     private var frozenIk: Map<String, Float>? = null
+    private val frozenMount = MountPose()
+    private var frozenMountWeight = 0f
+    private val mountFrom = MountPose()
     private val ikChains: Set<String> = asset.states.flatMapTo(HashSet()) { it.ik.keys } +
         asset.states.flatMap { this.motions[it.motion]?.ikCurveChains.orEmpty() }
 
@@ -85,6 +88,22 @@ class AnimationStateMachine(
         val curve = motions.getValue(def.motion).ikWeight(chain, parameters, time) ?: 1f
         return def.ikWeight(chain) * curve
     }
+
+    /** Where the playing clips have the mount, crossfaded like the pose. Returns how much they move it, 0..1. */
+    fun mountPose(out: MountPose): Float {
+        val ns = nextState ?: return mountIn(currentState, normalizedTime, out)
+        val t = if (fadeDuration <= 0f) 1f else (fadeElapsed / fadeDuration).coerceIn(0f, 1f)
+        val from = if (fadeFromFrozen) {
+            mountFrom.set(frozenMount)
+            frozenMountWeight
+        } else {
+            mountIn(currentState, normalizedTime, mountFrom)
+        }
+        return out.crossfade(mountFrom, from, mountIn(ns, nextTime, out), t)
+    }
+
+    private fun mountIn(state: String, time: Float, out: MountPose): Float =
+        if (motionOf(state).mountPose(parameters, time, out)) 1f else 0f
 
     /** Ramps linearly over a crossfade between one of [names] and another state. Empty [names]: 1. */
     fun stateWeight(names: Collection<String>): Float {
@@ -255,6 +274,9 @@ class AnimationStateMachine(
         tr.conditions.filter { it.op == ConditionOp.TRIGGER }.forEach { parameters.consumeTrigger(it.parameter) }
         if (nextState != null) {
             frozen.set(basePose)
+            val mount = MountPose()
+            frozenMountWeight = mountPose(mount)
+            frozenMount.set(mount)
             fadeFromFrozen = true
             frozenIk = ikChains.associateWith(::ikWeight)
         } else {
