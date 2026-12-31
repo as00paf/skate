@@ -2170,6 +2170,15 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: assets/Animations/Parkour/Parkour*.skanim (climb up 1 m, jump start, in air, land, roll, idle) play folded or upside down on the default character; see the front row of docs/testing/SMP-84/animation.jpg. The Mixamo clips next to them are right. Find whether the import, the retargeting or the stored clips are wrong, fix the cause and convert the clips again if needed. Look for other users of these clips (the Parkour template).
   - Done when: a shot of the Feature Showcase's Animation area shows the six characters upright in the right pose, and a test fails on the present clips (for example the head above the hips in idle).
   - Deps: SMP-84
+- [x] **ANI-77** `P3` Pole climb and pole slide with IK instead of clips
+  - Do: when the human provides Pole Climb and Pole Slide clips (human 2026-12-21: skipped until found), import and map them, remove both from TraversalComponent.UNCLIPPED.
+  - Done when: both pole moves play a clip in the Parkour template.
+  - Human, 2026-12-30: the clips cannot be found; use IK instead. This replaces the Do and Done when above. Do: pole climb starts from the ladder climb clip already in the engine, or another clip we have, with hands and feet placed on the pole by IK: hands grip it one above the other, in step with the distance climbed (still while he holds, backward going down), feet and knees clamp it from both sides. Pole slide is one held pose: both hands around the pole, legs wrapped, a small sway and look down. No new downloaded clip. Done when: both pole moves have their pose in the Parkour template and in the Walker of the Feature Showcase, if he climbs poles; a test in the real scene keeps hands within 5 cm of the pole's surface and out of it, knees and elbows bend the right way, no jump in or out of the move; UNCLIPPED no longer lists them; pictures from the side and front for the human.
+  - Deps: ANI-74
+- [x] **ANI-88** `P1` IK targets per character, and importing clips for a custom skeleton
+  - Do: found by skate-modeler in CB-33 with a 30-bone rig made in Blender. 1) An IK chain finds its target by name in the whole scene: of two riders whose grips are both named GripL, the second reaches for the first one's. Look near the character first (own children, then the parent's subtree), then in the scene. 2) Every animation of a .glb gets the file's name: with clips wave and look, animation.apply --name wave says 'has: tiny_plain, tiny_plain'. Keep the names in the file. 3) animation.apply refuses a clip that moves bones the skeleton lacks without naming them (a .skanim only says 'Apply Animation failed'); repro: running.fbx on the 30-bone rig. Say which bones, and offer to leave their tracks out. 4) The kit skill skate-animation does not say that sideways and forward hip movement is dropped with root motion off. The CLI operation itself is skate-cli's: hand it over with a NEEDS line if the fix is there.
+  - Done when: two characters with the same target names each use their own; both clips of one .glb can be applied by name; the refusal names the bones, and a clip can be applied without them; the kit says what happens to the hips; tests for 1 to 3.
+  - Deps: ANI-77
 
 ## Audio — `AUD` (`skate-audio`)
 
@@ -3035,6 +3044,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: driving feels good, visuals upgraded, documented test list.
   - Human 2026-12-23: arcade with weight; Quaternius Cars with Modular Streets; generated engine loops now; replace the small circuit. Slices: 102a PHY-92, 102b GPL-121 and wiring SMP-63, 102c GPL-122, 102d PHY-93, 102e GPL-123, 102f SCR-75 and AUD-41, 102g REN-146 and GPL-124, 102h SMP-64, 102i SMP-65. Close when all are done.
   - Deps: PHY-92, GPL-121, SMP-63, GPL-122, PHY-93, GPL-123, SCR-75, AUD-41, REN-146, GPL-124, SMP-64, SMP-65
+- [x] **GPL-147** `P1` TrailWriterComponent: no line when switched back on, and no dashes with wheels at ground height
+  - Do: two faults found by skate-gamedev in CB-31. 1) A writer whose entity is switched off (active = false) and on again goes on from its last point, so moving the object less than 4 m presses a line across the snow; a script has no way to end a line. Repro in ../crashbang (read only for you): in Assets/Scripts/Snow.kts make lift set active = false on the grooves and true after 0.05 s, then Scenarios/trails-steal.scenario.json. 2) A writer whose wheelHeight is at the ground leaves dashed lines: a point that dips under the surface seems to write nothing, and the descriptions of wheelHeight and contactDistance do not say to place it above. Reproduce both in unit tests first.
+  - Done when: switching off, or a teleport by a script, ends the line; a writer at or slightly under the ground writes an unbroken line on a bumpy surface; both have a test; the field descriptions and the AI kit say where to place the writer.
 
 ## In-game UI — `GUI` (`skate-gameui`)
 
@@ -5210,6 +5222,17 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: a mesh with Receive Trails but without a collider on the same object takes no trails, and nothing says why (EDT-386). Add it as a reason line (TrailObstacle), first in the order, English and French.
   - Done when: a test sees the line on a mesh without a collider and not on one with a collider.
   - Deps: EDT-386
+- [x] **EDT-392** `P1` Asset Browser: model thumbnails blank or a speck
+  - Do: found by skate-integrator on 800ae083a. In the Models tab most Barrier_Left_* tiles of a Racing project are plain grey 28 s after opening; Barrier_Left_5, and C4, Flash and Frag of an FPS project, show only a speck. Screenshots: ~/.skate-builder/jobs/20261230-201523-integrator-abc3/shot-28s.png and ~/.skate-builder/jobs/20261230-201842-integrator-c778/shot-28s.png. Find the cause first (guess, not checked: the thumbnail camera does not frame the mesh's own bounds, so models off their origin or very small ones are missed).
+  - Done when: these models fill their tile in both projects (screenshots), and a test frames a model far from its origin and a very small one.
+- [x] **EDT-393** `P2` Add animation in the editor: choose a clip of a file with several, and skip missing bones
+  - Do: rule 15 parity with animation.apply (ANI-88): adding an animation in the editor (inspector, drag and drop) offers only the first clip of a file with several, and a clip that moves bones the skeleton lacks is refused without a way on. Let the user choose the clip by its name when the file has more than one, and when bones are missing show which and offer to add it without them. Same operation, no second code path.
+  - Done when: both work from the editor with a two-clip .glb and a clip with extra finger bones, with undo; English and French strings; a screenshot of each.
+  - Deps: ANI-88
+- [x] **EDT-394** `P2` Asset Browser: 'Apply to Selected' on an animation does nothing
+  - Do: the right-click menu of the Animations tab has Apply to Selected, which only logs 'not yet implemented'. Run the flow of EDT-393 on the selected object (all selected objects that have a skeleton, in one undo step); disabled with a tooltip when nothing fitting is selected. Look for other menu entries of the Asset Browser that only log, and list them.
+  - Done when: the entry adds the clip, with the choice dialog when there is one to make, and undo; a test.
+  - Deps: EDT-393
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -6382,6 +6405,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **QA-95** `P1` SceneEntityOpsTest: the tag test assumes the Feature Showcase has no AmmoWidget
   - Do: batch 92 (PR #316) is red in test (3): EntitySetTag_IsTrimmedUndoableAndClearedByAnEmptyTag looks up AmmoWidget in the Feature Showcase, and since SMP-83 the scene has an object with that tag ([UI] Ammo canvas). Use a tag that no scene has.
   - Done when: test (3) of batch 92 is green.
+- [x] **QA-96** `P2` Android: debuggable showcase's CPU update is much slower than on 2026-12-22
+  - Do: on the Pixel 8 Pro the debuggable showcase takes 50 to 68 ms a frame (2026-12-30, docs/testing/AND-43.md) against 17 to 41 ms in AND-40 (2026-12-22), nearly all of it CPU update; the build that is not debuggable takes about 20 ms. First without a phone: measure the showcase's update per system on the desktop at the commit of AND-40 and now, and look at what the showcase gained since. A phone run only if that does not explain it; the lead asks the human for the phone.
+  - Done when: the system or content behind most of the difference is named with figures; if it also costs the desktop or a release build more than 1 ms, a task for its owner.
+  - Deps: AND-43
 
 ## Vulkan — `VK` (`skate-vulkan`)
 
@@ -6689,6 +6716,17 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **AND-45** `P1` The nightly Android smoke test has been red for a week
   - Do: Android smoke has failed every night since 2026-12-18. Last run 51611938692: ShowcaseScriptsTest.showcaseScripts_runFromDexAndLuaJ_withoutErrors expects the showcase's four .kts scripts and the instructions' one; the Showcase has more now. Do not count scripts by a fixed number. Check the earlier nights for other causes.
   - Done when: the smoke workflow is green on demand, and adding a script to the Showcase does not break it
+- [x] **AND-46** `P3` Trails on meshes on a phone: time and look
+  - Do: slice 158h of docs/design/REN-158.md (section 6): the mobile tier uses a 1024 window and 3 reads instead of 5; measure it on a real phone. Needs a human's device.
+  - Done when: the GPU time and a shot from a phone are in the report, and the mobile settings are confirmed or changed.
+  - Deps: REN-158
+- [x] **AND-43** `P2` Phone: check and measure the per-pixel shadow depth, and world text CPU on a release build
+  - Do: from AND-42: shadow casters now write depth per pixel on GL ES without EXT_depth_clamp, which turns off early depth tests. On the Pixel 8 Pro (idle, unplugged, no audio): check by eye that a large floor is lit, measure the shadow pass before and after in one session, rerun CloudCostDeviceTest after its move to PassCostBench, and measure world text CPU on a release build (0.29 to 0.32 ms on a debuggable one, budget 0.2 ms).
+  - Done when: the figures are in docs/testing with the device named; if the shadow pass costs more than 0.5 ms extra or world text is over budget on a release build, a fix or a task with the cause.
+  - TLG-180: the device runs of 2026-12-23 (20261223-182238-android-8712, 20261223-185400-android-8377) passed with every test skipped, so WorldTextCostDeviceTest and ShadowCostDeviceTest have no figures from them: run both here.
+  - 2026-12-30: the human connected a phone for AND-43 and AND-46; skate-android prepares, the runs start when the lead says the phone is authorized, on wireless adb and unplugged.
+  - 2026-12-30: rehearsal on the emulator first; the human uses the phone until about 19:55 and says when it is free: no phone run before that.
+  - Deps: AND-42
 
 ## CLI & MCP — `CLI` (`skate-cli`)
 
