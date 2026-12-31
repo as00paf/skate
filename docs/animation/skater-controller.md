@@ -26,6 +26,7 @@ policy), `GroundStateComponent` (`GroundProbeSystem`), `LocomotionComponent` (on
 | GRIND | `grind` | procedural slot `grind` |
 | MANUAL | `manual` | procedural slot `manual` |
 | BAIL | `bail` | clip `falling idle` |
+| THROW_DOWN | `jump` until the throw-down clip exists (ANI-91): add its state to the controller and map `THROW_DOWN` to it in `animations` | clip `jump` |
 
 ### Gameplay side (GPL-06)
 
@@ -51,6 +52,7 @@ What decides each state:
 | GRIND | `GRINDABLE`-tagged surface underfoot at `grind.minEntrySpeed` or faster, from RIDE or from AIR while falling. The ground probe reports the tag in `GroundStateComponent.groundTag` with a short sphere sweep, so thin rails count. |
 | MANUAL | crouch held (Left Ctrl / LB) while riding at `manual.minSpeed` or faster |
 | BAIL | landing at `air.bailImpactSpeed` or faster, landing more than `air.landingToleranceDeg` sideways, losing the manual balance, or grinding too slowly |
+| THROW_DOWN | getting on with the board in the hand. Lasts `MountRiderComponent.handling.throwSeconds` (0.5 s): the board leaves the hand at 0, is flat on the ground `throwAhead` metres ahead at 55 %, and the feet lock onto it from 85 %. The speed is kept, standing or running |
 
 `land` is controller-only. It is entered from `ollie` when a ground request arrives, and it exits to that request after it has played. The any-state transitions into ground states list it in `exceptFrom` so they can't cut it short.
 

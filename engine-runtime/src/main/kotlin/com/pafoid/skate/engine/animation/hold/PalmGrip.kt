@@ -36,6 +36,9 @@ enum class HandShape(internal val curls: Map<Finger, List<Float>>) {
     TRIGGER(
         uniform(55f, 75f, 45f, thumb = listOf(10f, 25f, 25f)) + (Finger.INDEX to listOf(15f, 45f, 25f)),
     ),
+    HOOK(
+        uniform(15f, 85f, 55f, thumb = listOf(-35f, 0f, 0f)) + (Finger.PINKY to listOf(15f, 10f, 10f)),
+    ),
     CUP(uniform(30f, 55f, 35f, thumb = listOf(0f, 15f, 15f))),
 }
 
