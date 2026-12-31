@@ -1,6 +1,6 @@
 id: SMP-90
 title: Skate: a cap and glasses you can recognise, a hint for a board out of reach
-status: doing
+status: done
 priority: P3
 assignee: skate-samples
 deps: 
