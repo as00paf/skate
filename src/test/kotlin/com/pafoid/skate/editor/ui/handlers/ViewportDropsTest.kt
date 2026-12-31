@@ -52,11 +52,11 @@ class ViewportDropsTest {
     fun SoundDrop_WithNothingHoveredByTheActiveTool_ReachesTheDrawnObject() {
         scene.hoveredGameObject = null
         drops.sound(scene, "Assets/Sounds/roll.wav")
-        verify(exactly = 1) { objects.dropSound("Assets/Sounds/roll.wav", skater) }
+        verify(exactly = 1) { objects.dropSound("Assets/Sounds/roll.wav", listOf(skater)) }
 
         scene.selectedGameObject = body
         drops.sound(scene, "Assets/Sounds/roll.wav")
-        verify(exactly = 1) { objects.dropSound("Assets/Sounds/roll.wav", body) }
+        verify(exactly = 1) { objects.dropSound("Assets/Sounds/roll.wav", listOf(body)) }
     }
 
     @Test
@@ -68,7 +68,7 @@ class ViewportDropsTest {
         val lamp = GameObject("Lamp")
         icon = lamp
         drops.sound(scene, "roll.wav")
-        verify(exactly = 1) { objects.dropSound("roll.wav", lamp) }
+        verify(exactly = 1) { objects.dropSound("roll.wav", listOf(lamp)) }
         assertEquals(1, missed)
     }
 

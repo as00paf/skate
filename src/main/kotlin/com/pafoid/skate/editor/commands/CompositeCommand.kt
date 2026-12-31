@@ -37,6 +37,9 @@ class CompositeCommand(
     override fun getTargetName(): String? = commands.singleOrNull()?.getTargetName() ?: commands.firstOrNull()?.getTargetName()
 }
 
+fun List<Command>.asOneStep(key: String): Command =
+    singleOrNull() ?: CompositeCommand(key, map { command -> { command } })
+
 fun commandForEach(
     key: String,
     objects: List<GameObject>,

@@ -31,11 +31,11 @@ class ViewportDrops(private val pointer: ViewportPointer, private val onMissed: 
     }
 
     fun texture(scene: Scene, path: String) =
-        EditorViews.objects.dropTexture(path, pointer.drawnObject(scene), pointer.ground())
+        EditorViews.objects.dropTexture(path, listOfNotNull(pointer.drawnObject(scene)), pointer.ground())
 
     fun sound(scene: Scene, path: String) {
         val target = targetIn(scene) ?: return onMissed()
-        EditorViews.objects.dropSound(path, target)
+        EditorViews.objects.dropSound(path, listOf(target))
     }
 
     fun animation(scene: Scene, animation: Animation) {

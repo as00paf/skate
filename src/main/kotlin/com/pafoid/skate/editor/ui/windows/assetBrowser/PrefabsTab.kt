@@ -136,10 +136,6 @@ class PrefabsTab(
                 assetsManager.paths.engineDefaults.resolve(entry.modelPath)?.parentFile
                     ?.let { Desktop.getDesktop().open(it) }
             }
-            ImGui.separator()
-            if (stringManager.tipped(ImGui.menuItem("${Icons.INFO} ${stringManager.getString("context.asset_browser.properties")}"), "context.asset_browser.properties")) {
-                engine.logger.logEditor("Properties: $name, Type: ${entry.type}, Material: ${data.material?.displayName}")
-            }
             ImGui.endPopup()
         }
 

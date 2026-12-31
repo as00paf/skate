@@ -170,6 +170,7 @@ class AssetBrowserWindow(
         Tooltips.show(stringManager, "tooltip.search_assets")
         ImGui.sameLine()
         if (stringManager.tippedWith(ImGui.button(refresh), "tooltip.refresh_assets")) {
+            tabs.values.forEach { it.reloadPreviews() }
             refreshAssets()
         }
     }

@@ -6,6 +6,7 @@ import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.contextPopupId
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.tipped
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.assets.data.SoundSource
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
@@ -79,9 +80,7 @@ class SoundsTab(
                 handlePlayback(file)
             }
             ImGui.separator()
-            if (stringManager.tipped(ImGui.menuItem("${Icons.PLUS} ${stringManager.getString("context.asset_browser.add_to_gameobject")}"), "context.asset_browser.add_to_gameobject")) {
-                addSoundToSelectedObject(entry.path)
-            }
+            addSoundItem(entry.path)
             ImGui.separator()
             if (stringManager.tipped(ImGui.menuItem("${Icons.EXTERNAL_LINK} ${stringManager.getString("context.asset_browser.open_external")}"), "context.asset_browser.open_external")) {
                 Desktop.getDesktop().open(file)
@@ -89,10 +88,7 @@ class SoundsTab(
             if (stringManager.tipped(ImGui.menuItem("${Icons.FOLDER} ${stringManager.getString("context.asset_browser.show_in_folder")}"), "context.asset_browser.show_in_folder")) {
                 Desktop.getDesktop().open(file.parentFile)
             }
-            ImGui.separator()
-            if (stringManager.tipped(ImGui.menuItem("${Icons.INFO} ${stringManager.getString("context.asset_browser.properties")}"), "context.asset_browser.properties")) {
-                engine.logger.logEditor("Sound: ${file.name}, Duration: $durationText, Path: ${file.absolutePath}")
-            }
+            propertiesItem(entry, engine.eventSystem)
             fileItems(entry, engine.eventSystem)
             ImGui.endPopup()
         }
@@ -126,8 +122,13 @@ class SoundsTab(
         ImGui.popID()
     }
 
-    private fun addSoundToSelectedObject(soundPath: String) {
-        engine.logger.logEditor("Add sound to object not yet implemented: $soundPath")
+    private fun addSoundItem(path: String) {
+        val targets = engine.sceneManager.currentScene?.selectedGameObjects.orEmpty()
+        val label = "${Icons.PLUS} ${stringManager.getString("context.asset_browser.add_to_gameobject")}"
+        val tooltip = "context.asset_browser.add_to_gameobject.tooltip"
+        if (applyItem(label, tooltip, "context.asset_browser.add_to_gameobject.no_object", targets)) {
+            EditorViews.objects.dropSound(path, targets)
+        }
     }
 
     private fun handlePlayback(file: File) {

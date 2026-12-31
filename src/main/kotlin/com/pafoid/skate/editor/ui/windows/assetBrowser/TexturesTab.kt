@@ -8,6 +8,7 @@ import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.ui.actions.EditorViews
+import com.pafoid.skate.engine.assets.meta.TextureImportSettings
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.components.RenderComponent
@@ -49,9 +50,7 @@ class TexturesTab(
         UiProbe.item(null, file.name)
 
         if (ContextMenu.beginItem(contextPopupId("texture"))) {
-            if (stringManager.tipped(ImGui.menuItem("${Icons.CHECK} ${stringManager.getString("context.asset_browser.apply_to_selected")}"), "context.asset_browser.apply_to_selected")) {
-                applyTextureToSelected(entry.path)
-            }
+            applyTextureItem(entry.path)
             ImGui.separator()
             if (stringManager.tipped(ImGui.menuItem("${Icons.EXTERNAL_LINK} ${stringManager.getString("context.asset_browser.open_external")}"), "context.asset_browser.open_external")) {
                 Desktop.getDesktop().open(file)
@@ -59,15 +58,7 @@ class TexturesTab(
             if (stringManager.tipped(ImGui.menuItem("${Icons.FOLDER} ${stringManager.getString("context.asset_browser.show_in_folder")}"), "context.asset_browser.show_in_folder")) {
                 Desktop.getDesktop().open(file.parentFile)
             }
-            ImGui.separator()
-            if (stringManager.tipped(ImGui.menuItem("${Icons.ARROW_ROTATE} ${stringManager.getString("context.asset_browser.refresh")}"), "context.asset_browser.refresh")) {
-                engine.logger.logEditor("Refresh requested for: ${file.name}")
-            }
-            ImGui.separator()
-            if (stringManager.tipped(ImGui.menuItem("${Icons.INFO} ${stringManager.getString("context.asset_browser.properties")}"), "context.asset_browser.properties")) {
-                val dims = thumb?.let { "${it.sourceWidth}x${it.sourceHeight}" } ?: "?"
-                engine.logger.logEditor("Texture: ${file.name}, Size: $dims, Path: ${file.absolutePath}")
-            }
+            if (TextureImportSettings.isTexture(file)) propertiesItem(entry, engine.eventSystem)
             fileItems(entry, engine.eventSystem)
             ImGui.endPopup()
         }
@@ -87,20 +78,14 @@ class TexturesTab(
         ImGui.endGroup()
     }
 
-    private fun applyTextureToSelected(texturePath: String) {
-        val scene = engine.sceneManager.currentScene ?: return
-        val selectedObject = scene.selectedGameObject ?: run {
-            engine.logger.logEditor("No object selected")
-            return
+    private fun applyTextureItem(path: String) {
+        val selected = engine.sceneManager.currentScene?.selectedGameObjects.orEmpty()
+        val targets = selected.filter { it.getComponent<RenderComponent>() != null }
+        val label = "${Icons.CHECK} ${stringManager.getString("context.asset_browser.apply_to_selected")}"
+        val tooltip = "context.asset_browser.apply_texture.tooltip"
+        if (applyItem(label, tooltip, "context.asset_browser.apply_texture.no_model", targets)) {
+            EditorViews.objects.dropTexture(path, targets)
         }
-
-        selectedObject.getComponent<RenderComponent>() ?: run {
-            engine.logger.logEditor("Selected object has no RenderComponent")
-            return
-        }
-
-        EditorViews.objects.dropTexture(texturePath, selectedObject)
-        engine.logger.logEditor("Applied texture $texturePath to ${selectedObject.name}")
     }
 
     private val thumbnails = AsyncAssetCache<File, ThumbnailPixels, TextureThumbnail>(
