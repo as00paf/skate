@@ -21,7 +21,9 @@ import org.junit.jupiter.api.Test
 class JimboModelTest {
     private fun load(path: String): `3dModel` {
         val vao = mockk<VAOLoader>()
-        every { vao.loadToVAO(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any()) } answers {
+        every {
+            vao.loadToVAO(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+        } answers {
             MeshPart(vertices = firstArg(), indices = arg(3), joints = arg(8), weights = arg(9), material = arg(10))
         }
         return AssimpLoader(mockk(relaxed = true), vao).loadModel(AssetPaths().localPath(path))

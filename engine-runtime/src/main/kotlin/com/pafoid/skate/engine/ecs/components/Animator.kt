@@ -21,6 +21,7 @@ import com.pafoid.skate.engine.animation.graph.BoneMask
 import com.pafoid.skate.engine.animation.graph.ClipMotion
 import com.pafoid.skate.engine.animation.graph.FittedMotion
 import com.pafoid.skate.engine.animation.graph.Motion
+import com.pafoid.skate.engine.animation.graph.MountPose
 import com.pafoid.skate.engine.animation.graph.Pose
 import com.pafoid.skate.engine.animation.graph.RestMotion
 import com.pafoid.skate.engine.animation.graph.animationControllerFromJson
@@ -417,6 +418,9 @@ data class Animator(
     @Transient
     var requestedState: String? = null
         private set
+
+    /** Where the controller's clips have what this character rides. Returns how much they move it, 0..1. */
+    fun mountPose(out: MountPose): Float = stateMachine?.mountPose(out) ?: 0f
 
     /** A real clip wins over a procedural pose of the same name. */
     fun useController(

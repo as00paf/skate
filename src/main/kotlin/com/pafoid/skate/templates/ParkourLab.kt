@@ -1,5 +1,6 @@
 package com.pafoid.skate.templates
 
+import com.pafoid.skate.engine.ecs.components.ClimbKind
 import com.pafoid.skate.engine.gameplay.CharacterActions
 import org.joml.Vector3f
 
@@ -7,6 +8,7 @@ internal enum class LabLimit { WITHIN, AT, PAST, PLAIN }
 
 internal class LabBlock(
     val min: Vector3f, val max: Vector3f, val limit: LabLimit, val rotation: Vector3f = Vector3f(),
+    val climb: ClimbKind? = null,
 ) {
     val center: Vector3f get() = Vector3f(min).add(max).mul(0.5f)
     val half: Vector3f get() = Vector3f(max).sub(min).mul(0.5f)
@@ -50,17 +52,27 @@ internal class LabDrive(val frames: Int, press: LabDrive.() -> Unit) {
     }
 }
 
+internal class LabLabel(val title: String, val size: List<String>, val at: Vector3f)
+
+internal class LabPool(val hole: LabBlock, val surface: Float)
+
 @Suppress("LongParameterList")
 internal class LabStation(
     val title: String,
     val size: List<String>,
     val expect: String,
     val blocks: List<LabBlock>,
-    val goal: LabBlock,
-    val drives: List<LabDrive>,
+    val goal: LabBlock?,
+    val drives: List<LabDrive> = emptyList(),
     val pits: List<LabBlock> = emptyList(),
     val pad: Vector3f = Vector3f(0f, 0f, ParkourLab.RUN_UP),
-)
+    val pools: List<LabPool> = emptyList(),
+    val labels: List<LabLabel> = emptyList(),
+) {
+    val holes: List<LabBlock> get() = pits + pools.map { it.hole }
+}
+
+internal class LabPlace(val name: String, val origin: Vector3f, val station: LabStation)
 
 internal class LabRow(val title: String, val stations: List<LabStation>)
 
@@ -89,4 +101,7 @@ internal object ParkourLab {
     fun origin(row: Int, station: Int) = Vector3f(FIRST_X - station * SPACING, 0f, FIRST_FACE - row * ROW_DEPTH)
 
     fun name(row: Int, station: Int) = "${row + 1}.${station + 1}"
+
+    fun places(row: Int): List<LabPlace> =
+        ROWS[row].stations.mapIndexed { s, station -> LabPlace(name(row, s), origin(row, s), station) }
 }

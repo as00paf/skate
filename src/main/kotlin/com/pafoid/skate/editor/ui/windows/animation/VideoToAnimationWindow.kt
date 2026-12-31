@@ -179,7 +179,10 @@ class VideoToAnimationWindow(
         if (!MImGui.collapsingHeader(key, strings.label(key))) return
         var o = controller.options
         val targets = TargetRig.entries
-        val targetKeys = mapOf(TargetRig.JIMBO to "lbl.mocap.target.jimbo", TargetRig.SELECTED to "lbl.mocap.target.selected")
+        val targetKeys = mapOf(
+            TargetRig.JIMBO to "lbl.mocap.target.jimbo",
+            TargetRig.SELECTED to "lbl.mocap.target.selected",
+        )
         labelled("lbl.mocap.target") {
             if (ImGui.beginCombo("##target", strings.getString(targetKeys.getValue(o.target)))) {
                 for (t in targets) if (ImGui.selectable(strings.getString(targetKeys.getValue(t)), t == o.target)) o = o.copy(target = t)

@@ -15,7 +15,11 @@ object FollowCameraSections {
 
     val ALL: List<Section> = listOf(
         Section(
-            "follow", listOf("targetName", "distance", "pivotHeight", "followSharpness", "maxTrail", "usePlayerPresets", "presetSharpness"),
+            "follow",
+            listOf(
+                "targetName", "distance", "pivotHeight", "followSharpness", "bodyAimSharpness", "maxTrail",
+                "usePlayerPresets", "presetSharpness",
+            ),
             switch = "usePlayerPresets", dependents = setOf("presetSharpness"),
         ),
         Section(

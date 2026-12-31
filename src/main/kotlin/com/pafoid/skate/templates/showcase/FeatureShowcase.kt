@@ -34,8 +34,8 @@ import com.pafoid.skate.engine.assets.meta.ModelCollision
 import com.pafoid.skate.engine.assets.meta.ModelImportSettings
 import com.pafoid.skate.engine.assets.meta.TextureCompression
 import com.pafoid.skate.engine.assets.meta.TextureImportSettings
-import com.pafoid.skate.engine.assets.prefab.MaterialType
 import com.pafoid.skate.engine.assets.prefab.Jimbo
+import com.pafoid.skate.engine.assets.prefab.MaterialType
 import com.pafoid.skate.engine.assets.prefab.PrefabCatalog
 import com.pafoid.skate.engine.assets.prefab.PrefabStore
 import com.pafoid.skate.engine.assets.prefab.PrefabType
@@ -2754,7 +2754,8 @@ object FeatureShowcase {
 
         private fun aiCharacter(name: String, pos: Vector3f, tint: Vector4f): GameObject {
             val clips = listOf(EngineDefaults.Animations.IDLE_0, EngineDefaults.Animations.RUNNING, EngineDefaults.Animations.JUMP, EngineDefaults.Animations.FALLING_IDLE)
-            return prefabs.spawnAnimatedCharacter(name, pos, EngineDefaults.Animations.WALKING, clips, accent = tint).apply {
+            val walking = EngineDefaults.Animations.WALKING
+            return prefabs.spawnAnimatedCharacter(name, pos, walking, clips, accent = tint).apply {
                 getComponent<Animator>()?.rootMotion = RootMotionSettings(enabled = true, vertical = true)
                 addComponent(CharacterBody3D(radius = WALKER_RADIUS, height = WALKER_HEIGHT - 2f * WALKER_RADIUS, mass = WALKER_MASS))
                 addComponent(InputStateComponent(source = InputSource.AI))
@@ -2971,7 +2972,9 @@ object FeatureShowcase {
                 addComponent(GroundStateComponent())
                 addComponent(LocomotionComponent().apply { animations = animations + ("IDLE" to "idle_0") })
                 addComponent(CharacterAnimationComponent())
-                addComponent(InventoryComponent(capacity = ITEMS_PLAYER_CAPACITY).apply { inventory.put(ItemStack(ShowcaseCloth.JACKET_ITEM, 1)) })
+                addComponent(InventoryComponent(capacity = ITEMS_PLAYER_CAPACITY).apply {
+                    inventory.put(ItemStack(ShowcaseCloth.JACKET_ITEM, 1))
+                })
                 addComponent(EquipmentComponent())
                 addComponent(TakeControlComponent(cameraName = ITEMS_PLAYER_CAMERA))
             })
