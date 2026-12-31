@@ -1098,6 +1098,7 @@ object FeatureShowcase {
 
     const val HUD_SCRIPT = "ShowcaseHud.kts"
     const val HUD_CONTROLLER = "[UI] HudController"
+    const val CHARGE_SCRIPT = "ShowcaseCharge.lua"
     const val PANELS_SCRIPT = "ShowcasePanels.lua"
     const val PANELS_CONTROLLER = "[UI] PanelsController"
     const val HUD_GROUP = "Hud"
@@ -1247,7 +1248,7 @@ object FeatureShowcase {
             SEED_SCRIPT, INPUT_SCRIPT, VEHICLE_SCRIPT, PICKER_SCRIPT, HUD_SCRIPT, CONTACTS_SCRIPT, COOP_SCRIPT,
             RATIOS_SCRIPT, ONLINE_SCRIPT, ACHIEVEMENTS_SCRIPT, STATS_SCRIPT,
             QUESTS_SCRIPT, CURRENCY_SCRIPT, ShowcaseSkills.SCRIPT, ShowcaseSigns.SCRIPT,
-            ShowcaseBoards.SCRIPT, PANELS_SCRIPT,
+            ShowcaseBoards.SCRIPT, PANELS_SCRIPT, CHARGE_SCRIPT,
             ShowcaseSettings.SCRIPT, ShowcaseClouds.SCRIPT, ShowcaseReplay.SCRIPT,
             ShowcaseGameUi.SCRIPT, ShowcaseGallery.LANE_SCRIPT,
         ).forEach { name ->
@@ -1609,7 +1610,11 @@ object FeatureShowcase {
                 addComponent(GroundStateComponent())
                 addComponent(LocomotionComponent())
                 addComponent(HealthComponent(max = WALKER_HEALTH))
-                WeaponSamples.arm(this, listOf(WeaponSamples.PISTOL), mapOf(WeaponSamples.AMMO_PISTOL to 36))
+                WeaponSamples.arm(
+                    this, listOf(WeaponSamples.PISTOL, WeaponSamples.C4),
+                    mapOf(WeaponSamples.AMMO_PISTOL to 36, WeaponSamples.AMMO_C4 to 3),
+                )
+                addComponent(ScriptComponent(assets + "Scripts/" + CHARGE_SCRIPT))
                 addComponent(TakeControlComponent(cameraName = WEAPONS_CAMERA))
                 addChild(WeaponSamples.firstPersonArms(prefabs, WEAPONS_ASSETS))
             })

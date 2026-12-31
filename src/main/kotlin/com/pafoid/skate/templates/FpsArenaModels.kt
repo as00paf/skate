@@ -7,6 +7,7 @@ import java.awt.image.BufferedImage
 import java.io.File
 import javax.imageio.ImageIO
 import kotlin.math.abs
+import kotlin.math.hypot
 import kotlin.math.roundToInt
 
 internal object FpsArenaModels {
@@ -14,6 +15,7 @@ internal object FpsArenaModels {
     const val BARREL = "ExplosiveBarrel.obj"
     const val CRATE_TEXTURE = "breakable_crate.png"
     const val BARREL_TEXTURE = "explosive_barrel.png"
+    const val TARGET_TEXTURE = "range_target.png"
     const val BARREL_RADIUS = 0.32f
     const val BARREL_HEIGHT = 0.92f
 
@@ -24,6 +26,8 @@ internal object FpsArenaModels {
 
     private const val BARREL_BAND = 0.12f
     private const val RED = 0xDC5344
+    private const val PAPER = 0xF2EEE2
+    private const val TARGET_RINGS = 5
     private const val WARNING = 0xF9DC59
     private val WHITE = Vector3f(1f)
 
@@ -32,7 +36,7 @@ internal object FpsArenaModels {
 
     val PATHS: List<String> =
         DRAWN.keys.map { "Assets/${AssetFolder.MODELS.dirName}/$it" } +
-            listOf(CRATE_TEXTURE, BARREL_TEXTURE).map { "Assets/${AssetFolder.TEXTURES.dirName}/$it" }
+            listOf(CRATE_TEXTURE, BARREL_TEXTURE, TARGET_TEXTURE).map { "Assets/${AssetFolder.TEXTURES.dirName}/$it" }
 
     fun write(assetsDir: File) {
         val models = File(assetsDir, AssetFolder.MODELS.dirName).also { it.mkdirs() }
@@ -40,6 +44,7 @@ internal object FpsArenaModels {
         val textures = File(assetsDir, AssetFolder.TEXTURES.dirName).also { it.mkdirs() }
         ImageIO.write(crateTexture(), "png", File(textures, CRATE_TEXTURE))
         ImageIO.write(barrelTexture(), "png", File(textures, BARREL_TEXTURE))
+        ImageIO.write(targetTexture(), "png", File(textures, TARGET_TEXTURE))
     }
 
     private fun crate() = ObjMesh(textureOrigin = Vector3f(1f)).apply {
@@ -62,6 +67,14 @@ internal object FpsArenaModels {
             val height = minOf(y + 0.5f, TEXTURE_SIZE - y - 0.5f) / TEXTURE_SIZE * TEXTURE_METRES
             val color = if (height < BARREL_BAND) WARNING else RED
             for (x in 0 until TEXTURE_SIZE) setRGB(x, y, color)
+        }
+    }
+
+    private fun targetTexture() = BufferedImage(TEXTURE_SIZE, TEXTURE_SIZE, BufferedImage.TYPE_INT_RGB).apply {
+        val center = TEXTURE_SIZE / 2f
+        for (y in 0 until TEXTURE_SIZE) for (x in 0 until TEXTURE_SIZE) {
+            val ring = (hypot(x + 0.5f - center, y + 0.5f - center) / (center / TARGET_RINGS)).toInt()
+            setRGB(x, y, if (ring < TARGET_RINGS && ring % 2 == 0) RED else PAPER)
         }
     }
 

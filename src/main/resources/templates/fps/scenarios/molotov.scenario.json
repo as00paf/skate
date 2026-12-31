@@ -1,0 +1,25 @@
+{
+  "name": "FPS molotov: the fire burns down the wooden target in 3 seconds",
+  "scene": "Range",
+  "frames": 300,
+  "input": [
+    {"frame": 3, "action": "fps.next", "tap": true},
+    {"frame": 7, "action": "fps.next", "tap": true},
+    {"frame": 11, "action": "fps.next", "tap": true},
+    {"frame": 15, "action": "fps.next", "tap": true},
+    {"frame": 19, "action": "fps.next", "tap": true},
+    {"frame": 23, "action": "fps.next", "tap": true},
+    {"frame": 27, "action": "fps.next", "tap": true},
+    {"frame": 31, "action": "fps.next", "tap": true},
+    {"frame": 35, "action": "fps.next", "tap": true},
+    {"frame": 39, "action": "fps.next", "tap": true},
+    {"frame": 80, "action": "fps.fire", "tap": true}
+  ],
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "Area molotov": {"at": [0, 0, 11.5], "within": 1},
+      "Range_Target_10 piece 1": {"min": [-2, -0.1, 8], "max": [2, 2.5, 13]}
+    }
+  }
+}

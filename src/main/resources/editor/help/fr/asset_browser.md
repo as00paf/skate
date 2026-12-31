@@ -24,8 +24,9 @@ Un **préfab** est un objet enregistré avec tous ses composants, que vous pouve
 3. Faites glisser une texture, un son ou une animation sur un objet, quel que soit l'outil actif, ou sur un champ de [Propriétés](properties.md) pour l'utiliser là. Une animation demande un objet qui a un squelette.
 4. Faites un clic droit sur une ressource pour d'autres actions :
    - **Apparaître dans la scène** place un préfab dans la scène courante.
-   - **Appliquer à la sélection** utilise la ressource sur l'objet sélectionné.
-   - **Ajouter aux favoris** la garde sous la main.
+   - **Appliquer à la sélection** (sur une texture ou une animation) l'utilise sur chaque objet sélectionné qui a un modèle ou un squelette, et **Ajouter à la sélection** le fait pour un son.
+   - **Ouvrir dans l'éditeur d'animation** lit un clip `.skanim`, et **Ouvrir dans l'Animator** montre un contrôleur. Un double-clic fait de même.
+   - **Propriétés** (sur une texture ou un son du projet) montre ses réglages d'importation dans [Propriétés](properties.md).
    - **Afficher dans le dossier** ouvre son dossier dans l'explorateur de fichiers.
    - **Créer les données de fracture** (sur un modèle de l'onglet Modèles) enregistre les morceaux d'un modèle déjà découpé en parties, par exemple avec Cell Fracture dans Blender, dans `<modèle>.skfracture` à côté de lui. Les parties nommées « anchor » restent fixes. La [Console](console.md) liste les parties écartées ou mesurées par leur boîte englobante.
    - **Ouvrir dans la fenêtre Ville** et **Régénérer la ville** (sur une ville générée de l'onglet Données, voir plus bas).

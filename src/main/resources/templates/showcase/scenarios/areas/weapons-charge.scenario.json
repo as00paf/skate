@@ -1,0 +1,33 @@
+{
+  "name": "Showcase Weapons: the script of ShowcaseCharge.lua sets off a thrown C4 after 3 seconds, with the pistol in hand; the crate beside it breaks",
+  "scene": "FeatureShowcase",
+  "frames": 690,
+  "input": [
+    {"frame": 20, "action": "ui.next", "tap": true},
+    {"frame": 25, "action": "ui.next", "tap": true},
+    {"frame": 30, "action": "ui.next", "tap": true},
+    {"frame": 35, "action": "ui.next", "tap": true},
+    {"frame": 40, "action": "ui.confirm", "tap": true},
+    {"frame": 45, "action": "ui.down", "tap": true},
+    {"frame": 50, "action": "ui.down", "tap": true},
+    {"frame": 55, "action": "ui.down", "tap": true},
+    {"frame": 60, "action": "ui.confirm", "tap": true},
+    {"frame": 65, "action": "ui.down", "tap": true},
+    {"frame": 70, "action": "ui.down", "tap": true},
+    {"frame": 75, "action": "ui.down", "tap": true},
+    {"frame": 80, "action": "ui.down", "tap": true},
+    {"frame": 85, "action": "ui.confirm", "tap": true},
+    {"frame": 330, "action": "character.take_control", "tap": true},
+    {"frame": 350, "action": "weapon.thrown", "tap": true},
+    {"frame": 370, "code": "key.w", "press": true},
+    {"frame": 450, "code": "key.w", "press": false},
+    {"frame": 480, "action": "weapon.fire", "tap": true},
+    {"frame": 530, "action": "weapon.sidearm", "tap": true}
+  ],
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "[Weapons] Crate 1 piece 1": {"min": [-68, -0.2, -36], "max": [-44, 8, -18]}
+    }
+  }
+}

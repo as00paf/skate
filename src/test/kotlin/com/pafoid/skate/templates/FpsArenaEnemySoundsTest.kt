@@ -102,8 +102,12 @@ class FpsArenaEnemySoundsTest {
         }
         host.engine.eventSystem.subscribe<HitEvent> {
             val attack = it.attack ?: return@subscribe
-            val shot = if (it.target.getComponent<DestructibleComponent>() == null) "impact_body" else "impact_"
-            expected += Sound(if (attack.kind == AttackKind.MELEE) "punch" else shot, Vector3f(it.point))
+            val set = when {
+                it.target.getComponent<DestructibleComponent>() != null -> "impact_"
+                attack.kind == AttackKind.MELEE -> "punch"
+                else -> "impact_body"
+            }
+            expected += Sound(set, Vector3f(it.point))
         }
         val budget = with(WeaponAudioConfig()) {
             shot.maxVoices + handling.maxVoices + impact.maxVoices + explosion.maxVoices

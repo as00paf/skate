@@ -20,6 +20,7 @@ import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
 import com.pafoid.skate.engine.ecs.components.CharacterBody3D
+import com.pafoid.skate.engine.ecs.components.DestructibleComponent
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.FirstPersonCameraComponent
 import com.pafoid.skate.engine.ecs.components.GroundStateComponent
@@ -51,12 +52,14 @@ import com.pafoid.skate.engine.input.ProjectActionSet
 import com.pafoid.skate.engine.input.listeners.GamepadConstants
 import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.project.Project
+import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
 import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
 import com.pafoid.skate.engine.ui.UITextComponent
 import org.joml.Vector3f
 import org.joml.Vector4f
 import java.io.File
+import java.util.UUID
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sqrt
@@ -79,7 +82,13 @@ object FpsArenaTemplate : ProjectTemplate {
     const val RESTART_ACTION = "fps.restart"
     const val RELOAD_ACTION = "fps.reload"
     const val NEXT_ACTION = "fps.next"
+    const val RANGE_ACTION = "fps.range"
+    const val SCENARIOS = "fps"
 
+    const val RANDOM_SEED = 1_989_367_146L
+
+    private const val KEY_T = 84
+    private const val KEY_BACKSPACE = 259
     private const val MOVE_INPUT = "{action:${CharacterActions.MOVE_Y}} / {action:${CharacterActions.MOVE_X}}"
     private const val LOOK_INPUT = "{action:${CharacterActions.LOOK_X}} / {action:${CharacterActions.LOOK_Y}}"
     private const val NEXT_INPUT = "{action:$NEXT_ACTION}"
@@ -91,6 +100,7 @@ object FpsArenaTemplate : ProjectTemplate {
     const val WALL_THICKNESS = 0.5f
     const val PLATFORM_HEIGHT = 2.5f
     const val PEN_Y = -60f
+    private const val PEN_X = 100f
 
     const val PLAYER_HEALTH = 100f
     const val PLAYER_RADIUS = 0.3f
@@ -141,11 +151,11 @@ object FpsArenaTemplate : ProjectTemplate {
             WeaponSamples.Offer(WeaponSamples.LAUNCHER, WeaponSamples.AMMO_GRENADES, 4),
         ),
         PickupSpec(
-            "Pickup_RifleAmmo", Vector3f(-2f, 0.3f, -10f),
+            "Pickup_RifleAmmo", Vector3f(-6f, 0.3f, -8.5f),
             WeaponSamples.Offer(ammoItem = WeaponSamples.AMMO_RIFLE, ammoCount = 60),
         ),
         PickupSpec(
-            "Pickup_PistolAmmo", Vector3f(2f, 0.3f, -10f),
+            "Pickup_PistolAmmo", Vector3f(6f, 0.3f, -8.5f),
             WeaponSamples.Offer(ammoItem = WeaponSamples.AMMO_PISTOL, ammoCount = 24),
         ),
         PickupSpec(
@@ -201,12 +211,15 @@ object FpsArenaTemplate : ProjectTemplate {
         val half: Vector3f,
         val color: Vector4f,
         val roll: Float = 0f,
+        val surface: String = SurfaceTypes.CONCRETE.id,
     )
 
     private val FLOOR = Vector4f(0.42f, 0.44f, 0.48f, 1f)
     private val WALL = Vector4f(0.7f, 0.72f, 0.76f, 1f)
     private val COVER = Vector4f(0.55f, 0.56f, 0.6f, 1f)
     private val PLATFORM = Vector4f(0.4f, 0.55f, 0.45f, 1f)
+    private val BRICK = Vector4f(0.55f, 0.27f, 0.2f, 1f)
+    private val METAL = SurfaceTypes.METAL.id
     private val PEN_COLOR = Vector4f(0.2f, 0.2f, 0.22f, 1f)
     private val YELLOW = Vector4f(1f, 0.85f, 0.1f, 1f)
     private val RED = Vector4f(1f, 0.35f, 0.3f, 1f)
@@ -225,21 +238,25 @@ object FpsArenaTemplate : ProjectTemplate {
         add(ArenaBox("Wall_South", Vector3f(0f, h, -HALF - t), Vector3f(HALF + 2 * t, h, t), WALL))
         add(ArenaBox("Wall_East", Vector3f(HALF + t, h, 0f), Vector3f(t, h, HALF), WALL))
         add(ArenaBox("Wall_West", Vector3f(-HALF - t, h, 0f), Vector3f(t, h, HALF), WALL))
-        add(ArenaBox("Platform", Vector3f(0f, PLATFORM_HEIGHT / 2f, 12f), Vector3f(4f, PLATFORM_HEIGHT / 2f, 3f), PLATFORM))
+        val middle = Vector3f(0f, PLATFORM_HEIGHT / 2f, 12f)
+        add(ArenaBox("Platform", middle, Vector3f(4f, middle.y, 3f), PLATFORM, surface = METAL))
         val angle = Math.toDegrees(atan2(PLATFORM_HEIGHT, RAMP_RUN).toDouble()).toFloat()
         val halfLength = sqrt(RAMP_RUN * RAMP_RUN + PLATFORM_HEIGHT * PLATFORM_HEIGHT) / 2f
         val y = PLATFORM_HEIGHT / 2f - RAMP_HALF_THICKNESS / cos(Math.toRadians(angle.toDouble())).toFloat()
-        add(ArenaBox("Ramp_West", Vector3f(-4f - RAMP_RUN / 2f, y, 12f), Vector3f(halfLength, RAMP_HALF_THICKNESS, 1.5f), PLATFORM, roll = angle))
-        add(ArenaBox("Ramp_East", Vector3f(4f + RAMP_RUN / 2f, y, 12f), Vector3f(halfLength, RAMP_HALF_THICKNESS, 1.5f), PLATFORM, roll = -angle))
+        listOf("Ramp_West" to -1f, "Ramp_East" to 1f).forEach { (name, side) ->
+            val at = Vector3f(side * (4f + RAMP_RUN / 2f), y, 12f)
+            val half = Vector3f(halfLength, RAMP_HALF_THICKNESS, 1.5f)
+            add(ArenaBox(name, at, half, PLATFORM, roll = -side * angle, surface = METAL))
+        }
         add(ArenaBox("Cover_1", Vector3f(-8f, COVER_HALF_HEIGHT, -2f), Vector3f(1.5f, COVER_HALF_HEIGHT, 0.4f), COVER))
         add(ArenaBox("Cover_2", Vector3f(8f, COVER_HALF_HEIGHT, -2f), Vector3f(1.5f, COVER_HALF_HEIGHT, 0.4f), COVER))
         add(ArenaBox("Cover_3", Vector3f(-4f, COVER_HALF_HEIGHT, -8f), Vector3f(0.4f, COVER_HALF_HEIGHT, 1.5f), COVER))
         add(ArenaBox("Cover_4", Vector3f(4f, COVER_HALF_HEIGHT, -8f), Vector3f(0.4f, COVER_HALF_HEIGHT, 1.5f), COVER))
         add(ArenaBox("Cover_5", Vector3f(0f, COVER_HALF_HEIGHT, 3f), Vector3f(2f, COVER_HALF_HEIGHT, 0.4f), COVER))
         add(ArenaBox(START_COVER, Vector3f(0f, COVER_HALF_HEIGHT, -6f), Vector3f(1.3f, COVER_HALF_HEIGHT, 0.3f), COVER))
-        add(ArenaBox("Block_1", Vector3f(-11f, 1f, -6f), Vector3f(1f, 1f, 1f), COVER))
-        add(ArenaBox("Block_2", Vector3f(11f, 1f, -6f), Vector3f(1f, 1f, 1f), COVER))
-        add(ArenaBox(PEN, Vector3f(0f, PEN_Y - 0.5f, 0f), Vector3f(25f, 0.5f, 10f), PEN_COLOR))
+        add(ArenaBox("Block_1", Vector3f(-11f, 1f, -6f), Vector3f(1f, 1f, 1f), BRICK, surface = SurfaceTypes.BRICK.id))
+        add(ArenaBox("Block_2", Vector3f(11f, 1f, -6f), Vector3f(1f, 1f, 1f), BRICK, surface = SurfaceTypes.BRICK.id))
+        add(ArenaBox(PEN, Vector3f(PEN_X, PEN_Y - 0.5f, 0f), Vector3f(25f, 0.5f, 10f), PEN_COLOR))
     }
 
     private val strings = listOf(
@@ -271,7 +288,7 @@ object FpsArenaTemplate : ProjectTemplate {
     override val id = ID
     override val category = TemplateCategory.SAMPLE
     override val icon = Icons.CROSSHAIRS
-    override val sceneNames = listOf(SCENE_NAME)
+    override val sceneNames = listOf(SCENE_NAME, FpsRange.SCENE_NAME)
     override val pauseMenu = TemplatePauseMenu.ARCADE
 
     override val instructions = TemplateInstructions(
@@ -311,13 +328,18 @@ object FpsArenaTemplate : ProjectTemplate {
                 "jump", listOf(CharacterActions.JUMP), "jump, vault, grab a ledge", "sauter, franchir, s'agripper",
             ),
             InstructionLine("restart", listOf(RESTART_ACTION), "restart", "recommencer"),
+            InstructionLine(
+                "range", listOf(RANGE_ACTION), "target range, every weapon", "stand de tir, toutes les armes",
+            ),
         ),
         anchorX = 0f, anchorY = 0f, offsetX = 40f, offsetY = 160f, scale = 0.8f,
     )
-    private val scripts = mapOf(SCRIPT_FILE to SCRIPT_RESOURCE)
+    private val scripts = mapOf(
+        SCRIPT_FILE to SCRIPT_RESOURCE, FpsRange.SCRIPT_FILE to "/templates/fps/${FpsRange.SCRIPT_FILE}",
+    )
 
     override val ownFiles = scripts.keys.map { "Assets/Scripts/$it" } + ProjectActionSet.DEFAULT_PATH +
-        WeaponSamples.OWNED_FILES + FpsArenaModels.PATHS
+        WeaponSamples.OWNED_FILES + FpsArenaModels.PATHS + FpsRange.PREFABS
 
     override val inputActions = ProjectActionSet(
         actions = listOf(
@@ -336,7 +358,7 @@ object FpsArenaTemplate : ProjectTemplate {
             ),
             ProjectAction(
                 id = RELOAD_ACTION, name = "Reload", category = "FPS",
-                defaults = listOf(ActionBinding.Key(Keys.E), ActionBinding.GamepadButton(GamepadConstants.BUTTON_X)),
+                defaults = listOf(ActionBinding.Key(Keys.R), ActionBinding.GamepadButton(GamepadConstants.BUTTON_X)),
             ),
             ProjectAction(
                 id = NEXT_ACTION, name = "Next weapon", category = "FPS",
@@ -344,12 +366,19 @@ object FpsArenaTemplate : ProjectTemplate {
             ),
             ProjectAction(
                 id = RESTART_ACTION, name = "Restart", category = "FPS",
-                defaults = listOf(ActionBinding.Key(Keys.R), ActionBinding.GamepadButton(GamepadConstants.BUTTON_Y)),
+                defaults = listOf(
+                    ActionBinding.Key(KEY_BACKSPACE), ActionBinding.GamepadButton(GamepadConstants.BUTTON_Y),
+                ),
+            ),
+            ProjectAction(
+                id = RANGE_ACTION, name = "Target range", category = "FPS",
+                defaults = listOf(ActionBinding.Key(KEY_T), ActionBinding.GamepadButton(GamepadConstants.BUTTON_BACK)),
             ),
         ),
     )
 
     override fun writeFiles(ctx: TemplateContext) {
+        TemplateScenarios.write(SCENARIOS, ctx.projectDir)
         scripts.forEach { (name, resource) ->
             val script = File(ctx.assetsDir, "Scripts/$name").also { it.parentFile.mkdirs() }
             val source = checkNotNull(javaClass.getResourceAsStream(resource)) { "Missing resource $resource" }
@@ -357,28 +386,41 @@ object FpsArenaTemplate : ProjectTemplate {
         }
         FpsArenaModels.write(ctx.assetsDir)
         WeaponSamples.writeFiles(ctx.projectDir)
+        val range = FpsRange(FpsArenaProps(ctx.assetsDir.absolutePath + File.separator))
+        WeaponSamples.writePrefabs(ctx.projectDir, range.prefabs)
+        TemplateStrings.write(ctx.assetsDir, FpsRange.STRINGS)
         File(ctx.assetsDir, ProjectLayout.STRINGS_FILE).appendText(strings.joinToString("\n", postfix = "\n"))
         File(ctx.assetsDir, Instructions.FR_STRINGS_FILE).appendText(stringsFr.joinToString("\n", postfix = "\n"))
     }
 
-    override fun buildScenes(ctx: TemplateContext, prefabs: PrefabsGenerator): List<Scene> =
-        listOf(arena(prefabs, ctx.assetsDir.absolutePath + File.separator, scripted = true))
-
-    override fun configure(project: Project) {
-        project.description =
-            "First-person arena: survive three waves of Rushers and Shooters with guns, launchers and grenades"
+    override fun buildScenes(ctx: TemplateContext, prefabs: PrefabsGenerator): List<Scene> {
+        val assets = ctx.assetsDir.absolutePath + File.separator
+        val scenes = listOf(arena(prefabs, assets, scripted = true), range(prefabs, assets))
+        return scenes.onEach(::breakAlikeInEveryProject)
     }
 
-    private fun material(color: Vector4f) = Material(baseColor = Vector4f(color), roughnessFactor = 0.8f)
+    private fun breakAlikeInEveryProject(scene: Scene) = scene.children
+        .filter { it.getComponent<DestructibleComponent>() != null }
+        .forEach { it.guid = UUID.nameUUIDFromBytes("${scene.name}:${it.name}".toByteArray()).toString().replace("-", "") }
 
-    private fun solid(b: ArenaBox) = GameObject(b.name)
+    override fun configure(project: Project) {
+        project.randomSeed = RANDOM_SEED
+        project.description =
+            "First-person arena: survive three waves of Rushers and Shooters with guns, launchers and grenades, " +
+            "and a target range to try them"
+    }
+
+    private fun material(color: Vector4f, surface: String = "") =
+        Material(baseColor = Vector4f(color), roughnessFactor = 0.8f, surface = surface)
+
+    internal fun solid(b: ArenaBox) = GameObject(b.name)
         .addComponent(Transform(Vector3f(b.center), Vector3f(b.half)).also { it.rotation.z = b.roll })
-        .addComponent(RenderComponent(`3dModel`(EngineDefaults.Models.CUBE), material(b.color)))
+        .addComponent(RenderComponent(`3dModel`(EngineDefaults.Models.CUBE), material(b.color, b.surface)))
         .addComponent(RigidBody3D(0f, BodyType.Static).also { it.friction = 1f })
         .addComponent(BoxCollider3D(Vector3f(1f)))
 
-    private fun player() = GameObject(PLAYER)
-        .addComponent(Transform(START))
+    private fun player(at: Vector3f, weapons: List<String>, ammo: Map<String, Int>) = GameObject(PLAYER)
+        .addComponent(Transform(at))
         .addComponent(CharacterBody3D(radius = PLAYER_RADIUS, height = PLAYER_HEIGHT - 2f * PLAYER_RADIUS, mass = CHARACTER_MASS))
         .addComponent(InputStateComponent(source = InputSource.LOCAL))
         .addComponent(PlayerController())
@@ -386,7 +428,7 @@ object FpsArenaTemplate : ProjectTemplate {
         .addComponent(LocomotionComponent())
         .addComponent(TraversalComponent())
         .addComponent(HealthComponent(max = PLAYER_HEALTH))
-        .let { WeaponSamples.arm(it, START_WEAPONS, START_AMMO) }
+        .let { WeaponSamples.arm(it, weapons, ammo) }
         .also {
             it.getComponent<WeaponHolderComponent>()?.apply {
                 fireAction = FIRE_ACTION
@@ -426,8 +468,11 @@ object FpsArenaTemplate : ProjectTemplate {
     )
 
     fun enemyStart(wave: Int, index: Int): Vector3f =
-        if (wave == 1) Vector3f(SPAWNS[index % SPAWNS.size])
-        else Vector3f(-20f + 2.5f * index, PEN_Y, -6f + 4f * (wave - 2))
+        if (wave == 1) {
+            Vector3f(SPAWNS[index % SPAWNS.size])
+        } else {
+            Vector3f(PEN_X - 20f + 2.5f * index, PEN_Y, -6f + 4f * (wave - 2))
+        }
 
     private fun text(name: String, key: String, args: List<String>, anchorX: Float, anchorY: Float, x: Float, y: Float, size: Float, color: Vector4f = Vector4f(1f)) =
         GameObject(name)
@@ -445,24 +490,17 @@ object FpsArenaTemplate : ProjectTemplate {
     }
 
     fun arena(prefabs: PrefabsGenerator, assetsPrefix: String = "Assets/", scripted: Boolean = false): Scene {
-        val scene = Scene(SCENE_NAME)
+        val scene = outdoors(SCENE_NAME)
         val props = FpsArenaProps(assetsPrefix)
-        fun script(file: String) = ScriptComponent("${assetsPrefix}Scripts/$file")
-        scene.addComponent(EnvironmentComponent(skyTexture = Texture(filePath = EngineDefaults.Textures.SKY_HDRI), renderFog = false))
-            .addComponent(ScenePhysicsComponent())
-        scene.addChild(SceneSun.create())
         ARENA.forEach { scene.addChild(solid(it)) }
         scene.addChild(GameObject(NAVIGATION).addComponent(Transform(Vector3f(0f, 2f, 0f)))
             .addComponent(NavigationComponent(size = Vector3f(2f * HALF, 8f, 2f * HALF), stepHeight = NAV_STEP)))
-        scene.addChild(player().also { it.addChild(props.arms(prefabs)) })
+        scene.addChild(player(START, START_WEAPONS, START_AMMO).also {
+            it.addChild(WeaponSamples.firstPersonArms(prefabs, assetsPrefix))
+        })
         props.breakables().forEach { scene.addChild(it) }
         PICKUPS.forEach { scene.addChild(props.pickup(it)) }
-        scene.addChild(
-            GameObject(CAMERA)
-                .addComponent(CameraComponent(isDefault = true, fov = 75f, nearPlane = 0.05f))
-                .addComponent(Transform(Vector3f(START).add(0f, EYE_HEIGHT, 0f)))
-                .addComponent(eyes())
-        )
+        scene.addChild(camera(START))
         WAVES.forEachIndexed { w, kinds ->
             kinds.forEachIndexed { i, kind ->
                 val enemy = enemy(prefabs, enemyName(w + 1, i), kind, enemyStart(w + 1, i))
@@ -472,7 +510,39 @@ object FpsArenaTemplate : ProjectTemplate {
             }
         }
         scene.addChild(hud())
-        if (scripted) scene.addChild(GameObject(CONTROLLER).addComponent(script(SCRIPT_FILE)))
+        if (scripted) scene.addChild(GameObject(CONTROLLER).addComponent(script(assetsPrefix, SCRIPT_FILE)))
         return scene
     }
+
+    fun range(prefabs: PrefabsGenerator, assetsPrefix: String = "Assets/"): Scene {
+        val scene = outdoors(FpsRange.SCENE_NAME)
+        val props = FpsArenaProps(assetsPrefix)
+        val range = FpsRange(props)
+        val ammo = WeaponSamples.AMMO_ITEMS.associate { it.id to it.maxStack }
+        val weapons = WeaponSamples.weaponSet().weapons.map { it.id }
+        range.ground().forEach(scene::addChild)
+        scene.addChild(player(FpsRange.START, weapons, ammo).also {
+            it.addChild(WeaponSamples.firstPersonArms(prefabs, assetsPrefix))
+        })
+        range.contents().forEach(scene::addChild)
+        scene.addChild(camera(FpsRange.START))
+        scene.addChild(GameObject("RangeController").addComponent(script(assetsPrefix, FpsRange.SCRIPT_FILE)))
+        return scene
+    }
+
+    private fun script(assetsPrefix: String, file: String) = ScriptComponent("${assetsPrefix}Scripts/$file")
+
+    private fun outdoors(name: String): Scene {
+        val sky = Texture(filePath = EngineDefaults.Textures.SKY_HDRI)
+        val scene = Scene(name)
+        scene.addComponent(EnvironmentComponent(skyTexture = sky, renderFog = false))
+        scene.addComponent(ScenePhysicsComponent())
+        scene.addChild(SceneSun.create())
+        return scene
+    }
+
+    private fun camera(start: Vector3f) = GameObject(CAMERA)
+        .addComponent(CameraComponent(isDefault = true, fov = 75f, nearPlane = 0.05f))
+        .addComponent(Transform(Vector3f(start).add(0f, EYE_HEIGHT, 0f)))
+        .addComponent(eyes())
 }

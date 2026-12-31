@@ -8,6 +8,7 @@ import com.pafoid.skate.editor.operations.ReplayRange
 import com.pafoid.skate.editor.operations.ReplayVideoCamera
 import com.pafoid.skate.editor.operations.ReplayVideoOutcome
 import com.pafoid.skate.editor.operations.ReplayVideoRequest
+import com.pafoid.skate.editor.operations.RunProject
 import com.pafoid.skate.editor.operations.ScenePlayer
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.audio.AudioDevices
@@ -34,6 +35,7 @@ import java.util.Locale
 
 internal class ReplayVideoJob(
     private val engine: Engine,
+    private val project: RunProject,
     private val request: ReplayVideoRequest,
     private val progress: ReplayProgress,
 ) {
@@ -55,7 +57,7 @@ internal class ReplayVideoJob(
     private fun play(seconds: Float, frameWatch: (Scene) -> (Int) -> Unit): ReplayVideoOutcome {
         val scene = EnginePlayWorld.load(engine, request.sceneName, request.snapshot) { recordInto(it, seconds) }
         val afterFrame = frameWatch(scene)
-        val world = EnginePlayWorld(engine, scene)
+        val world = project.playWorld(scene)
         world.settle()
         world.waitForScripts()
         request.module?.startPlay(engine)

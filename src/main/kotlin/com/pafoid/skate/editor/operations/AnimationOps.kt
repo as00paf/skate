@@ -10,6 +10,7 @@ import com.pafoid.skate.editor.commands.animation.CreateAnimationClipCommand
 import com.pafoid.skate.editor.commands.animation.CreateControllerCommand
 import com.pafoid.skate.editor.commands.animation.SaveAnimationClipCommand
 import com.pafoid.skate.editor.commands.animation.SaveControllerCommand
+import com.pafoid.skate.editor.commands.asOneStep
 import com.pafoid.skate.editor.commands.objects.ApplyAnimationCommand
 import com.pafoid.skate.editor.commands.objects.CreateIkTargetCommand
 import com.pafoid.skate.editor.commands.objects.SetAnimatorControllerCommand
@@ -19,7 +20,7 @@ import com.pafoid.skate.editor.commands.objects.SetAnimatorRootMotionCommand
 import com.pafoid.skate.editor.operations.OpTargets.ENTITY
 import com.pafoid.skate.editor.operations.OpTargets.SCENE
 import com.pafoid.skate.editor.operations.OpTargets.componentRef
-import com.pafoid.skate.editor.operations.OpTargets.entityRef
+import com.pafoid.skate.editor.operations.OpTargets.oneEntity
 import com.pafoid.skate.editor.operations.OpTargets.projectFile
 import com.pafoid.skate.engine.animation.AnimationLodSettings
 import com.pafoid.skate.engine.animation.RootMotionSettings
@@ -129,27 +130,22 @@ object AnimationOps {
         }
     }
 
-    fun applyAnimation(
-        gameObject: GameObject,
-        animation: Animation,
-        logger: LoggerService,
-        skipMissingBones: Boolean,
-        execute: (Command) -> Unit,
-    ): ApplyAnimationCommand = ApplyAnimationCommand(gameObject, animation, logger, skipMissingBones).also(execute)
+    class ClipOffer(val clip: Animation, val targets: List<GameObject>, val missingBones: List<String>)
 
-    class ClipOffer(val clip: Animation, val missingBones: List<String>)
-
-    fun offers(gameObject: GameObject, clips: List<Animation>, logger: LoggerService): List<ClipOffer> =
+    fun offers(targets: List<GameObject>, clips: List<Animation>, logger: LoggerService): List<ClipOffer> =
         clips.mapNotNull { clip ->
-            val without = ApplyAnimationCommand(gameObject, clip, logger, skipMissingBones = true)
-            when {
-                ApplyAnimationCommand(gameObject, clip, logger).wouldApply() -> ClipOffer(clip, emptyList())
-                without.wouldApply() -> ClipOffer(clip, without.missingBones)
-                else -> null
-            }
+            val checks = targets.associateWith { ApplyAnimationCommand(it, clip, logger, skipMissingBones = true) }
+                .filterValues { it.wouldApply() }
+            val refused = checks.filterKeys { !ApplyAnimationCommand(it, clip, logger).wouldApply() }
+            val missing = refused.values.flatMap { it.missingBones }.distinct()
+            if (checks.isEmpty()) null else ClipOffer(clip, checks.keys.toList(), missing)
         }
 
-    data class Apply(val entity: Ref<GameObject>, val animation: Ref<Animation>, val skipMissingBones: Boolean = false)
+    data class Apply(
+        val entities: Ref<List<GameObject>>,
+        val animation: Ref<Animation>,
+        val skipMissingBones: Boolean = false,
+    )
 
     val apply = object : Operation<Apply>(
         "animation.apply", "Adds an animation to an entity's Animator (and the Animator if it has none); the entity needs a skeleton", OpKind.EDIT,
@@ -177,14 +173,15 @@ object AnimationOps {
                 (if (name == null) animations.firstOrNull() else animations.firstOrNull { it.name == name })
                     ?: throw OpFailure("No animation${name?.let { " '$it'" }.orEmpty()} in ${file.name} (has: $names)")
             }
-            return Apply(entityRef(args), animation, args.optBool("skipMissingBones") ?: false)
+            return Apply(oneEntity(args), animation, args.optBool("skipMissingBones") ?: false)
         }
         override fun run(session: EditorSession, args: Apply): OpResult {
-            val entity = args.entity.resolve(session)
+            val entities = args.entities.resolve(session)
             val animation = args.animation.resolve(session)
             val logger = session.engine.logger
-            val command = applyAnimation(entity, animation, logger, args.skipMissingBones, session::execute)
-            val skipped = command.missingBones
+            val commands = entities.map { ApplyAnimationCommand(it, animation, logger, args.skipMissingBones) }
+            session.execute(commands.asOneStep("command.CompositeCommand.apply_animation"))
+            val skipped = commands.flatMap { it.missingBones }.distinct()
             return OpResult.Ok(buildJsonObject {
                 put("changed", true)
                 if (skipped.isNotEmpty()) put("skippedBones", JsonArray(skipped.map(::JsonPrimitive)))

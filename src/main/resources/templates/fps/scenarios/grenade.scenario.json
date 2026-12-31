@@ -1,0 +1,25 @@
+{
+  "name": "FPS grenade: the frag bounces, rolls to the barrel and sets it off with its fuse",
+  "scene": "Range",
+  "frames": 330,
+  "input": [
+    {"frame": 3, "action": "fps.next", "tap": true},
+    {"frame": 5, "action": "moveX", "value": -1},
+    {"frame": 5, "action": "sprint", "press": true},
+    {"frame": 7, "action": "fps.next", "tap": true},
+    {"frame": 11, "action": "fps.next", "tap": true},
+    {"frame": 15, "action": "fps.next", "tap": true},
+    {"frame": 19, "action": "fps.next", "tap": true},
+    {"frame": 23, "action": "fps.next", "tap": true},
+    {"frame": 27, "action": "fps.next", "tap": true},
+    {"frame": 102, "action": "moveX", "value": 0},
+    {"frame": 102, "action": "sprint", "press": false},
+    {"frame": 120, "action": "fps.fire", "tap": true}
+  ],
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "Range_Barrel piece 0": {"min": [8, -0.1, 15], "max": [17, 6, 25]}
+    }
+  }
+}

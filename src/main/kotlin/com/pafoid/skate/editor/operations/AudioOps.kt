@@ -1,6 +1,6 @@
 package com.pafoid.skate.editor.operations
 
-import com.pafoid.skate.editor.commands.Command
+import com.pafoid.skate.editor.commands.asOneStep
 import com.pafoid.skate.editor.commands.objects.AddAudioComponentCommand
 import com.pafoid.skate.editor.commands.objects.AudioComponentSettings
 import com.pafoid.skate.editor.commands.objects.EditAudioBusesCommand
@@ -10,25 +10,22 @@ import com.pafoid.skate.editor.commands.objects.ReverbZoneSettings
 import com.pafoid.skate.editor.operations.OpTargets.ENTITY
 import com.pafoid.skate.editor.operations.OpTargets.SCENE
 import com.pafoid.skate.editor.operations.OpTargets.componentRef
-import com.pafoid.skate.editor.operations.OpTargets.entityRef
+import com.pafoid.skate.editor.operations.OpTargets.oneEntity
 import com.pafoid.skate.editor.operations.OpTargets.patch
 import com.pafoid.skate.editor.operations.OpTargets.patched
-import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.audio.BusId
 import com.pafoid.skate.engine.audio.readSoundImportSettings
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.AudioComponent
 import com.pafoid.skate.engine.ecs.components.ReverbZone
+import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.settings.AudioSettings
 import java.io.File
 
 object AudioOps {
     private val FIELDS_DOC = "Field values to change, as entity.get shows them; other fields keep their value"
 
-    fun addComponent(gameObject: GameObject, soundPath: String, bus: BusId?, paths: AssetPaths, execute: (Command) -> Unit) =
-        execute(AddAudioComponentCommand(gameObject, soundPath, bus ?: readSoundImportSettings(File(paths.absolute(soundPath))).defaultBus))
-
-    data class AddSource(val entity: Ref<GameObject>, val sound: String, val bus: BusId?)
+    data class AddSource(val entities: Ref<List<GameObject>>, val sound: String, val bus: BusId?)
 
     val addComponentOp = object : Operation<AddSource>(
         "audio.addComponent", "Gives an entity an Audio Source playing a sound, or sets the sound of the one it has", OpKind.EDIT,
@@ -38,14 +35,23 @@ object AudioOps {
             OpParam("bus", OpParamType.STRING, required = false, doc = "${BusId.entries.joinToString("|")} (default: the sound's import settings)"),
         ),
     ) {
-        override fun parse(args: OpArgs) = AddSource(entityRef(args), args.string("sound"), args.optString("bus")?.let { b ->
-            BusId.entries.firstOrNull { it.name.equals(b, ignoreCase = true) } ?: throw OpFailure("'bus' must be one of ${BusId.entries.joinToString()}")
-        })
+        override fun parse(args: OpArgs): AddSource {
+            val bus = args.optString("bus")?.let { name ->
+                BusId.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
+                    ?: throw OpFailure("'bus' must be one of ${BusId.entries.joinToString()}")
+            }
+            return AddSource(oneEntity(args), args.string("sound"), bus)
+        }
         override fun run(session: EditorSession, args: AddSource): OpResult {
-            val go = args.entity.resolve(session)
-            val current = go.components.filterIsInstance<AudioComponent>().firstOrNull()
-            if (current?.soundFilePath == args.sound && (args.bus == null || args.bus == current.bus)) return edited(false)
-            addComponent(go, args.sound, args.bus, session.engine.assetsManager.paths, session::execute)
+            val changed = args.entities.resolve(session).filter { go ->
+                val current = go.getComponent<AudioComponent>()
+                current?.soundFilePath != args.sound || (args.bus != null && args.bus != current.bus)
+            }
+            if (changed.isEmpty()) return edited(false)
+            val file = File(session.engine.assetsManager.paths.absolute(args.sound))
+            val bus = args.bus ?: readSoundImportSettings(file).defaultBus
+            val commands = changed.map { AddAudioComponentCommand(it, args.sound, bus) }
+            session.execute(commands.asOneStep("command.CompositeCommand.add_sound"))
             return edited(true)
         }
     }

@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.operations
 
+import com.pafoid.skate.editor.commands.asOneStep
 import com.pafoid.skate.editor.commands.objects.AssignMaterialCommand
 import com.pafoid.skate.editor.commands.objects.EditMaterialCommand
 import com.pafoid.skate.editor.commands.objects.MaterialState
@@ -282,7 +283,7 @@ object MaterialOps {
         }
     }
 
-    data class TextureDrop(val texture: String, val ref: EntityRef? = null, val gameObject: GameObject? = null, val scene: Scene? = null)
+    data class TextureDrop(val texture: String, val ref: EntityRef? = null, val gameObjects: List<GameObject> = emptyList(), val scene: Scene? = null)
 
     val applyTexture = object : Operation<TextureDrop>(
         "material.applyTexture", "Shows an image on an entity (as dropping a texture on it): the base colour texture of its material override, made if there is none", OpKind.EDIT,
@@ -292,15 +293,21 @@ object MaterialOps {
 
         override fun run(session: EditorSession, args: TextureDrop): OpResult {
             val scene = args.scene ?: args.ref?.let { session.scene(it.scene) }
-            val gameObject = args.gameObject
-                ?: args.ref?.let { session.entity(scene ?: throw OpFailure("No scene given"), it.path) }
-                ?: throw OpFailure("No entity given")
-            val component = gameObject.getComponent<RenderComponent>()
-                ?: throw OpFailure("'${gameObject.name}' has no RenderComponent")
+            val gameObjects = args.gameObjects.ifEmpty {
+                val ref = args.ref ?: throw OpFailure("No entity given")
+                listOf(session.entity(scene ?: throw OpFailure("No scene given"), ref.path))
+            }
+            val components = gameObjects.map {
+                it.getComponent<RenderComponent>() ?: throw OpFailure("'${it.name}' has no RenderComponent")
+            }
             val texture = session.engine.assetsManager.getTexture(args.texture)
-            if (component.material?.baseColorTexture == texture) return edited(false)
-            val material = copyOf(component.material ?: partMaterial(component)).also { it.baseColorTexture = texture }
-            session.execute(AssignMaterialCommand(component, material, null, AssignMaterialCommand.Kind.TEXTURE))
+            val commands = components.filter { it.material?.baseColorTexture != texture }.map { component ->
+                val material = copyOf(component.material ?: partMaterial(component))
+                material.baseColorTexture = texture
+                AssignMaterialCommand(component, material, null, AssignMaterialCommand.Kind.TEXTURE)
+            }
+            if (commands.isEmpty()) return edited(false)
+            session.execute(commands.asOneStep("command.CompositeCommand.apply_texture"))
             scene?.isDirty = true
             return edited(true)
         }

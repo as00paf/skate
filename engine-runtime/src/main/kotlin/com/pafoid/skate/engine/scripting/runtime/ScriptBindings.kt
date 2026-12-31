@@ -594,13 +594,11 @@ class ScriptSceneImpl(
 
     override fun destroy(entity: ScriptEntity): Boolean = (entity as? ScriptEntityImpl)?.gameObject?.let(destroyer) ?: false
 
-    private fun all() = root().getAllChildren()
-
     override fun find(name: String): ScriptEntity? =
-        all().firstOrNull { it.name == name }?.let { ScriptEntityImpl(it, env) }
+        root().getAllChildren().firstOrNull { it.name == name }?.let { ScriptEntityImpl(it, env) }
 
     override fun findAll(name: String): List<ScriptEntity> =
-        all().filter { it.name == name }.map { ScriptEntityImpl(it, env) }
+        root().getAllChildren().filter { it.name == name }.map { ScriptEntityImpl(it, env) }
 
     override fun spawn(prefab: String, position: Vector3f?, parent: ScriptEntity?): ScriptEntity? =
         spawned("spawn '$prefab'", position, parent) {

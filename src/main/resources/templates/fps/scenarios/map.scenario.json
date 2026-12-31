@@ -1,0 +1,16 @@
+{
+  "name": "FPS map: the minimap shows the walls, the player, the three enemies of wave 1 and the pickups",
+  "scene": "Arena",
+  "frames": 60,
+  "expect": {
+    "noErrors": true,
+    "images": {
+      "at": [{"name": "map"}],
+      "width": 1280,
+      "height": 720,
+      "tolerance": 8,
+      "maxDiff": 0.002,
+      "masks": [[0, 0, 1280, 480], [240, 480, 1040, 240], [0, 480, 20, 240], [20, 700, 220, 20]]
+    }
+  }
+}

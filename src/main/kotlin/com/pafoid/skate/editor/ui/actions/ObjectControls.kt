@@ -59,13 +59,13 @@ interface ObjectControls {
 
     fun dropModel(path: String, position: Vector3f?) = Unit
 
-    fun dropTexture(path: String, target: GameObject?, position: Vector3f? = null) = Unit
+    fun dropTexture(path: String, targets: List<GameObject>, position: Vector3f? = null) = Unit
 
-    fun dropSound(path: String, target: GameObject) = Unit
+    fun dropSound(path: String, targets: List<GameObject>) = Unit
 
-    fun applyAnimation(animation: Animation, target: GameObject) = Unit
+    fun applyAnimation(animation: Animation, targets: List<GameObject>) = Unit
 
-    fun applyClip(clip: Animation, target: GameObject, skipMissingBones: Boolean) = Unit
+    fun applyClip(clip: Animation, targets: List<GameObject>, skipMissingBones: Boolean) = Unit
 
     object None : ObjectControls
 }

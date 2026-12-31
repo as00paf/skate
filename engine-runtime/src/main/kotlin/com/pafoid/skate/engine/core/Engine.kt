@@ -702,6 +702,7 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
                 projectRoot = { serializer.assetPaths.projectRoot },
                 readBytes = serializer.assetPaths::readBytes,
                 compileExecutor = if (headless) Executor(Runnable::run) else compileThread,
+                sourceFile = serializer.assetPaths::fileOf,
             ),
         ) + uiSystems(inputSystem)
 

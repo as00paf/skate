@@ -1,11 +1,15 @@
 package com.pafoid.skate.editor.ui.windows.assetBrowser
 
+import com.pafoid.skate.editor.animation.AnimatorControllerCatalog
 import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.imgui.ContextMenu
+import com.pafoid.skate.editor.imgui.EditorToast
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.contextPopupId
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.tipped
+import com.pafoid.skate.editor.systems.skeletonOf
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
@@ -26,27 +30,20 @@ class AnimationsTab(
 
         ImGui.pushID(file.absolutePath)
 
-        if (ImGui.button(Icons.FILM, size, size)) {
-            previewAnimation(file)
-        }
+        ImGui.button(Icons.FILM, size, size)
+        if (ImGui.isItemHovered() && ImGui.isMouseDoubleClicked(0)) AnimationFiles.openerOf(entry)?.open?.invoke()
         Tooltips.always(file.name)
         UiProbe.item(null, file.name)
 
         if (ContextMenu.beginItem(contextPopupId("animation"))) {
-            if (stringManager.tipped(ImGui.menuItem("${Icons.PLAY} ${stringManager.getString("context.asset_browser.preview_animation")}"), "context.asset_browser.preview_animation")) {
-                previewAnimation(file)
+            AnimationFiles.openerOf(entry)?.let { opener ->
+                val label = "${Icons.FILM} ${stringManager.getString(opener.labelKey)}"
+                if (stringManager.tipped(ImGui.menuItem(label), opener.labelKey)) opener.open()
+                ImGui.separator()
             }
-            ImGui.separator()
-            if (stringManager.tipped(ImGui.menuItem("${Icons.CHECK} ${stringManager.getString("context.asset_browser.apply_to_selected")}"), "context.asset_browser.apply_to_selected")) {
-                applyAnimationToSelected(entry.path)
-            }
-            ImGui.separator()
+            if (!AnimatorControllerCatalog.isController(file.name)) applyAnimationItem(entry.path)
             if (stringManager.tipped(ImGui.menuItem("${Icons.FOLDER} ${stringManager.getString("context.asset_browser.show_in_folder")}"), "context.asset_browser.show_in_folder")) {
                 Desktop.getDesktop().open(file.parentFile)
-            }
-            ImGui.separator()
-            if (stringManager.tipped(ImGui.menuItem("${Icons.INFO} ${stringManager.getString("context.asset_browser.properties")}"), "context.asset_browser.properties")) {
-                engine.logger.logEditor("Animation: ${file.name}, Format: ${file.extension}, Path: ${file.absolutePath}")
             }
             fileItems(entry, engine.eventSystem)
             ImGui.endPopup()
@@ -69,11 +66,19 @@ class AnimationsTab(
     private fun animationOf(path: String) = assetsManager.getAnimation(path)
         ?: runCatching { assetsManager.loadAnimationSync(path) }.getOrNull()
 
-    private fun previewAnimation(file: File) {
-        engine.logger.logEditor("Preview animation: ${file.name} (not yet implemented)")
-    }
-    
-    private fun applyAnimationToSelected(animationPath: String) {
-        engine.logger.logEditor("Apply animation to selected not yet implemented: $animationPath")
+    private fun applyAnimationItem(path: String) {
+        val targets = engine.sceneManager.currentScene?.selectedGameObjects.orEmpty().filter { skeletonOf(it) != null }
+        val label = "${Icons.CHECK} ${stringManager.getString("context.asset_browser.apply_to_selected")}"
+        val tooltip = "context.asset_browser.apply_animation.tooltip"
+        if (applyItem(label, tooltip, "context.asset_browser.apply_animation.no_skeleton", targets)) {
+            val animation = animationOf(path)
+            if (animation != null) {
+                EditorViews.objects.applyAnimation(animation, targets)
+            } else {
+                val message = stringManager.getString("toast.asset_browser.broken_animation", File(path).name)
+                EditorToast.show(message, error = true)
+            }
+        }
+        ImGui.separator()
     }
 }

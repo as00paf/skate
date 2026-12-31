@@ -1,0 +1,24 @@
+{
+  "name": "FPS bullet impacts: a shot at the wood panel and one at the metal panel each throw their own particles",
+  "scene": "Range",
+  "frames": 100,
+  "input": [
+    {"frame": 5, "action": "moveX", "value": 1},
+    {"frame": 5, "action": "sprint", "press": true},
+    {"frame": 42, "action": "moveX", "value": 0},
+    {"frame": 42, "action": "sprint", "press": false},
+    {"frame": 58, "action": "fps.fire", "tap": true},
+    {"frame": 62, "action": "moveX", "value": 1},
+    {"frame": 62, "action": "sprint", "press": true},
+    {"frame": 76, "action": "moveX", "value": 0},
+    {"frame": 76, "action": "sprint", "press": false},
+    {"frame": 90, "action": "fps.fire", "tap": true}
+  ],
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "Impact:wood": {"min": [-6, 1.3, 6.8], "max": [-4, 1.8, 7]},
+      "Impact:metal": {"min": [-8, 1.3, 6.8], "max": [-6, 1.8, 7]}
+    }
+  }
+}

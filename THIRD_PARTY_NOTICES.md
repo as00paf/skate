@@ -130,6 +130,20 @@ https://creativecommons.org/publicdomain/zero/1.0/
   `.skate/attribution.json`.
 - **Licence:** CC0 1.0 Universal (public domain); attribution is not required, given as a courtesy.
 
+## Ultimate Guns Pack (Quaternius), FPS arena guns
+
+- **Author:** Quaternius (https://quaternius.com, https://www.patreon.com/quaternius).
+- **Upstream:** https://quaternius.com/packs/ultimategun.html, downloaded 2026-12-30 from
+  https://quaternius.itch.io/50-lowpoly-guns, `Ultimate Gun Pack by Quaternius.zip`
+  (SHA-256 `b5915df0f3971ad91bbba402f31fa530098a9b7c5ea85c1b104aad23528ee453`). Both pages mark it CC0. (The copy on
+  OpenGameArt holds no licence file, so it was not used.)
+- **Where:** `src/main/resources/templates/fps/models/AssaultRifle.glb`, `Smg.glb` and `Shotgun.glb`, built from the pack's
+  `AssaultRifle_2`, `SubmachineGun_3` and `Shotgun_3` OBJ files by `tools/scripts/quaternius_guns.py`.
+- **Used by:** the FPS arena and Feature Showcase templates, which copy them into the project and credit them in its
+  `.skate/attribution.json`.
+- **Licence:** CC0 1.0 Universal (public domain dedication), as stated in the zip's `License.txt`. No attribution is
+  required; it is given above anyway.
+
 ## Cars and Modular Streets (Quaternius), Racing template
 
 - **Author:** Quaternius (https://quaternius.com, https://www.patreon.com/quaternius).

@@ -1,0 +1,30 @@
+{
+  "name": "FPS C4: the charge stays where it lands until the aim button sets it off, and the crate beside it breaks",
+  "scene": "Range",
+  "frames": 240,
+  "input": [
+    {"frame": 3, "action": "fps.next", "tap": true},
+    {"frame": 5, "action": "moveX", "value": -1},
+    {"frame": 5, "action": "sprint", "press": true},
+    {"frame": 7, "action": "fps.next", "tap": true},
+    {"frame": 11, "action": "fps.next", "tap": true},
+    {"frame": 15, "action": "fps.next", "tap": true},
+    {"frame": 19, "action": "fps.next", "tap": true},
+    {"frame": 23, "action": "fps.next", "tap": true},
+    {"frame": 27, "action": "fps.next", "tap": true},
+    {"frame": 31, "action": "fps.next", "tap": true},
+    {"frame": 35, "action": "fps.next", "tap": true},
+    {"frame": 39, "action": "fps.next", "tap": true},
+    {"frame": 43, "action": "fps.next", "tap": true},
+    {"frame": 64, "action": "moveX", "value": 0},
+    {"frame": 64, "action": "sprint", "press": false},
+    {"frame": 100, "action": "fps.fire", "tap": true},
+    {"frame": 200, "action": "fps.aim", "tap": true}
+  ],
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "Range_Crate piece 0": {"min": [3, -0.1, 3], "max": [13, 4, 16]}
+    }
+  }
+}
