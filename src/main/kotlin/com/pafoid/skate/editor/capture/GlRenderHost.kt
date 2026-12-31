@@ -149,7 +149,7 @@ class GlRenderHost(private val console: ((String, LogLevel) -> Unit)? = null) : 
             val copy = EnginePlayWorld.load(engine, request.sceneName, request.snapshot)
             engine.resizeFrameBuffer(request.width, request.height)
             engine.uiDisplay.safeArea = request.safeArea
-            val world = host.project.playWorld(copy)
+            val world = host.project.playWorld(copy, request.otherScenes)
             val target = (request.view as? CaptureViewSpec.LookAt)?.let { find(copy, it.target) }
             val camera = (request.view as? CaptureViewSpec.Camera)?.let { find(copy, it.path) }
             fun aim() {

@@ -57,7 +57,7 @@ internal class ReplayVideoJob(
     private fun play(seconds: Float, frameWatch: (Scene) -> (Int) -> Unit): ReplayVideoOutcome {
         val scene = EnginePlayWorld.load(engine, request.sceneName, request.snapshot) { recordInto(it, seconds) }
         val afterFrame = frameWatch(scene)
-        val world = project.playWorld(scene)
+        val world = project.playWorld(scene, request.otherScenes)
         world.settle()
         world.waitForScripts()
         request.module?.startPlay(engine)

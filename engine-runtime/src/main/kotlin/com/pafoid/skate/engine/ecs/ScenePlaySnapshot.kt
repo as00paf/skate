@@ -28,6 +28,9 @@ class ScenePlaySnapshot private constructor(
             it.prefabSource = prefabSource
         }
 
+    /** Whether [other] holds the same scene data; the selection and the unsaved marker do not count. */
+    fun hasSameData(other: ScenePlaySnapshot): Boolean = data == other.data
+
     fun selectionIn(scene: Scene): List<GameObject> = selectionPaths.mapNotNull { path ->
         var node: GameObject = scene
         for (i in path) node = node.persistentChildren.getOrNull(i) ?: return@mapNotNull null
