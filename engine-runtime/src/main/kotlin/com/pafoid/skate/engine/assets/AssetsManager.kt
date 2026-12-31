@@ -715,10 +715,11 @@ class AssetsManager(
         }.getOrThrow()
     }
 
-    fun getAnimation(filePath: String): Animation? {
-        val absolutePath = File(paths.localPath(filePath)).absolutePath
-        return animations[absolutePath]?.first()
-    }
+    fun getAnimation(filePath: String): Animation? = getAnimations(filePath).firstOrNull()
+
+    /** Every clip of the file, empty unless it is loaded. */
+    fun getAnimations(filePath: String): List<Animation> =
+        animations[File(paths.localPath(filePath)).absolutePath].orEmpty()
 
     fun getTextures(): List<Texture> = textures.values.toList()
     fun get3dModels(): List<`3dModel`> = models.values.toList()

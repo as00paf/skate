@@ -137,6 +137,18 @@ object AnimationOps {
         execute: (Command) -> Unit,
     ): ApplyAnimationCommand = ApplyAnimationCommand(gameObject, animation, logger, skipMissingBones).also(execute)
 
+    class ClipOffer(val clip: Animation, val missingBones: List<String>)
+
+    fun offers(gameObject: GameObject, clips: List<Animation>, logger: LoggerService): List<ClipOffer> =
+        clips.mapNotNull { clip ->
+            val without = ApplyAnimationCommand(gameObject, clip, logger, skipMissingBones = true)
+            when {
+                ApplyAnimationCommand(gameObject, clip, logger).wouldApply() -> ClipOffer(clip, emptyList())
+                without.wouldApply() -> ClipOffer(clip, without.missingBones)
+                else -> null
+            }
+        }
+
     data class Apply(val entity: Ref<GameObject>, val animation: Ref<Animation>, val skipMissingBones: Boolean = false)
 
     val apply = object : Operation<Apply>(

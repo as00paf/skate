@@ -65,6 +65,8 @@ interface ObjectControls {
 
     fun applyAnimation(animation: Animation, target: GameObject) = Unit
 
+    fun applyClip(clip: Animation, target: GameObject, skipMissingBones: Boolean) = Unit
+
     object None : ObjectControls
 }
 

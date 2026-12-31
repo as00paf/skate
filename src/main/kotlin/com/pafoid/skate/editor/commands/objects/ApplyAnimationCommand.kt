@@ -51,6 +51,8 @@ class ApplyAnimationCommand(
         logger.log("Animation '${newAnimation.name}' added successfully!", LogLevel.ACTION)
     }
 
+    fun wouldApply(): Boolean = refusal(skeletonOf(gameObject), gameObject.getComponent<Animator>()) == null
+
     private fun refusal(skeleton: Skeleton?, existing: Animator?): String? {
         val clip = newAnimation.name
         val name = gameObject.name

@@ -17,6 +17,7 @@ class WindowManager(
     private val eventSystem: EventSystem,
     deleteConfirmation: DeleteObjectsConfirmation = DeleteObjectsConfirmation(),
     deleteFiles: DeleteFileConfirmation? = null,
+    animationChoice: AnimationChoice = AnimationChoice(),
 ) {
     private var focusKept = false
 
@@ -68,6 +69,8 @@ class WindowManager(
 
     private val deleteDialog = DeleteObjectsDialog(stringManager, deleteConfirmation)
 
+    private val addAnimationDialog = AddAnimationDialog(stringManager, animationChoice)
+
     private val deleteFileDialog = deleteFiles?.let { DeleteFileDialog(stringManager, it) }
 
     private val fractureGenerator = FractureGeneratorModal(stringManager)
@@ -91,6 +94,7 @@ class WindowManager(
         windowRegistry.statusBar.render()
         deleteDialog.render()
         deleteFileDialog?.render()
+        addAnimationDialog.render()
         fractureGenerator.render()
         loadingScreen.render()
         errorDialog.render()
