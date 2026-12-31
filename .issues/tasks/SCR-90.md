@@ -1,6 +1,6 @@
 id: SCR-90
 title: Script hot reload re-reads every source on the frame thread twice a second (BUG-048)
-status: doing
+status: done
 priority: P1
 assignee: skate-scripting
 deps: 
