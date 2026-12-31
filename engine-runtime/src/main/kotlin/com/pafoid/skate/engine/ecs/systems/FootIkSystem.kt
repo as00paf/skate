@@ -6,18 +6,24 @@ import com.pafoid.skate.engine.animation.ik.IkSolvers
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Nesting
 import com.pafoid.skate.engine.ecs.components.Animator
+import com.pafoid.skate.engine.ecs.components.CharacterBody3D
 import com.pafoid.skate.engine.ecs.components.FootIkComponent
 import com.pafoid.skate.engine.ecs.components.GroundStateComponent
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.ecs.components.RagdollComponent
 import com.pafoid.skate.engine.ecs.components.RagdollState
-import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.components.TraversalComponent
+import com.pafoid.skate.engine.gameplay.CharacterBodies
+import com.pafoid.skate.engine.gameplay.ground.GroundMath
 import com.pafoid.skate.engine.gameplay.ground.GroundQueries
 import com.pafoid.skate.engine.gameplay.ik.FootIkBinder
 import com.pafoid.skate.engine.gameplay.ik.FootIkDebugDraw
 import com.pafoid.skate.engine.gameplay.ik.FootPlacement
+import com.pafoid.skate.engine.gameplay.ik.LOWEST_STEP
+import com.pafoid.skate.engine.gameplay.ik.LiftConfig
+import com.pafoid.skate.engine.gameplay.ik.LiftSetting
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.utils.SkeletonMath
 import com.pafoid.skate.engine.utils.WORLD_UP
@@ -25,7 +31,6 @@ import org.joml.Matrix4f
 import org.joml.Vector3f
 import java.util.Collections
 import java.util.IdentityHashMap
-import kotlin.math.sqrt
 import kotlin.reflect.KClass
 
 /**
@@ -70,16 +75,19 @@ class FootIkSystem(private val queries: GroundQueries) : System() {
     }
 
     private fun step(go: GameObject, ik: FootIkComponent, binder: FootIkBinder, animator: Animator, skeletonComponent: SkeletonComponent, world: Matrix4f, dt: Float) {
-        val body = go.getComponent<RigidBody3D>()
-        ik.speed = body?.linearVelocity?.let { sqrt(it.x * it.x + it.z * it.z) } ?: 0f
+        val body = CharacterBodies.of(go)
+        ik.speed = body?.let(CharacterBodies::velocity)?.let { GroundMath.horizontalLength(it.x, it.z) } ?: 0f
         val grounded = go.getComponent<GroundStateComponent>()?.ground?.standing ?: true
         val mounted = go.getComponent<MountRiderComponent>()?.takeIf { it.enabled }?.mounted == true
         val on = ik.enabled && (!ik.onlyGrounded || grounded) && !(ik.notWhileMounted && mounted) && !ik.suspended
         ik.appliedWeight = if (on) ik.weight.coerceIn(0f, 1f) * FootPlacement.speedFactor(ik.speed, ik.activeBelowSpeed, ik.speedFade) else 0f
         ik.frozen = ik.speed > ik.activeBelowSpeed
 
-        if (on && !ik.frozen) probe(ik, animator, skeletonComponent, world, body, dt)
-        else ik.legStates.forEach { it.hasPrevFoot = false; it.swinging = false }
+        if (on && !ik.frozen) {
+            probe(go, ik, skeletonComponent, world, dt)
+        } else {
+            ik.legStates.forEach { it.hasPrevFoot = false; it.swinging = false }
+        }
         if (!ik.frozen) ik.sink = FootPlacement.smooth(ik.sink, if (on) ik.sinkDepth.coerceAtLeast(0f) else 0f, dt, ik.smoothing)
 
         var pelvisWeight = 0f
@@ -108,6 +116,12 @@ class FootIkSystem(private val queries: GroundQueries) : System() {
         }
         tmpWorldToModel.set(world).invert()
         if (deck.lock(go, ik, binder.deck, world, dt)) solveDeckFeet(go, animator, skeletonComponent, binder)
+        val moves = go.getComponent<TraversalComponent>()?.active == true
+        val clipFeet = ik.enabled && !mounted && !ik.suspended && !moves && !keepsItsPose(go, animator)
+        val locals = skeletonComponent.pose.localTransforms
+        ik.legStates.forEach { it.lift?.undo(locals) }
+        if (clipFeet && ik.frozen) binder.keepClip(animator.ik, locals)
+        liftFeet(go, ik, clipFeet, world, dt)
     }
 
     private fun crouch(ik: FootIkComponent, mounted: Boolean, dt: Float) {
@@ -131,6 +145,50 @@ class FootIkSystem(private val queries: GroundQueries) : System() {
         skeletonComponent.markPaletteDirty()
     }
 
+    /**
+     * At a run the ground under a foot changes by centimetres a frame, so the feet are lifted in the pose about to be
+     * shown and not in the next one. Bounces do not count as leaving the ground: a foot in the air is not touched anyway.
+     */
+    private fun liftFeet(go: GameObject, ik: FootIkComponent, on: Boolean, world: Matrix4f, dt: Float) {
+        val shown = go.getComponent<SkeletonComponent>() ?: return
+        val locals = shown.pose.localTransforms
+        val faded = 1f - FootPlacement.speedFactor(ik.speed, ik.activeBelowSpeed, ik.speedFade)
+        val goal = if (on) ik.weight.coerceIn(0f, 1f) * faded else 0f
+        val setting by lazy(LazyThreadSafetyMode.NONE) { if (on) liftSetting(go, ik, world) else null }
+        var moved = false
+        ik.legStates.forEach { leg ->
+            val lift = leg.lift ?: return@forEach
+            lift.lift.fade(goal, dt, ik.rampSeconds)
+            if (lift.lift.strength > 0f && lift.apply(locals, world, tmpWorldToModel, setting, dt)) moved = true
+        }
+        if (!moved) return
+        SkeletonMath.buildSkinMatrices(shown.pose, shown.matrixPalette)
+        shown.markPaletteDirty()
+    }
+
+    private fun liftSetting(go: GameObject, ik: FootIkComponent, world: Matrix4f): LiftSetting {
+        val body = CharacterBodies.of(go)
+        val mask = body?.let(CharacterBodies::collisionMask) ?: -1
+        val pitch = Math.toRadians((ik.maxRollDegrees * ik.footRoll.coerceIn(0f, 1f)).toDouble()).toFloat()
+        val state = go.getComponent<GroundStateComponent>()
+        return LiftSetting(
+            world.getTranslation(Vector3f()),
+            state?.ground?.normal ?: WORLD_UP,
+            (body as? CharacterBody3D)?.groundVelocity ?: Vector3f(),
+            LiftConfig(liftReach(ik, state), ik.maxLookahead, pitch, ik.swingSpeed),
+        ) { from, to -> queries.raycast(from, to, mask, body) }
+    }
+
+    /**
+     * The whole body is raised onto a step higher than its ground probe takes. Until it is up there, that step is no
+     * ground for the feet: a leading foot would jump by the height the body rises anyway.
+     */
+    private fun liftReach(ik: FootIkComponent, state: GroundStateComponent?): Float {
+        if (state == null) return ik.maxReach
+        val stride = state.config.stepHeight + LOWEST_STEP
+        return if (state.climb.height > stride) LOWEST_STEP else minOf(ik.maxReach, stride)
+    }
+
     /** The feet stand on the ground in the first frame already instead of moving there in the next ones. */
     private fun solveFirstPose(go: GameObject, animator: Animator, skeletonComponent: SkeletonComponent) {
         if (keepsItsPose(go, animator)) return
@@ -147,22 +205,27 @@ class FootIkSystem(private val queries: GroundQueries) : System() {
     }
 
     /** The floor is the model origin (the animation's ground). */
-    private fun probe(ik: FootIkComponent, animator: Animator, skeletonComponent: SkeletonComponent, world: Matrix4f, body: RigidBody3D?, dt: Float) {
+    private fun probe(go: GameObject, ik: FootIkComponent, skeletonComponent: SkeletonComponent, world: Matrix4f, dt: Float) {
+        val body = CharacterBodies.of(go)
+        val mask = body?.let(CharacterBodies::collisionMask) ?: -1
+        val carried = (body as? CharacterBody3D)?.groundVelocity
         val pose = skeletonComponent.pose
         val skeleton = pose.skeleton
-        val locals = animator.ik.sourcePose?.takeIf { it.size == pose.localTransforms.size } ?: pose.localTransforms
+        val animated = go.getComponent<Animator>()?.ik?.sourcePose
+        val locals = animated?.takeIf { it.size == pose.localTransforms.size } ?: pose.localTransforms
         val parents = IkPass.parentsOf(skeleton)
         val floorY = world.m31()
         ik.legStates.forEach { leg ->
             val bone = leg.resolved?.let { skeleton.getBoneByName(it.endBone) }?.index ?: return@forEach
             val foot = world.transformPosition(IkSolvers.globalOf(parents, locals, bone, tmp).getTranslation(Vector3f()))
             val velocity = if (leg.hasPrevFoot && dt > 0f) Vector3f(foot).sub(leg.prevFoot).div(dt) else Vector3f()
+            if (leg.hasPrevFoot && carried != null) velocity.sub(carried)
             leg.prevFoot.set(foot)
             leg.hasPrevFoot = true
             val ahead = Vector3f()
             val swinging = FootPlacement.landingPoint(foot, velocity, ik.swingLookahead, ik.maxLookahead, FootPlacement.swingThreshold(ik.swingSpeed, ik.speed), ahead)
             FootPlacement.probeSwing(foot, ahead.takeIf { swinging }, floorY, ik.probeUp, ik.probeDown, ik.maxReach, leg) { from, to ->
-                queries.raycast(from, to, body?.collisionMask ?: -1, body)
+                queries.raycast(from, to, mask, body)
             }
         }
     }

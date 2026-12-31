@@ -9,7 +9,8 @@ import kotlinx.serialization.Transient
 
 /**
  * Shifts each animated foot by the ground's height difference from the character's floor (the model origin) and
- * lowers the pelvis for the lower foot. On flat ground the pose is unchanged. Fades out above [activeBelowSpeed].
+ * lowers the pelvis for the lower foot. On flat ground the pose is unchanged. Fades out above [activeBelowSpeed]; a
+ * foot of the clip that would then be inside the ground is still lifted out of it.
  */
 @Serializable
 @Suppress("LongParameterList") // Every field is a serialized inspector property.
@@ -143,6 +144,7 @@ class FootIkComponent(
     @Transient
     var resolvedPelvis: String? = null
 
+    /** m/s along the ground, relative to a platform that carries the character. */
     @Transient
     var speed: Float = 0f
 
@@ -162,7 +164,7 @@ class FootIkComponent(
 
     override fun reset() {
         suspended = false
-        legStates.forEach { it.weight = 0f; it.offset = 0f; it.targetOffset = 0f; it.valid = false; it.normal.set(0f, 1f, 0f); it.deckWeight = 0f; it.pushHeld = false; it.hasPrevFoot = false; it.swinging = false }
+        legStates.forEach { it.reset() }
         appliedWeight = 0f
         pelvisOffset = 0f
         speed = 0f
