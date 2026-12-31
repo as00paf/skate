@@ -496,6 +496,29 @@ interface ScriptMaterial {
     var emissive: Vector3f
 }
 
+/**
+ * Facade of the model an entity shows (name "Renderer"), on any entity with a Render component. Files are read in the
+ * background: the entity keeps its look until everything asked for is ready, then its model and material change
+ * together. A file that cannot be used is logged as an error and changes nothing. Asking again for what was asked last
+ * does nothing.
+ */
+interface ScriptRenderer {
+    /** Asset path of the model shown now; null without one. */
+    val model: String?
+
+    /** Asset path of the material file (`.skmat`) shown now; null when the material comes from no file. */
+    val material: String?
+
+    /** True until what was asked for is shown or has failed. */
+    val loading: Boolean
+
+    /** [path] is an asset path, a GUID or an `engine:` reference. */
+    fun setModel(path: String)
+
+    /** [path] is as for [setModel]; null shows the materials of the model itself. The material covers every part. */
+    fun setMaterial(path: String?)
+}
+
 /** Facade of an entity's UI text (name "UiText"). [key] is a string-table key; [args] fill its format placeholders. */
 interface ScriptUiText {
     var key: String

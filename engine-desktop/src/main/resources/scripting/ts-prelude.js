@@ -165,6 +165,17 @@ globalThis.__skateHandler = function (name) {
         };
     }
 
+    // Renderer: model, material (null without a file) and loading read; setMaterial(null) shows the model's own.
+    function renderer(r) {
+        return {
+            get model() { return r.getModel(); },
+            get material() { return r.getMaterial(); },
+            get loading() { return r.getLoading(); },
+            setModel: (path) => { r.setModel(String(path)); },
+            setMaterial: (path) => { r.setMaterial(path === null || path === undefined ? null : String(path)); },
+        };
+    }
+
     // Audio source: volume (0 to 1) and loops read and write, isPlaying reads.
     function audioSource(s) {
         return {
@@ -430,6 +441,7 @@ globalThis.__skateHandler = function (name) {
                     case 'Animator': return animator(comp);
                     case 'AudioSource': return audioSource(comp);
                     case 'Material': return material(comp);
+                    case 'Renderer': return renderer(comp);
                     case 'WorldText': return worldText(comp);
                     case 'UiText': return uiText(comp);
                     case 'UiElement': return uiElement(comp);

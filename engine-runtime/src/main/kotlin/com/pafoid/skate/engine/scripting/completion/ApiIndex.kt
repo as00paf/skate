@@ -44,6 +44,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptRagdoll
 import com.pafoid.skate.engine.scripting.api.ScriptRandom
 import com.pafoid.skate.engine.scripting.api.ScriptRandomStream
 import com.pafoid.skate.engine.scripting.api.ScriptRaycastHit
+import com.pafoid.skate.engine.scripting.api.ScriptRenderer
 import com.pafoid.skate.engine.scripting.api.ScriptReplay
 import com.pafoid.skate.engine.scripting.api.ScriptReplayVideo
 import com.pafoid.skate.engine.scripting.api.ScriptRigidBody
@@ -111,7 +112,7 @@ private val API: List<KClass<*>> = listOf(
     ScriptNavigation::class, ScriptNavPath::class, ScriptNavAgent::class, ScriptAi::class, ScriptAiStateChange::class,
     ScriptAiTargetSpotted::class, ScriptHealth::class, ScriptAnimator::class, ScriptAnimationEvent::class, ScriptUiClick::class,
     ScriptUiFocusChange::class, ScriptHooks::class, ScriptSystemContext::class, ScriptAction::class,
-    ScriptMaterial::class, ScriptUiText::class, ScriptUiElement::class, ScriptUiButton::class,
+    ScriptMaterial::class, ScriptRenderer::class, ScriptUiText::class, ScriptUiElement::class, ScriptUiButton::class,
     ScriptUiSlider::class, ScriptUiSliderChange::class,
     ScriptUiTextInput::class, ScriptUiTextSubmit::class, ScriptAudioSource::class, ScriptWorldText::class,
     ScriptCollision::class, ScriptContact::class,
@@ -273,6 +274,13 @@ internal object Docs {
         "ScriptHealth.dead" to "True once current health reached 0.",
         "ScriptMaterial.color" to "Base color, RGBA in [0, 1]; reads a copy, assign to change it.",
         "ScriptMaterial.emissive" to "Emissive color, RGB (black = no glow); reads a copy, assign to change it.",
+        "ScriptRenderer.model" to "Asset path of the model shown now; null without one.",
+        "ScriptRenderer.material" to "Asset path of the .skmat shown now; null when the material comes from no file.",
+        "ScriptRenderer.loading" to "True until what was asked for is shown or has failed.",
+        "ScriptRenderer.setModel" to "Shows another model (asset path, GUID or engine: reference), read in the " +
+            "background; the old look stays until it is ready, and for good when the file cannot be used (logged).",
+        "ScriptRenderer.setMaterial" to "Shows a .skmat on every part, read as for setModel; null shows the " +
+            "model's own materials. Changes together with a model asked for meanwhile.",
         "ScriptUiText.key" to "String-table key of the text shown, translated in the current language.",
         "ScriptUiText.args" to "Values filling the key's format placeholders, in order.",
         "ScriptUiText.color" to "Text color, RGBA in [0, 1]; its alpha fades the outline and shadow; reads a copy, " +

@@ -46,6 +46,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptRagdoll
 import com.pafoid.skate.engine.scripting.api.ScriptRandom
 import com.pafoid.skate.engine.scripting.api.ScriptRandomStream
 import com.pafoid.skate.engine.scripting.api.ScriptRaycastHit
+import com.pafoid.skate.engine.scripting.api.ScriptRenderer
 import com.pafoid.skate.engine.scripting.api.ScriptReplay
 import com.pafoid.skate.engine.scripting.api.ScriptReplayVideo
 import com.pafoid.skate.engine.scripting.api.ScriptRigidBody
@@ -283,7 +284,7 @@ private val SCRIPT_TYPES: List<KClass<*>> = listOf(
     ScriptCurrency::class, ScriptShop::class, ScriptStats::class, ScriptStatModifier::class, ScriptStatChange::class,
     ScriptWeapons::class, ScriptWeaponAmmo::class, ScriptAudioSource::class, ScriptMaterial::class,
     ScriptWorldText::class, ScriptSkills::class, ScriptClouds::class, ScriptControls::class, ScriptControl::class,
-    ScriptBinding::class, ScriptReplay::class, ScriptReplayVideo::class,
+    ScriptBinding::class, ScriptReplay::class, ScriptReplayVideo::class, ScriptRenderer::class,
 )
 
 /** Exactly the script API (plus JOML vectors and Map get/put); nothing else is reachable from JS. */

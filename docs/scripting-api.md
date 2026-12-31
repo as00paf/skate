@@ -207,6 +207,46 @@ export function onCreate(ctx: any) {
 }
 ```
 
+## Swapping models and materials (SCR-91)
+
+One entity can show any model and material, so a game needs no hidden entity per look:
+
+```kotlin
+onCreate { ctx ->
+    val sled = ctx.entity.getComponent<ScriptRenderer>() ?: return@onCreate
+    sled.setModel("Assets/Models/SledGold.glb")
+    sled.setMaterial("Assets/Materials/Gold.skmat")
+}
+```
+
+```lua
+function onCreate(ctx)
+  local sled = ctx.entity.getComponent("Renderer")
+  sled.setModel("Assets/Models/SledGold.glb")
+  sled.setMaterial(nil) -- the materials of the model itself
+end
+```
+
+```typescript
+export function onUpdate(ctx: any, dt: number) {
+  const sled = ctx.entity.getComponent("Renderer");
+  if (ctx.input.wasActionPressed("game.next") && !sled.loading) sled.setModel("Assets/Models/SledGold.glb");
+}
+```
+
+- The files are read in the background, so the game keeps running: the entity keeps its old look for a few frames,
+  longer for a large file, then its model and material change in the same frame. `loading` is true meanwhile; `model`
+  and `material` are the paths of what it shows now. The last path asked for wins, and asking for it again does nothing.
+- A file that is missing or cannot be read logs one error with the entity and the path, and the entity keeps its look.
+  A material whose image is missing shows the default image, as in a scene.
+- A model read once stays in memory, so showing it again takes a frame or two. Each entity gets its own copy of a
+  material: `ScriptMaterial.color` changes that entity only, until its next `setMaterial`.
+- A material that the entity already has covers the new model too: call `setMaterial(null)` to see the model's own.
+- Only the look changes. Colliders, transform and scale stay, and other players in an online game do not see it unless
+  their own script does the same. An animated entity takes the skeleton of its new model, so its clips must fit it.
+- An export packs the files a script names between quotes, as for prefabs. A path put together at run time
+  (`"Assets/Models/" + name`) is not found: write the full paths in a list instead.
+
 ## Collisions and triggers (SCR-45)
 
 An entity's script gets four contact callbacks: `onCollisionEnter(ctx, hit)` when its body starts touching another
@@ -310,6 +350,11 @@ These work the same in Kotlin Script, Lua and TypeScript.
   component has its own material (null when it draws the model's materials). `color` is an RGBA `{ x, y, z, w }` and
   `emissive` an RGB `{ x, y, z }`. In Lua and TypeScript a field write such as `color.w = 0.5` stores it, and a colour
   without `w` is opaque. In Kotlin both read a copy: assign it back to change the material.
+- **Model and material files (SCR-91):** `getComponent<ScriptRenderer>()` / `getComponent("Renderer")` on an entity
+  with a Render component. `setModel(path)` shows another model and `setMaterial(path)` a material file (`.skmat`) on
+  all its parts; `setMaterial(null)` (Lua `nil`) goes back to the model's own materials. A path is relative to the
+  project (`Assets/Models/sled.glb`), a file's GUID, or an engine file (`engine:Models/cube.obj`). See
+  [Swapping models and materials](#swapping-models-and-materials-scr-91).
 - **World text (SCR-68):** `getComponent<ScriptWorldText>()` / `getComponent("WorldText")` on an entity with a World
   Text, the text that stands in the 3D scene. `key` is the string-table key and `args` the strings that fill its
   placeholders (a 1-based table in Lua, an array in TypeScript); an arg written `@some.key` is that key's text. `text`
@@ -1730,6 +1775,16 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `entity` | `val entity: ScriptEntity?` | The entity that was hit; null for colliders without one (terrain). |
 | `normal` | `val normal: Vector3f` | World-space surface normal at the hit. |
 | `point` | `val point: Vector3f` | World-space hit position. |
+
+## `ScriptRenderer`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `loading` | `val loading: Boolean` | True until what was asked for is shown or has failed. |
+| `material` | `val material: String?` | Asset path of the .skmat shown now; null when the material comes from no file. |
+| `model` | `val model: String?` | Asset path of the model shown now; null without one. |
+| `setMaterial` | `fun setMaterial(path: String?): Unit` | Shows a .skmat on every part, read as for setModel; null shows the model's own materials. Changes together with a model asked for meanwhile. |
+| `setModel` | `fun setModel(path: String): Unit` | Shows another model (asset path, GUID or engine: reference), read in the background; the old look stays until it is ready, and for good when the file cannot be used (logged). |
 
 ## `ScriptReplay`
 

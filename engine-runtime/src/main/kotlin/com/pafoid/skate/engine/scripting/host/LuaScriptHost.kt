@@ -20,6 +20,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptMaterial
 import com.pafoid.skate.engine.scripting.api.ScriptNavAgent
 import com.pafoid.skate.engine.scripting.api.ScriptNavPath
 import com.pafoid.skate.engine.scripting.api.ScriptRandomStream
+import com.pafoid.skate.engine.scripting.api.ScriptRenderer
 import com.pafoid.skate.engine.scripting.api.ScriptRigidBody
 import com.pafoid.skate.engine.scripting.api.ScriptSaves
 import com.pafoid.skate.engine.scripting.api.ScriptScatterItem
@@ -531,6 +532,7 @@ internal object LuaContextWrapper {
         is ScriptHealth -> health(comp)
         is ScriptAnimator -> animator(comp)
         is ScriptMaterial -> material(comp)
+        is ScriptRenderer -> renderer(comp)
         is ScriptWorldText -> worldText(comp)
         else -> uiTable(comp) ?: gameplayFacades.wrap(comp) ?: LuaValue.NIL
     }
@@ -669,6 +671,21 @@ internal object LuaContextWrapper {
                 "emissive" -> m.emissive = toVector(value)
                 else -> super.set(key, value)
             }
+        }
+    }
+
+    /** `model`, `material` (nil without a file) and `loading` read; `setMaterial(nil)` shows the model's own. */
+    private fun renderer(r: ScriptRenderer): LuaTable = object : LuaTable() {
+        init {
+            fn("setModel") { a -> r.setModel(a.checkjstring(1)); LuaValue.NONE }
+            fn("setMaterial") { a -> r.setMaterial(if (a.isnoneornil(1)) null else a.checkjstring(1)); LuaValue.NONE }
+        }
+
+        override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
+            "model" -> r.model?.let { LuaValue.valueOf(it) } ?: LuaValue.NIL
+            "material" -> r.material?.let { LuaValue.valueOf(it) } ?: LuaValue.NIL
+            "loading" -> bool(r.loading)
+            else -> super.get(key)
         }
     }
 
