@@ -2,6 +2,7 @@
 brake.scenario.json
 curb-walk.scenario.json
 jump.scenario.json
+kickflip.scenario.json
 kicker-ride.scenario.json
 kicker-walk.scenario.json
 mount.scenario.json

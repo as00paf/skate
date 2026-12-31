@@ -7,13 +7,18 @@ import org.joml.Quaternionf
 import kotlin.math.PI
 import kotlin.math.abs
 
-/** Every control scheme can do each of these. Flips spin the board around its long axis, shove-its around the vertical. */
+/**
+ * Flips spin the board around its long axis, shove-its around the vertical. A pop shove-it scoops the tail behind the
+ * rider, a frontside one in front.
+ */
 enum class TrickType(val nameKey: String) {
     OLLIE("trick.ollie"),
     KICKFLIP("trick.kickflip"),
     HEELFLIP("trick.heelflip"),
     SHOVE_IT("trick.shoveit"),
     THREE_SIXTY_SHOVE_IT("trick.360shoveit"),
+    FRONTSIDE_SHOVE_IT("trick.fs_shoveit"),
+    FRONTSIDE_THREE_SIXTY_SHOVE_IT("trick.fs_360shoveit"),
 }
 
 @Serializable
@@ -41,13 +46,15 @@ data class TrickTuning(
     var shoveItFootLift: Float = 0.1f,
     /** Meters the front foot flicks out past the deck's edge at the start of a flip. */
     var flipFlick: Float = 0.15f,
+    /** Meters the hips sink while the trick stick is pulled fully back. */
+    var crouchDepth: Float = 0.25f,
 ) {
     /** 0 for an ollie. */
     fun duration(trick: TrickType): Float = when (trick) {
         TrickType.OLLIE -> 0f
         TrickType.KICKFLIP, TrickType.HEELFLIP -> flipSec
-        TrickType.SHOVE_IT -> shoveItSec
-        TrickType.THREE_SIXTY_SHOVE_IT -> threeSixtyShoveItSec
+        TrickType.SHOVE_IT, TrickType.FRONTSIDE_SHOVE_IT -> shoveItSec
+        TrickType.THREE_SIXTY_SHOVE_IT, TrickType.FRONTSIDE_THREE_SIXTY_SHOVE_IT -> threeSixtyShoveItSec
     }
 
     /** The flicks are copied too. */
@@ -99,7 +106,7 @@ data class BodySpin(val side: SpinSide, val degrees: Int) {
 
 /** Board frame (+Z = nose); [progress] 0 at the pop, 1 caught. */
 object TrickSpin {
-    /** A kickflip turns the toe side up, a heelflip the other way. */
+    /** For a regular rider: a kickflip turns the toe side up, a heelflip the other way. */
     fun of(trick: TrickType, progress: Float, out: Quaternionf = Quaternionf(), snap: Float = 1f): Quaternionf {
         val p = Flick.timing(snap, progress)
         val turn = (2 * PI).toFloat()
@@ -107,8 +114,10 @@ object TrickSpin {
             TrickType.OLLIE -> out.identity()
             TrickType.KICKFLIP -> out.rotationZ(-turn * p)
             TrickType.HEELFLIP -> out.rotationZ(turn * p)
-            TrickType.SHOVE_IT -> out.rotationY(turn / 2f * p)
-            TrickType.THREE_SIXTY_SHOVE_IT -> out.rotationY(turn * p)
+            TrickType.SHOVE_IT -> out.rotationY(-turn / 2f * p)
+            TrickType.THREE_SIXTY_SHOVE_IT -> out.rotationY(-turn * p)
+            TrickType.FRONTSIDE_SHOVE_IT -> out.rotationY(turn / 2f * p)
+            TrickType.FRONTSIDE_THREE_SIXTY_SHOVE_IT -> out.rotationY(turn * p)
         }
     }
 }

@@ -122,6 +122,11 @@ data class ActionDefinition(
      * it, such as a flick of a stick read by game code. Shown in `{action:<id>}` texts.
      */
     @Transient val gestureKey: String? = null,
+    /**
+     * Runtime only: the one device that plays this action, whichever was used last; bindings of the other one count for
+     * nothing and cannot be added. Null: the device in use.
+     */
+    @Transient val device: InputScheme? = null,
 )
 
 /**
@@ -254,8 +259,10 @@ class ActionMap {
 
     /** The bindings of [id] up to [layer]: [BindingLayer.PROJECT] leaves the player's changes out. */
     fun bindings(id: String, layer: BindingLayer): List<ActionBinding> {
-        val defaults = definitions[id]?.defaults ?: return emptyList()
-        return playerOverrides[id]?.takeIf { layer == BindingLayer.PLAYER } ?: overrides[id] ?: defaults
+        val definition = definitions[id] ?: return emptyList()
+        val all = playerOverrides[id]?.takeIf { layer == BindingLayer.PLAYER } ?: overrides[id] ?: definition.defaults
+        val device = definition.device
+        return if (device == null || all.all { it.scheme() == device }) all else all.filter { it.scheme() == device }
     }
 
     /** True when [id] reads both directions: a stick axis bound to it is then a whole stick, not one direction. */
@@ -308,6 +315,8 @@ class ActionMap {
         val duplicate = duplicateSlot(id, index, binding, layer)
         return when {
             id !in definitions -> RebindResult.Invalid("Unknown action '$id'")
+            definitions[id]?.device?.let { it != binding.scheme() } == true ->
+                RebindResult.Invalid("Action '$id' is not played with that device")
             index != null && index !in current.indices -> RebindResult.Invalid("No binding slot $index for '$id'")
             duplicate == null -> bind(id, index, binding, resolution, layer)
             index == null || resolution != ConflictResolution.SWAP ->

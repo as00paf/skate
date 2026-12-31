@@ -12,25 +12,23 @@ import com.pafoid.skate.engine.gameplay.skate.player.SkateCharacter
 import com.pafoid.skate.engine.gameplay.skate.player.SkateControllerConfig
 import com.pafoid.skate.engine.gameplay.skate.player.standalone
 import com.pafoid.skate.engine.gameplay.skate.player.update
-import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionInputReader
 import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.ContextBlocking
 import com.pafoid.skate.engine.input.FakeRawInput
 import com.pafoid.skate.engine.input.InputContext
+import com.pafoid.skate.engine.input.InputSchemeTracker
 import com.pafoid.skate.engine.input.Keys
 import com.pafoid.skate.engine.input.UiNavigationActions
 import com.pafoid.skate.engine.input.listeners.GamepadConstants
-import com.pafoid.skate.testing.orFail
 import org.joml.Vector2f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * The real input path with a scripted keyboard: on the board the skate context takes Shift/Ctrl/Space over. A first
+ * The real input path with scripted devices: on the board the skate context takes the gamepad over. A first
  * query is never a press (a key held at Play start), so the actions are read once before the first frame.
  */
 class SkateInputContextTest {
@@ -42,10 +40,10 @@ class SkateInputContextTest {
     private val dt = 1f / 60f
     private val config = SkateControllerConfig()
 
-    private inner class Rig {
+    private inner class Rig(schemes: InputSchemeTracker? = null) {
         val raw = FakeRaw()
         val map = SkateActions.register(CharacterActions.register(UiNavigationActions.register(ActionMap())))
-        val reader = ActionInputReader(raw, map)
+        val reader = ActionInputReader(raw, map, schemes = schemes)
         val sampler = InputSampleSystem(reader, contexts = reader.contexts, actionMap = map)
         val state = InputStateComponent()
         val scene = Scene("Level").also { it.children.add(GameObject("Skater").addComponent(state)); it.isRunning = true }
@@ -55,8 +53,10 @@ class SkateInputContextTest {
 
         init { sampler.init(scene); reader.update(); sampler.update(dt) }
 
-        fun frame(vararg keys: Int): String {
+        fun frame(vararg keys: Int, buttons: Set<Int> = emptySet(), trickY: Float = 0f): String {
             raw.keys.clear(); raw.keys += keys.toList()
+            raw.buttons.clear(); raw.buttons += buttons
+            raw.axes[GamepadConstants.AXIS_RIGHT_Y] = -trickY
             reader.update()
             sampler.update(dt)
             val motion = behavior.update(characterInput(state, actions, speed), dt)
@@ -71,6 +71,7 @@ class SkateInputContextTest {
         move = Vector2f(state.moveDirection), sprint = state.sprintPressed, crouch = state.crouchPressed,
         jumpPressed = state.jumpPressed, jumpHeld = state.jumpHeld, mountPressed = state.mountPressed,
         mountDistance = 0.5f, horizontalSpeed = speed, actions = actions, digitalMove = true,
+        deviceMove = state.sampledLocally,
     )
 
     @Test
@@ -86,7 +87,7 @@ class SkateInputContextTest {
     }
 
     @Test
-    fun mounting_HoldsSkateAboveGameplay_AndTheSameKeysBecomeSkateActions() {
+    fun mounting_HoldsSkateAboveGameplay_AndTheSameButtonsBecomeSkateActions() {
         val rig = Rig()
         rig.frame(Keys.E)
         assertTrue(rig.behavior.mounted)
@@ -96,11 +97,8 @@ class SkateInputContextTest {
         assertEquals(ContextBlocking.CONSUME_BOUND, skate.blocking)
         assertEquals(listOf(InputContext.UI, SkateActions.CONTEXT, InputContext.GAMEPLAY), rig.reader.contexts.entries().map { it.context })
 
-        assertEquals("PUSH", rig.frame(Keys.W))
-        assertEquals(0f, rig.state.moveDirection.y, "walking forward is consumed by skate.push")
-        assertTrue(rig.reader.isActionDown(SkateActions.PUSH))
-        rig.frame(Keys.LEFT_SHIFT)
-        assertTrue(rig.state.sprintPressed)
+        assertEquals("PUSH", rig.frame(buttons = setOf(GamepadConstants.BUTTON_A)))
+        assertFalse(rig.state.jumpPressed, "A is taken from the jump")
         assertTrue(rig.reader.isContextActive(InputContext.GAMEPLAY))
     }
 
@@ -134,61 +132,29 @@ class SkateInputContextTest {
     }
 
     @Test
-    fun spaceHeldWhileSteppingOn_IsNotAnOllie_ButTheNextPressIs() {
+    fun aRideOnTheGamepad_PushesSteersPopsAndManuals_AndANudgedMouseDoesNotLetGo() {
+        val rig = Rig(schemes = InputSchemeTracker())
+        rig.behavior.mounted = true
+        val states = LinkedHashSet<String>()
+        repeat(60) { states += rig.frame(buttons = setOf(GamepadConstants.BUTTON_A)) }
+        rig.raw.mouseDx = 40f
+        assertEquals("PUSH", rig.frame(buttons = setOf(GamepadConstants.BUTTON_A)), "the mouse took over the device")
+        repeat(20) { states += rig.frame(trickY = -0.4f) }
+        states += rig.frame()
+        repeat(10) { states += rig.frame(trickY = -1f) }
+        states += rig.frame(trickY = 1f)
+        assertEquals(listOf("PUSH", "RIDE", "MANUAL", "AIR"), states.filter { it != "IDLE" }.distinct())
+    }
+
+    @Test
+    fun theKeyboardDoesNotRide() {
         val rig = Rig()
-        rig.frame(Keys.SPACE)
-        rig.frame(Keys.SPACE, Keys.E)
+        rig.frame(Keys.E)
         assertTrue(rig.behavior.mounted)
-
-        assertNotEquals("AIR", rig.frame(Keys.SPACE))
-        assertNotEquals("AIR", rig.frame(Keys.SPACE))
-        rig.frame()
-        assertNotEquals("AIR", rig.frame(Keys.SPACE), "pressing crouches")
-        assertEquals("AIR", rig.frame(), "the release pops")
-    }
-
-    @Test
-    fun aRide_PlaysTheSameStatesAsTheKeysDidBeforeInp10() {
-        val script = (0 until 320).map { f ->
-            when (f) {
-                in 0 until 60 -> setOf(Keys.W)
-                120, 280 -> setOf(Keys.SPACE)
-                in 181 until 261 -> setOf(Keys.LEFT_CONTROL)
-                in 261 until 320 -> setOf(Keys.W)
-                else -> emptySet()
-            }
-        }
-        val rig = Rig().also { it.behavior.mounted = true }
-        val now = script.map { keys -> rig.frame(*keys.toIntArray()) }
-
-        val legacy = SkateCharacter.standalone(config).also { it.mounted = true }
-        var speed = 0f
-        var spaceBefore = false
-        val before = script.map { keys ->
-            val space = Keys.SPACE in keys
-            val actions = FakeActions(
-                down = setOfNotNull(SkateActions.PUSH.takeIf { Keys.W in keys }, SkateActions.MANUAL.takeIf { Keys.LEFT_CONTROL in keys }),
-                pressed = setOfNotNull(SkateActions.OLLIE.takeIf { space && !spaceBefore }),
-            )
-            spaceBefore = space
-            val motion = legacy.update(CharacterInput(horizontalSpeed = speed, actions = actions, digitalMove = true), dt)
-            speed = motion.horizontalVelocity?.length() ?: speed
-            motion.state
-        }
-
-        assertEquals(before, now)
-        assertTrue(now.toSet().containsAll(listOf("PUSH", "RIDE", "AIR", "MANUAL")), "script covers ${now.toSet()}")
-    }
-
-    @Test
-    fun skateKeys_OllieAndManualOnTheJumpAndCrouchKeys_WAndSPushAndBrake() {
-        val map = SkateActions.register(CharacterActions.register(ActionMap()))
-        fun keys(id: String) = map.definition(id).orFail().defaults.filterIsInstance<ActionBinding.Key>()
-        assertEquals(keys(CharacterActions.JUMP), keys(SkateActions.OLLIE))
-        assertEquals(keys(CharacterActions.CROUCH), keys(SkateActions.MANUAL))
-        assertEquals(listOf(ActionBinding.Key(Keys.W)), keys(SkateActions.PUSH))
-        assertEquals(listOf(ActionBinding.Key(Keys.S)), keys(SkateActions.BRAKE))
-        SkateActions.ids.forEach { assertEquals(SkateActions.CONTEXT, map.definition(it).orFail().context, it) }
+        val keys = intArrayOf(Keys.W, Keys.SPACE, Keys.LEFT_CONTROL, 'J'.code)
+        val states = keys.flatMap { key -> List(20) { rig.frame(key) } + rig.frame() }
+        assertEquals(setOf("IDLE"), states.toSet())
+        assertEquals(0f, rig.speed)
     }
 
     @Test

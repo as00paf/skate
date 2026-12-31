@@ -107,7 +107,13 @@ class FootIkSystem(private val queries: GroundQueries) : System() {
             val drop = FootPlacement.hipDrop(ik.legStates.filter { it.valid && it.resolved != null }.map { it.offset }, ik.hipDrop, ik.maxHipDrop)
             ik.pelvisOffset = FootPlacement.smooth(ik.pelvisOffset, drop, dt, ik.smoothing)
         }
-        binder.pelvis?.let { it.offset.set(0f, ik.pelvisOffset - ik.sink, 0f); it.weight = pelvisWeight }
+        crouch(ik, mounted, dt)
+        binder.pelvis?.let {
+            val ground = ik.pelvisOffset - ik.sink
+            val crouched = ik.crouch > 0f
+            it.offset.set(0f, if (crouched) ground * pelvisWeight - ik.crouch else ground, 0f)
+            it.weight = if (crouched) 1f else pelvisWeight
+        }
         tmpWorldToModel.set(world).invert()
         if (deck.lock(go, ik, binder.deck, world, dt)) solveDeckFeet(go, animator, skeletonComponent, binder)
         val moves = go.getComponent<TraversalComponent>()?.active == true
@@ -116,6 +122,12 @@ class FootIkSystem(private val queries: GroundQueries) : System() {
         ik.legStates.forEach { it.lift?.undo(locals) }
         if (clipFeet && ik.frozen) binder.keepClip(animator.ik, locals)
         liftFeet(go, ik, clipFeet, world, dt)
+    }
+
+    private fun crouch(ik: FootIkComponent, mounted: Boolean, dt: Float) {
+        val goal = if (mounted && ik.enabled && ik.deckLock) ik.deckCrouch.coerceAtLeast(0f) else 0f
+        val next = FootPlacement.smooth(ik.crouch, goal, dt, CROUCH_SMOOTHING)
+        ik.crouch = if (goal > 0f || next > CROUCH_STOP) next else 0f
     }
 
     /**
@@ -216,5 +228,13 @@ class FootIkSystem(private val queries: GroundQueries) : System() {
                 queries.raycast(from, to, mask, body)
             }
         }
+    }
+
+    private companion object {
+        /** Seconds. */
+        const val CROUCH_SMOOTHING = 0.05f
+
+        /** Meters; below it the hips are back up. */
+        const val CROUCH_STOP = 0.001f
     }
 }

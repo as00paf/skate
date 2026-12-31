@@ -83,7 +83,8 @@
     "grind": {
         "minEntrySpeed": 2.0,
         "minHoldSpeed": 1.0,
-        "maxDurationSec": 4.0
+        "maxDurationSec": 4.0,
+        "dropOffImpulse": 270.0
     },
     "manual": {
         "minSpeed": 2.0,
@@ -102,7 +103,8 @@
         "spinStickThreshold": 0.5,
         "spinTurnRate": 8.0,
         "leanThreshold": 0.5,
-        "boardslideMinDeg": 45.0
+        "boardslideMinDeg": 45.0,
+        "crouchDepth": 0.25
     },
     "combo": {
         "linkWindowSec": 0.3
@@ -174,7 +176,10 @@
             "manualMin": 0.25,
             "manualHoldSec": 0.12,
             "ollieChargeSec": 0.35,
-            "ollieMinPop": 0.75
+            "ollieMinPop": 0.75,
+            "sideRadius": 0.75,
+            "popSlowSpeed": 3.5,
+            "popFullSpeed": 10.0
         },
         "feet": {
             "flick": {
@@ -198,7 +203,10 @@
             "manualMin": 0.25,
             "manualHoldSec": 0.12,
             "ollieChargeSec": 0.35,
-            "ollieMinPop": 0.75
+            "ollieMinPop": 0.75,
+            "sideRadius": 0.75,
+            "popSlowSpeed": 3.5,
+            "popFullSpeed": 10.0
         },
         "buttons": {
             "flick": {
@@ -222,7 +230,10 @@
             "manualMin": 0.25,
             "manualHoldSec": 0.12,
             "ollieChargeSec": 0.35,
-            "ollieMinPop": 0.75
+            "ollieMinPop": 0.75,
+            "sideRadius": 0.75,
+            "popSlowSpeed": 3.5,
+            "popFullSpeed": 10.0
         }
     },
     "surfaceResponse": {
