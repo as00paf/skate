@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.physics3d.bullet
 
 import com.jme3.bullet.objects.PhysicsRigidBody
 import com.pafoid.skate.engine.physics3d.IRigidBodyHandle
+import com.pafoid.skate.engine.physics3d.advancePose
 import org.joml.Matrix3f
 import org.joml.Quaternionf
 import org.joml.Vector3f
@@ -11,12 +12,19 @@ import org.joml.Vector3fc
  * [world] tracks bodies with a [gravityScale] other than 1 so they follow later world gravity changes. Bullet's body
  * position is its centre of mass: a body built with a [centerOfMass] has its shapes shifted the other way, and this
  * handle converts, so its location stays the body's origin.
+ *
+ * Bullet does not move a kinematic body by its velocity and refuses to tell it, so [driven] bodies (built kinematic)
+ * keep theirs here and [world] places them before each step, as Jolt does.
  */
 class BulletRigidBodyHandle(
     val body: PhysicsRigidBody,
     private val world: BulletPhysics3D? = null,
     centerOfMass: Vector3fc = Vector3f(),
+    private val driven: Boolean = false,
 ) : IRigidBodyHandle {
+    private val driveLinear = Vector3f()
+    private val driveAngular = Vector3f()
+    private val isDriven: Boolean get() = driven && body.isKinematic
     override val centerOfMass: Vector3fc = Vector3f(centerOfMass)
     private val centered = centerOfMass.lengthSquared() == 0f
     private val tempVec = JmeVector3f()
@@ -74,12 +82,28 @@ class BulletRigidBodyHandle(
     override var isKinematic: Boolean
         get() = body.isKinematic
         set(value) { body.isKinematic = value }
+    override val movesByVelocity: Boolean get() = driven || !body.isKinematic
     override var linearVelocity: Vector3f
-        get() = body.getLinearVelocity(null).toVector3f()
-        set(value) { body.setLinearVelocity(value.toJme()) }
+        get() = if (isDriven) Vector3f(driveLinear) else body.getLinearVelocity(null).toVector3f()
+        set(value) = if (isDriven) drive(driveLinear, value) else body.setLinearVelocity(value.toJme())
     override var angularVelocity: Vector3f
-        get() = body.getAngularVelocity(null).toVector3f()
-        set(value) { body.setAngularVelocity(value.toJme()) }
+        get() = if (isDriven) Vector3f(driveAngular) else body.getAngularVelocity(null).toVector3f()
+        set(value) = if (isDriven) drive(driveAngular, value) else body.setAngularVelocity(value.toJme())
+
+    private fun drive(velocity: Vector3f, value: Vector3f) {
+        velocity.set(value)
+        world?.trackDriven(this, driveLinear.lengthSquared() > 0f || driveAngular.lengthSquared() > 0f)
+    }
+
+    /** Before a step: goes where its velocity takes it in [dt] seconds. */
+    internal fun driveAhead(dt: Float) {
+        if (!isDriven) return
+        val location = getLocation(Vector3f())
+        val rotation = getRotation(Quaternionf())
+        advancePose(location, rotation, dt)
+        setRotation(rotation)
+        setLocation(location)
+    }
 
     override fun setContinuousCollision(motionThreshold: Float, sweptRadius: Float) {
         body.ccdMotionThreshold = motionThreshold
@@ -131,6 +155,7 @@ class BulletRigidBodyHandle(
 
     override fun setLocation(location: Vector3f) {
         beforeMove()
+        if (body.isKinematic) rememberStart()
         val at = if (centered) location else leverArm(getRotation(Quaternionf())).add(location)
         body.setPhysicsLocation(at.toJme())
         refreshBounds()
@@ -152,7 +177,29 @@ class BulletRigidBodyHandle(
         val origin = if (centered) null else getLocation(Vector3f())
         body.setPhysicsRotation(rotation.toQuaternion())
         origin?.let { body.setPhysicsLocation(it.add(leverArm(rotation)).toJme()) }
+        if (body.isKinematic) restoreMotion()
         refreshBounds()
+    }
+
+    private val stepStart = JmeVector3f()
+    private var startedAt = -1L
+
+    private fun rememberStart() {
+        val step = world?.steps ?: return
+        if (startedAt == step) return
+        startedAt = step
+        body.getPhysicsLocation(stepStart)
+    }
+
+    /**
+     * Bullet measures a kinematic body's velocity from the pose before the last setter, so a rotation set after the
+     * location would make the body push what it touches as if it had only turned.
+     */
+    private fun restoreMotion() {
+        if (world == null || startedAt != world.steps) return
+        val now = body.getPhysicsLocation(JmeVector3f())
+        body.setPhysicsLocation(stepStart)
+        body.setPhysicsLocation(now)
     }
 
     /**

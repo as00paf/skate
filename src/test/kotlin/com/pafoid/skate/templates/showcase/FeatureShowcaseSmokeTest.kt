@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.assets.data.SoundBuffer
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.defaults.clips.MixamoParkourClips
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
+import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.audio.AudioEngine
 import com.pafoid.skate.engine.audio.FakeAudioBackend
@@ -216,7 +217,9 @@ open class FeatureShowcaseSmokeTest {
         sceneManager.switchScene(scene)
 
         scene.demoObjects().forEach { go -> go.getComponent<Transform>()?.let { start[go.name] = it.pos() } }
-        ModelCpuMeshes.source = CpuMeshSource.forRegistry(AssetRegistry(File(dir, "Smoke")))
+        val root = File(dir, "Smoke")
+        val paths = AssetPaths().apply { projectRoot = root }
+        ModelCpuMeshes.source = CpuMeshSource.forRegistry(AssetRegistry(root), paths)
         events.subscribe<Fractured> { fractured += it }
         events.subscribe<DestructibleDamaged> { damaged += it }
         events.subscribe<WaterEntered> { watersEntered += it.water.name to it.body.name }

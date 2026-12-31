@@ -97,6 +97,7 @@ class JoltPhysics3D internal constructor(
     private val vehicles = IdentityHashMap<GameObject, JoltVehicle>()
 
     private val characters = LinkedHashSet<JoltCharacter>()
+    private val descending = ArrayList<JoltCharacter>()
     private var lastStepDt = 1f / 60f
 
     private val combineFriction = CombineFunction.product(true)
@@ -398,6 +399,7 @@ class JoltPhysics3D internal constructor(
             if (character.triggers.remove(handle.id) && report) {
                 handle.gameObject?.let { contactListener?.onTriggerExit(it, character.owner) }
             }
+            character.carry.release(handle)
         }
         vehicles.entries.filter { it.value.chassis === handle }.forEach { detachVehicle(it.key, it.value) }
         joints.filter { it.bodyA === handle || it.bodyB === handle }.forEach {
@@ -540,11 +542,14 @@ class JoltPhysics3D internal constructor(
         if (destroyed || !fixedDt.isFinite() || fixedDt <= 0f) return
         val start = System.nanoTime()
         lastStepDt = fixedDt
-        if (characters.isNotEmpty()) {
-            val gravity = getGravity()
-            for (character in characters) character.update(fixedDt, gravity)
+        val gravity = getGravity()
+        descending.clear()
+        for (character in characters) {
+            if (character.descends) descending += character else character.update(fixedDt, gravity, bodiesMoved = false)
         }
         system.update(fixedDt, 1, tempAllocator, jobSystem)
+        for (character in descending) character.update(fixedDt, gravity, bodiesMoved = true)
+        for (character in characters) character.afterStep(::carrier)
         contacts.drainRolling { id, r ->
             val handle = handles[id] ?: return@drainRolling
             val k = RollingDrag.factor(r, fixedDt)
@@ -557,6 +562,10 @@ class JoltPhysics3D internal constructor(
         contacts.afterStep(contactListener)
         reportCharacterTriggers()
     }
+
+    /** Characters and their parts do not carry the character that stands on them. */
+    private fun carrier(id: Int): JoltRigidBodyHandle? =
+        handles[id]?.takeIf { !it.isCharacterInner && it.partOf == null }
 
     override fun debugDraw(dt: Float) {
         val renderer = debugRenderer

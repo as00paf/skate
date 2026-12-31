@@ -35,6 +35,36 @@ interface ScriptRagdoll {
     fun recover(): Boolean
 }
 
+/**
+ * Facade of a character that walks, traverses or swims (name "Character"): what it is doing now. Each value has an
+ * event that tells when it changes, and `character.move_refused` tells why a move did not start.
+ */
+interface ScriptCharacter {
+    /**
+     * The traversal move: `NONE`, `VAULT`, `GRAB`, `HANG`, `SHIMMY`, `CLIMB_UP`, `DROP`, `STEP_UP`, `WALL_CLIMB`,
+     * `LADDER`, `WALL_RUN`, `POLE`, `BARS`, `SWING` or `WALL_RUN_SIDE`. Event `character.traversal`.
+     */
+    val traversal: String
+
+    /**
+     * `STAND`, `CROUCH`, `CRAWL`, `SLIDE` or `BALANCE` on foot; `STAND` in the air, in a traversal move, swimming and
+     * riding. Event `character.posture`.
+     */
+    val posture: String
+
+    /**
+     * `NONE` out of the water, else `TREAD`, `SURFACE_SWIM`, `DIVE`, `UNDER_IDLE`, `UNDER_SWIM`, `SURFACING` or
+     * `DIVE_IN`. Event `character.swim`.
+     */
+    val swim: String
+
+    /**
+     * True on the ground, on foot or riding; false in the air, on a slope too steep to stand on, in a traversal move
+     * and while swimming. Event `character.grounded`.
+     */
+    val grounded: Boolean
+}
+
 /** Facade of an entity's Destructible (name "Destructible"). */
 interface ScriptDestructible {
     /**

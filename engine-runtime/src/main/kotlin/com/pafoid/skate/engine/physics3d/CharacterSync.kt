@@ -95,7 +95,10 @@ class CharacterSync(report: (String) -> Unit = {}, private val world: () -> IPhy
     /** The characters whose Transform was written since [recordTransforms]. */
     fun edited(): List<GameObject> = states.values.filter { it.watch.isEdited() }.map { it.go }
 
-    /** Before a step: rebuilds characters whose settings changed in play, applies crouch requests and forces. */
+    /**
+     * Before a step: rebuilds characters whose settings changed in play, applies crouch requests, forces and the
+     * motion of the ground.
+     */
     fun beforeStep(fixedDt: Float) {
         for (state in states.values) {
             val component = state.component
@@ -107,6 +110,7 @@ class CharacterSync(report: (String) -> Unit = {}, private val world: () -> IPhy
                 handle.linearVelocity = handle.linearVelocity.fma(fixedDt / handle.mass, force)
                 force.zero()
             }
+            (handle as? RigidBodyCharacter)?.beforeStep(fixedDt)
         }
     }
 
@@ -119,6 +123,7 @@ class CharacterSync(report: (String) -> Unit = {}, private val world: () -> IPhy
             val component = state.component
             component.groundState = handle.groundState
             handle.groundNormal(component.groundNormal)
+            component.groundVelocity.set(handle.groundVelocity)
             component.isCrouched = handle.crouching
         }
     }

@@ -413,9 +413,10 @@ class BulletPhysics3D(
         applyScale(shape, desc.scale)
         if (desc.motionType != BodyType.Dynamic) fitHulls(shape)
         val body = PhysicsRigidBody(shape, desc.mass)
-        val handle = BulletRigidBodyHandle(body, this, desc.centerOfMass)
+        val kinematic = desc.motionType == BodyType.Kinematic
+        val handle = BulletRigidBodyHandle(body, this, desc.centerOfMass, driven = kinematic)
         rb.rawBody = handle
-        if (desc.motionType == BodyType.Kinematic) body.isKinematic = true
+        if (kinematic) body.isKinematic = true
 
         handle.restitution = desc.restitution
         handle.collisionLayer = desc.collisionLayer
@@ -483,8 +484,8 @@ class BulletPhysics3D(
         val handle = rb.rawBody as? BulletRigidBodyHandle ?: return add(go)
         val body = handle.body
         syncBodyProperties(handle, rb, go)
-        body.setLinearVelocity(JmeVector3f.ZERO)
-        body.setAngularVelocity(JmeVector3f.ZERO)
+        handle.linearVelocity = JomlVector3f()
+        handle.angularVelocity = JomlVector3f()
         body.clearForces()
         body.activate(true)
         if (body.isInWorld && body.countJoints() == 0) {
@@ -537,7 +538,7 @@ class BulletPhysics3D(
         applyScale(shape, desc.scale)
         if (desc.motionType != BodyType.Dynamic) fitHulls(shape)
         val body = PhysicsRigidBody(shape, desc.mass)
-        val handle = BulletRigidBodyHandle(body, this)
+        val handle = BulletRigidBodyHandle(body, this, driven = desc.motionType == BodyType.Kinematic)
         if (desc.motionType == BodyType.Kinematic) body.isKinematic = true
         handle.friction = desc.friction
         handle.restitution = desc.restitution
@@ -760,13 +761,26 @@ class BulletPhysics3D(
         motor.setSpringEnabled(on)
     }
 
+    internal var steps = 0L
+        private set
+
+    /** The kinematic bodies with a velocity. */
+    private val driven = LinkedHashSet<BulletRigidBodyHandle>()
+
+    internal fun trackDriven(handle: BulletRigidBodyHandle, moving: Boolean) {
+        if (moving) driven += handle else driven -= handle
+    }
+
     /** Advances the simulation by one fixed step; the caller owns the time accumulation. */
     override fun step(fixedDt: Float) {
         if (!fixedDt.isFinite() || fixedDt <= 0f) return
 
+        driven.removeIf { !it.body.isInWorld }
+        driven.forEach { it.driveAhead(fixedDt) }
         recordPreStepVelocities(fixedDt)
         val startTime = System.nanoTime()
         physicsSpace.update(fixedDt, 0, false, true, false)
+        steps++
         partBounds.onStep()
         applyRollingDrag(fixedDt)
         EngineStats.physicsStepTime.set(System.nanoTime() - startTime)
