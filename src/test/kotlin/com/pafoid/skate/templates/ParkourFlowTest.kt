@@ -2,6 +2,7 @@ package com.pafoid.skate.templates
 
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 
@@ -37,6 +38,19 @@ class ParkourFlowTest {
         assertEquals(emptyList<String>(), worse)
     }
 
+    @Test
+    fun SwingAndMonkeyBars_TheCameraMovesSmoothly_AndStaysOffHisHead() {
+        val hanging = ParkourFlowCourses.singles.filter { it.name == "swing" || it.name == "bars" }
+        val runs = hanging + ParkourFlowCourses.underBars
+        for (run in runs) {
+            val frames = flow.record(run)
+            val step = FlowMetrics.cameraStep(frames)
+            assertTrue(step <= 0.3f, "${run.name}: $step m in a frame")
+            val near = FlowMetrics.cameraToHead(frames)
+            assertTrue(near >= 2f, "${run.name}: $near m from his head")
+        }
+    }
+
     private companion object {
         val CEILINGS = listOf(
             Ceiling("jump-run", 41f, 10f, 0.01f, 0.01f),
@@ -45,7 +59,7 @@ class ParkourFlowTest {
             Ceiling("ledge-run", 95f, 103f, 0.07f, 1.4f),
             Ceiling("wallrun-0", 30f, 118f, 0.1f, 1.57f),
             Ceiling("ladder-run", 292f, 88f, 0.15f, 2.96f),
-            Ceiling("swing", 66f, 25f, 3.64f, 1.07f),
+            Ceiling("swing", 66f, 25f, 0.06f, 1.07f),
         )
     }
 }

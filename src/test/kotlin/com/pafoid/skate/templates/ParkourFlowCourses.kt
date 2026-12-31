@@ -114,6 +114,8 @@ object ParkourFlowCourses {
         }
     }
 
+    val underBars = FlowRun("bars-under", bars(-8f), 300) { run() }
+
     private class Piece(val boxes: (Float) -> Boxes, val action: String? = null, val before: Float = 0f)
 
     private val second = mapOf(

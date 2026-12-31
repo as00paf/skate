@@ -28,6 +28,12 @@ object FlowMetrics {
         b.eye.distance(a.eye) - b.feet.distance(a.feet)
     }
 
+    fun cameraStep(frames: List<FlowFrame>): Float =
+        frames.drop(SETTLED).zipWithNext().maxOf { (a, b) -> b.eye.distance(a.eye) }
+
+    fun cameraToHead(frames: List<FlowFrame>): Float =
+        frames.drop(SETTLED).minOf { it.eye.distance(it.bones.getValue(HumanoidBone.HEAD)) }
+
     fun secondsLost(frames: List<FlowFrame>, from: Float, to: Float): Float {
         val start = frames.first { it.feet.z < from }
         val end = checkNotNull(frames.firstOrNull { it.feet.z < to }) { "never reaches z $to" }
