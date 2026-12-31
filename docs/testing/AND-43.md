@@ -11,8 +11,15 @@ the player started:
 ## Before a run
 
 Unlock the phone, leave its screen on, stop any audio, close picture-in-picture, go to the home screen and unplug it.
-The install takes a minute or two: the screen must not time out in that time. The pass cost tests skip a phone that is
-asleep, locked, charging or in use; they do not wake or unlock it.
+Set the screen timeout to 30 minutes: the build and the install come before the first test, and the pass cost tests skip a
+phone that is asleep, locked, charging or in use; they do not wake or unlock it. "Stay awake" in the developer options
+does not help, because it only works while charging.
+
+A job passes when its tests were skipped: look for `skipped` in its result, and for `valid pairs` in its logcat.
+
+Two tests were adapted on 2026-12-30, because the showcase changed after they were written. `WorldTextCostDeviceTest`
+turns off the showcase's own signs, or they would be in the figures and fail its last check. `CloudCostDeviceTest` turns
+off cloud shadows, which did not exist when AND-40 was measured.
 
 ## Shadow pass and world text, without the debuggable flag
 

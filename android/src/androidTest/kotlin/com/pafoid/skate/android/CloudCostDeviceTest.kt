@@ -19,7 +19,7 @@ class CloudCostDeviceTest {
 
     private val bench = PassCostBench("[cloud-cost]", "[cloud-shot]", "CloudCompositePass")
     private val record = bench.record
-    private val clouds = CloudLayerComponent(quality = CloudQuality.FLAT)
+    private val clouds = CloudLayerComponent(quality = CloudQuality.FLAT, castShadows = false)
     private var sceneCamera: Transform? = null
 
     @After

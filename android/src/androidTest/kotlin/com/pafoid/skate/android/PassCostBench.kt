@@ -100,9 +100,9 @@ class PassCostBench(private val reportTag: String, private val shotTag: String, 
         report("$label: ${"%.3f".format(AbBlocks.median(costs))} ms ($spread, $DRAW_REPEATS runs); ${state()}")
     }
 
-    fun shot(name: String) {
+    fun shot(name: String, closeUp: Boolean = false) {
         record.awaitFrames(SETTLE_FRAMES)
-        report(LogScreenshot.take(shotTag, name))
+        report(LogScreenshot.take(shotTag, name, closeUp))
     }
 
     fun report(text: String) {
