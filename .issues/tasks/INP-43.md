@@ -1,6 +1,6 @@
 id: INP-43
 title: Stick look turns per frame instead of per second
-status: doing
+status: done
 priority: P1
 assignee: skate-input
 deps: 
