@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.math.abs
+import kotlin.math.sin
 
 class TrailWritersTest {
 
@@ -76,6 +77,24 @@ class TrailWritersTest {
             TrailWriters.flush(c, slope)
         }
         assertEquals(20, stamps.size, "two wheels, ten steps")
+    }
+
+    @Test
+    fun `a writer at the ground's height, or a little under it, leaves an unbroken line over bumps`() {
+        val bumps = TrailGround { _, y, z, reach ->
+            val h = 0.08f * sin(3f * z)
+            sink.takeIf { y >= h && y - reach <= h }
+        }
+        for (height in listOf(0f, -0.03f)) {
+            stamps.clear()
+            val c = TrailWriterComponent(wheels = true, wheelHalfTrack = 0f, wheelHalfBase = 0f, wheelHeight = height)
+            repeat(41) { i ->
+                TrailWriters.wheels(c, boardAt(i * 0.2f, y = 0f), bumps)
+                TrailWriters.flush(c, bumps)
+            }
+            assertEquals(40, stamps.size, "every step of the ride at $height")
+            stamps.zipWithNext().forEach { (s, t) -> assertEquals(s.bz, t.az, 1e-5f) }
+        }
     }
 
     @Test

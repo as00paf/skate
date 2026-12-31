@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.TrailWriterComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.events.AnimationEvent
+import com.pafoid.skate.engine.events.Teleported
 import com.pafoid.skate.engine.gameplay.CharacterBodies
 import com.pafoid.skate.engine.gameplay.trails.TrailGround
 import com.pafoid.skate.engine.gameplay.trails.TrailStampSink
@@ -19,6 +20,7 @@ import com.pafoid.skate.engine.gameplay.trails.TrailWriters
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
+import com.pafoid.skate.engine.physics3d.switchedOffInHierarchyAt
 import com.pafoid.skate.engine.terrain.surface.MeshTrails
 import com.pafoid.skate.engine.terrain.surface.SurfaceQueries
 import com.pafoid.skate.engine.terrain.surface.TrailDecay
@@ -44,11 +46,13 @@ class TrailStampSystem(
     private var foci = FloatArray(16)
     private var focusCount = 0
     private var time = 0f
+    private var step = 0L
     private val feet = Vector3f()
     private val forward = Vector3f()
 
     init {
         events?.subscribe<AnimationEvent> { e -> onMarker(e.gameObject, e.name) }
+        events?.subscribe<Teleported> { onTeleport(it.target) }
     }
 
     fun onMarker(go: GameObject, marker: String) {
@@ -58,20 +62,31 @@ class TrailStampSystem(
         TrailWriters.footstep(c, marker, go.worldPosition, go.worldRotation.transform(Vector3f(0f, 0f, 1f)), time)
     }
 
+    /** An object that teleports move all the time (an online player) is on its way: its lines go on. */
+    private fun onTeleport(go: GameObject) {
+        go.getComponent<TrailWriterComponent>()?.let { c ->
+            if (time - c.lastTeleportTime > MOVED_BY_TELEPORT_SECONDS) c.endLines()
+            c.lastTeleportTime = time
+        }
+        go.children.forEach(::onTeleport)
+    }
+
     override fun fixedUpdate(fixedDt: Float) {
         time += fixedDt
+        step++
         writers.forEach { go -> write(go, fixedDt) }
         updateMeshTrails(fixedDt)
     }
 
     private fun write(go: GameObject, fixedDt: Float) {
         val c = go.getComponent<TrailWriterComponent>()?.takeIf { it.enabled } ?: return
+        endLinesIfSwitchedOff(c, go)
         val scale = go.getComponent<Transform>()?.scale ?: return
         val position = go.worldPosition
         val rotation = go.worldRotation
         val m = Matrix4f().translationRotateScale(position, rotation, scale)
-        val ground = groundFor(CharacterBodies.of(go))
-        if (c.wheels) TrailWriters.wheels(c, m, ground)
+        val ground = groundFor(carrierOf(go))
+        if (c.wheels) TrailWriters.wheels(c, m, ground) else c.lastWheels = emptyArray()
         val mounted = go.getComponent<MountRiderComponent>()?.takeIf { it.enabled }?.mounted == true
         if (c.feet && !mounted) {
             val standing = go.getComponent<GroundStateComponent>()?.isGrounded ?: true
@@ -82,6 +97,18 @@ class TrailStampSystem(
         }
         if (c.pending.isNotEmpty()) synchronized(surfaces) { TrailWriters.flush(c, ground) }
     }
+
+    /** Off for a whole step, or off and on again since the last one. */
+    private fun endLinesIfSwitchedOff(c: TrailWriterComponent, go: GameObject) {
+        val switchedOff = go.switchedOffInHierarchyAt()
+        if (c.lastStep != step - 1 || c.lastSwitchOff != switchedOff) c.endLines()
+        c.lastStep = step
+        c.lastSwitchOff = switchedOff
+    }
+
+    /** The body of [go] or of the nearest object above it. */
+    private fun carrierOf(go: GameObject): IPhysicsBody3D? =
+        generateSequence(go) { it.parent }.firstNotNullOfOrNull(CharacterBodies::of)
 
     /** Over budget, the trails near a writer or a streaming focus go last. */
     private fun updateMeshTrails(dt: Float) {
@@ -122,6 +149,7 @@ class TrailStampSystem(
 
     companion object {
         private const val ALL = -1
+        private const val MOVED_BY_TELEPORT_SECONDS = 0.25f
 
         fun isFootstep(marker: String): Boolean = marker.startsWith("footstep", ignoreCase = true)
     }

@@ -866,7 +866,7 @@ default shown.
 | `wheels` | Boolean | `false` | Wheel lines in sand and snow where the wheel contact points touch the ground. |
 | `wheelHalfTrack` | Float | `0.08` | Half the distance between the left and right wheels, in metres. |
 | `wheelHalfBase` | Float | `0.23` | Half the distance between the front and back wheels, in metres (0: one axle). |
-| `wheelHeight` | Float | `0` | Local height of the wheels' ground contact relative to the object's origin, in metres (negative: below it). |
+| `wheelHeight` | Float | `0` | Local height of the wheels' ground contact relative to the object's origin, in metres (negative: below it). Put it where the wheels touch flat ground: on bumps it may dip under the surface by up to Contact Distance. |
 | `wheelRadius` | Float | `0.035` | Half the width of a wheel line, in metres. |
 | `wheelStrength` | Float | `0.5` | How deep wheel lines press, as a share (0 to 1) of the surface's sink depth. |
 | `feet` | Boolean | `false` | Footprints while walking on the ground: one per footstep animation marker, or one every stride when the clips have none. None while riding. |
@@ -881,7 +881,7 @@ default shown.
 | `bodyLength` | Float | `1.5` | Length of a bail crater along the fall, in metres. |
 | `bodyStrength` | Float | `1` | How deep a hard bail presses, as a share (0 to 1) of the surface's sink depth. |
 | `bodyFullSpeed` | Float | `6` | Bail speed in m/s that presses a crater to its full strength; slower bails press less (down to 40 %). |
-| `contactDistance` | Float | `0.12` | How far below a wheel, foot or body the ground may be and still take the trail, in metres. |
+| `contactDistance` | Float | `0.12` | How far above or under the ground a wheel, foot or body may be and still leave its trail, in metres. Raise it when a line has gaps on uneven ground. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"TrailWriterComponent"` |  |
 
