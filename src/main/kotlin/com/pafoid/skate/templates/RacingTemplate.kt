@@ -35,6 +35,7 @@ import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
 import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
+import com.pafoid.skate.engine.ui.UIImageComponent
 import com.pafoid.skate.engine.ui.UITextComponent
 import org.joml.Vector3f
 import org.joml.Vector4f
@@ -50,6 +51,8 @@ object RacingTemplate : ProjectTemplate {
     const val CAMERA = "Camera"
     const val CONTROLLER = "RaceController"
     const val GATE_PREFIX = "Gate_"
+    private const val HINT_PANEL = "HintPanel"
+    private const val NEXT_PANEL = "NextPanel"
     const val SCRIPT_FILE = "race.kts"
     const val SCRIPT_RESOURCE = "/templates/racing/race.kts"
     const val SCENARIOS = "racing"
@@ -249,7 +252,14 @@ object RacingTemplate : ProjectTemplate {
             .addComponent(UIElementComponent().placed(anchorX, 0f, x, y, 1600f, size * 1.4f))
             .addComponent(UITextComponent(key, args, Vector4f(color), size, alignX = anchorX))
 
+    private fun panel(name: String, element: UIElementComponent) = GameObject(name).addComponent(element)
+        .addComponent(UIImageComponent(tint = Vector4f(0.03f, 0.06f, 0.14f, 0.66f)))
+
     private fun hud() = GameObject("Hud").addComponent(UICanvasComponent()).also {
+        it.addChild(panel("LapPanel", UIElementComponent().placed(0f, 0f, 20f, 16f, 400f, 226f)))
+        it.addChild(panel("SpeedPanel", UIElementComponent().placed(1f, 0f, -20f, 16f, 270f, 90f)))
+        it.addChild(panel(HINT_PANEL, UIElementComponent().placed(0.5f, 0f, 0f, 238f, 1000f, 74f)))
+        it.addChild(panel(NEXT_PANEL, UIElementComponent(visible = false).placed(0.5f, 0f, 0f, 238f, 560f, 74f)))
         it.addChild(text("LapText", "racing.lap", listOf("0", "$LAPS"), 30f, 44f, YELLOW, anchorX = 0f, x = 40f))
         it.addChild(text("TimeText", "racing.time", listOf("0:00.0"), 90f, 36f, anchorX = 0f, x = 40f))
         it.addChild(text("LastLapText", "racing.last", listOf("-"), 140f, 30f, anchorX = 0f, x = 40f))

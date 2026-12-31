@@ -489,7 +489,7 @@ Scenarios (`Scenarios/*.scenario.json`, run with `skate test <project>`): `launc
 
 A fast lap takes 45 to 55 s, with 150 km/h at the end of the start straight. The models are CC0 (Quaternius), built by `tools/scripts/quaternius_racing.py` and credited in the project's `.skate/attribution.json`.
 
-HUD: `LapText`, `TimeText`, `LastLapText`, `BestText`, `SpeedText` (km/h) and `HintText`; the controls are in the how-to-play panel (TLG-64). The string keys are `racing.*` in `Assets/strings.properties`.
+HUD: `LapText`, `TimeText`, `LastLapText`, `BestText`, `SpeedText` (km/h) and `HintText`, on dark panels (SMP-92): `LapPanel`, `SpeedPanel`, and under the hint `NextPanel` while the clock runs, else the wider `HintPanel`; the controls are in the how-to-play panel (TLG-64). The string keys are `racing.*` in `Assets/strings.properties`.
 
 ## FPS arena (`FpsArena`)
 
