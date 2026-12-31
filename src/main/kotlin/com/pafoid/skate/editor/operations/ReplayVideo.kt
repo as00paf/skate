@@ -29,6 +29,7 @@ data class ReplayVideoRequest(
     val project: Project,
     val sceneName: String,
     val snapshot: ScenePlaySnapshot,
+    val otherScenes: List<ScenePlaySnapshot>,
     val dt: Float,
     val timeline: InputTimeline?,
     val range: ReplayRange,

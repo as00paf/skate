@@ -2,7 +2,6 @@ package com.pafoid.skate.editor.operations
 
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService
-import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 import com.pafoid.skate.engine.ecs.systems.InputSystem
 import com.pafoid.skate.engine.ecs.systems.System
@@ -116,7 +115,7 @@ internal object NetSceneRun {
 
     fun play(
         session: EditorSession,
-        source: Scene,
+        scenes: RunScenes,
         module: ProjectModuleHost?,
         options: NetRunOptions,
         play: (PlayWorld) -> ScenePlayer.Run,
@@ -126,23 +125,22 @@ internal object NetSceneRun {
         if (options.clients !in 1..most) {
             throw OpFailure("'clients' must be 1..$most (the project allows ${config.maxPlayers} players)")
         }
-        val snapshot = ScenePlaySnapshot.capture(source, session.engine.serializer)
         val engines = ArrayList<HeadlessPlayEngine>()
         val prepared = ArrayList<HeadlessPlayEngine.Prepared>()
         try {
             val host = session.playEngine()
-            prepared += host.prepare(source.name, snapshot, module, prefix(NetTestHarness.HOST_NAME))
+            prepared += host.prepare(scenes, module, prefix(NetTestHarness.HOST_NAME))
             repeat(options.clients) { i ->
                 val engine = HeadlessPlayEngine(
                     session.runProject(), session.engine.logger, host.online, ownsOnline = false,
                 ).also { engines += it }
                 val log = prefix(NetTestHarness.peerName(i + 1))
-                prepared += engine.prepare(source.name, snapshot, module, log, joinPlay = true)
+                prepared += engine.prepare(scenes, module, log, joinPlay = true)
             }
             val harness = NetTestHarness(options.clients, config, options.latencyMs, options.loss) { index ->
                 netWorld(session, prepared[index].world.engine)
             }
-            return playAll(harness, prepared, source.name, play)
+            return playAll(harness, prepared, scenes.name, play)
         } finally {
             prepared.asReversed().forEach { runCatching { it.close() } }
             engines.forEach { runCatching { it.close() } }
