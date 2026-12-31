@@ -2,13 +2,10 @@ package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.ecs.components.CharacterBody3D
 import com.pafoid.skate.engine.ecs.components.GroundStateComponent
-import com.pafoid.skate.engine.ecs.components.MotionIntent
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.gameplay.CharacterBodies
 import com.pafoid.skate.engine.gameplay.ground.GroundDetector
-import com.pafoid.skate.engine.gameplay.ground.GroundInfo
-import com.pafoid.skate.engine.gameplay.ground.GroundMotion
 import com.pafoid.skate.engine.gameplay.ground.GroundQueries
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
@@ -17,12 +14,13 @@ import org.joml.Vector3f
 
 /**
  * On a native character, standing and ground normal come from its `groundState` and `groundNormal`; the probe still
- * gives the distance, the tag and the step ahead.
+ * gives the distance, the tag and the step ahead ([StepWalker]).
  */
 class GroundProbeSystem(private val queries: GroundQueries) : System() {
     override val phase = SystemPhase.FIXED_UPDATE
     override val runsAfter = listOf(PhysicsSystem::class)
 
+    private val steps = StepWalker(queries)
     private val probed = query(GroundStateComponent::class, IPhysicsBody3D::class)
 
     override fun fixedUpdate(fixedDt: Float) {
@@ -30,7 +28,8 @@ class GroundProbeSystem(private val queries: GroundQueries) : System() {
             val state = go.getComponent<GroundStateComponent>() ?: return@forEach
             val body = CharacterBodies.of(go) ?: return@forEach
             val rider = go.getComponent<MountRiderComponent>()?.takeIf { it.enabled && it.mounted }
-            probe(state, body, rider, go.getComponent<MotionIntent>(), fixedDt)
+            val feet = probe(state, body, rider, fixedDt)
+            if (rider == null && state.stepUp) steps.track(go, state, body, feet) else state.climb.cancel()
         }
     }
 
@@ -38,9 +37,8 @@ class GroundProbeSystem(private val queries: GroundQueries) : System() {
         state: GroundStateComponent,
         body: IPhysicsBody3D,
         rider: MountRiderComponent?,
-        intent: MotionIntent?,
         dt: Float,
-    ) {
+    ): Vector3f {
         val config = state.config
         val mask = CharacterBodies.collisionMask(body)
         val detector = GroundDetector(config) { from, to -> queries.raycast(from, to, mask, body)?.fraction }
@@ -66,25 +64,7 @@ class GroundProbeSystem(private val queries: GroundQueries) : System() {
         state.groundSurface = underfoot?.takeIf { it.getComponent<TerrainComponent>() == null }
             ?.let { SurfaceQueries.surfaceOfMesh(it).id }
 
-        if (rider != null || !config.stepUp || CharacterBodies.isNative(body)) {
-            state.climb.cancel()
-        } else {
-            climb(state, CharacterBodies.velocity(body), feet, detector, intent)
-        }
-    }
-
-    /** A walker the step already stops has no velocity of its own left, so what it asks for leads. */
-    private fun climb(
-        state: GroundStateComponent,
-        velocity: Vector3f,
-        feet: Vector3f,
-        detector: GroundDetector,
-        intent: MotionIntent?,
-    ) {
-        val heading = intent?.velocity?.takeIf { intent.hasVelocity } ?: velocity
-        val standing = state.ground.standing && velocity.y <= GroundMotion.risingLimit(state.ground, velocity)
-        state.climb.track(feet, heading, standing, detector.findStep(feet, heading.x, heading.z), state.config)
-        if (state.climb.active) state.ground = GroundInfo(found = true, distance = 0f, grounded = true)
+        return feet
     }
 }
 

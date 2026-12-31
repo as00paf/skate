@@ -7,9 +7,9 @@ import org.joml.Vector3f
 
 /**
  * How far a follow camera has ducked below its usual pose to stay under a low ceiling: metres off the pivot, degrees
- * off the pitch. It is laid over the pose the player's orbit and settings ask for, which it never changes. Bars the
- * target hangs from ([FollowTarget.barsHeight]) are a ceiling without an end, so they never come between the camera and
- * his hands.
+ * off the pitch. It is laid over the pose the player's orbit and settings ask for, which it never changes. Monkey bars
+ * over the target count up to the camera's height. The ones he hangs from ([FollowTarget.barsHeight]) are a ceiling
+ * without an end, so they never come between the camera and his hands.
  */
 class CameraDuck {
     var pivotDrop = 0f
@@ -105,10 +105,16 @@ class CameraDuck {
     }
 
     private fun pivotUnder(camera: FollowCameraComponent, feet: Vector3f, probe: SphereProbe): Float? {
-        val bottom = camera.probeRadius + CONTACT_MARGIN
-        val top = camera.state.pivotHeight + camera.duckHeadroom
+        val s = camera.state
+        val overArm = s.pivotHeight + camera.probeRadius - s.distance * freeFlyForward(Vector3f(s.pitch, 0f, 0f)).y
+        return lowest(feet, s.pivotHeight + camera.duckHeadroom, camera.probeRadius, probe::ceiling)
+            ?: lowest(feet, overArm, camera.probeRadius, probe::monkeyBars)
+    }
+
+    private fun lowest(feet: Vector3f, top: Float, radius: Float, cast: (Vector3f, Vector3f, Float) -> Float?): Float? {
+        val bottom = radius + CONTACT_MARGIN
         if (top <= bottom) return null
-        val hit = probe.ceiling(Vector3f(feet).add(0f, bottom, 0f), Vector3f(feet).add(0f, top, 0f), camera.probeRadius)
+        val hit = cast(Vector3f(feet).add(0f, bottom, 0f), Vector3f(feet).add(0f, top, 0f), radius)
         return hit?.let { bottom + it.coerceIn(0f, 1f) * (top - bottom) - CONTACT_MARGIN }
     }
 
