@@ -22,6 +22,12 @@ object SkateMark {
     /** A push moves the board from here to [TOE_OFF]. */
     const val PLANT = "plant"
     const val TOE_OFF = "toe_off"
+
+    /** The pushing foot leaves the deck, before [PLANT]. */
+    const val STEP_OFF = "step_off"
+
+    /** The pushing foot is back on the deck. */
+    const val STEP_ON = "step_on"
 }
 
 /** Clip seconds of a trick or a crouch from its [marks]. */

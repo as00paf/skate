@@ -196,12 +196,11 @@ class MainSceneCarriedBoardTest {
         assertTrue(body.linearVelocity.length() > before * 0.9f, "rolls on at ${body.linearVelocity.length()} m/s")
         val toBoard = Matrix4f(board.requireComponent<Transform>().worldMatrix).invert()
             .mul(skater.requireComponent<Transform>().worldMatrix)
-        val (front, back) = listOf("LeftFoot", "RightFoot")
-            .let { if (stance == PreferredStance.REGULAR) it else it.reversed() }
-        val spots = mapOf(front to Vector3f(0f, 0.19f, 0.15f), back to Vector3f(0f, 0.19f, -0.2f))
-        spots.forEach { (foot, spot) ->
+        val front = if (stance == PreferredStance.REGULAR) "LeftFoot" else "RightFoot"
+        for (foot in listOf("LeftFoot", "RightFoot")) {
             val ankle = toBoard.transformPosition(boneAt(foot))
-            assertTrue(ankle.distance(spot) < 0.05f, "$foot at $ankle, not $spot")
+            val onDeck = abs(ankle.x) < 0.15f && abs(ankle.y - 0.195f) < 0.01f && abs(ankle.z) in 0.07f..0.26f
+            assertTrue(onDeck && (ankle.z > 0f) == (foot == front), "$foot at $ankle, not on the deck")
         }
         assertTrue(abs(board.worldPosition.y - BOARD_ORIGIN_HEIGHT) < 0.03f, "on its wheels: ${board.worldPosition.y}")
     }

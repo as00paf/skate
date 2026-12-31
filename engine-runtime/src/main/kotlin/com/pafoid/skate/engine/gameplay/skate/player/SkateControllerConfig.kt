@@ -15,6 +15,8 @@ enum class SkateState { IDLE, PUSH, RIDE, AIR, GRIND, MANUAL, BAIL, THROW_DOWN }
 val DEFAULT_SKATE_ANIMATIONS: Map<String, String> = mapOf(
     "IDLE" to "ride_idle",
     "PUSH" to "push",
+    "PUSH_MONGO" to "push_mongo",
+    "BRAKE" to "brake",
     "RIDE" to "ride",
     "AIR" to "ollie",
     "GRIND" to "grind",
@@ -28,6 +30,7 @@ val DEFAULT_SKATE_ANIMATIONS: Map<String, String> = mapOf(
 val DEFAULT_SKATE_BLEND_TIMES: Map<String, Float> = mapOf(
     "ride_idle" to 0.2f,
     "push" to 0.2f,
+    "push_mongo" to 0.2f,
     "ride" to 0.2f,
     "ollie" to 0.05f,
     "skate_crouch" to 0.1f,

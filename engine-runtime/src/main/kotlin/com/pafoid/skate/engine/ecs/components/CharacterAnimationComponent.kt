@@ -76,6 +76,7 @@ class CharacterAnimationComponent(
         blendTime = motion.blendTime
         floats.clear()
         rates.clear()
+        rates.putAll(motion.otherRates)
         motion.animation?.let { if (motion.animationRate != 1f) rates[it] = motion.animationRate }
         pending = true
     }
