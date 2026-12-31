@@ -2,6 +2,9 @@ package com.pafoid.skate.engine.physics3d
 
 import org.joml.Quaternionf
 import org.joml.Vector3f
+import org.joml.Vector3fc
+
+private val STILL: Vector3fc = Vector3f()
 
 /** What a character stands on after the last step, as in Jolt's `CharacterBase::EGroundState`. */
 enum class CharacterGround {
@@ -34,8 +37,17 @@ interface ICharacterHandle {
     /** Moves the character to [position] (its feet) and [rotation]; [clearMotion] also stops it. */
     fun setPose(position: Vector3f, rotation: Quaternionf, clearMotion: Boolean)
 
-    /** Metres per second. Gravity is added by the simulation; game code sets the walking velocity. */
+    /**
+     * Metres per second, relative to [groundVelocity]: zero when it stands still on a moving platform. Gravity is added
+     * by the simulation; game code sets the walking velocity.
+     */
     var linearVelocity: Vector3f
+
+    /**
+     * The velocity the ground carries the character with, in world space. In the air it is the horizontal speed kept
+     * from the ground it left. A character placed by [setPose] has none until it stands on something that moves.
+     */
+    val groundVelocity: Vector3fc get() = STILL
 
     /** Multiplies the world's gravity on this character: 1 normal, 0 none (swimming). */
     var gravityScale: Float

@@ -16,7 +16,8 @@ import org.joml.Vector3f
 
 /**
  * Used instead of a [RigidBody3D]. The object's Transform is the character's feet (the bottom of the capsule); the
- * simulation adds gravity to [linearVelocity].
+ * simulation adds gravity to [linearVelocity]. A body that moves or turns under it (a platform, a lift) takes it along,
+ * and a jump keeps that speed.
  */
 @Serializable
 data class CharacterBody3D(
@@ -79,6 +80,13 @@ data class CharacterBody3D(
     @Transient
     val groundNormal: Vector3f = Vector3f(WORLD_UP)
 
+    /**
+     * What the ground carries it with, in world space (m/s): the motion of a platform under its feet, and in the air
+     * the horizontal speed kept from the platform it left. [linearVelocity] is relative to it.
+     */
+    @Transient
+    val groundVelocity: Vector3f = Vector3f()
+
     /** Forces applied since the last fixed step; `PhysicsSystem` turns them into velocity and clears them. */
     @Transient
     internal val pendingForce = Vector3f()
@@ -88,6 +96,7 @@ data class CharacterBody3D(
 
     val standingHeight: Float get() = height + 2f * radius
 
+    /** Relative to [groundVelocity]: zero when it stands still on a moving platform. */
     override var linearVelocity: Vector3f
         get() = rawCharacter?.linearVelocity ?: Vector3f()
         set(value) {
@@ -113,7 +122,8 @@ data class CharacterBody3D(
     /** Applied at the centre: a character does not spin. */
     override fun applyForce(force: Vector3f, relPos: Vector3f) = applyCentralForce(force)
 
-    override fun getVelocityInPoint(worldPos: Vector3f): Vector3f = linearVelocity
+    /** In world space, the motion of the ground included. */
+    override fun getVelocityInPoint(worldPos: Vector3f): Vector3f = linearVelocity.add(groundVelocity)
 
     override fun getRotation(): Quaternionf =
         rawCharacter?.getRotation(Quaternionf()) ?: transformRotation()

@@ -50,6 +50,7 @@ object CharacterScenes {
         repeat(steps) {
             val v = character.linearVelocity
             character.linearVelocity = Vector3f(vx, v.y, vz)
+            (character as? RigidBodyCharacter)?.beforeStep(DT)
             step(DT)
             (character as? RigidBodyCharacter)?.update()
             each()

@@ -3,10 +3,9 @@ package com.pafoid.skate.engine.physics3d
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.CharacterBody3D
 import com.pafoid.skate.engine.getComponent
-import com.pafoid.skate.engine.utils.WORLD_UP
 import org.joml.Quaternionf
 import org.joml.Vector3f
-import kotlin.math.acos
+import org.joml.Vector3fc
 
 /**
  * A non-rotating, frictionless dynamic capsule, so it slides along walls. Steps and slopes stay with gameplay's ground
@@ -28,11 +27,13 @@ class RigidBodyCharacter private constructor(
     override var crouching = false
         private set
 
-    override var groundState = CharacterGround.IN_AIR
-        private set
+    private val ground = CapsuleGround(world, owner, desc)
+    override val groundState: CharacterGround get() = ground.state
 
-    private val normal = Vector3f(WORLD_UP)
     private val tmp = Vector3f()
+    private val carry = GroundCarry()
+    private var carried = false
+    private var raised = 0f
 
     override val mass: Float get() = desc.mass
 
@@ -49,6 +50,8 @@ class RigidBodyCharacter private constructor(
             capsule.linearVelocity = Vector3f()
             capsule.angularVelocity = Vector3f()
         }
+        carry.reset()
+        carried = false
     }
 
     override var linearVelocity: Vector3f
@@ -63,7 +66,9 @@ class RigidBodyCharacter private constructor(
         get() = capsule.gravityScale
         set(value) { capsule.gravityScale = value }
 
-    override fun groundNormal(out: Vector3f): Vector3f = out.set(normal)
+    override val groundVelocity: Vector3fc get() = carry.velocity
+
+    override fun groundNormal(out: Vector3f): Vector3f = out.set(ground.normal)
 
     override fun setCrouching(crouch: Boolean): Boolean {
         if (crouch == crouching) return true
@@ -87,33 +92,40 @@ class RigidBodyCharacter private constructor(
             .any { it !== owner }
     }
 
-    /** The probe sphere is slightly narrower than the capsule. */
+    /**
+     * Before a step of [dt] seconds: adds the motion of the ground to the capsule's, which [update] takes off again.
+     * A kinematic body already stands where the step ends, so the capsule is raised with it for the solver, or the
+     * overlap would throw it up.
+     */
+    fun beforeStep(dt: Float) {
+        carried = carry.active && carry.beforeStep(getPosition(tmp), dt)
+        if (!carried) return
+        raised = if (carry.body?.isKinematic == true) carry.velocity.y() * dt else 0f
+        capsule.raise(raised)
+        if (carry.yaw != 0f) capsule.setRotation(capsule.getRotation(Quaternionf()).rotateLocalY(carry.yaw))
+        capsule.linearVelocity = carry.addTo(capsule.linearVelocity)
+        capsule.wake()
+    }
+
+    /** After a step: takes the ground's motion off the capsule's and looks for the ground. */
     fun update() {
-        val probeRadius = desc.radius * PROBE_RADIUS_FRACTION
-        val feet = getPosition(tmp)
-        val from = Vector3f(feet).add(0f, desc.radius, 0f)
-        val to = Vector3f(feet).add(0f, probeRadius - GROUND_DISTANCE, 0f)
-        val hit = world.shapeCast(
-            ColliderShape.Capsule(probeRadius, PROBE_CAPSULE_HEIGHT, 1), from, to, desc.collisionMask,
-            owner.getComponent<CharacterBody3D>(),
-        )
-        if (hit == null || hit.normal.y <= 0f) {
-            groundState = CharacterGround.IN_AIR
-            normal.set(WORLD_UP)
-            return
+        if (carried) {
+            carried = false
+            capsule.raise(-raised)
+            capsule.linearVelocity = carry.takeOff(capsule.linearVelocity, getPosition(tmp), capsule.gravityScale == 0f)
         }
-        normal.set(hit.normal).normalize()
-        val slope = acos(normal.y.coerceIn(-1f, 1f))
-        groundState = if (slope <= desc.maxSlopeAngle) CharacterGround.ON_GROUND else CharacterGround.ON_STEEP_GROUND
+        ground.probe(getPosition(tmp))
+        val lift = carry.afterStep(groundState != CharacterGround.IN_AIR, ground.body)
+        if (lift != 0f) capsule.linearVelocity = capsule.linearVelocity.add(0f, lift, 0f)
+    }
+
+    private fun IRigidBodyHandle.raise(height: Float) {
+        if (height != 0f) setLocation(getLocation(Vector3f()).add(0f, height, 0f))
     }
 
     companion object {
         private val ZERO = Vector3f()
 
-        /** How far below the feet ground still counts as underfoot, in metres. */
-        const val GROUND_DISTANCE = 0.05f
-        private const val PROBE_RADIUS_FRACTION = 0.9f
-        private const val PROBE_CAPSULE_HEIGHT = 1e-3f
         private const val STAND_UP_CLEARANCE = 0.01f
 
         /** Builds the capsule for [desc] in [world], owned by [owner] (rays and triggers report it); null if it cannot. */

@@ -15,11 +15,13 @@ import com.github.stephengold.joltjni.enumerate.EGroundState
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.physics3d.CharacterDescription
 import com.pafoid.skate.engine.physics3d.CharacterGround
+import com.pafoid.skate.engine.physics3d.GroundCarry
 import com.pafoid.skate.engine.physics3d.ICharacterHandle
 import com.pafoid.skate.engine.physics3d.IRigidBodyHandle
 import com.pafoid.skate.engine.physics3d.ShapePart
 import org.joml.Quaternionf
 import org.joml.Vector3f
+import org.joml.Vector3fc
 import kotlin.math.max
 
 /**
@@ -40,11 +42,18 @@ internal class JoltCharacter private constructor(
     private val objectLayerFilter = system.getDefaultLayerFilter(objectLayer)
     private val bodyFilter = IgnoreMultipleBodiesFilter()
     private val shapeFilter = ShapeFilter()
+    private val stickDown = Vec3(0f, -max(desc.stepHeight, MIN_STICK_DOWN), 0f)
     private val updateSettings = ExtendedUpdateSettings()
-        .setStickToFloorStepDown(Vec3(0f, -max(desc.stepHeight, MIN_STICK_DOWN), 0f))
+        .setStickToFloorStepDown(stickDown)
         .setWalkStairsStepUp(Vec3(0f, desc.stepHeight, 0f))
     private val tempR = RVec3()
     private val tempV = Vec3()
+    val carry = GroundCarry()
+    private val scratch = Vector3f()
+    private val velocity = Vector3f()
+    private var groundId = NO_BODY
+    private var standing = false
+    private var groundBody: IRigidBodyHandle? = null
 
     /** The inner body's handle, set by [JoltPhysics3D] once registered. */
     var inner: JoltRigidBodyHandle? = null
@@ -88,6 +97,7 @@ internal class JoltCharacter private constructor(
         character.setPosition(RVec3(position.x.toDouble(), position.y.toDouble(), position.z.toDouble()))
         setRotation(rotation)
         if (clearMotion) character.setLinearVelocity(0f, 0f, 0f)
+        carry.reset()
     }
 
     override var gravityScale: Float = 1f
@@ -98,6 +108,8 @@ internal class JoltCharacter private constructor(
             return Vector3f(tempV.x, tempV.y, tempV.z)
         }
         set(value) = character.setLinearVelocity(value.x, value.y, value.z)
+
+    override val groundVelocity: Vector3fc get() = carry.velocity
 
     override val groundState: CharacterGround
         get() = when (character.groundState) {
@@ -128,25 +140,48 @@ internal class JoltCharacter private constructor(
     /** The capsule in use, standing on its origin (the feet). */
     val currentShape: ShapeRefC get() = if (crouching) crouchingShape else standingShape
 
-    /** As Jolt's `CharacterVirtualTest`: on the ground and not leaving it, vertical velocity follows the ground. */
-    fun update(dt: Float, gravity: Vector3f) {
+    val descends: Boolean get() = carry.body != null && carry.descends(getPosition(scratch))
+
+    /**
+     * As Jolt's `CharacterVirtualTest`: on the ground and not leaving it, vertical velocity follows the ground. The
+     * character keeps its velocity relative to the ground; Jolt gets the sum for the update only. One that [descends]
+     * is [updated][update] after the bodies, or the platform it goes down with would still be in its way.
+     */
+    fun update(dt: Float, gravity: Vector3f, bodiesMoved: Boolean) {
+        val carried = carry.active && carry.beforeStep(getPosition(scratch), dt, ahead = !bodiesMoved)
         character.getLinearVelocity(tempV)
-        var vx = tempV.x
-        var vy = tempV.y
-        var vz = tempV.z
-        if (character.groundState == EGroundState.OnGround) {
-            character.getGroundVelocity(tempV)
-            if (vy - tempV.y < MOVING_AWAY_SPEED) vy = tempV.y
-        }
+        velocity.set(tempV.x, tempV.y, tempV.z)
+        val leaving = velocity.y >= MOVING_AWAY_SPEED
+        if (!leaving && standing) velocity.y = 0f
         val g = gravityScale
-        vx += gravity.x * g * dt
-        vy += gravity.y * g * dt
-        vz += gravity.z * g * dt
-        character.setLinearVelocity(vx, vy, vz)
+        velocity.fma(g * dt, gravity)
+        if (carried) {
+            carry.addTo(velocity)
+            if (carry.yaw != 0f) setRotation(getRotation(Quaternionf()).rotateLocalY(carry.yaw))
+        }
+        linearVelocity = velocity
+        val jumpsOffDescent = carried && leaving && velocity.y <= 0f
+        if (jumpsOffDescent) updateSettings.setStickToFloorStepDown(Vec3(0f, 0f, 0f))
         character.extendedUpdate(
             dt, Vec3(gravity.x * g, gravity.y * g, gravity.z * g), updateSettings,
             broadPhaseFilter, objectLayerFilter, bodyFilter, shapeFilter, allocator,
         )
+        if (jumpsOffDescent) updateSettings.setStickToFloorStepDown(stickDown)
+        if (carried) linearVelocity = carry.takeOff(linearVelocity, getPosition(scratch), gravityScale == 0f)
+    }
+
+    /** Once the bodies have moved too: [bodyOf] finds the body it stands on, null for one that cannot carry. */
+    fun afterStep(bodyOf: (Int) -> IRigidBodyHandle?) {
+        val state = character.groundState
+        standing = state == EGroundState.OnGround
+        val grounded = standing || state == EGroundState.OnSteepGround
+        val id = if (grounded) character.groundBodyId else NO_BODY
+        if (id != groundId) {
+            groundId = id
+            groundBody = if (grounded) bodyOf(id) else null
+        }
+        val lift = carry.afterStep(grounded, groundBody)
+        if (lift != 0f) linearVelocity = linearVelocity.add(0f, lift, 0f)
     }
 
     /** Frees the character (Jolt removes and destroys its inner body with it) and what it owns. */
@@ -166,6 +201,9 @@ internal class JoltCharacter private constructor(
         private const val MAX_PENETRATION = 0.03f
         private const val MOVING_AWAY_SPEED = 0.1f
         private const val MIN_STICK_DOWN = 0.1f
+
+        /** Jolt's invalid `BodyID`. */
+        private const val NO_BODY = -1
 
         fun create(
             system: PhysicsSystem,
