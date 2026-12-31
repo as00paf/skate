@@ -11,6 +11,7 @@ import com.pafoid.skate.engine.animation.WarpPoint
 import com.pafoid.skate.engine.animation.WarpWindow
 import com.pafoid.skate.engine.animation.ik.IkPass
 import com.pafoid.skate.engine.animation.ik.IkSolvers
+import com.pafoid.skate.engine.animation.retarget.HumanoidBone
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import org.joml.Matrix4f
@@ -33,6 +34,10 @@ class MoveClip(
 ) {
     /** Null when the clip has no hands to hold with. */
     var hands: ClipHands? = null
+        internal set
+
+    /** Null when the clip has no feet to stand on. */
+    var feet: ClipFeet? = null
         internal set
 
     init {
@@ -121,39 +126,90 @@ class AnimationClipSource(
     override fun clip(animation: String, loop: Boolean): MoveClip? {
         val clip = clips().firstOrNull { it.name.contains(animation, ignoreCase = true) }?.takeIf { it.channels.isNotEmpty() } ?: return null
         val move = MoveClips.fromAnimation(clip, root() ?: return null, scale(), loop)
-        move?.hands = skeleton()?.let { ClipHands.of(clip, it, scale()) }
+        val bones = skeleton()
+        if (move != null && bones != null) {
+            move.hands = ClipHands.of(clip, bones, scale())
+            move.feet = ClipFeet.of(clip, bones, scale())
+        }
         return move
     }
 }
 
-/** Where a clip's own hands are, before IK. */
-class ClipHands private constructor(
-    private val clip: Animation,
-    private val skeleton: Skeleton,
-    private val hands: List<Int>,
-    private val scale: Float,
-) {
-    private val parents = IkPass.parentsOf(skeleton)
-    private val locals = Array(skeleton.boneCount) { skeleton.bones[it]?.localTransform ?: Matrix4f() }
+/** Where [clip] puts the bones, before IK, in model units. It poses its own copy of the skeleton. */
+private class ClipPose(private val clip: Animation, skeleton: Skeleton) {
+    private val skeleton = skeleton.copy()
+    private val parents = IkPass.parentsOf(this.skeleton)
+    private val locals = Array(skeleton.boneCount) { this.skeleton.bones[it]?.localTransform ?: Matrix4f() }
     private val moved = clip.channels.map { it.targetNodeName }.toSet()
 
-    /** Halfway between both hands, in metres from the character's origin, seen as it faces +Z. */
-    fun middle(time: Float, out: Vector3f = Vector3f()): Vector3f {
+    fun rest() = skeleton.getAllBones().forEach { it.localTransform.set(it.bindLocalTransform) }
+
+    fun at(time: Float) {
         skeleton.getAllBones().forEach { bone ->
             if (bone.name in moved) bone.localTransform.identity() else bone.localTransform.set(bone.bindLocalTransform)
         }
         clip.update(time, skeleton)
+    }
+
+    fun place(bone: Int): Vector3f = IkSolvers.globalOf(parents, locals, bone).getTranslation(Vector3f())
+}
+
+/** Where a clip's own hands are, before IK. */
+class ClipHands private constructor(
+    private val pose: ClipPose,
+    private val hands: List<Int>,
+    private val scale: Float,
+) {
+    /** Halfway between both hands, in metres from the character's origin, seen as it faces +Z. */
+    fun middle(time: Float, out: Vector3f = Vector3f()): Vector3f {
+        pose.at(time)
         out.zero()
-        hands.forEach { out.add(IkSolvers.globalOf(parents, locals, it).getTranslation(Vector3f())) }
+        hands.forEach { out.add(pose.place(it)) }
         return out.mul(scale / hands.size)
     }
 
     companion object {
-        /** Null when [skeleton] lacks a hand. It poses its own copy of it. */
+        /** Null when [skeleton] lacks a hand. */
         fun of(clip: Animation, skeleton: Skeleton, scale: Float = 1f): ClipHands? {
             val bones = TraversalGoals.limbBones(skeleton)
             val hands = listOfNotNull(bones[TraversalGoals.LEFT_HAND], bones[TraversalGoals.RIGHT_HAND])
-            return if (hands.size == 2) ClipHands(clip, skeleton.copy(), hands, scale) else null
+            return if (hands.size == 2) ClipHands(ClipPose(clip, skeleton), hands, scale) else null
+        }
+    }
+}
+
+/** How high a clip's own feet are, before IK. */
+class ClipFeet private constructor(
+    private val pose: ClipPose,
+    private val hips: Int,
+    private val feet: List<Int>,
+    private val scale: Float,
+) {
+    private val restHips: Float
+    private val restFeet: List<Float>
+
+    init {
+        pose.rest()
+        restHips = pose.place(hips).y
+        restFeet = feet.map { pose.place(it).y }
+    }
+
+    /** Metres from the ground to the lower foot, with the hips held at their height at rest: above 0 in a crouch. */
+    fun lift(time: Float): Float {
+        pose.at(time)
+        val hipsUp = pose.place(hips).y - restHips
+        return scale * (feet.indices.minOf { pose.place(feet[it]).y - restFeet[it] } - hipsUp)
+    }
+
+    companion object {
+        private val FEET =
+            setOf(HumanoidBone.LEFT_FOOT, HumanoidBone.RIGHT_FOOT, HumanoidBone.LEFT_TOES, HumanoidBone.RIGHT_TOES)
+
+        /** Null when [skeleton] lacks the hips or every foot. */
+        fun of(clip: Animation, skeleton: Skeleton, scale: Float = 1f): ClipFeet? {
+            val hips = RootBone.resolve(skeleton) ?: return null
+            val feet = skeleton.getAllBones().filter { HumanoidBone.fromName(it.name) in FEET }.map { it.index }
+            return if (feet.isEmpty()) null else ClipFeet(ClipPose(clip, skeleton), hips.index, feet, scale)
         }
     }
 }

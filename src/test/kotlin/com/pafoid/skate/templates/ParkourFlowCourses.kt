@@ -15,6 +15,9 @@ object ParkourFlowCourses {
     private fun ParkourTemplate.CourseBox.moved(x: Float, z: Float) =
         copy(min = Vector3f(min).add(x, 0f, z), max = Vector3f(max).add(x, 0f, z))
 
+    private fun ParkourTemplate.CourseBox.mirrored() =
+        copy(min = Vector3f(-max.x, min.y, min.z), max = Vector3f(-min.x, max.y, max.z))
+
     private fun vault(z: Float) = at(z, ParkourTemplate.VAULT_Z, ParkourTemplate.VAULT)
     private fun stepUp(z: Float) = at(z, ParkourTemplate.STEP_UP_Z, ParkourTemplate.STEP_UP)
     private fun wall(z: Float) = at(z, ParkourTemplate.WALL_RUN_Z, ParkourTemplate.WALL_RUN)
@@ -30,6 +33,9 @@ object ParkourFlowCourses {
 
     private val jump = CharacterActions.JUMP
     private val crouch = CharacterActions.CROUCH
+
+    private val ledgeOff = at(2f, ParkourTemplate.LADDER_Z, ParkourTemplate.LADDER_PLATFORM)
+        .map { it.copy(min = Vector3f(-10f, 0f, -6f), max = Vector3f(10f, 3f, 4f)) }
 
     val singles = listOf(
         FlowRun("run", emptyList(), 260) { run(now.index in 20..200) },
@@ -99,6 +105,11 @@ object ParkourFlowCourses {
             tapOnce(jump, whenever = z < -7f)
             tapOnce(jump, "off", framesIn(TraversalState.WALL_RUN_SIDE) > 25)
         },
+        FlowRun("side-left", side(-8f).map { it.mirrored() }, 260, Vector3f(-0.7f, 0.05f, 0f)) {
+            run()
+            tapOnce(jump, whenever = z < -7f)
+        },
+        FlowRun("roll", ledgeOff, 220, Vector3f(0f, 3.05f, 0f)) { run() },
         FlowRun("drop", wall(-5f), 300) {
             hold(CharacterActions.MOVE_Y, if (z > -4.4f) 1f else 0f)
             tapOnce(jump, whenever = z < -4.4f)
@@ -131,9 +142,6 @@ object ParkourFlowCourses {
     )
 
     private class First(val boxes: Boxes, val lands: Float, val y: Float = 0f, val drive: FlowPilot.() -> Unit = {})
-
-    private val ledgeOff = at(2f, ParkourTemplate.LADDER_Z, ParkourTemplate.LADDER_PLATFORM)
-        .map { it.copy(min = Vector3f(-10f, 0f, -6f), max = Vector3f(10f, 3f, 4f)) }
 
     private val first = mapOf(
         "vault" to First(vault(-8f), -9.6f),

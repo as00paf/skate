@@ -7,6 +7,7 @@ import kotlin.math.abs
 import kotlin.math.acos
 import kotlin.math.atan2
 import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.sin
 import kotlin.math.tan
 
@@ -16,6 +17,9 @@ object FlowMetrics {
     private const val SETTLED = 40
     private const val HEAD_RADIUS = 0.2f
     private const val FOOT_LENGTH = 0.2f
+    private val FEET = listOf(
+        HumanoidBone.LEFT_FOOT, HumanoidBone.RIGHT_FOOT, HumanoidBone.LEFT_TOES, HumanoidBone.RIGHT_TOES,
+    )
 
     private fun step(from: FlowFrame, to: FlowFrame, bone: HumanoidBone): Vector3f {
         val before = Vector3f(from.bones.getValue(bone)).sub(from.feet)
@@ -51,10 +55,23 @@ object FlowMetrics {
         return if (sine < 1e-6f) axis.zero() else axis.mul(Math.toDegrees(2.0 * atan2(sine, turn.w)).toFloat() / sine)
     }
 
-    fun headTurn(frames: List<FlowFrame>): Float = frames.drop(SETTLED).zipWithNext().maxOf { (a, b) ->
-        val dot = abs(a.turns.getValue(HumanoidBone.HEAD).dot(b.turns.getValue(HumanoidBone.HEAD)))
-        Math.toDegrees(2.0 * acos(dot.coerceAtMost(1f))).toFloat()
+    private fun turn(from: FlowFrame, to: FlowFrame, bone: HumanoidBone): Float {
+        val dot = abs(from.turns.getValue(bone).dot(to.turns.getValue(bone)))
+        return Math.toDegrees(2.0 * acos(dot.coerceAtMost(1f))).toFloat()
     }
+
+    fun armTurn(frames: List<FlowFrame>, bones: List<HumanoidBone>): Float =
+        frames.drop(SETTLED).zipWithNext().maxOf { (a, b) -> bones.maxOf { turn(a, b, it) } }
+
+    fun footHeight(frame: FlowFrame): Float = FEET.minOf { frame.bones.getValue(it).y - frame.feet.y } * 100f
+
+    fun hipsOffBody(frames: List<FlowFrame>): Float = frames.maxOf {
+        val hips = it.bones.getValue(HumanoidBone.HIPS)
+        hypot(hips.x - it.feet.x, hips.z - it.feet.z)
+    } * 100f
+
+    fun headTurn(frames: List<FlowFrame>): Float =
+        frames.drop(SETTLED).zipWithNext().maxOf { (a, b) -> turn(a, b, HumanoidBone.HEAD) }
 
     fun cameraJump(frames: List<FlowFrame>): Float = frames.drop(SETTLED).zipWithNext().maxOf { (a, b) ->
         b.eye.distance(a.eye) - b.feet.distance(a.feet)
