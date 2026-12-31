@@ -1,6 +1,6 @@
 id: SCR-91
 title: Scripts can set an entity's model and material
-status: doing
+status: done
 priority: P2
 assignee: skate-scripting
 deps: 
