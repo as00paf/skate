@@ -491,6 +491,7 @@ default shown.
 | `duckUnderCeilings` | Boolean | `true` | Lowers and levels the camera under a low bar or in a tunnel so the target stays in view. Needs Spring Arm Collision. |
 | `duckHeadroom` | Float | `0.4` | The camera starts to duck when the ceiling is closer than this above the point it looks at, in metres. |
 | `duckSharpness` | Float | `12` | How fast the camera ducks under a low ceiling and rises again after it. Higher values move faster; 0 moves at once. |
+| `bodyAimSharpness` | Float | `6` | How fast the camera moves its aim to the middle of the body when the target hangs from a ledge or swings on a bar, and back after it. Higher values move faster; 0 moves at once. |
 | `maxTrail` | Float | `0` | Farthest the camera falls behind its place as the target speeds up, in metres. 0 means no limit. |
 | `speedFov` | Float | `0` | Degrees the field of view widens by at Full Speed. A field of view set by the player widens in proportion. 0 turns this off. |
 | `speedFovAt` | Float | `55` | Speed of the target's physics body, in m/s, at which Speed FOV is reached. 55 m/s is 200 km/h. A target moved without physics widens nothing. |

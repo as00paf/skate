@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
+import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
 import com.pafoid.skate.engine.ecs.components.ClimbableComponent
 import com.pafoid.skate.engine.ecs.components.GroundStateComponent
@@ -36,7 +37,8 @@ private typealias Spins = Map<HumanoidBone, Quaternionf>
 
 class FlowFrame(val index: Int, scene: Scene) {
     private val runner = requireNotNull(scene.findFirstByName(ParkourTemplate.RUNNER))
-    private val camera = requireNotNull(scene.findFirstByName(ParkourTemplate.CAMERA)).requireComponent<Transform>()
+    private val lens = requireNotNull(scene.findFirstByName(ParkourTemplate.CAMERA))
+    private val camera = lens.requireComponent<Transform>()
     private val pose = runner.requireComponent<SkeletonComponent>().pose
     private val world = Matrix4f(runner.requireComponent<Transform>().worldMatrix)
     private val animator = runner.requireComponent<Animator>()
@@ -52,6 +54,7 @@ class FlowFrame(val index: Int, scene: Scene) {
     val feet: Vector3f = world.getTranslation(Vector3f())
     val eye = Vector3f(camera.translation)
     val view = Vector3f(camera.rotation)
+    val fov = lens.requireComponent<CameraComponent>().verticalFovDegrees
     val bones = joints.mapValues { (_, i) ->
         world.transformPosition(pose.globalTransforms[i].getTranslation(Vector3f()))
     }

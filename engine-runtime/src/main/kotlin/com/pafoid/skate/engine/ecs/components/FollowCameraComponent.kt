@@ -73,6 +73,10 @@ class FollowCameraComponent(
     @field:Range(min = 0.0)
     var duckSharpness: Float = 12f
 
+    /** How fast the aim goes to the middle of a target that hangs or swings, and back; 0 = at once. */
+    @field:Range(min = 0.0)
+    var bodyAimSharpness: Float = 6f
+
     /** Farthest the pivot trails the target (m); 0 = no limit, so the camera falls back as the target speeds up. */
     @field:Range(min = 0.0)
     var maxTrail: Float = 0f
@@ -118,6 +122,13 @@ class FollowCameraState {
     var distance = 0f
     var pivotHeight = 0f
     val pivot = Vector3f()
+
+    /** From [pivotHeight] over the feet to where the camera aims; zero but for a target that hangs or swings. */
+    val aim = Vector3f()
+
+    /** Where the pivot settles for a target with its feet at [feet]. */
+    fun pivotOver(feet: Vector3f): Vector3f = Vector3f(feet).add(aim.x, pivotHeight + aim.y, aim.z)
+
     var armLength = 0f
     var trauma = 0f
     var time = 0f

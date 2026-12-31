@@ -142,6 +142,19 @@ class FollowCameraLowCeilingTest {
     }
 
     @Test
+    fun HangingUnderARoof_ThePivotIsAtHisMiddle_AndDucksOnlyWhenThatIsTooHigh() {
+        val roof = Box(Vector3f(-9f, 1.6f, -9f), Vector3f(9f, 2f, 9f), speed = 0f)
+        val cam = camera()
+        val hanging = FollowTarget(Vector3f(), 0f, bodyMiddle = Vector3f(0f, 1f, 0.5f))
+        repeat(120) { FollowCameraRig.update(cam, hanging, dt, probe(roof), out) }
+
+        assertEquals(1f, cam.state.pivot.y, 1e-3f)
+        assertEquals(0.5f, cam.state.pivot.z, 1e-3f)
+        assertEquals(0f, cam.state.duck.pivotDrop, 1e-3f)
+        assertTrue(out.translation.y < 1.6f, "camera at ${out.translation}")
+    }
+
+    @Test
     fun LowCeiling_OptionOff_NeverDucks() {
         val cam = camera { duckUnderCeilings = false }
         run(cam, tunnel, distance = 14f)
