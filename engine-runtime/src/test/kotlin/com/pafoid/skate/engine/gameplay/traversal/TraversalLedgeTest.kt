@@ -257,6 +257,7 @@ class TraversalLedgeTest {
             assertEquals(release / dt, events.size.toFloat(), 1.5f, "until the hands leave, at the start of its land window")
             assertEquals(TraversalState.NONE, c.state)
             assertFalse(b.kinematic, "dynamic: gravity takes it")
+            b.position.fma(release - (events.size - 1) * dt, b.velocity)
             val off = clip.at(release)
             assertEquals(hung.y + off.y, b.position.y, 1e-3f, "lets go where the clip's hands leave")
             assertEquals(hung.z + off.z, b.position.z, 1e-3f)

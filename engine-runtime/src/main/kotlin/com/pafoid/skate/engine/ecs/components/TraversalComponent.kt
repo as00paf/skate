@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.ecs.components
 
+import com.pafoid.skate.engine.gameplay.traversal.Approach
 import com.pafoid.skate.engine.gameplay.traversal.BarHold
 import com.pafoid.skate.engine.gameplay.traversal.ClimbHold
 import com.pafoid.skate.engine.gameplay.traversal.ClimbRefusal
@@ -17,6 +18,7 @@ import com.pafoid.skate.engine.gameplay.traversal.OverheadTuning
 import com.pafoid.skate.engine.gameplay.traversal.SideRun
 import com.pafoid.skate.engine.gameplay.traversal.SideWallRunTuning
 import com.pafoid.skate.engine.gameplay.traversal.TraversalBands
+import com.pafoid.skate.engine.gameplay.traversal.TraversalGoal
 import com.pafoid.skate.engine.gameplay.traversal.TraversalResult
 import com.pafoid.skate.engine.gameplay.traversal.TraversalSensor
 import com.pafoid.skate.engine.gameplay.traversal.TraversalState
@@ -94,6 +96,13 @@ class TraversalComponent(
     @Transient var regrabIn: Float = 0f
     /** A body found far from where the move last put the feet was teleported, which ends the move. */
     @Transient var placedFeet: Vector3f? = null
+
+    /** Set by a move that starts: how the body comes to it. */
+    @Transient var approach: Approach? = null
+
+    /** Where the hands and feet last held a wall or a ladder: a climb onto its top takes them from there. */
+    @Transient var grips: List<TraversalGoal> = emptyList()
+
     @Transient val clipCache: MutableMap<String, MoveClip?> = HashMap()
 
     @Transient var barHold: BarHold? = null
@@ -131,6 +140,8 @@ class TraversalComponent(
         refusal = null
         regrabIn = 0f
         placedFeet = null
+        approach = null
+        grips = emptyList()
         clipCache.clear()
         overhead = Float.NaN
         groundWidth = Float.NaN

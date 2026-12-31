@@ -62,6 +62,10 @@ class CharacterAnimationComponent(
     @Transient
     var bodyMoves: RootAxes = RootAxes.NONE
 
+    /** Seconds the next clip fades in, once, instead of its own time; NaN: its own. */
+    @Transient
+    var nextBlend: Float = Float.NaN
+
     /** Also clears last frame's parameters and rates. */
     fun request(motion: CharacterMotion) {
         requestedState = motion.state
@@ -94,6 +98,7 @@ class CharacterAnimationComponent(
         remount = false
         pending = false
         clipTime = Float.NaN
+        nextBlend = Float.NaN
         bodyMoves = RootAxes.NONE
         floats.clear()
         rates.clear()

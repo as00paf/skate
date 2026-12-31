@@ -895,7 +895,7 @@ default shown.
 | `autoVault` | Boolean | `true` | Running into a vaultable box vaults without pressing jump. |
 | `autoVaultSpeed` | Float | `5` | Speed in m/s from which running into a box vaults on its own. Slower, press jump to vault. |
 | `bands` | TraversalBands |  | What counts as a step, a vault or a ledge ahead: heights, depths, contact distances and tolerances. |
-| `vaultTuning` | VaultTuning |  | How the vault moves the body: duration, foot clearance over the top, speed and the body checked along the path. |
+| `vaultTuning` | VaultTuning |  | How the vault moves the body: slowest speed, foot clearance over the top and the body checked along the path. |
 | `ledge` | Boolean | `true` | Grab ledges with a jump near them, hang, shimmy sideways, climb up (jump or push toward the wall) and drop (crouch or pull away). |
 | `ledgeTuning` | LedgeTuning |  | How ledge moves move the body: grab and climb durations, hang depth, shimmy speed, stick threshold and the body checked. |
 | `airGrab` | Boolean | `true` | In the air (a jump or a fall), a ledge at hand height ahead is caught without pressing jump. |

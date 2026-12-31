@@ -45,10 +45,14 @@ data class TraversalBands(
     var stepReach: Float = 0.5f,
     var vaultMaxHeight: Float = 1.2f,
     var vaultMaxDepth: Float = 1f,
-    /** Feet to the obstacle's face at the vault clip's hand plant. */
+    /** Feet to the obstacle's face where a walking vault starts best. */
     var vaultContactDistance: Float = 0.8f,
-    /** Behind the obstacle's far side. */
+    /** Behind the obstacle's far side, at the least. */
     var vaultLandingDistance: Float = 0.4f,
+    /** Seconds of run before the face: from there a run takes off when that is farther out than the contact. */
+    var vaultRunUp: Float = 0.2f,
+    /** Seconds of run behind the far side: how far out a run lands, with room for it. */
+    var vaultRunOut: Float = 0.32f,
     var ledgeMaxHeight: Float = 2.2f,
     /** Feet to the wall at the ledge grab clip's contact. */
     var ledgeContactDistance: Float = 0.4f,
@@ -77,13 +81,15 @@ data class TraversalBands(
             reach = reach.coerceAtLeast(MIN_BAND), stepMinHeight = stepMinHeight.coerceIn(0f, stepMax), stepMaxHeight = stepMax,
             stepReach = stepReach.coerceAtLeast(MIN_BAND), vaultMaxHeight = vaultMax, vaultMaxDepth = vaultMaxDepth.coerceAtLeast(MIN_BAND),
             vaultContactDistance = vaultContactDistance.coerceAtLeast(0f), vaultLandingDistance = vaultLandingDistance.coerceAtLeast(0f),
+            vaultRunUp = vaultRunUp.coerceAtLeast(0f), vaultRunOut = vaultRunOut.coerceAtLeast(0f),
             ledgeMaxHeight = ledgeMaxHeight.coerceAtLeast(vaultMax), ledgeContactDistance = ledgeContactDistance.coerceAtLeast(0f),
             distanceTolerance = distanceTolerance.coerceAtLeast(0f), maxYawDegrees = maxYawDegrees.coerceIn(0f, 90f),
             holdFrames = holdFrames.coerceAtLeast(0),
         )
     }
 
-    fun ledgeSearch(): LedgeSearch = LedgeSearch(reach = reach, minHeight = stepMaxHeight, maxHeight = ledgeMaxHeight)
+    fun ledgeSearch(speed: Float = 0f): LedgeSearch =
+        LedgeSearch(reach = maxOf(reach, speed * vaultRunUp), minHeight = stepMaxHeight, maxHeight = ledgeMaxHeight)
 }
 
 /** For NONE, [refusal] says why an obstacle ahead was not offered (null: nothing ahead). */
@@ -98,6 +104,8 @@ data class TraversalResult(
     val distance: Float,
     val depth: Float = 0f,
     val landing: Vector3f? = null,
+    /** VAULT: right behind the obstacle, when [landing] is farther out. */
+    val nearLanding: Vector3f? = null,
     val gameObject: GameObject? = null,
     val refusal: TraversalRefusal? = null,
 ) {
@@ -118,6 +126,9 @@ class TraversalSensor(private val probes: IkProbes, bands: TraversalBands = Trav
             if (value.holdFrames != field.holdFrames) hold = ProbeHold(value.holdFrames)
             field = value
         }
+
+    /** m/s ahead: a run vaults from farther out, and lands farther out. */
+    var speed = 0f
 
     private var hold = ProbeHold<TraversalResult>(bands.holdFrames)
 
@@ -155,8 +166,8 @@ class TraversalSensor(private val probes: IkProbes, bands: TraversalBands = Trav
         if (f.lengthSquared() < EPSILON) return TraversalResult.NOTHING
         f.normalize()
 
-        val ledge = probes.findLedge(origin, f, u, bands.ledgeSearch(), layerMask, exclude)
-            ?.takeIf { !isStep(it.height) }
+        val ledge = probes.findLedge(origin, f, u, bands.ledgeSearch(speed), layerMask, exclude)
+            ?.takeIf { counts(it.height, Vector3f(it.point).sub(origin).dot(f)) }
         if (ledge == null) return step(origin, f, u, layerMask, exclude)
 
         val inward = Vector3f(ledge.wallNormal).negate()
@@ -172,17 +183,57 @@ class TraversalSensor(private val probes: IkProbes, bands: TraversalBands = Trav
         }
         val contact = if (move == TraversalMove.VAULT) bands.vaultContactDistance else bands.ledgeContactDistance
         val slack = bands.distanceTolerance * contact + EPSILON
-        if (distance - contact > slack) return refuse(TraversalRefusal.DISTANCE)
+        val runUp = if (move == TraversalMove.VAULT) speed * bands.vaultRunUp else 0f
+        if (distance > maxOf(contact + slack, runUp)) return refuse(TraversalRefusal.DISTANCE)
         if (yaw > bands.maxYawDegrees + EPSILON) return refuse(TraversalRefusal.YAW)
         if (move == TraversalMove.LEDGE) return base.copy(move = move)
 
-        val depth = depthOf(ledge.point, inward, u, layerMask, exclude) ?: return refuse(TraversalRefusal.DEPTH)
-        val behind = Vector3f(ledge.point).fma(depth + bands.vaultLandingDistance, inward).fma(-ledge.height, u)
-        val ground = probes.groundNormal(behind, u, above = ledge.height - LAND_TOP_GAP, below = bands.ledgeMaxHeight, layerMask = layerMask, exclude = exclude)
-            ?: return refuse(TraversalRefusal.NO_LANDING)
-        val vault = base.copy(move = move, depth = depth, landing = Vector3f(ground.point))
-        val tooNear = contact - distance > slack
+        val vault = vaultOver(base, inward, u, layerMask, exclude)
+        val tooNear = vault.refusal == null && contact - distance > slack
         return if (tooNear) vault.copy(move = TraversalMove.NONE, refusal = TraversalRefusal.TOO_NEAR) else vault
+    }
+
+    /** Not a step, and only what can be vaulted is seen farther out than the reach. */
+    private fun counts(height: Float, distance: Float): Boolean =
+        !isStep(height) && (height <= bands.vaultMaxHeight || distance <= bands.reach)
+
+    /** [seen] with how deep it is and where the vault lands, or why it cannot be vaulted. */
+    private fun vaultOver(
+        seen: TraversalResult, inward: Vector3f, u: Vector3f, layerMask: Int, exclude: IPhysicsBody3D?,
+    ): TraversalResult {
+        val depth = depthOf(seen.edge, inward, u, layerMask, exclude)
+        val behind = Vector3f(seen.edge).fma((depth ?: 0f) + bands.vaultLandingDistance, inward).fma(-seen.height, u)
+        val ground = probes.groundNormal(
+            behind, u, above = seen.height - LAND_TOP_GAP, below = bands.ledgeMaxHeight,
+            layerMask = layerMask, exclude = exclude,
+        )
+        if (depth == null || ground == null) {
+            return seen.copy(refusal = if (depth == null) TraversalRefusal.DEPTH else TraversalRefusal.NO_LANDING)
+        }
+        val near = Vector3f(ground.point)
+        val far = farLanding(near, inward, u, layerMask, exclude)
+        return seen.copy(
+            move = TraversalMove.VAULT, depth = depth, landing = far ?: near, nearLanding = near.takeIf { far != null },
+        )
+    }
+
+    /**
+     * As far out as [speed] carries him, on the same floor and with room left to vault the next obstacle; null when
+     * that is no farther than [near].
+     */
+    private fun farLanding(
+        near: Vector3f, inward: Vector3f, u: Vector3f, layerMask: Int, exclude: IPhysicsBody3D?,
+    ): Vector3f? {
+        val wanted = speed * bands.vaultRunOut - bands.vaultLandingDistance
+        val clear = wanted + bands.vaultContactDistance
+        val from = Vector3f(near).fma(bands.stepMaxHeight, u)
+        val free = probes.freeAhead(from, inward, clear, layerMask, exclude)
+        val farther = minOf(wanted, free - bands.vaultContactDistance)
+        if (farther < MIN_FARTHER) return null
+        val at = Vector3f(near).fma(farther, inward)
+        return probes.groundNormal(
+            at, u, above = bands.stepMaxHeight, below = bands.stepMaxHeight, layerMask = layerMask, exclude = exclude,
+        )?.point?.let(::Vector3f)
     }
 
     private fun isStep(height: Float): Boolean = height <= bands.stepMaxHeight + STEP_SLACK
@@ -214,6 +265,10 @@ class TraversalSensor(private val probes: IkProbes, bands: TraversalBands = Trav
     private companion object {
         const val EPSILON = 1e-4f
         const val DEPTH_STEP = 0.1f
+
+        /** Metres. */
+        const val MIN_FARTHER = 0.05f
+
         /** The depth rays run from this far above the edge to this far below it. */
         const val DEPTH_PROBE = 0.1f
         /** So a tread at the step limit is still hit. */

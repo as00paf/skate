@@ -100,6 +100,10 @@ class TraversalGoal(
     /** Null: the fingers stay as in the clip. */
     val handShape: HandShape? = null,
 ) {
+    /** [share] of the way from this one to [next]. */
+    fun toward(next: TraversalGoal, share: Float) =
+        TraversalGoal(name, Vector3f(position).lerp(next.position, share), weight + (next.weight - weight) * share)
+
     /** From the space of a character at [world]. */
     fun inWorld(world: Matrix4f) = TraversalGoal(
         name, world.transformPosition(Vector3f(position)), weight,

@@ -77,8 +77,6 @@ object ParkourTemplate : ProjectTemplate {
     const val RUNNER_TURN_RATE = 16f
     const val RUNNER_AUTO_VAULT_SPEED = 4f
 
-    const val VAULT_MAX_RATE = 1.57f
-
     const val VAULT_LANDING = 1.2f
     const val CLIMB_UP_SECONDS = 1.2f
 
@@ -510,7 +508,6 @@ object ParkourTemplate : ProjectTemplate {
                 animations = animations + mapOf(TraversalState.SHIMMY.name to "shimmy_right",
                     TraversalState.SWING.name to "monkey_bars")
                 autoVaultSpeed = RUNNER_AUTO_VAULT_SPEED
-                vaultTuning.maxRate = VAULT_MAX_RATE
                 bands.vaultLandingDistance = VAULT_LANDING
                 ledgeTuning.climbDurationSec = CLIMB_UP_SECONDS
                 ledgeTuning.shimmySpeed = SHIMMY_SPEED

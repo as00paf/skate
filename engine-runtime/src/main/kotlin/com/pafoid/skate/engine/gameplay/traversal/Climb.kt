@@ -67,9 +67,6 @@ class ClimbHold(val kind: ClimbKind, val normal: Vector3f, feet: Vector3f, val o
     var pole: PoleMotion? = null
         internal set
 
-    /** Where the body is: [feet], once it is there. */
-    internal val placed: Vector3f get() = pole?.placed(feet) ?: Vector3f(feet)
-
     /** Into the wall. */
     val yaw: Float get() = MotionMath.yawOfDirection(Vector3f(normal).negate())
     val right: Vector3f get() = LedgePlanner.rightOf(Vector3f(normal).negate())
@@ -204,8 +201,8 @@ object ClimbPlanner {
         return ClimbHold(climbable.kind, normal, at, hit.gameObject)
     }
 
-    /** [hold] in front of the middle of its pole, coming from [from]. */
-    fun ontoPole(hold: ClimbHold, from: Vector3f, tuning: ClimbTuning, probe: Probe): ClimbHold {
+    /** [hold] in front of the middle of its pole. */
+    fun ontoPole(hold: ClimbHold, tuning: ClimbTuning, probe: Probe): ClimbHold {
         val face = Vector3f(hold.feet).fma(-tuning.wallGap, hold.normal).add(0f, tuning.climbProbeHeight, 0f)
         fun surface(outside: Vector3f, inside: Vector3f) =
             probe.ray(outside, inside)?.takeIf { it.gameObject === hold.obstacle }?.point
@@ -221,7 +218,7 @@ object ClimbPlanner {
         }
         val feet = axis.fma(depth + tuning.wallGap, hold.normal).setComponent(1, hold.feet.y)
         return ClimbHold(hold.kind, hold.normal, feet, hold.obstacle)
-            .also { it.pole = PoleMotion(PoleSection(depth, halfWidth), Vector3f(from)) }
+            .also { it.pole = PoleMotion(PoleSection(depth, halfWidth)) }
     }
 
     fun wallAt(

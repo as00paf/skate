@@ -177,9 +177,9 @@ class TraversalClimbTest {
         val b = startClimb(c)
         assertEquals(TraversalState.WALL_CLIMB, c.state)
         assertTrue(b.kinematic)
-        assertEquals(1f - c.climbTuning.wallGap, b.position.z, 1e-4f, "off the wall face")
         assertEquals(0f, b.yaw, 1e-4f, "facing the wall")
         play(c, b, 60, move = north)
+        assertEquals(1f - c.climbTuning.wallGap, b.position.z, 1e-4f, "off the wall face")
         assertEquals(MoveClips.WALL_UP.at(1f).y, b.position.y, 0.02f, "a second of the up clip")
         assertEquals("wall_up", c.animationOf(c.poseName))
         val y = b.position.y

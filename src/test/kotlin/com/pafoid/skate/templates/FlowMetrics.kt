@@ -1,6 +1,7 @@
 package com.pafoid.skate.templates
 
 import com.pafoid.skate.engine.animation.retarget.HumanoidBone
+import com.pafoid.skate.engine.gameplay.traversal.TraversalState
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import kotlin.math.abs
@@ -15,6 +16,7 @@ object FlowMetrics {
     private const val RUN_SPEED = 8f
     private const val FPS = 60f
     private const val SETTLED = 40
+    private const val JOLT_FRAMES = 5
     private const val HEAD_RADIUS = 0.2f
     private const val FOOT_LENGTH = 0.2f
     private val FEET = listOf(
@@ -93,6 +95,16 @@ object FlowMetrics {
         if (depth <= margin) return Float.POSITIVE_INFINITY
         return (abs(arm.dot(up)) + margin) / (depth * tan(Math.toRadians(f.fov / 2.0)).toFloat())
     }
+
+    fun jolt(frames: List<FlowFrame>): Float = frames.drop(SETTLED).windowed(JOLT_FRAMES)
+        .filter { few -> few.any { it.move != TraversalState.NONE } }
+        .maxOf { (a, b, c) ->
+            Vector3f(c.feet).sub(b.feet).distance(Vector3f(b.feet).sub(a.feet))
+        } * 100f
+
+    fun forwardSpeeds(frames: List<FlowFrame>, move: TraversalState): List<Float> =
+        frames.zipWithNext().filter { (a, b) -> a.move == move && b.move == move }
+            .map { (a, b) -> (a.feet.z - b.feet.z) * FPS }
 
     fun offPicture(f: FlowFrame): Float = maxOf(
         offCentre(f, f.bones.getValue(HumanoidBone.HEAD), HEAD_RADIUS),

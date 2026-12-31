@@ -73,7 +73,7 @@ internal class BoxWorld : ScenePhysicsQueries {
 /** Slides along the floor at its velocity while dynamic; goes where it is placed while kinematic. */
 internal class SlidingBody(start: Vector3f, velocity: Vector3f) : TraversalBody {
     val position = Vector3f(start)
-    val velocity = Vector3f(velocity)
+    override val velocity = Vector3f(velocity)
     var yaw = 0f
     override val feet: Vector3f get() = Vector3f(position)
     override var kinematic = false

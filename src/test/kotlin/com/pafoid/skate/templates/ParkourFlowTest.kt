@@ -86,7 +86,7 @@ class ParkourFlowTest {
     fun Vault_TheArmLetsGoGently() {
         val arm = listOf(HumanoidBone.LEFT_UPPER_ARM, HumanoidBone.LEFT_LOWER_ARM)
         val turn = FlowMetrics.armTurn(single("vault-run-0"), arm)
-        assertTrue(turn <= 44f, "$turn degrees in a frame")
+        assertTrue(turn <= 40f, "$turn degrees in a frame")
     }
 
     @Test
@@ -127,16 +127,36 @@ class ParkourFlowTest {
         }
     }
 
+    @ParameterizedTest
+    @EnumSource(PhysicsBackend::class, names = ["BULLET", "JOLT"])
+    fun VaultsAndCatches_CarryTheBodyWithoutAJolt(backend: PhysicsBackend) = ParkourCourse(backend).use { world ->
+        val moves = ParkourFlow(world)
+        for (name in JOLT_FREE) {
+            val frames = moves.record(ParkourFlowCourses.singles.first { it.name == name })
+            val jolt = FlowMetrics.jolt(frames)
+            assertTrue(jolt <= 10f, "$name: the body's step changes by $jolt cm")
+            val vault = FlowMetrics.forwardSpeeds(frames, TraversalState.VAULT)
+            if (name == "vault-run-0") {
+                assertTrue(vault.min() >= 6.5f && vault.max() <= 9.5f, "vaults at ${vault.min()} to ${vault.max()} m/s")
+            }
+        }
+    }
+
     private companion object {
+        val JOLT_FREE = listOf(
+            "vault-run-0", "vault-walk", "ledge-run", "wallrun-0", "ladder-run",
+            "pole", "bars", "swing", "side-kick", "drop",
+        )
+
         val CEILINGS = listOf(
             Ceiling("jump-run", 7f, Fade(7f, 23f, 5f), 14f, 0.01f, 0.01f),
-            Ceiling("vault-run-0", 49f, Fade(36f, 78f, 46f), 133f, 0.11f, 0.05f),
+            Ceiling("vault-run-0", 25f, Fade(17.5f, 26f, 9f), 135f, 0.03f, 0.01f),
             Ceiling("slide", 9f, Fade(9f, 19f, 4f), 6f, 0.21f, 0.03f),
-            Ceiling("ledge-run", 37f, Fade(13f, 41f, 15.1f), 93f, 0.07f, 1.4f),
-            Ceiling("wallrun-0", 18f, Fade(15f, 27f, 7f), 140f, 0.1f, 1.57f),
-            Ceiling("ladder-run", 39f, Fade(16f, 44f, 15.1f), 88f, 0.15f, 2.96f),
-            Ceiling("swing", 42f, Fade(40f, 16f, 7f), 24f, 0.04f, 1.07f),
-            Ceiling("bars", 34f, Fade(28f, 11f, 6f), 25f, 0.05f, 1.33f),
+            Ceiling("ledge-run", 36f, Fade(13f, 41f, 15.6f), 93f, 0.06f, 1.41f),
+            Ceiling("wallrun-0", 9.1f, Fade(9f, 27.1f, 7.6f), 140f, 0.03f, 1.58f),
+            Ceiling("ladder-run", 36f, Fade(16f, 44f, 15.6f), 88f, 0.06f, 2.97f),
+            Ceiling("swing", 10f, Fade(12f, 21.5f, 7f), 24f, 0.05f, 1.07f),
+            Ceiling("bars", 14f, Fade(9f, 20f, 6f), 25f, 0.05f, 1.33f),
             Ceiling("step-run", 9f, Fade(9f, 23f, 5f), 73f, 0.02f, 0.01f),
         )
     }

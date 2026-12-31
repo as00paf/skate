@@ -64,7 +64,9 @@ object CharacterAnimationDriver {
             }
             applyRates(animation, animator)
             if (animation.requestedState != animation.state || animation.remount) {
-                animation.clip?.let { clip -> animator.play(clip, blendTimes[clip] ?: DEFAULT_CLIP_BLEND) }
+                val once = animation.nextBlend.takeUnless { it.isNaN() }
+                animation.clip?.let { clip -> animator.play(clip, once ?: blendTimes[clip] ?: DEFAULT_CLIP_BLEND) }
+                animation.nextBlend = Float.NaN
             }
             applyMove(animation, animator)
             parameters?.let { p -> animation.floats.forEach(p::setFloat) }
