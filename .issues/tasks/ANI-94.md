@@ -1,6 +1,6 @@
 id: ANI-94
 title: Animation fades start from the pose shown and end exactly
-status: doing
+status: done
 priority: P1
 assignee: skate-render
 deps: ANI-90

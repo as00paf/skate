@@ -1,8 +1,8 @@
 id: ANI-93
 title: Foot IK never fades out when a CharacterBody3D runs
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-physics
 deps: 
 note: 
 created: 2026-12-31
