@@ -33,6 +33,12 @@ scan of `TODO`/`FIXME` markers in `src/main`. Runtime repro steps are marked
   0-1.5 ms: 3 leaks in 20000 cycles, all 3 packs locked; 0 in 20000 with the gc on the calling thread.
 - Fix: `JGitAutoGc` (in `JGitVcsService.kt`) runs the automatic gc on the calling thread, so it ends before the close.
 
+### BUG-048 — Every script's source is read again twice a second on the frame thread (P2, owner: SCR) — OPEN (found in QA-96)
+- Repro: play the Feature Showcase (29 entities with a script) and time `ScriptRuntime.checkForChanges`: about 45 ms every 0.5 s on Windows, 1.5 ms a frame on average. With 14 scripts (2026-12-22) it was about 21 ms.
+- Cause: the hot reload reads the whole file of every running script, one read for each entity, to compare its hash. `ScriptingSystem` sets no way to turn it off, so exported games and the Android player also read each source from the pack, where it cannot change (cost there not measured).
+- Fix idea: no check in an exported game; in the editor compare date and size, once for each path, off the frame thread.
+- Figures: `docs/testing/QA-96.md`.
+
 ### BUG-046 — The Tests window runs scenarios without the project's `Code/` (P1, owner: CLI, SCR reviews) — FIXED (CLI-95; found in EDT-378)
 - Repro: a fresh Feature Showcase, **View > Windows > Tests**, run `swim-take-control` or `weapons-take-control`: FAIL, the character never moves. `skate test` passes both on the same project.
 - Cause: only headless sessions set `EditorSession.moduleHost` (`attachCodeModule`); the editor's host lives in `CodeModuleController`, so `QueryOps.sceneRun` plays with `module = null`. A trace of the UI input shows the same key presses in both runs, but a click on a legend header folds nothing in the editor: `ShowcaseGame.install` never subscribed. `requireLoaded` does not see code errors either.
