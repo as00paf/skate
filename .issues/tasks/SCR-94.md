@@ -1,6 +1,6 @@
 id: SCR-94
 title: A scene loaded again is as saved, and scripts can ask where a bone is
-status: doing
+status: done
 priority: P2
 assignee: skate-scripting
 deps: 
