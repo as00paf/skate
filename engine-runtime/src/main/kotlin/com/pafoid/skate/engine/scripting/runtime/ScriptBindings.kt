@@ -179,6 +179,9 @@ interface ScriptSceneSwitcher {
     val currentName: String
     fun request(name: String): Boolean
 
+    /** As [request]; [fresh] enters the scene as it was before the game touched it. */
+    fun request(name: String, fresh: Boolean): Boolean = request(name)
+
     /** Asks for a restart of the running scene, applied after the current update; false when unavailable. */
     fun restart(): Boolean = false
 }
@@ -590,17 +593,17 @@ class ScriptSceneImpl(
 
     override fun load(sceneName: String): Boolean = switcher.request(sceneName)
 
+    override fun load(sceneName: String, fresh: Boolean): Boolean = switcher.request(sceneName, fresh)
+
     override fun restart(): Boolean = switcher.restart()
 
     override fun destroy(entity: ScriptEntity): Boolean = (entity as? ScriptEntityImpl)?.gameObject?.let(destroyer) ?: false
 
-    private fun all() = root().getAllChildren()
-
     override fun find(name: String): ScriptEntity? =
-        all().firstOrNull { it.name == name }?.let { ScriptEntityImpl(it, env) }
+        root().getAllChildren().firstOrNull { it.name == name }?.let { ScriptEntityImpl(it, env) }
 
     override fun findAll(name: String): List<ScriptEntity> =
-        all().filter { it.name == name }.map { ScriptEntityImpl(it, env) }
+        root().getAllChildren().filter { it.name == name }.map { ScriptEntityImpl(it, env) }
 
     override fun spawn(prefab: String, position: Vector3f?, parent: ScriptEntity?): ScriptEntity? =
         spawned("spawn '$prefab'", position, parent) {

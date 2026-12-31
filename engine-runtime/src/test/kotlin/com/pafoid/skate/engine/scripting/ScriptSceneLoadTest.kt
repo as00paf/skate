@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.SceneSource
 import com.pafoid.skate.engine.ecs.systems.ScriptingSystem
+import com.pafoid.skate.engine.events.SceneAction
 import com.pafoid.skate.engine.project.PackedScenes
 import com.pafoid.skate.engine.scripting.host.LuaScriptHost
 import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
@@ -31,8 +32,9 @@ class ScriptSceneLoadTest {
         val events = EventSystem()
         val errors = ArrayList<ScriptErrorEvent>()
         val menu = Scene("Menu")
+        val sceneEvents = EventSystem()
         val scenes = SceneManager(
-            mockk(relaxed = true), EventSystem(), Serializer(AssetPaths()),
+            mockk(relaxed = true), sceneEvents, Serializer(AssetPaths()),
             mockk(relaxed = true), mockk(relaxed = true),
         )
         val scripting = ScriptingSystem(
@@ -104,6 +106,32 @@ class ScriptSceneLoadTest {
         assertEquals(listOf("load true"), game.said())
         assertEquals(emptyList(), pack.loads)
         assertSame(game.menu, game.scenes.currentScene)
+    }
+
+    @Test
+    fun LoadFresh_OpenScene_ReadsItAgainFromThePack() {
+        val pack = FakePack("Menu")
+        val game = Game("Menu', true, '", pack)
+
+        game.frame()
+
+        assertEquals(listOf("load true"), game.said())
+        assertSame(pack.scenes["Menu"], game.scenes.currentScene)
+        assertEquals(1, game.scenes.openScenes.size)
+    }
+
+    @Test
+    fun LoadFresh_RunningSceneWithoutAPack_IsPutBackAndLoadedOnce() {
+        val game = Game("Menu', true, '", source = null)
+        val restored = Scene("Menu")
+        game.scenes.restoreForPlay = { scene -> restored.also { game.scenes.replaceScene(scene, it) } }
+        var loads = 0
+        game.sceneEvents.subscribe<SceneAction.Changed> { loads++ }
+
+        game.frame()
+
+        assertSame(restored, game.scenes.currentScene)
+        assertEquals(1, loads)
     }
 
     @Test

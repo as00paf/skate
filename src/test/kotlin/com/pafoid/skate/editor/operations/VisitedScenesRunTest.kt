@@ -1,0 +1,100 @@
+package com.pafoid.skate.editor.operations
+
+import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.components.ScriptComponent
+import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.templates.EmptyTemplate
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import org.joml.Vector3f
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
+
+class VisitedScenesRunTest {
+    @TempDir
+    lateinit var dir: File
+
+    private val session = emptyHeadlessEditorSession { _, _ -> }
+
+    @AfterEach
+    fun cleanup() = session.close()
+
+    private fun ok(op: Operation<*>, vararg args: Pair<String, String>) {
+        val result = op.invoke(session, JsonObject(args.associate { (k, v) -> k to JsonPrimitive(v) }))
+        assertTrue(result is OpResult.Ok, "${op.id}: $result")
+    }
+
+    private fun script(name: String, source: String): ScriptComponent {
+        val path = "Assets/Scripts/$name.lua"
+        File(session.projectFile.parentFile, path).apply { parentFile.mkdirs() }.writeText(source)
+        return ScriptComponent(path)
+    }
+
+    private fun project(loadLevel: String) {
+        val created = ProjectLifecycleOps.create.invoke(
+            session,
+            buildJsonObject {
+                put("name", "Visits")
+                put("folder", dir.path)
+                put("template", EmptyTemplate.ID)
+                put("copyEngineDefaults", false)
+            },
+        )
+        assertTrue(created is OpResult.Ok, "$created")
+        listOf("Hub", "Level", "Quiet").forEach { ok(SceneOps.create, "name" to it) }
+        val loader = script("Loader", "function onUpdate(ctx, dt) $loadLevel end")
+        session.scene("Hub").addChild(GameObject("Loader").addComponent(Transform()).addComponent(loader))
+        val walk = script(
+            "Walk",
+            """
+            local steps = 0
+            function onCreate(ctx) steps = 0 end
+            function onUpdate(ctx, dt)
+              local p = ctx.entity.transform.position
+              p.x = p.x + 1
+              steps = steps + 1
+              if steps == 3 then ctx.scene.load('Hub') end
+            end
+            """.trimIndent(),
+        )
+        val player = GameObject("Player").addComponent(Transform(Vector3f(START, 0f, 0f))).addComponent(walk)
+        session.scene("Level").addChild(player)
+        listOf("Hub", "Level").forEach { ok(SaveOps.saveScene, "scene" to it) }
+        ok(SaveOps.saveProject)
+    }
+
+    private fun levelXAfterRunning(scene: String): Float {
+        ok(QueryOps.sceneRun, "scene" to scene, "frames" to "40")
+        val level = session.playEngine().engine.sceneManager.openScenes.single { it.name == "Level" }
+        return level.children.single { it.name == "Player" }.requireComponent<Transform>().translation.x
+    }
+
+    @Test
+    fun SceneRun_AfterARunThatEnteredLevel_LevelIsAsBefore() {
+        project("ctx.scene.load('Level')")
+
+        val first = levelXAfterRunning("Hub")
+        assertTrue(first > START + 3f, "a plain load keeps what the earlier visits did, was $first")
+        assertEquals(first, levelXAfterRunning("Hub"), "the second run starts from the same Level")
+        assertEquals(START, levelXAfterRunning("Quiet"), "a run that never enters Level finds it as saved")
+    }
+
+    @Test
+    fun SceneRun_ScriptLoadsLevelFresh_EveryVisitStartsOver() {
+        project("ctx.scene.load('Level', true)")
+
+        assertTrue(levelXAfterRunning("Hub") in START..START + 3f)
+    }
+
+    private companion object {
+        const val START = 5f
+    }
+}

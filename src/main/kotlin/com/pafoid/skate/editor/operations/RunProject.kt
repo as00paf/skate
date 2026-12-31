@@ -6,6 +6,7 @@ import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.random.resolveSeed
 import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.ui.GameSettings
@@ -37,6 +38,13 @@ class RunProject(private val engine: Engine, project: Project) : AutoCloseable {
         settingsKeptAcrossRuns.update { GameSettings(locale = engine.gameStrings.locale) }
         applyRunSettings(project)
         engine.gameLocale.attach(settingsKeptAcrossRuns)
+    }
+
+    private var lastPlay: EnginePlayWorld? = null
+
+    fun playWorld(loaded: Scene): EnginePlayWorld {
+        lastPlay?.restoreScenes()
+        return EnginePlayWorld(engine, loaded).also { lastPlay = it }
     }
 
     fun canPlay(project: Project) = project.getProjectFile() == file && project.scenesPath == scenes

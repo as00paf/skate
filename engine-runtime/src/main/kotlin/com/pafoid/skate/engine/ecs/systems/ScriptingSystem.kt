@@ -80,6 +80,7 @@ class ScriptingSystem(
     private var wasRunning = false
     private val replayHold = ReplayHold()
     private var pendingScene: Scene? = null
+    private var pendingFresh = false
     private var pendingLoad: String? = null
     private val sceneAnswer = SceneAnswer()
 
@@ -109,16 +110,20 @@ class ScriptingSystem(
         override val currentName: String
             get() = if (sceneManager != null) sceneManager.currentScene?.name.orEmpty() else services.scenes.currentName
 
-        override fun request(name: String): Boolean = request(name, reload = false)
+        override fun request(name: String): Boolean = request(name, fresh = false)
 
-        /** [reload] loads the scene again from [sceneSource] when it is there, even when it is open. */
-        fun request(name: String, reload: Boolean): Boolean {
-            if (sceneManager == null) return services.scenes.request(name)
+        /**
+         * [fresh] enters the scene as it was before the game touched it, even when it is open: loaded again from
+         * [sceneSource] when it is there, else put back by [SceneManager.restoreForPlay].
+         */
+        override fun request(name: String, fresh: Boolean): Boolean {
+            if (sceneManager == null) return services.scenes.request(name, fresh)
             val isInSource = sceneSource?.has(name) == true
-            val target = sceneManager.openScenes.firstOrNull { it.name == name }.takeUnless { reload && isInSource }
+            val target = sceneManager.openScenes.firstOrNull { it.name == name }.takeUnless { fresh && isInSource }
             val exists = target != null || isInSource
             if (exists) {
                 pendingScene = target
+                pendingFresh = fresh
                 pendingLoad = name.takeIf { target == null }
                 sceneAnswer.give(opened = false)
             }
@@ -206,13 +211,12 @@ class ScriptingSystem(
     }
 
     /**
-     * Loads a scene by name as `ctx.scene.load` does (after this frame): an open scene, or one of the exported game's
-     * pack, which gives a fresh copy even of the current scene. False when there is no such scene; otherwise [opened]
-     * gets true once the scene is the current one, or false when it could not be opened or another request replaced
-     * this one. The online session loads the host's scenes through it.
+     * Loads a scene by name as `ctx.scene.load(name, fresh = true)` does (after this frame), even the current scene.
+     * False when there is no such scene; otherwise [opened] gets true once the scene is the current one, or false when
+     * it could not be opened or another request replaced this one. The online session uses it.
      */
     val requestScene: (name: String, opened: (Boolean) -> Unit) -> Boolean = { name, opened ->
-        switcher.request(name, reload = true).also { accepted ->
+        switcher.request(name, fresh = true).also { accepted ->
             if (accepted) sceneAnswer.expect(opened)
             if (accepted && sceneManager == null) sceneAnswer.give(opened = true)
         }
@@ -327,7 +331,7 @@ class ScriptingSystem(
     private fun applyRequests() {
         pendingScene?.let { target ->
             pendingScene = null
-            sceneManager?.switchScene(target)
+            enter(target, pendingFresh)
             sceneAnswer.give(opened = true)
         }
         pendingLoad?.let { name ->
@@ -342,6 +346,13 @@ class ScriptingSystem(
             pendingQuit = null
             quit()
         }
+    }
+
+    /** A current scene that is put back has been loaded again by that: switching to it would load it twice. */
+    private fun enter(target: Scene, fresh: Boolean) {
+        val manager = sceneManager ?: return
+        val restored = if (fresh) manager.restoreForPlay?.invoke(target) else null
+        if (restored == null || restored !== manager.currentScene) manager.switchScene(restored ?: target)
     }
 
     /** The loaded scene replaces the open ones: a level loaded again starts fresh, and old ones free their memory. */

@@ -260,7 +260,8 @@ internal object Docs {
         "ScriptScene.findAll" to "All entities with the given name.",
         "ScriptScene.name" to "Name of the running scene.",
         "ScriptScene.clouds" to "The scene's clouds, to change the weather; null when its root has no Cloud Layer.",
-        "ScriptScene.load" to "Switches to the open scene with that name once this frame is done; false when no open scene has it.",
+        "ScriptScene.load" to "Switches to the scene with that name once this frame is done; false when there is " +
+            "none. A scene that is still open is entered as it was left; pass true for fresh to enter it as saved.",
         "ScriptScene.destroy" to "Removes the entity and its children at the end of this frame's script update; false when not in the scene.",
         "ScriptScene.restart" to "Restarts the scene as the pause menu's Restart does, once this frame is done; false when unavailable.",
         "ScriptScene.spawn" to "Creates a prefab (project asset path, or engine id such as \"crate\") at a world " +
