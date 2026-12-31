@@ -40,6 +40,8 @@ object MixamoParkourClips {
         /** Seconds of the authored clip, 0 keeps the source's pace. */
         val duration: Float = 0f,
         val dir: String = DIR,
+        /** By bone, two fractions of the kept part: it turns straight from its pose at one to its pose at the other. */
+        val bridges: Map<String, ClosedFloatingPointRange<Float>> = emptyMap(),
         /** Fractions of the source clip: cuts a lead-in or tail. */
         val keep: ClosedFloatingPointRange<Float> = 0f..1f,
         val fromApex: Boolean = false,
@@ -64,7 +66,7 @@ object MixamoParkourClips {
     private val FREE = keys(0f to 0f, 1f to 0f)
 
     /** The vault leans on the left hand only. */
-    private val VAULT_HAND = keys(0f to 0f, 0.16f to 0f, 0.22f to 1f, 0.36f to 1f, 0.43f to 0f)
+    private val VAULT_HAND = keys(0f to 0f, 0.16f to 0f, 0.22f to 1f, 0.27f to 1f, 0.37f to 0f)
     private val GRABBING = keys(0f to 0f, 0.4f to 0f, 0.48f to 1f, 1f to 1f)
 
     private val ON_WALL = mapOf(LEFT_HAND to HOLDING, RIGHT_HAND to HOLDING, LEFT_FOOT to HOLDING, RIGHT_FOOT to HOLDING)
@@ -79,6 +81,7 @@ object MixamoParkourClips {
                 SkWarpWindow(PLANT, 0.12f, 0.3f, vertical = true), SkWarpWindow(LAND, 0.3f, 0.63f, vertical = true),
             ),
             curves = mapOf(LEFT_HAND to VAULT_HAND, RIGHT_HAND to FREE),
+            bridges = mapOf("LeftArm" to 0.33f..0.48f, "LeftForeArm" to 0.3f..0.41f),
         ),
         Spec(
             "Vault2.fbx", "parkour_vault_2.skanim",
@@ -108,7 +111,10 @@ object MixamoParkourClips {
             windows = listOf(SkWarpWindow(LAND, 0.3f, 0.6f, vertical = true)),
             curves = mapOf(LEFT_HAND to keys(0f to 1f, 0.25f to 1f, 0.35f to 0f), RIGHT_HAND to keys(0f to 1f, 0.25f to 1f, 0.35f to 0f))),
         Spec("JumpDown.fbx", "parkour_jump_down.skanim", windows = listOf(SkWarpWindow(LAND, 0.3f, 0.6f, vertical = true))),
-        Spec("Quick Roll To Run.fbx", "parkour_roll_to_run.skanim", windows = listOf(SkWarpWindow(LAND, 0f, 0.6f))),
+        Spec(
+            "Quick Roll To Run.fbx", "parkour_roll_to_run.skanim", rootMotion = false,
+            keep = 0.2f..0.95f, duration = 0.6f,
+        ),
         Spec("Rope Swinging.fbx", "parkour_rope_swing.skanim", loop = true, curves = mapOf(LEFT_HAND to HOLDING, RIGHT_HAND to HOLDING)),
         Spec("Run And Swing.fbx", "parkour_run_and_swing.skanim"),
         Spec(
@@ -129,8 +135,7 @@ object MixamoParkourClips {
             curves = mapOf(LEFT_HAND to keys(0f to 0f, 0.4f to 0f, 0.48f to 1f, 0.7f to 1f, 0.8f to 0f), RIGHT_HAND to keys(0f to 0f, 0.4f to 0f, 0.48f to 1f, 0.7f to 1f, 0.8f to 0f)),
         ),
         Spec(
-            "Running Slide.fbx", "parkour_run_slide.skanim", rootMotion = false, groundFeet = true,
-            keep = 0.1f..1f,
+            "Running Slide.fbx", "parkour_run_slide.skanim", rootMotion = false, groundFeet = true, duration = 1.4f,
         ),
         Spec("crawl.fbx", "parkour_crawl.skanim", loop = true, rootMotion = false, groundFeet = true),
         Spec("Walking_balanced.fbx", "parkour_balance.skanim", loop = true, rootMotion = false, groundFeet = true),

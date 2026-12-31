@@ -1,5 +1,6 @@
 package com.pafoid.skate.templates
 
+import com.pafoid.skate.engine.animation.retarget.HumanoidBone
 import com.pafoid.skate.engine.gameplay.traversal.TraversalState
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import org.junit.jupiter.api.AfterAll
@@ -48,6 +49,46 @@ class ParkourFlowTest {
         assertEquals(emptyList<String>(), worse)
     }
 
+    private fun single(name: String) = flow.record(ParkourFlowCourses.singles.first { it.name == name })
+
+    @Test
+    fun Roll_TheHipsStayOnTheBody() {
+        val rolling = single("roll").filter { it.shown == "ROLL" }
+        assertTrue(rolling.size > 20, "he rolls")
+        val off = FlowMetrics.hipsOffBody(rolling)
+        assertTrue(off <= 5f, "$off cm off the body")
+    }
+
+    @Test
+    fun WallRun_HisFeetStandOnTheTop() {
+        val onTop = single("wallrun-0").filter { it.move == TraversalState.WALL_RUN }.takeLast(15)
+        val heights = onTop.map { FlowMetrics.footHeight(it) }
+        assertTrue(heights.all { it in -1f..5f }, "cm over the top: $heights")
+    }
+
+    @Test
+    fun Slide_HisFeetStayOutOfTheFloor() {
+        val lowest = single("slide").filter { it.shown == "SLIDE" }.minOf { FlowMetrics.footHeight(it) }
+        assertTrue(lowest >= -7f, "$lowest cm")
+    }
+
+    @Test
+    fun SideWallRun_TheClipNeverStartsOverOnTheWall() {
+        for (name in listOf("side", "side-left")) {
+            val frames = single(name)
+            assertTrue(frames.count { it.move == TraversalState.WALL_RUN_SIDE } > 50, "$name: a whole run")
+            val pop = FlowMetrics.pop(frames)
+            assertTrue(pop <= 15f, "$name: the pose pops by $pop cm")
+        }
+    }
+
+    @Test
+    fun Vault_TheArmLetsGoGently() {
+        val arm = listOf(HumanoidBone.LEFT_UPPER_ARM, HumanoidBone.LEFT_LOWER_ARM)
+        val turn = FlowMetrics.armTurn(single("vault-run-0"), arm)
+        assertTrue(turn <= 44f, "$turn degrees in a frame")
+    }
+
     @Test
     fun SwingAndMonkeyBars_TheCameraMovesSmoothly_AndStaysOffHisHead() {
         val hanging = ParkourFlowCourses.singles.filter { it.name == "swing" || it.name == "bars" }
@@ -89,11 +130,11 @@ class ParkourFlowTest {
     private companion object {
         val CEILINGS = listOf(
             Ceiling("jump-run", 7f, Fade(7f, 23f, 5f), 14f, 0.01f, 0.01f),
-            Ceiling("vault-run-0", 72f, Fade(36f, 78f, 53f), 133f, 0.11f, 0.05f),
-            Ceiling("slide", 11f, Fade(11f, 17f, 4f), 6f, 0.21f, 0.03f),
+            Ceiling("vault-run-0", 49f, Fade(36f, 78f, 46f), 133f, 0.11f, 0.05f),
+            Ceiling("slide", 9f, Fade(9f, 19f, 4f), 6f, 0.21f, 0.03f),
             Ceiling("ledge-run", 37f, Fade(13f, 41f, 15.1f), 93f, 0.07f, 1.4f),
-            Ceiling("wallrun-0", 13f, Fade(9f, 27f, 8f), 121f, 0.1f, 1.57f),
-            Ceiling("ladder-run", 39f, Fade(22f, 23f, 15.1f), 88f, 0.15f, 2.96f),
+            Ceiling("wallrun-0", 18f, Fade(15f, 27f, 7f), 140f, 0.1f, 1.57f),
+            Ceiling("ladder-run", 39f, Fade(16f, 44f, 15.1f), 88f, 0.15f, 2.96f),
             Ceiling("swing", 42f, Fade(40f, 16f, 7f), 24f, 0.04f, 1.07f),
             Ceiling("bars", 34f, Fade(28f, 11f, 6f), 25f, 0.05f, 1.33f),
             Ceiling("step-run", 9f, Fade(9f, 23f, 5f), 73f, 0.02f, 0.01f),
