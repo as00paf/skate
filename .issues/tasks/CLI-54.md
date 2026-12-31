@@ -1,6 +1,6 @@
 id: CLI-54
 title: EDT-264 slice CLI-b: small Command contract
-status: doing
+status: done
 priority: P3
 assignee: skate-cli
 deps: EDT-270
