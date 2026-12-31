@@ -37,6 +37,7 @@ import com.pafoid.skate.engine.scripting.runtime.ScriptRuntime
 import com.pafoid.skate.engine.scripting.runtime.ScriptSceneSwitcher
 import com.pafoid.skate.engine.scripting.runtime.ScriptServices
 import com.pafoid.skate.engine.scripting.runtime.SkillEventBindings
+import com.pafoid.skate.engine.scripting.runtime.fileStamp
 import com.pafoid.skate.engine.ui.UiButtonClicked
 import com.pafoid.skate.engine.ui.UiFocusChanged
 import com.pafoid.skate.engine.ui.UiHoverChanged
@@ -47,7 +48,7 @@ import java.util.concurrent.Executor
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicReference
 
-@Suppress("TooManyFunctions")
+@Suppress("TooManyFunctions", "LongParameterList")
 class ScriptingSystem(
     private val logger: LoggerService? = null,
     private val eventSystem: EventSystem? = null,
@@ -64,6 +65,8 @@ class ScriptingSystem(
     private val gameModuleSlot: AtomicReference<ScriptModule?> = AtomicReference(null),
     /** The hosts to run scripts with; null builds the platform's own, which [destroy] closes. The caller closes its own. */
     hosts: ScriptHostRegistry? = null,
+    /** The file behind a script path: the hot reload compares its date and size. */
+    sourceFile: (String) -> File = ::File,
 ) : System(), FixedStepListener {
     override val runsInEditMode: Boolean get() = true
 
@@ -85,6 +88,7 @@ class ScriptingSystem(
     /**
      * The scenes `ctx.scene.load` can open when they are not open yet: the exported game's pack (set by
      * `ProjectRuntime`), which opens only its start scene. Null in the editor, where the project's scenes are open.
+     * While it is set there is no hot reload: the scripts are in the pack, which cannot change.
      */
     var sceneSource: SceneSource? = null
     private var pendingRestart: (() -> Unit)? = null
@@ -168,6 +172,9 @@ class ScriptingSystem(
         fixedDeltaTime = { fixedTimeStep },
         compileExecutor = compileExecutor,
         readSource = { path -> readBytes(path)?.toString(Charsets.UTF_8) },
+        sourceStamp = { path -> fileStamp(sourceFile(path)) },
+        checkExecutor = compileExecutor,
+        watchesSources = { sceneSource == null },
     )
 
     private val onlinePump = OnlineAnswers(runtime.pendingOnline, leaderboards) { message, error ->

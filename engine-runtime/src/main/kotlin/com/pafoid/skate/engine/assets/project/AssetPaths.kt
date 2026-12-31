@@ -226,6 +226,9 @@ class AssetPaths {
         return File(absolute(resolved)).takeIf { it.isFile }?.readBytes()
     }
 
+    /** Where [path], or the file a saved GUID names, is on disk; the pack is not searched. It may not exist. */
+    fun fileOf(path: String): File = File(absolute(pathOf(path) ?: path))
+
     /** Reads without loading the rest of the pack. Null when [path] is not packed, is gzipped, or the range is outside it. */
     fun readPackedRange(path: String, offset: Int, length: Int): ByteArray? {
         val resolver = pack?.takeIf { it.initialized } ?: return null
