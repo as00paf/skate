@@ -1,9 +1,11 @@
 package com.pafoid.skate.templates
 
 import com.pafoid.skate.engine.animation.retarget.HumanoidBone
+import org.joml.Quaternionf
 import org.joml.Vector3f
 import kotlin.math.abs
 import kotlin.math.acos
+import kotlin.math.atan2
 
 object FlowMetrics {
     private const val RUN_SPEED = 8f
@@ -18,6 +20,31 @@ object FlowMetrics {
     fun pop(frames: List<FlowFrame>): Float = frames.drop(SETTLED).windowed(3).maxOf { (a, b, c) ->
         c.bones.keys.maxOf { step(b, c, it).distance(step(a, b, it)) }
     } * 100f
+
+    fun fadePop(frames: List<FlowFrame>): Float = clipPop(frames) { _, _, c -> c.fade > 0f }
+
+    fun fadeEndPop(frames: List<FlowFrame>): Float = clipPop(frames) { a, _, c -> a.fade > 0f && c.fade <= 0f }
+
+    private fun clipPop(frames: List<FlowFrame>, counts: (FlowFrame, FlowFrame, FlowFrame) -> Boolean): Float =
+        frames.drop(SETTLED).windowed(3).filter { (a, b, c) -> counts(a, b, c) }.maxOf { (a, b, c) ->
+            c.clipBones.keys.maxOf { bone ->
+                fun at(f: FlowFrame) = Vector3f(f.clipBones.getValue(bone)).sub(f.feet)
+                at(c).sub(at(b)).distance(at(b).sub(at(a)))
+            }
+        } * 100f
+
+    fun fadeTurn(frames: List<FlowFrame>): Float =
+        frames.drop(SETTLED).windowed(3).filter { (_, _, c) -> c.fade > 0f }.maxOf { (a, b, c) ->
+            c.clipTurns.keys.maxOf { turned(b, c, it).distance(turned(a, b, it)) }
+        }
+
+    private fun turned(from: FlowFrame, to: FlowFrame, bone: HumanoidBone): Vector3f {
+        val turn = Quaternionf(to.clipTurns.getValue(bone)).mul(Quaternionf(from.clipTurns.getValue(bone)).conjugate())
+        if (turn.w < 0f) turn.mul(-1f)
+        val axis = Vector3f(turn.x, turn.y, turn.z)
+        val sine = axis.length()
+        return if (sine < 1e-6f) axis.zero() else axis.mul(Math.toDegrees(2.0 * atan2(sine, turn.w)).toFloat() / sine)
+    }
 
     fun headTurn(frames: List<FlowFrame>): Float = frames.drop(SETTLED).zipWithNext().maxOf { (a, b) ->
         val dot = abs(a.turns.getValue(HumanoidBone.HEAD).dot(b.turns.getValue(HumanoidBone.HEAD)))
