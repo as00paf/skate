@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.scripting.runtime
 
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.CameraComponent
+import com.pafoid.skate.engine.ecs.components.DestructibleComponent
 import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.ecs.components.ParticleEmitter
@@ -18,6 +19,7 @@ import com.pafoid.skate.engine.render.clouds.CloudLayerComponent
 import com.pafoid.skate.engine.render.particles.ParticleSimulator
 import com.pafoid.skate.engine.render.text.WorldTextComponent
 import com.pafoid.skate.engine.scripting.api.ScriptClouds
+import com.pafoid.skate.engine.scripting.api.ScriptDestructible
 import com.pafoid.skate.engine.scripting.api.ScriptEntity
 import com.pafoid.skate.engine.scripting.api.ScriptFollowCamera
 import com.pafoid.skate.engine.scripting.api.ScriptMountRider
@@ -26,6 +28,10 @@ import com.pafoid.skate.engine.scripting.api.ScriptRagdoll
 import com.pafoid.skate.engine.scripting.api.ScriptWorldText
 import org.joml.Vector3f
 import org.joml.Vector4f
+
+internal class DestructibleFacade(private val destructible: DestructibleComponent) : ScriptDestructible {
+    override val broken: Boolean get() = destructible.broken
+}
 
 /** Switches [RagdollComponent.state]; the physics and ragdoll systems carry it out on their next step. */
 internal class RagdollFacade(private val ragdoll: RagdollComponent) : ScriptRagdoll {

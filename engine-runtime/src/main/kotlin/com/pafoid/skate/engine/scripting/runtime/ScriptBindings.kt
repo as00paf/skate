@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.ecs.components.AiComponent
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.AudioComponent
 import com.pafoid.skate.engine.ecs.components.CharacterBody3D
+import com.pafoid.skate.engine.ecs.components.DestructibleComponent
 import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
 import com.pafoid.skate.engine.ecs.components.HealthComponent
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
@@ -64,6 +65,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptClouds
 import com.pafoid.skate.engine.scripting.api.ScriptContext
 import com.pafoid.skate.engine.scripting.api.ScriptControls
 import com.pafoid.skate.engine.scripting.api.ScriptCurrency
+import com.pafoid.skate.engine.scripting.api.ScriptDestructible
 import com.pafoid.skate.engine.scripting.api.ScriptEntity
 import com.pafoid.skate.engine.scripting.api.ScriptEvents
 import com.pafoid.skate.engine.scripting.api.ScriptFollowCamera
@@ -291,6 +293,11 @@ object ScriptFacades {
 
         register(ScriptRagdoll::class) { go -> go.getComponent<RagdollComponent>()?.let { RagdollFacade(it) } }
         registerName("Ragdoll", ScriptRagdoll::class)
+
+        register(ScriptDestructible::class) { go ->
+            go.getComponent<DestructibleComponent>()?.let { DestructibleFacade(it) }
+        }
+        registerName("Destructible", ScriptDestructible::class)
 
         register(ScriptParticleEmitter::class) { go ->
             go.getComponent<ParticleEmitter>()?.let { ParticleEmitterFacade(it) }

@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptAiStateChange
 import com.pafoid.skate.engine.scripting.api.ScriptAiTargetSpotted
 import com.pafoid.skate.engine.scripting.api.ScriptAnimationEvent
 import com.pafoid.skate.engine.scripting.api.ScriptAnimator
+import com.pafoid.skate.engine.scripting.api.ScriptBreak
 import com.pafoid.skate.engine.scripting.api.ScriptCollision
 import com.pafoid.skate.engine.scripting.api.ScriptContact
 import com.pafoid.skate.engine.scripting.api.ScriptContext
@@ -982,6 +983,7 @@ internal object LuaContextWrapper {
             set("self", entity(v.self))
             set("other", entity(v.other))
         }
+        is ScriptBreak -> breakTable(v)
         is ScriptStatChange -> LuaTable().apply {
             set("owner", LuaValue.valueOf(v.owner))
             set("stat", LuaValue.valueOf(v.stat))
@@ -993,6 +995,14 @@ internal object LuaContextWrapper {
         is Map<*, *> -> LuaTable().apply { v.forEach { (key, value) -> set(key.toString(), toLua(value)) } }
         is List<*> -> list(v.map { toLua(it) })
         else -> LuaValue.valueOf(v.toString())
+    }
+
+    private fun breakTable(v: ScriptBreak) = LuaTable().apply {
+        set("target", entity(v.target))
+        set("attacker", v.attacker?.let { entity(it) } ?: LuaValue.NIL)
+        set("point", vectorProxy(v.point))
+        set("impulse", num(v.impulse.toDouble()))
+        set("surface", LuaValue.valueOf(v.surface))
     }
 
     private fun fromLua(v: LuaValue): Any? = when {

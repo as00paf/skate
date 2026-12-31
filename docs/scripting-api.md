@@ -281,6 +281,47 @@ export function onCreate(ctx: any) {
 }
 ```
 
+## Breaking props (SCR-92)
+
+A prop with a **Destructible** component tells scripts when it breaks, whatever broke it: a shot, a blast, a hard
+collision or another script's damage. Listen for `"physics.fractured"`; the payload (`ScriptBreak`) is:
+
+- `target`: the prop. It may have left the scene already, but its name, transform and components still read. A prop that
+  leaves remains stays in the scene, hidden; destroy it to take the remains away.
+- `attacker`: who fired the shot or set off the blast, or the object the prop collided with. Null when nobody is known: an
+  exploding barrel's blast, or a break that a server sent to this player.
+- `point`: where it was hit, in world space. `impulse`: how hard it collided, in newton-seconds (0 for damage).
+  `surface`: the surface of its Destructible (`wood`, `glass`, ...).
+
+The event is sent once per prop, before the scripts' next update. Its debris breaking into smaller pieces sends none, nor
+does a prop that a loaded save shows already broken. To ask about one prop at any time, read `broken` on
+`getComponent<ScriptDestructible>()` / `getComponent("Destructible")`: it is also true after such a load. Do not test
+`visible`: a script can hide a whole prop.
+
+```kotlin
+onCreate { ctx ->
+    ctx.events.on("physics.fractured") { e ->
+        val b = e as ScriptBreak
+        ctx.log.info("${b.target.name} was broken by ${b.attacker?.name ?: "nobody"}")
+    }
+}
+```
+
+```lua
+function onCreate(ctx)
+  ctx.events.on("physics.fractured", function(b)
+    if b.attacker and b.attacker.name == "Player" then ctx.events.emit("score.changed", 10) end
+  end)
+end
+```
+
+```typescript
+export function onUpdate(ctx: any, dt: number) {
+  const vase = ctx.scene.find("Vase");
+  if (!vase || vase.getComponent("Destructible").broken) ctx.log.info("The vase is gone");
+}
+```
+
 ## Navigation and enemy AI (SCR-20)
 
 These calls drive the GPL-74 navigation and enemy AI. They work the same in Kotlin Script, Lua and TypeScript.
@@ -1367,6 +1408,16 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `name` | `val name: String` | Its name for the player, in the current language. |
 | `scale` | `val scale: Float` | What it gives the action: 1, or -1 for the opposite direction. |
 
+## `ScriptBreak`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `attacker` | `val attacker: ScriptEntity?` | Who fired the shot or set off the blast, or the object the prop hit; null when nobody is known. |
+| `impulse` | `val impulse: Float` | Strength of the impact that broke it, in newton-seconds; 0 for damage. |
+| `point` | `val point: Vector3f` | World-space point of the hit that broke it. |
+| `surface` | `val surface: String` | The surface of its Destructible (wood, glass, ...). |
+| `target` | `val target: ScriptEntity` | The prop that broke (event physics.fractured); it may have left the scene, or stay hidden with its remains. |
+
 ## `ScriptClouds`
 
 | Member | Signature | Description |
@@ -1432,6 +1483,12 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `canAfford` | `fun canAfford(cost: Map<String, Number>): Boolean` | Whether the wallet holds every amount of the cost (currency id to amount). |
 | `onChanged` | `fun onChanged(handler: (currency: String, old: Long, new: Long) -> Unit): Unit` | Calls the handler with the currency, its old and new balance, before a script update; removed with the script. |
 | `spend` | `fun spend(id: String, amount: Long): Boolean` | Takes an amount of a currency; false, with no change, when the balance is short. |
+
+## `ScriptDestructible`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `broken` | `val broken: Boolean` | True once the prop broke, in this run or in the save it was loaded from. The event physics.fractured tells when. |
 
 ## `ScriptEntity`
 

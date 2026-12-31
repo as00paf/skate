@@ -76,7 +76,14 @@ class DestructionSystem(
     /** The last hit on a health prop: where its break or crack happens, and the impulse its `Fractured` reports. */
     private class LastHit(val point: Vector3f, var type: String, var impulse: Float)
 
-    private class PendingBreak(val target: GameObject, val point: Vector3f, val impulse: Float, val excess: Float, val seed: Long?)
+    private class PendingBreak(
+        val target: GameObject,
+        val point: Vector3f,
+        val impulse: Float,
+        val excess: Float = 0f,
+        val seed: Long? = null,
+        val attacker: GameObject? = null,
+    )
 
     /** Velocities a swapped-in broken prefab gets once [PhysicsSystem] has created its body. */
     private class Inherited(val linear: Vector3f, val angular: Vector3f, var stepsLeft: Int)
@@ -86,6 +93,10 @@ class DestructionSystem(
     private val queued = IdentityHashMap<GameObject, Unit>()
     private val inherited = IdentityHashMap<GameObject, Inherited>()
     private val lastHits = IdentityHashMap<GameObject, LastHit>()
+
+    /** Who broke each prop whose [Fractured] is not published yet: a runtime cut takes a few steps. */
+    private val attackers = IdentityHashMap<GameObject, GameObject>()
+
     /** Each destructible's integrity when first seen: its maximum, for piece counts and piece toughness. */
     private val maxIntegrity = IdentityHashMap<DestructibleComponent, Float>()
     /** Broken destructibles this system has shown broken, with their object (a marker, or gone). */
@@ -107,7 +118,7 @@ class DestructionSystem(
             override fun queries() = this@DestructionSystem.queries()
             override fun seed(stream: String) = (randomService ?: RandomService()).stream(stream).nextLong()
             override fun warnOnce(key: String, message: String) = this@DestructionSystem.warnOnce(key, message)
-            override fun publish(event: Fractured) { eventSystem?.publish(event) }
+            override fun publish(event: Fractured) = publishFractured(event)
             override fun remove(target: GameObject) = removeTarget(target)
         },
         fractureService, settings, cpuMeshes,
@@ -136,6 +147,7 @@ class DestructionSystem(
         queued.clear()
         inherited.clear()
         lastHits.clear()
+        attackers.clear()
         maxIntegrity.clear()
         shown.clear()
         companions.clear()
@@ -220,6 +232,7 @@ class DestructionSystem(
         val gone = shown.entries.filter { (_, go) -> go.isDead || !isInScene(go) }.map { it.key to it.value }
         for ((d, go) in gone) {
             shown.remove(d)
+            attackers.remove(go)
             debris?.releaseRemainsOf(go)
             companions.remove(go)?.let { companion ->
                 companion.parent?.removeChild(companion)
@@ -313,7 +326,7 @@ class DestructionSystem(
         val destructible = destructibleOf(target) ?: return false
         maxIntegrityOf(destructible)
         destructible.integrity = 0f
-        enqueue(target, point, impulse.takeIf { it.isFinite() && it > 0f } ?: 0f, seed = seed)
+        enqueue(PendingBreak(target, Vector3f(point), impulse.takeIf { it.isFinite() && it > 0f } ?: 0f, seed = seed))
         healthOf(target)?.takeIf { !it.dead }?.let { health ->
             health.current = 0f
             health.dead = true
@@ -356,7 +369,7 @@ class DestructionSystem(
         val last = lastHits.remove(target)
         maxIntegrityOf(destructible)
         destructible.integrity = 0f
-        enqueue(target, last?.point ?: positionOf(target), last?.impulse ?: 0f)
+        enqueue(PendingBreak(target, last?.point ?: positionOf(target), last?.impulse ?: 0f, attacker = event.killer))
     }
 
     private fun healthOf(go: GameObject): HealthComponent? = go.getComponent<HealthComponent>()?.takeIf { it.enabled }
@@ -403,11 +416,16 @@ class DestructionSystem(
         val before = destructible.integrity
         destructible.integrity = (before - amount).coerceAtLeast(0f)
         eventSystem?.publish(DestructibleDamaged(target, amount, destructible.integrity, Vector3f(point), type))
-        if (destructible.integrity <= 0f) enqueue(target, point, impulse, excess = amount - before)
+        if (destructible.integrity > 0f) return
+        enqueue(PendingBreak(target, Vector3f(point), impulse, excess = amount - before, attacker = attacker))
     }
 
-    private fun enqueue(target: GameObject, point: Vector3f, impulse: Float, excess: Float = 0f, seed: Long? = null) {
-        if (queued.put(target, Unit) == null) queue.addLast(PendingBreak(target, Vector3f(point), impulse, excess, seed))
+    private fun enqueue(pending: PendingBreak) {
+        if (queued.put(pending.target, Unit) == null) queue.addLast(pending)
+    }
+
+    private fun publishFractured(event: Fractured) {
+        eventSystem?.publish(event.copy(attacker = attackers.remove(event.target)))
     }
 
     private fun destructibleOf(go: GameObject): DestructibleComponent? {
@@ -434,6 +452,7 @@ class DestructionSystem(
         destructible.broken = true
         shown[destructible] = target
         remember(target, destructible)
+        pending.attacker?.let { attackers[target] = it }
         val blast = if (destructible.explodes) blastOf(target, destructible) else null
         breakApart(pending, target, destructible, parent)
         blast?.let(blasts::explode)
@@ -464,7 +483,7 @@ class DestructionSystem(
             shatter != null -> shatter.fracture.pieces.size
             else -> 0
         }
-        eventSystem?.publish(Fractured(target, pending.point, pending.impulse, destructible.surface, mode, pieces = pieces))
+        publishFractured(Fractured(target, pending.point, pending.impulse, destructible.surface, mode, pieces = pieces))
         if (target.isDead || target.parent !== parent) {
             replacement?.destroy()
             return
