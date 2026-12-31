@@ -30,6 +30,7 @@ class MountFollowSystem : System() {
             val mount = findMountObject(scene, mountRider.mountTargetName, go) ?: return@forEach
             if (!mountRider.mounted) {
                 MountCarry.handPose(go, mountRider, position, rotation)
+                mountRider.flight.towardHand(position, rotation)
             } else {
                 val yaw = MotionMath.yawOfRotation(go.worldRotation)
                 val pose = mountRider.tilt.pose(
@@ -37,6 +38,7 @@ class MountFollowSystem : System() {
                 )
                 position.set(pose.position)
                 rotation.set(pose.rotation)
+                mountRider.flight.underFeet(position, rotation, go.worldPosition, yaw)
                 flick(mountRider.mountSpin, mountRider.mountFlickOffset, mountRider.mountFlickRotation)
             }
             mount.setWorldPose(position, rotation)

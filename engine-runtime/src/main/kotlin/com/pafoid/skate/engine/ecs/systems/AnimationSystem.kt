@@ -11,7 +11,6 @@ import com.pafoid.skate.engine.animation.graph.Pose
 import com.pafoid.skate.engine.animation.graph.blendPosesMasked
 import com.pafoid.skate.engine.animation.hold.HandGrips
 import com.pafoid.skate.engine.animation.ik.CarryArm
-import com.pafoid.skate.engine.animation.ik.CarrySide
 import com.pafoid.skate.engine.animation.ik.IkDebugDraw
 import com.pafoid.skate.engine.animation.ik.IkDebugSink
 import com.pafoid.skate.engine.animation.ik.IkPass
@@ -193,7 +192,7 @@ class AnimationSystem(
     private fun applyCarry(ago: AnimatedGameObject, dt: Float) {
         val animator = ago.animator
         val rider = ago.skeleton.gameObject?.getComponent<MountRiderComponent>()
-        val side = rider?.let { CarrySide.ofSocket(it.carrySocket) }
+        val side = rider?.gameObject?.let { MountCarry.handOf(it, rider) }
         val goal = if (rider?.carried == true && side != null) 1f else 0f
         val step = if (animator.starting || Animator.CARRY_FADE_SECONDS <= 0f) 1f else dt / Animator.CARRY_FADE_SECONDS
         animator.carryWeight = if (goal > animator.carryWeight) minOf(goal, animator.carryWeight + step) else maxOf(goal, animator.carryWeight - step)

@@ -1,5 +1,7 @@
 # GPL-71: board recall (GPL-29 slice g5)
 
+> GPL-152 removed the dust puffs, moved the board to the hand of the stance and made getting on a throw: see `GPL-152.md`.
+
 A character with a **Mount Rider** can now call its board (or any mount) into its hand, wherever the board is:
 
 - **Recall:** **R** on the keyboard, **Y** on the gamepad (rebindable: *Recall Board* in the input settings). While on
