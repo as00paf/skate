@@ -1,0 +1,21 @@
+{
+  "name": "MainScene recall: too far from the board toggle_mount does nothing, mount.recall calls it, then the skater gets on and rides",
+  "scene": "MainScene",
+  "frames": 400,
+  "input": [
+    {"frame": 10, "action": "moveY", "value": 1},
+    {"frame": 130, "action": "moveY", "value": 0},
+    {"frame": 160, "action": "toggle_mount", "tap": true},
+    {"frame": 200, "action": "mount.recall", "tap": true},
+    {"frame": 240, "action": "toggle_mount", "tap": true},
+    {"frame": 300, "action": "skate.push", "press": true},
+    {"frame": 350, "action": "skate.push", "press": false}
+  ],
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "Skater": {"min": [-0.5, 0.05, 6], "max": [0.5, 0.15, 11]},
+      "Skateboard": {"min": [-0.5, 0, 6], "max": [0.5, 0.1, 11]}
+    }
+  }
+}

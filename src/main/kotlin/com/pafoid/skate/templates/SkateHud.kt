@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
+import com.pafoid.skate.engine.gameplay.CharacterActions
 import com.pafoid.skate.engine.gameplay.interaction.Interaction
 import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.ui.ActionPlaceholders
@@ -25,8 +26,10 @@ object SkateHud {
 
     const val HAT_PROMPT = "skate.prompt.hat"
     const val GLASSES_PROMPT = "skate.prompt.glasses"
+    const val BOARD_FAR = "skate.board.far"
 
     private val INTERACT = ActionPlaceholders.placeholder(Interaction.ACTION)
+    private val RECALL = ActionPlaceholders.placeholder(CharacterActions.RECALL_MOUNT)
     private val INVENTORY = ActionPlaceholders.placeholder(InventoryScreen.ACTION)
 
     private val strings = listOf(
@@ -34,6 +37,7 @@ object SkateHud {
         "$GLASSES_PROMPT=$INTERACT   pick up the glasses",
         "skate.picked.hat=You have the hat.  $INVENTORY to wear it",
         "skate.picked.glasses=You have the glasses.  $INVENTORY to wear them",
+        "$BOARD_FAR=The board is too far away.  $RECALL to call it",
     )
 
     private val stringsFr = listOf(
@@ -41,6 +45,7 @@ object SkateHud {
         "$GLASSES_PROMPT=$INTERACT   ramasser les lunettes",
         "skate.picked.hat=Vous avez le chapeau.  $INVENTORY pour le mettre",
         "skate.picked.glasses=Vous avez les lunettes.  $INVENTORY pour les mettre",
+        "$BOARD_FAR=La planche est trop loin.  $RECALL pour l'appeler",
     )
 
     fun writeFiles(assetsDir: File) {

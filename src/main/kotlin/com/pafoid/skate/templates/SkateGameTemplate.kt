@@ -3,12 +3,16 @@ package com.pafoid.skate.templates
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.data.Texture
+import com.pafoid.skate.engine.assets.data.models.`3dModel`
+import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
+import com.pafoid.skate.engine.assets.prefab.MaterialType
 import com.pafoid.skate.engine.assets.prefab.PrefabType
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.SceneSun
+import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.DayNightCycleComponent
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.EquipmentComponent
@@ -16,6 +20,8 @@ import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
 import com.pafoid.skate.engine.ecs.components.GridLines
 import com.pafoid.skate.engine.ecs.components.InteractableComponent
 import com.pafoid.skate.engine.ecs.components.PickupComponent
+import com.pafoid.skate.engine.ecs.components.RenderComponent
+import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.ScenePhysicsComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.gameplay.CharacterActions
@@ -25,12 +31,14 @@ import com.pafoid.skate.engine.gameplay.replay.ReplayComponent
 import com.pafoid.skate.engine.gameplay.skate.input.SkateActions
 import com.pafoid.skate.engine.gameplay.skate.items.SkateItems
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.ui.InventoryScreen
 import com.pafoid.skate.engine.ui.UiKind
 import com.pafoid.skate.templates.warehouse.Warehouse
 import com.pafoid.skate.templates.warehouse.WarehouseFiles
 import org.joml.Vector3f
+import org.joml.Vector3fc
 import java.io.File
 
 object SkateGameTemplate : ProjectTemplate {
@@ -39,6 +47,12 @@ object SkateGameTemplate : ProjectTemplate {
     private const val FLIP_INPUT = "{action:${SkateActions.FLIP}}"
     const val SKATER_NAME = "Skater"
     const val JACKET_SLOT = "TORSO"
+    private const val HAT_X = 2.9f
+    private const val GLASSES_X = 1.9f
+    private const val PICKUP_Z = 2f
+    private const val HAT_SCALE = 2.2f
+    private const val GLASSES_SCALE = 2.6f
+    private val STAND_HALF: Vector3fc = Vector3f(0.85f, 0.25f, 0.3f)
     private val TO_FIND = setOf(SkateItems.HAT, SkateItems.GLASSES)
 
     override val id = ID
@@ -74,8 +88,8 @@ object SkateGameTemplate : ProjectTemplate {
             InstructionLine("manual", listOf(SkateActions.MANUAL), "manual (hold)", "manual (maintenir)"),
             InstructionLine(
                 "pickup", listOf(Interaction.ACTION),
-                "pick up the hat or glasses (small boxes at the start)",
-                "ramasser chapeau ou lunettes (petites caisses au départ)",
+                "pick up the hat or glasses (on the stand at the start)",
+                "ramasser chapeau ou lunettes (sur le socle au départ)",
             ),
             InstructionLine(
                 "wear", listOf(InventoryScreen.ACTION),
@@ -115,7 +129,8 @@ object SkateGameTemplate : ProjectTemplate {
         val references = prefabs.referencesOnly()
         val props = if (park.isEmpty()) emptyList() else extras(references)
         warehouse.shelter(park + props)
-        (park + props).forEach { scene.addChild(it) }
+        val toFind = if (park.isEmpty()) emptyList() else pickups()
+        (park + props + toFind).forEach { scene.addChild(it) }
         scene.addChild(warehouse.hall())
         val benches = if (park.isEmpty()) emptyList() else warehouse.benches(references)
         scene.addChild(warehouse.yard().also { yard -> benches.forEach(yard::addChild) })
@@ -134,20 +149,45 @@ object SkateGameTemplate : ProjectTemplate {
 
     internal fun extras(prefabs: PrefabsGenerator): List<GameObject> {
         fun at(type: PrefabType, x: Float, z: Float) = prefabs.spawn(type, Vector3f(x, 0f, z), null)
-        fun pickup(name: String, itemId: String, promptKey: String, x: Float, z: Float) =
-            at(PrefabType.CRATE, x, z).also {
-                it.name = name
-                it.getComponent<Transform>()?.scale?.set(0.4f)
-                it.addComponent(PickupComponent(itemId = itemId))
-                it.addComponent(InteractableComponent(actionId = Interaction.PICKUP, promptKey = promptKey))
-            }
         return listOf(
             at(PrefabType.SPAWN_POINT, 0f, 0f),
             at(PrefabType.BENCH, -5f, -2f).also { it.name = "Bench" },
             at(PrefabType.CRATE, 6f, -1f).also { it.name = "Crate" },
             at(PrefabType.BARREL, 7.2f, -1.5f).also { it.name = "Barrel" },
-            pickup("Pickup_Hat", SkateItems.HAT, SkateHud.HAT_PROMPT, -2f, 2f),
-            pickup("Pickup_Glasses", SkateItems.GLASSES, SkateHud.GLASSES_PROMPT, 2f, 2f),
+            stand(),
+        )
+    }
+
+    private fun stand(): GameObject {
+        val wood = Material(Texture(filePath = MaterialType.WOOD_LIGHT.texturePath)).also {
+            it.surface = MaterialType.WOOD_LIGHT.surface
+        }
+        return GameObject("PickupStand")
+            .addComponent(Transform(Vector3f((HAT_X + GLASSES_X) / 2f, STAND_HALF.y(), PICKUP_Z), Vector3f(STAND_HALF)))
+            .addComponent(RenderComponent(`3dModel`(EngineDefaults.Models.CUBE), wood))
+            .addComponent(RigidBody3D(0f, BodyType.Static))
+            .addComponent(BoxCollider3D(Vector3f(1f)))
+    }
+
+    private fun pickups(): List<GameObject> {
+        fun pickup(
+            name: String, itemId: String, promptKey: String, model: String, at: Vector3f, scale: Float, yaw: Float,
+        ) =
+            GameObject(name)
+                .addComponent(Transform(at, Vector3f(scale), Vector3f(0f, yaw, 0f)))
+                .addComponent(RenderComponent(`3dModel`(model)))
+                .addComponent(PickupComponent(itemId = itemId))
+                .addComponent(InteractableComponent(actionId = Interaction.PICKUP, promptKey = promptKey))
+        val top = STAND_HALF.y() * 2f
+        return listOf(
+            pickup(
+                "Pickup_Hat", SkateItems.HAT, SkateHud.HAT_PROMPT, EngineDefaults.Models.SKATE_CAP,
+                Vector3f(HAT_X, top + 0.075f * HAT_SCALE, PICKUP_Z), HAT_SCALE, yaw = 262f,
+            ),
+            pickup(
+                "Pickup_Glasses", SkateItems.GLASSES, SkateHud.GLASSES_PROMPT, EngineDefaults.Models.SKATE_GLASSES,
+                Vector3f(GLASSES_X, top + 0.0215f * GLASSES_SCALE, PICKUP_Z), GLASSES_SCALE, yaw = 200f,
+            ),
         )
     }
 }
