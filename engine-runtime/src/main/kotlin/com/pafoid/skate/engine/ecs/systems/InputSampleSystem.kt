@@ -22,6 +22,7 @@ import com.pafoid.skate.engine.input.InputContextStack
 import com.pafoid.skate.engine.input.InputReader
 import com.pafoid.skate.engine.input.InputScheme
 import com.pafoid.skate.engine.input.ProjectContext
+import com.pafoid.skate.engine.utils.CameraMotion
 import java.util.Collections
 import java.util.IdentityHashMap
 
@@ -72,6 +73,9 @@ class InputSampleSystem(
     private val ids = ArrayList<String>()
     private var appliedPresets = -1
 
+    /** This frame's time in units of [LookTuning.STICK_SECONDS]. */
+    private var stickTime = 0f
+
     private val inputs = query(InputStateComponent::class, nesting = Nesting.OUTERMOST)
 
     override fun init(scene: Scene) {
@@ -87,6 +91,7 @@ class InputSampleSystem(
         }
         if (actionMap != null && appliedPresets != ActionPresets.revision) applyPresets()
 
+        stickTime = CameraMotion.clampDt(dt) / LookTuning.STICK_SECONDS
         active.clear()
         inputs.forEach { go ->
             val state = go.getComponent<InputStateComponent>() ?: return@forEach
@@ -145,7 +150,8 @@ class InputSampleSystem(
     }
 
     /**
-     * Fills [state] from [reader]; [look] scales the look input (the character's look tuning). [resample]: a second read
+     * Fills [state] from [reader]; [look] scales the look input (the character's look tuning). A held stick turns by the
+     * frame's time, the mouse by its travel: cameras add [InputStateComponent.cameraLook] as it is. [resample]: a second read
      * in the same frame (contexts changed), so release edges still compare with the previous frame.
      */
     internal fun sample(state: InputStateComponent, look: LookTuning = LookTuning(), resample: Boolean = false) {
@@ -154,10 +160,8 @@ class InputSampleSystem(
         state.worldMove = false
         state.sampledLocally = true
         state.digitalMove = state.player < 0 && activeScheme() == InputScheme.KEYBOARD_MOUSE
-        state.cameraLook.set(
-            reader.actionValue(CharacterActions.LOOK_X) * look.stickSensitivity,
-            reader.actionValue(CharacterActions.LOOK_Y) * look.stickSensitivity,
-        )
+        state.cameraLook.set(reader.actionValue(CharacterActions.LOOK_X), reader.actionValue(CharacterActions.LOOK_Y))
+            .mul(look.stickSensitivity * stickTime)
         state.mouseLook.set(0f, 0f)
         if (reader.isCursorCaptured() || reader.isMouseButtonDown(LOOK_DRAG_BUTTON)) {
             state.mouseLook.set(reader.mouseDeltaX(), reader.mouseDeltaY()).mul(look.mouseSensitivity)
