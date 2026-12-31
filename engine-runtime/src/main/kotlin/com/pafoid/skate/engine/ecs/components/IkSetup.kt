@@ -20,8 +20,8 @@ enum class IkChainKind {
 }
 
 /**
- * Bones come from humanoid [slots], or [boneNames] for other rigs. The gameplay [goal] wins when set, else the object
- * named [target], searched in the character's hierarchy first, then the scene.
+ * Bones come from humanoid [slots], or [boneNames] for other rigs. The gameplay [goal] wins when set, else the nearest
+ * object named [target]: under the character, then under its parent, and so on up to the whole scene.
  */
 @Serializable
 data class IkChainDef(

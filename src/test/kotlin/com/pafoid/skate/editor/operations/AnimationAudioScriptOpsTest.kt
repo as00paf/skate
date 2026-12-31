@@ -10,9 +10,14 @@ import com.pafoid.skate.engine.animation.graph.StateDef
 import com.pafoid.skate.engine.animation.graph.animationControllerFromJson
 import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
+import com.pafoid.skate.engine.assets.data.models.animations.AnimationChannel
+import com.pafoid.skate.engine.assets.data.models.animations.AnimationPath
+import com.pafoid.skate.engine.assets.data.models.animations.AnimationSampler
 import com.pafoid.skate.engine.assets.data.models.animations.Bone
+import com.pafoid.skate.engine.assets.data.models.animations.InterpolationType
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.assets.data.models.animations.SkeletonPose
+import com.pafoid.skate.engine.assets.loaders.AnimationLoader
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.attachComponent
@@ -169,6 +174,61 @@ class AnimationAudioScriptOpsTest {
         failed(AnimationOps.apply, """{${target("NoRig")},"animation":"Assets/Animations/idle.skanim"}""")
         assertEquals(undoCount, session.undoRedo.getUndoCount(), "a refused apply adds nothing to the history")
         assertTrue(failed(AnimationOps.apply, """{${target("NoRig")},"animation":"Assets/Animations/none.skanim"}""").contains("not found"))
+    }
+
+    private fun rigged(name: String, bones: List<String>): Animator {
+        val root = Bone(0, "Root", Matrix4f())
+        bones.forEachIndexed { i, bone -> root.children.add(Bone(i + 1, bone, Matrix4f())) }
+        val animator = Animator()
+        entity(name) {
+            addComponent(SkeletonComponent(SkeletonPose(Skeleton(root, bones.size + 1))))
+            addComponent(animator)
+        }
+        return animator
+    }
+
+    @Test
+    fun BothClipsOfOneGlb_ApplyByName_AndStayApartAfterAReload() {
+        val path = "Assets/Animations/two_clips.glb"
+        val source = File("assets/Animations/Parkour/QuaterniusCrouch.glb").copyTo(File(projectDir, path))
+        val channels = AnimationLoader().loadAnimations(source.path).flatMap { it.channels }
+        val bones = channels.map { it.targetNodeName }.distinct()
+        val animator = rigged("Croucher", bones)
+
+        listOf("Crouch_Fwd_Loop", "Crouch_Idle_Loop").forEach { clip ->
+            assertTrue(changed(AnimationOps.apply, """{${target("Croucher")},"animation":"$path","name":"$clip"}"""))
+        }
+        val applied = animator.animations.associate { it.name to it.duration }
+        assertEquals(setOf("Crouch_Fwd_Loop", "Crouch_Idle_Loop"), applied.keys)
+        assertEquals(2, applied.values.toSet().size, "two different clips")
+
+        repeat(2) {
+            animator.resolveAnimationsFromPaths(session.engine.assetsManager, session.engine.logger)
+            assertEquals(applied, animator.animations.associate { it.name to it.duration })
+        }
+    }
+
+    @Test
+    fun ClipForMoreBones_IsRefusedByName_AndAppliesWithoutThem() {
+        val turn = AnimationSampler(floatArrayOf(0f), floatArrayOf(0f, 0f, 0f, 1f), InterpolationType.LINEAR, 4)
+        val channels = listOf("Hips", "LeftHandThumb3", "RightHandPinky1")
+            .map { AnimationChannel(turn, it, AnimationPath.ROTATION) }
+        val path = "Assets/Animations/fingers.skanim"
+        File(projectDir, path).apply { parentFile.mkdirs() }
+            .writeText(SkAnimFormat.encode(SkAnimFormat.fromAnimation(Animation("fingers", channels, 1f, path))))
+        val animator = rigged("Mitten", listOf("Hips", "LeftHand"))
+        val args = """${target("Mitten")},"animation":"$path""""
+
+        val refusal = failed(AnimationOps.apply, "{$args}")
+        listOf("LeftHandThumb3", "RightHandPinky1", "skipMissingBones").forEach { assertTrue(it in refusal, refusal) }
+        assertTrue(animator.animations.isEmpty())
+
+        val applied = ok(AnimationOps.apply, """{$args,"skipMissingBones":true}""")
+        assertEquals("""["LeftHandThumb3","RightHandPinky1"]""", applied["skippedBones"].toString())
+        assertEquals(listOf("fingers"), animator.animations.map { it.name })
+
+        rigged("Rock", listOf("Stone"))
+        failed(AnimationOps.apply, """{${target("Rock")},"animation":"$path","skipMissingBones":true}""")
     }
 
     @Test

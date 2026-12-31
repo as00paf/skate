@@ -15,8 +15,7 @@ import java.util.IdentityHashMap
 
 /**
  * Registered right before [AnimationSystem]: after gameplay and physics set goals, before the solve. In edit mode only
- * setups with [IkSetup.preview] on run. Target names are looked up in the character's own hierarchy first, then in
- * the scene outside other characters.
+ * setups with [IkSetup.preview] on run. A target name means the nearest object of that name ([findIkTarget]).
  *
  * Resolved targets are cached per setup and name: a cached target is kept while it still has that name and
  * still hangs in the same scope, checked by walking its parents. The scene is searched again only when the ECS
@@ -46,7 +45,7 @@ class IkSetupSystem : System() {
 
     private class TargetRef(
         val target: GameObject?,
-        val inCharacter: Boolean,
+        val scope: GameObject?,
         val version: Long,
         val searchedFrame: Long,
     )
@@ -98,39 +97,25 @@ class IkSetupSystem : System() {
         val cached = ref.target
         return ref.version == EcsChanges.version && when (cached) {
             null -> frame - ref.searchedFrame < MISS_RETRY_FRAMES
-            else -> isStillTarget(cached, name, if (ref.inCharacter) character else null)
+            else -> isStillTarget(cached, name, character, ref.scope)
         }
     }
 
     private fun resolve(character: GameObject, binding: Binding, name: String): GameObject? {
         targetSearchCount++
-        val own = findIn(character, name, skipCharacters = false)
-        val target = own ?: findIn(scene, name, skipCharacters = true)
-        binding.targets[name] = TargetRef(target, own != null, EcsChanges.version, frame)
-        return target
+        val match = findIkTarget(character, name)
+        binding.targets[name] = TargetRef(match?.target, match?.scope, EcsChanges.version, frame)
+        return match?.target
     }
 
-    /**
-     * The cached [target] still answers [name] from where it was found: under [character] when given, otherwise in
-     * the scene outside characters.
-     */
-    private fun isStillTarget(target: GameObject, name: String, character: GameObject?): Boolean {
-        val scope = character ?: scene
+    /** The cached [target] still answers [name] from under the [scope] where it was found. */
+    private fun isStillTarget(target: GameObject, name: String, character: GameObject, scope: GameObject?): Boolean {
         var node: GameObject? = target.takeIf { it.name == name }
         while (node != null && node !== scope) {
-            if (character == null && node.getComponent<IkSetup>() != null) node = null else node = node.parent
+            val otherCharacter = scope !== character && node.getComponent<IkSetup>() != null
+            node = if (otherCharacter) null else node.parent
         }
-        return node === scope
-    }
-
-    /** With [skipCharacters], characters with their own [IkSetup] are skipped: two skaters never share a "front foot". */
-    private fun findIn(root: GameObject, name: String, skipCharacters: Boolean): GameObject? {
-        for (child in root.children) {
-            if (skipCharacters && child.getComponent<IkSetup>() != null) continue
-            if (child.name == name) return child
-            findIn(child, name, skipCharacters)?.let { return it }
-        }
-        return null
+        return node != null
     }
 
     companion object {

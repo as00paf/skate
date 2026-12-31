@@ -23,7 +23,8 @@ interface AssetCodec {
     fun buildModel(decoded: DecodedModel, path: String): `3dModel`
     fun discardModel(decoded: DecodedModel)
 
-    fun decodeAnimation(path: String): Animation
+    /** Every clip of the file, at least one. */
+    fun decodeAnimations(path: String): List<Animation>
 }
 
 internal class LoaderAssetCodec(
@@ -43,6 +44,6 @@ internal class LoaderAssetCodec(
     override fun buildModel(decoded: DecodedModel, path: String): `3dModel` = builder.build(decoded as DecodedModelData, path)
     override fun discardModel(decoded: DecodedModel) = builder.discard(decoded as DecodedModelData)
 
-    override fun decodeAnimation(path: String): Animation =
-        (cooked.read(path)?.clips?.takeIf { it.isNotEmpty() } ?: animations.loadAnimations(path))[0]
+    override fun decodeAnimations(path: String): List<Animation> =
+        cooked.read(path)?.clips?.takeIf { it.isNotEmpty() } ?: animations.loadAnimations(path)
 }

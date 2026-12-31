@@ -62,7 +62,7 @@ class FeatureShowcaseCityLayersTest {
     private fun scene(): Scene {
         val assets = mockk<AssetsManager>(relaxed = true).also {
             every { it.loadModel(any()) } returns `3dModel`(mesh = listOf(), skeleton = Skeleton(Bone(0, "root"), 1))
-            every { it.loadAnimationSync(any()) } returns Animation("idle", emptyList(), 1f, "idle.fbx")
+            every { it.loadAnimationSync(any(), any()) } returns Animation("idle", emptyList(), 1f, "idle.fbx")
             every { it.getTexture(any()) } returns Texture()
         }
         val engine = mockk<Engine>(relaxed = true).also { every { it.assetsManager } returns assets }

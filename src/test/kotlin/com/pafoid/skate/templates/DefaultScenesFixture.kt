@@ -26,13 +26,13 @@ import java.io.File
 
 fun pathEchoAssets(): AssetsManager = mockk<AssetsManager>(relaxed = true).also {
     every { it.loadModel(any()) } answers { `3dModel`(firstArg(), skeleton = Skeleton(Bone(0, "root"), 1)) }
-    every { it.loadAnimationSync(any()) } answers { Animation("clip", emptyList(), 1f, firstArg()) }
+    every { it.loadAnimationSync(any(), any()) } answers { Animation("clip", emptyList(), 1f, firstArg()) }
     every { it.getTexture(any()) } answers { Texture(filePath = firstArg()) }
 }
 
 fun blankAssets(): AssetsManager = mockk<AssetsManager>(relaxed = true).also {
     every { it.loadModel(any()) } returns `3dModel`(mesh = listOf(), skeleton = Skeleton(Bone(0, "root"), 1))
-    every { it.loadAnimationSync(any()) } returns Animation("walking", emptyList(), 1f, "walking.fbx")
+    every { it.loadAnimationSync(any(), any()) } returns Animation("walking", emptyList(), 1f, "walking.fbx")
     every { it.getTexture(any()) } returns Texture()
 }
 

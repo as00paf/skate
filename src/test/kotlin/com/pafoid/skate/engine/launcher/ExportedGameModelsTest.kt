@@ -59,7 +59,7 @@ class ExportedGameModelsTest {
         val assets = spyk(AssetsManager(serializer, logger)).also { a ->
             every { a.loadModel(any<String>()) } answers { `3dModel`(firstArg(), skeleton = TestHumanoid.skeleton()) }
             every { a.getTexture(any()) } answers { Texture(filePath = firstArg()) }
-            every { a.loadAnimationSync(any()) } answers { firstArg<String>().let { Animation(clipName(it), emptyList(), 1f, it) } }
+            every { a.loadAnimationSync(any(), any()) } answers { emptyClip(firstArg()) }
             every { a.getSound(any()) } answers { SoundBuffer(firstArg()).apply { bufferId = 1 } }
         }
         val sceneManager = SceneManager(assets, events, serializer, systems, logger)
@@ -133,4 +133,6 @@ class ExportedGameModelsTest {
         assertEquals("", AssimpLoader.formatHint("Models/noext"))
         assertEquals("", AssimpLoader.formatHint("folder.v2/noext"), "a dot in a folder name is not an extension")
     }
+
+    private fun emptyClip(path: String) = Animation(clipName(path), emptyList(), 1f, path)
 }

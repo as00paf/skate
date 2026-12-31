@@ -41,7 +41,7 @@ object SharedShowcaseProject {
             every { it.loadModel(any()) } answers {
                 `3dModel`(firstArg(), skeleton = skeleton.takeUnless { firstArg<String>().endsWith("cube.obj") })
             }
-            every { it.loadAnimationSync(any()) } answers { Animation("clip", emptyList(), 1f, firstArg()) }
+            every { it.loadAnimationSync(any(), any()) } answers { Animation("clip", emptyList(), 1f, firstArg()) }
             every { it.getTexture(any()) } answers { Texture(filePath = firstArg()) }
         }
         val engine = mockk<Engine>(relaxed = true).also {

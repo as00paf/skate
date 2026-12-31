@@ -549,7 +549,7 @@ data class Animator(
                 return@forEachIndexed
             }
             try {
-                animations.add(assetsManager.loadAnimationSync(path))
+                animations.add(assetsManager.loadAnimationSync(path, clip.name))
             } catch (e: Exception) {
                 logger.log("Failed to load animation from path: $path - ${e.message}", LogLevel.ERROR)
                 unloaded += IndexedValue(index, clip)
@@ -598,25 +598,13 @@ data class Animator(
 
     fun validateSkeletonCompatibility(skeleton: Skeleton?, animation: Animation): Boolean {
         skeleton ?: return false
-        val missingBones = mutableListOf<String>()
-        for (channel in animation.channels) {
-            val boneName = BoneNameMapper.map(channel.targetNodeName)
-            val bone = skeleton.getBoneByName(boneName)
-            if (bone == null) {
-                missingBones.add(boneName)
-            }
-        }
-
-        if (missingBones.isNotEmpty()) {
-            val criticalBones = missingBones.filter { isCriticalBone(it) }
-
-            if (criticalBones.isNotEmpty()) {
-                return false
-            }
-        }
-
-        return true
+        return missingBones(skeleton, animation).none(::isCriticalBone)
     }
+
+    /** The bones [animation] moves and [skeleton] lacks. Playing it leaves their tracks out. */
+    fun missingBones(skeleton: Skeleton, animation: Animation): List<String> =
+        animation.channels.map { BoneNameMapper.map(it.targetNodeName) }.distinct()
+            .filter { skeleton.getBoneByName(it) == null }
 
     private fun isCriticalBone(boneName: String): Boolean {
         val criticalBonePatterns = listOf(

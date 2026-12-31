@@ -87,8 +87,8 @@ class UnloadableAssetReferenceTest {
 
         override fun decodeTexture(path: String) = check(path).let { fake.decodeTexture(path) }
         override fun decodeModel(path: String): DecodedModel = check(path).let { fake.decodeModel(path) }
-        override fun decodeAnimation(path: String): Animation = check(path).let {
-            Animation(File(path).nameWithoutExtension, emptyList(), 1f, path)
+        override fun decodeAnimations(path: String): List<Animation> = check(path).let {
+            listOf(Animation(File(path).nameWithoutExtension, emptyList(), 1f, path))
         }
     }
 

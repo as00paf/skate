@@ -23,6 +23,7 @@ import com.pafoid.skate.engine.assets.loaders.ShaderLoader
 import com.pafoid.skate.engine.assets.loaders.SoundLoader
 import com.pafoid.skate.engine.assets.loaders.TextureData
 import com.pafoid.skate.engine.assets.loaders.TextureLoader
+import com.pafoid.skate.engine.assets.loaders.named
 import com.pafoid.skate.engine.assets.loading.AssetCodec
 import com.pafoid.skate.engine.assets.loading.AssetLoadService
 import com.pafoid.skate.engine.assets.loading.AssetReloader
@@ -133,7 +134,7 @@ class AssetsManager(
     }
     private val models = ResourceCache<`3dModel`> { model -> model.mesh.forEach { vaoLoader.deleteVAO(it.vaoId) } }
     private val sounds = ResourceCache<SoundBuffer> { soundLoader.delete(it) }
-    private val animations = ResourceCache<Animation> { }
+    private val animations = ResourceCache<List<Animation>> { }
 
     private var loadService: AssetLoadService? = null
     private var jobSystem: JobSystem? = null
@@ -345,7 +346,7 @@ class AssetsManager(
         }
         for ((key, path) in animationJobs) {
             if (File(path).isFile) {
-                runCatching { codec.decodeAnimation(path) }
+                runCatching { codec.decodeAnimations(path) }
                     .onSuccess { if (animations[key] == null) animations[key] = it }
                     .onFailure { failedAnimations[key] = it }
             }
@@ -467,14 +468,21 @@ class AssetsManager(
         return packedBytes(TextureCooker.cookedPathFor(path, BlockFormat.ASTC_4X4 in formats))
     }
 
-    fun resolveAnimation(path: String): Animation? {
+    /** The clip called [clip] of the packed file at [path], else its first one. */
+    fun resolveAnimation(path: String, clip: String = ""): Animation? = resolveAnimations(path)?.named(clip)
+
+    private fun resolveAnimations(path: String): List<Animation>? {
         animations[path]?.let { return it }
-        resolveCooked(path)?.clips?.firstOrNull()?.let { clip -> animations[path] = clip; return clip }
-        if (referenceOnly && assetsResolver.takeIf { it.initialized }?.find(path) == null) { reportMissing(path); return null }
-        val data = assetsResolver.resolveData(path) ?: return null
-        val animation = animationLoader.loadAnimations(data, path)
-        animations[path] = animation[0]
-        return animation[0]
+        val clips = resolveCooked(path)?.clips?.takeIf { it.isNotEmpty() } ?: readPackedAnimations(path)
+        return clips?.also { animations[path] = it }
+    }
+
+    private fun readPackedAnimations(path: String): List<Animation>? {
+        if (referenceOnly && assetsResolver.takeIf { it.initialized }?.find(path) == null) {
+            reportMissing(path)
+            return null
+        }
+        return assetsResolver.resolveData(path)?.let { animationLoader.loadAnimations(it, path) }
     }
 
     /** A file that cannot be read gives the default image under the [requested] reference. */
@@ -537,7 +545,7 @@ class AssetsManager(
     fun filesMoved(target: (String) -> String?) {
         textures.moveKeys(target) { texture, _ -> texture.filePath = texture.filePath?.let { target(it) ?: it } }
         models.moveKeys(target) { model, path -> model.path = path }
-        animations.moveKeys(target) { animation, _ -> animation.path = target(animation.path) ?: animation.path }
+        animations.moveKeys(target) { clips, _ -> clips.forEach { it.path = target(it.path) ?: it.path } }
         paths.filesMoved()
     }
 
@@ -686,7 +694,10 @@ class AssetsManager(
         return models[File(paths.localPath(path)).absolutePath]
     }
 
-    fun loadAnimationSync(requested: String): Animation {
+    /** The clip called [clip] of the file, else its first one. */
+    fun loadAnimationSync(requested: String, clip: String = ""): Animation = loadAnimations(requested).named(clip)
+
+    private fun loadAnimations(requested: String): List<Animation> {
         val path = paths.localPath(requested)
         val file = File(path)
         val absolutePath = file.absolutePath
@@ -696,20 +707,17 @@ class AssetsManager(
             reportMissing(requested)
             throw FileNotFoundException(path)
         }
-        return try {
+        return runCatching {
             failedAnimations.remove(absolutePath)?.let { throw it }
-            val loadedAnimation = codec.decodeAnimation(path)
-            animations[absolutePath] = loadedAnimation
-            loadedAnimation
-        } catch (e: Exception) {
-            logger.log("Failed to load animations from: $path. Error: ${e.message}", LogLevel.ERROR)
-            throw e
-        }
+            codec.decodeAnimations(path).also { animations[absolutePath] = it }
+        }.onFailure {
+            logger.log("Failed to load animations from: $path. Error: ${it.message}", LogLevel.ERROR)
+        }.getOrThrow()
     }
 
     fun getAnimation(filePath: String): Animation? {
         val absolutePath = File(paths.localPath(filePath)).absolutePath
-        return animations[absolutePath]
+        return animations[absolutePath]?.first()
     }
 
     fun getTextures(): List<Texture> = textures.values.toList()
