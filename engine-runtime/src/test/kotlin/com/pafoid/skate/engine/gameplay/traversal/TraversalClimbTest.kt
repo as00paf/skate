@@ -225,7 +225,7 @@ class TraversalClimbTest {
         assertTrue(climbedUp, "climbs up from the top of the wall")
         assertEquals(TraversalEvent.FINISHED, events.last())
         assertEquals(4f, b.position.y, 1e-4f, "stands on the top")
-        assertEquals(1f + c.ledgeTuning.climbInset, b.position.z, 1e-3f)
+        assertTrue(b.position.z in 1.05f..1f + c.ledgeTuning.climbInset, "past the edge: ${b.position.z}")
     }
 
     @Test

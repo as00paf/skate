@@ -90,7 +90,7 @@ internal object ParkourLabGround {
         return LabStation(
             "stairs", listOf(metres(riser)), if (walks) "walks_up" else "runs_up", flight(riser, limit),
             labGoal(STAIRS * TREAD, STAIRS * TREAD + STEP_DEPTH, STAIRS * riser - 0.05f),
-            if (walks) listOf(LabDrive(330) { walk(270) }, running) else listOf(running),
+            if (walks) listOf(LabDrive(340) { walk(284) }, running) else listOf(running),
         )
     }
 

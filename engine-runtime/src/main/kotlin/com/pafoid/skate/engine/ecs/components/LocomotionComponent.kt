@@ -76,6 +76,14 @@ class LocomotionComponent(
     var jumpBuffer: Float = 0f
 
     /** Rising from a jump that releasing the button may still cut short. */
+    /** This frame's jump press let go of something, so it does not jump. */
+    @Transient
+    var jumpUsed: Boolean = false
+
+    /** Seconds left of a crouch pressed in the air or during a climb. */
+    @Transient
+    var crouchBuffer: Float = 0f
+
     @Transient
     var jumpRising: Boolean = false
 
@@ -145,6 +153,8 @@ class LocomotionComponent(
         heading.zero()
         airborneTime = 0f
         jumpBuffer = 0f
+        crouchBuffer = 0f
+        jumpUsed = false
         jumpRising = false
         speedScale = 1f
         posture = Posture.STAND

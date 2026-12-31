@@ -79,6 +79,8 @@ class ClimbHold(val kind: ClimbKind, val normal: Vector3f, feet: Vector3f, val o
 class ClipMove(
     val path: List<WarpPoint>, val duration: Float, val exit: Vector3f, val release: Float = duration,
     val hips: List<WarpPoint>? = null,
+    /** Seconds from when his feet are on the top, so he may run on; never for a move that does not end on one. */
+    val free: Float = Float.POSITIVE_INFINITY,
 ) {
     fun at(time: Float): Vector3f = MotionWarp.sample(path, time).position
 }
@@ -115,7 +117,10 @@ object ClimbPlanner {
         }
         val path = clip.warped(feet, yaw, mapOf(MoveClips.TOP to target), tuning.limits)
         if (!reaches(path, clip, MoveClips.TOP, target)) return Plan(null, ClimbRefusal.WARP)
-        return Plan(ClipMove(pinAfterWindows(path, clip, target.y), clip.duration, Vector3f(dir).mul(speed.coerceAtLeast(0f))), null)
+        val onTop = pinAfterWindows(path, clip, target.y)
+        val free = freeFrom(clip, onTop, onTop, tuning.stepInset)
+        val exit = Vector3f(dir).mul(speed.coerceAtLeast(0f))
+        return Plan(ClipMove(onTop, clip.duration, exit, free = free), null)
     }
 
     /**
@@ -138,8 +143,14 @@ object ClimbPlanner {
             ?: return Plan(null, ClimbRefusal.WARP)
         val hips = crouchedOntoTop(clip, feet, stand, yaw, tuning.limits)
         val onTop = pinAfterWindows(path, clip, stand.y)
-        return Plan(ClipMove(onTop, clip.duration, Vector3f(), hips = hips), null)
+        val free = freeFrom(clip, onTop, hips ?: onTop, body.climbInset)
+        return Plan(ClipMove(onTop, clip.duration, Vector3f(), hips = hips, free = free), null)
     }
+
+    private fun freeFrom(clip: MoveClip, body: List<WarpPoint>, hips: List<WarpPoint>, inset: Float): Float =
+        EarlyExit.from(body, inset) { time ->
+            MotionWarp.sample(hips, time).position.y + (clip.feet?.lift(time) ?: 0f) - body.last().position.y
+        }
 
     /** Null when the clip does not bend that far. [lift]: the lower foot over the hips' path at the end of "top". */
     @Suppress("LongParameterList")

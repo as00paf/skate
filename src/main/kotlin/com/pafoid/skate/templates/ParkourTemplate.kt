@@ -76,6 +76,7 @@ object ParkourTemplate : ProjectTemplate {
 
     const val RUNNER_TURN_RATE = 16f
     const val RUNNER_AUTO_VAULT_SPEED = 4f
+    private const val PRESS_MEMORY = 0.3f
 
     const val VAULT_LANDING = 1.2f
     const val CLIMB_UP_SECONDS = 1.2f
@@ -501,6 +502,8 @@ object ParkourTemplate : ProjectTemplate {
                 animations = animations + mapOf("IDLE" to "idle_0", LandingMath.ROLL to "roll_to_run",
                     LandingMath.HARD_LAND to "hard landing")
                 rotationSpeed = RUNNER_TURN_RATE
+                jumpBufferTime = PRESS_MEMORY
+                postureTuning.slideBufferTime = PRESS_MEMORY
             })
             addComponent(CharacterAnimationComponent())
             addComponent(FootIkComponent())

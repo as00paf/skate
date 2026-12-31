@@ -17,6 +17,8 @@ enum class Posture { STAND, CROUCH, SLIDE, CRAWL }
 data class PostureTuning(
     /** Crouch pressed from this speed slides instead of crouching. */
     @field:Range(min = 0.0) var slideMinSpeed: Float = 4.5f,
+    /** Crouch pressed this long before landing slides on landing. */
+    @field:Range(min = 0.0) var slideBufferTime: Float = 0.15f,
     /** Added to the run-up's speed as the slide starts, up to [slideMaxSpeed]. */
     @field:Range(min = 0.0) var slideBoost: Float = 1.5f,
     @field:Range(min = 0.0) var slideMaxSpeed: Float = 10f,

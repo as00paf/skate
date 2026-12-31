@@ -117,24 +117,30 @@ class TraversalSystem(
                 else -> TraversalEvent.NONE
             }
             drawReading(c, moved.feet, debugLines)
+            if (c.active) show(go, c, dt)
             val ik = go.getComponent<IkSetup>()
             val footOffset = if (rigid is RigidBody3D) ground.footOffset else 0f
-            if (c.active) show(go, c, dt)
             val limbs = limbsOf(go, c, footOffset)
             if (c.active && ik != null) handGoals(c, ik, mask, rigid, limbs, dt)
             if (ik != null) poleGoals(go, c, footOffset, ik)
             if (event == TraversalEvent.FINISHED) {
                 TraversalGoals.ALL.forEach { ik?.clearGoal(it) }
                 if (lean > 0f) characterAnimationOf(go).nextBlend = UPRIGHT_SECONDS + lean * LEAN_SECONDS
-                val falls = held in LETS_GO && !traversal.grounded
-                go.getComponent<LocomotionComponent>()?.let { goesOn(it, moved.velocity, falls) }
+                go.getComponent<LocomotionComponent>()?.let {
+                    if (held in LETS_GO) it.pressesUsed(character.crouch)
+                    goesOn(it, moved.velocity, falls = held in LETS_GO && !traversal.grounded)
+                    c.presses.handTo(it)
+                }
             }
-            when {
-                ik == null -> Unit
-                c.headLook.enabled ->
-                    ik.setGoal(TraversalGoals.LOOK, TraversalLook.target(moved.feet, traversal.forward, c))
-                else -> ik.clearGoal(TraversalGoals.LOOK)
-            }
+            if (ik != null) lookGoal(c, ik, moved.feet, traversal.forward)
+        }
+    }
+
+    private fun lookGoal(c: TraversalComponent, ik: IkSetup, feet: Vector3f, forward: Vector3f) {
+        if (c.headLook.enabled) {
+            ik.setGoal(TraversalGoals.LOOK, TraversalLook.target(feet, forward, c))
+        } else {
+            ik.clearGoal(TraversalGoals.LOOK)
         }
     }
 
@@ -148,15 +154,27 @@ class TraversalSystem(
         ))
     }
 
+    /** The press that let go is used up: it must not jump or slide again on the ground. */
+    private fun LocomotionComponent.pressesUsed(crouch: Boolean) {
+        jumpUsed = true
+        crouchHeld = crouch
+    }
+
     /**
-     * On foot again, from the speed the move [left] him, or half the run he came with: not all of it at once.
-     * [falls]: at once, or he would stand in the air for a moment.
+     * On foot again, from the speed the move [left] him: a climb left on the run speeds up from there. In the air at
+     * least half the run he came with. [falls]: the falling pose shows at once, or he would stand in the air for a
+     * moment; else he is on the ground, and the jump that took him to the move is over.
      */
     private fun goesOn(locomotion: LocomotionComponent, left: Vector3f, falls: Boolean) {
         val speed = Vector2f(left.x, left.z).length()
-        locomotion.speed = minOf(locomotion.speed, maxOf(speed, locomotion.speed / 2f))
-        if (!falls || locomotion.state == LocomotionState.AIR) return
-        locomotion.state = LocomotionState.AIR
+        locomotion.speed = if (falls) minOf(locomotion.speed, maxOf(speed, locomotion.speed / 2f)) else speed
+        val inAir = locomotion.state == LocomotionState.AIR || locomotion.state == LocomotionState.TAKEOFF
+        if (!falls) {
+            locomotion.airborneTime = 0f
+            locomotion.fallSpeed = 0f
+        }
+        if (falls == inAir) return
+        locomotion.state = if (falls) LocomotionState.AIR else LocomotionState.IDLE
         locomotion.stateTime = 0f
     }
 

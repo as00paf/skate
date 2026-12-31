@@ -157,6 +157,8 @@ class MovePath(
     val hips: List<WarpPoint>? = null,
     /** Seconds of the clip that show the move; null: the part its state usually shows. */
     val part: ClosedFloatingPointRange<Float>? = null,
+    /** Seconds from when his feet are on the top, so he may run on. */
+    val free: Float = duration,
 ) {
     fun at(time: Float): Vector3f = MotionWarp.sample(points, time).position
     val end: Vector3f get() = points.last().position
@@ -171,7 +173,7 @@ class MovePath(
             val left = 1f - MotionWarp.ease(p.time / seconds)
             WarpPoint(p.time, Vector3f(p.position).fma(left, gap), p.yaw)
         }
-        return MovePath(if (bodyToo) joined(points) else points, duration, hips?.let(::joined), part)
+        return MovePath(if (bodyToo) joined(points) else points, duration, hips?.let(::joined), part, free)
     }
 }
 
@@ -250,7 +252,8 @@ object LedgePlanner {
             else Vector3f(over).lerp(stand, MotionWarp.ease((t - rise) / (duration - rise)))
             WarpPoint(t, p)
         }
-        return MovePath(points, duration)
+        val free = EarlyExit.from(points, tuning.climbInset) { MotionWarp.sample(points, it).position.y - stand.y }
+        return MovePath(points, duration, free = free)
     }
 
     /**
@@ -260,17 +263,22 @@ object LedgePlanner {
      */
     @Suppress("LongParameterList")
     fun climbOn(
-        clip: MoveClip, hold: LedgeHold, built: MovePath, limits: WarpLimits, gap: Float, low: Boolean = false,
+        clip: MoveClip, hold: LedgeHold, built: MovePath, limits: WarpLimits, tuning: LedgeTuning, low: Boolean = false,
     ): MovePath? {
         val rise = built.end.y - built.points.first().position.y
         val part = if (low) clip.lastRise(rise) else clip.part(TraversalState.CLIMB_UP)
         val move = clip.fitted(part, built.duration)
         val window = WarpWindow(MoveClips.TOP, 0f, move.duration, vertical = true)
         val top = MoveClip(move.name, move.duration, move.path, listOf(window))
-        val from = Vector3f(built.points.first().position).fma(HIP_GAP - gap, hold.normal)
+        val from = Vector3f(built.points.first().position).fma(HIP_GAP - tuning.wallGap, hold.normal)
         val points = top.warped(from, hold.yaw, mapOf(MoveClips.TOP to built.end), limits)
         if (points.last().position.distance(built.end) > CLIMB_TOLERANCE) return null
-        return MovePath(built.points, built.duration, hips = points, part = part)
+        val pace = (part.endInclusive - part.start) / built.duration
+        val free = EarlyExit.from(built.points, tuning.climbInset) { time ->
+            val hips = MotionWarp.sample(points, time).position.y
+            hips + (clip.feet?.lift(part.start + time * pace) ?: 0f) - built.end.y
+        }
+        return MovePath(built.points, built.duration, hips = points, part = part, free = free)
     }
 
     /** Weights fade in over the grab and out over the climb; feet and hips only where the wall is there. */

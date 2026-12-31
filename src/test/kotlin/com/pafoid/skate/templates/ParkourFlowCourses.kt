@@ -165,6 +165,11 @@ object ParkourFlowCourses {
         }
     }
 
+    fun lettingGo(base: FlowRun, move: TraversalState) =
+        FlowRun("${base.name}-whole", base.boxes, base.frames, base.from) {
+            if (now.move == move) run(false) else base.drive(this)
+        }
+
     fun early(base: FlowRun, action: String, pressFrame: Int) =
         FlowRun("${base.name}-$action-$pressFrame", base.boxes, base.frames, base.from) {
             base.drive(this)

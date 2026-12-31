@@ -15,6 +15,7 @@ import com.pafoid.skate.engine.gameplay.traversal.MoveClipSource
 import com.pafoid.skate.engine.gameplay.traversal.MovePath
 import com.pafoid.skate.engine.gameplay.traversal.MoveRefusal
 import com.pafoid.skate.engine.gameplay.traversal.OverheadTuning
+import com.pafoid.skate.engine.gameplay.traversal.PressMemory
 import com.pafoid.skate.engine.gameplay.traversal.SideRun
 import com.pafoid.skate.engine.gameplay.traversal.SideWallRunTuning
 import com.pafoid.skate.engine.gameplay.traversal.TraversalBands
@@ -49,6 +50,8 @@ class TraversalComponent(
     var airGrab: Boolean = true,
     /** Seconds after a move ends (a drop, a let-go) before a ledge can be caught in the air again. */
     @Range(min = 0.0, max = 5.0) var regrabDelay: Float = 0.5f,
+    /** Seconds: a jump or crouch pressed this long before a move ends works when it ends. */
+    @Range(min = 0.0, max = 2.0) var pressMemory: Float = 0.3f,
     var stepUp: Boolean = true,
     var wallRun: Boolean = true,
     /** In the air beside a wall, on with [wallRun]. */
@@ -103,6 +106,8 @@ class TraversalComponent(
     /** Where the hands and feet last held a wall or a ladder: a climb onto its top takes them from there. */
     @Transient var grips: List<TraversalGoal> = emptyList()
 
+    @Transient val presses = PressMemory()
+
     @Transient val clipCache: MutableMap<String, MoveClip?> = HashMap()
 
     @Transient var barHold: BarHold? = null
@@ -142,6 +147,7 @@ class TraversalComponent(
         placedFeet = null
         approach = null
         grips = emptyList()
+        presses.clear()
         clipCache.clear()
         overhead = Float.NaN
         groundWidth = Float.NaN

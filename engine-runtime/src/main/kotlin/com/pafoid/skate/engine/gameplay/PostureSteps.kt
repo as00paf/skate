@@ -11,8 +11,14 @@ internal object PostureSteps {
     fun updatePosture(c: LocomotionComponent, input: CharacterInput, current: LocomotionState, dt: Float) {
         val pressed = input.crouch && !c.crouchHeld
         c.crouchHeld = input.crouch
-        val airborne = current == LocomotionState.TAKEOFF || current == LocomotionState.AIR
-        val next = PostureMath.next(c, input, pressed, airborne)
+        val airborne = current == LocomotionState.TAKEOFF || current == LocomotionState.AIR || !input.grounded
+        val early = c.crouchBuffer > 0f
+        c.crouchBuffer = when {
+            !airborne -> 0f
+            pressed -> maxOf(c.crouchBuffer, c.postureTuning.slideBufferTime)
+            else -> (c.crouchBuffer - dt).coerceAtLeast(0f)
+        }
+        val next = PostureMath.next(c, input, pressed || early, airborne)
         if (next == c.posture) {
             c.postureTime += dt
             return

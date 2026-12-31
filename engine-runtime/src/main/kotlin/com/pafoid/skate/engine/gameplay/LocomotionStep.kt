@@ -122,8 +122,10 @@ class LocomotionStep {
         context.magnitude = LocomotionMath.moveMagnitude(input)
         context.moveFactor = BuiltInStats.factor(c.gameObject, BuiltInStats.MOVE_SPEED) * input.moveScale
         c.airborneTime = LocomotionMath.airborneTime(c.airborneTime, input.grounded, dt)
-        c.jumpBuffer = LocomotionMath.jumpBuffer(c.jumpBuffer, input.jumpPressed, dt, c)
-        context.jumpRequested = input.jumpPressed || c.jumpBuffer > 0f
+        val jumpPressed = input.jumpPressed && !c.jumpUsed
+        c.jumpUsed = false
+        c.jumpBuffer = LocomotionMath.jumpBuffer(c.jumpBuffer, jumpPressed, dt, c)
+        context.jumpRequested = jumpPressed || c.jumpBuffer > 0f
 
         machine.restore(c.state, c.stateTime, c.previousState)
         val changed = machine.update(context, dt)
