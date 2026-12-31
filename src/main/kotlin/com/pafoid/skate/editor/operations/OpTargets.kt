@@ -30,6 +30,8 @@ internal object OpTargets {
         return Ref { it.entity(it.scene(scene), path) }
     }
 
+    fun oneEntity(args: OpArgs): Ref<List<GameObject>> = entityRef(args).let { one -> Ref { listOf(one.resolve(it)) } }
+
     inline fun <reified C : Component> componentRef(args: OpArgs, name: String? = null): Ref<C> {
         val entity = entityRef(args)
         val type = C::class.simpleName
