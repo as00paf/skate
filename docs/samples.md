@@ -449,7 +449,7 @@ The course is 20 m wide and runs along -Z, one station per move (`ParkourTemplat
 | `Pole` | -180 | Space at it, W up, Ctrl slides down |
 | `Monkey bars` | -192 | jump under them, W along the 8 m pit |
 | `Swing bar` | -208 | run and jump at it, Space lets go over the 5 m pit |
-| `Side wall` | -222 | run and jump along it, over the 10 m pit |
+| `Side wall` | -222 | run and jump along it, over the 7 m pit |
 | `Goal` | -242 | glowing yellow pad: stops the clock |
 
 Surfaces (AUD-32c, `CourseBox.surface`, set on each block's material): concrete floor, stairs and ledges, a gravel patch between the vault box and the stairs (`Gravel patch`, z -13 to -19), a wooden vault crate, climbing wall and balance beam, brick wall-run walls, metal roofs (`Shimmy roof`, `Ladder platform`) and metal ladder, pole, bars and slide bar, tiled pool. The runner's footsteps and landings play each block's surface (AUD-33; steps in `docs/testing/AUD-32.md`).
