@@ -93,6 +93,7 @@ object FeatureShowcaseTemplate : ProjectTemplate {
         "Assets/Scripts/${ShowcaseSigns.SCRIPT}",
         "Assets/Scripts/${ShowcaseBoards.SCRIPT}",
         "Assets/Scripts/${FeatureShowcase.PANELS_SCRIPT}",
+        "Assets/Scripts/${FeatureShowcase.CHARGE_SCRIPT}",
         "Assets/Scripts/${ShowcaseSettings.SCRIPT}",
         "Assets/Scripts/${ShowcaseClouds.SCRIPT}",
         "Assets/Scripts/${ShowcaseReplay.SCRIPT}",
