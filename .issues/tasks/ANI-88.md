@@ -1,8 +1,8 @@
 id: ANI-88
 title: IK targets per character, and importing clips for a custom skeleton
-status: todo
+status: done
 priority: P1
-assignee: 
+assignee: skate-animation
 deps: ANI-77
 note: 
 created: 2026-12-30
