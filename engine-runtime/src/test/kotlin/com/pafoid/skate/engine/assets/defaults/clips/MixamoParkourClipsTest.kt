@@ -177,7 +177,8 @@ class MixamoParkourClipsTest {
         assertTrue(ok)
         assertEquals(MixamoParkourClips.SKATE_SPECS.filter { it.name != "skate ride" }.map(MixamoParkourClips::reference).toSet() +
             MixamoSwimClips.SPECS.map(MixamoParkourClips::reference) + MixamoParkourClips.reference(MixamoParkourClips.SPECS.single { it.state == "CLIMB_UP" }) +
-            CrouchClips.SPECS.map { it.reference } + postureClips, loaded.toSet())
+            CrouchClips.SPECS.map { it.reference } + postureClips +
+            "engine:Animations/Skate/skate_crouch.skanim", loaded.toSet())
         val machine = animator.stateMachine.orFail()
         for (state in listOf("push", "ollie")) {
             val motion = machine.motionOf(state)
