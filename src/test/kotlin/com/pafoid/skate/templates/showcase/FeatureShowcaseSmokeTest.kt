@@ -68,6 +68,7 @@ import com.pafoid.skate.engine.events.WaterEntered
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.items.ItemSets
 import com.pafoid.skate.engine.gameplay.skate.player.SkateCharacter
+import com.pafoid.skate.engine.gameplay.traversal.TraversalState
 import com.pafoid.skate.engine.getAllChildren
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.net.LoopbackPredictionComponent
@@ -785,20 +786,27 @@ open class FeatureShowcaseSmokeTest {
     @Order(13)
     fun Showcase_Animation_EachTraversalStatePlaysItsOwnClip() {
         val states = MixamoParkourClips.SPECS.filter { it.state != null }
-        assertEquals(TraversalComponent.DEFAULT_ANIMATIONS.keys, states.map { it.state }.toSet(), "every traversal state has a clip")
+        val ladderClipWithIk = setOf(TraversalState.POLE.name, TraversalComponent.POLE_SLIDE)
+        val ownClip = TraversalComponent.DEFAULT_ANIMATIONS.keys - ladderClipWithIk
+        assertEquals(ownClip, states.map { it.state }.toSet(), "every state but the pole's has its own clip")
         val walker = obj(FeatureShowcase.WALKER)
         val requests = walker.requireComponent<TraversalComponent>().animations
-        val clips = walker.requireComponent<Animator>().animations
+        val clips = walker.requireComponent<Animator>().animations.map { it.path.replace('\\', '/') }
+        fun assertWalkerPlays(file: String, state: String) {
+            val request = requests.getValue(state)
+            val found = clips.find { File(it).nameWithoutExtension.contains(request, ignoreCase = true) }
+            assertTrue(found != null && found.endsWith(file), "the Walker plays $file for $state: $found")
+        }
         for (spec in states) {
             if (spec.state in FeatureShowcase.PARKOUR_STATE_ROW) {
                 val animator = obj(FeatureShowcase.PARKOUR_STATE_PREFIX + spec.state).requireComponent<Animator>()
                 val path = animator.currentAnimation.orFail().path.replace('\\', '/')
                 assertTrue(path.endsWith("Parkour/Mixamo/${spec.file}"), "${spec.state}: $path")
             }
-            val request = requests.getValue(spec.state.orFail())
-            val found = clips.find { File(it.path).nameWithoutExtension.contains(request, ignoreCase = true) }
-            assertTrue(found != null && found.path.replace('\\', '/').endsWith(spec.file), "the Walker plays ${spec.file} for ${spec.state}: ${found?.path}")
+            assertWalkerPlays(spec.file, spec.state.orFail())
         }
+        val ladder = states.single { it.state == TraversalState.LADDER.name }
+        ladderClipWithIk.forEach { assertWalkerPlays(ladder.file, it) }
     }
 
     @Test
