@@ -1,6 +1,6 @@
 id: AND-46
 title: Trails on meshes on a phone: time and look
-status: doing
+status: done
 priority: P3
 assignee: skate-android
 deps: REN-158
