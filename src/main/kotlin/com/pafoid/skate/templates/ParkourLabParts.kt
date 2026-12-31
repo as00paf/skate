@@ -56,6 +56,11 @@ internal object ParkourLabParts {
         .addComponent(body)
         .addComponent(BoxCollider3D(Vector3f(1f)))
 
+    fun floor(slab: ParkourTiles.Slab) = GameObject(slab.name)
+        .addComponent(Transform(slab.center, slab.half))
+        .addComponent(static())
+        .addComponent(BoxCollider3D(Vector3f(1f)))
+
     fun water(pool: LabPool) = GameObject("Water")
         .addComponent(Transform(pool.hole.center.setComponent(1, pool.surface)))
         .addComponent(WaterComponent(

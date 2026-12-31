@@ -39,6 +39,7 @@ import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.ecs.components.WaterMaterials
 import com.pafoid.skate.engine.ecs.components.WaterPreset
+import com.pafoid.skate.engine.ecs.config.FogMode
 import com.pafoid.skate.engine.gameplay.CharacterActions
 import com.pafoid.skate.engine.gameplay.LandingMath
 import com.pafoid.skate.engine.gameplay.WaterResponse
@@ -54,6 +55,7 @@ import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
 import com.pafoid.skate.engine.ui.ActionPlaceholders
 import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
+import com.pafoid.skate.engine.ui.UIImageComponent
 import com.pafoid.skate.engine.ui.UITextComponent
 import org.joml.Vector3f
 import org.joml.Vector4f
@@ -194,6 +196,7 @@ object ParkourTemplate : ProjectTemplate {
     ) {
         val center: Vector3f get() = Vector3f(min).add(max).mul(0.5f)
         val half: Vector3f get() = Vector3f(max).sub(min).mul(0.5f)
+        internal val slab get() = ParkourTiles.Slab(name, min, max)
     }
 
     data class Station(val move: String, val obstacle: String, val faceZ: Float)
@@ -218,7 +221,8 @@ object ParkourTemplate : ProjectTemplate {
         Station("SIDE_WALL_RUN", SIDE_WALL, SIDE_WALL_Z),
     )
 
-    private val FLOOR = Vector4f(0.5f, 0.52f, 0.56f, 1f)
+    internal val FLOOR = Vector4f(0.5f, 0.52f, 0.56f, 1f)
+    private val HAZE = Vector3f(0.78f, 0.85f, 0.92f)
     private val ORANGE = Vector4f(0.85f, 0.5f, 0.2f, 1f)
     private val STONE = Vector4f(0.6f, 0.58f, 0.52f, 1f)
     private val BLUE = Vector4f(0.35f, 0.55f, 0.75f, 1f)
@@ -418,7 +422,7 @@ object ParkourTemplate : ProjectTemplate {
     )
     override val ownFiles = listOf(
         "Assets/Scripts/$SCRIPT_FILE", "Assets/Scripts/${ParkourLab.SCRIPT_FILE}", ProjectActionSet.DEFAULT_PATH,
-    )
+    ) + ParkourTiles.PATHS
 
     override val inputActions = ProjectActionSet(
         actions = listOf(
@@ -434,6 +438,7 @@ object ParkourTemplate : ProjectTemplate {
             val input = ParkourTemplate::class.java.getResourceAsStream(resource) ?: error("Missing resource $resource")
             input.use { source -> script.outputStream().use { source.copyTo(it) } }
         }
+        ParkourTiles.write(ctx.assetsDir)
         TemplateStrings.write(ctx.assetsDir, strings + ParkourLabTexts.strings)
         ParkourLabScenarios.write(ctx.projectDir)
     }
@@ -475,17 +480,23 @@ object ParkourTemplate : ProjectTemplate {
             .also { t -> t.requireComponent<UITextComponent>().args = listOf("0:00.0") })
         it.addChild(text("BestText", "parkour.best", 90f, 34f, anchorX = 0f, x = 40f)
             .also { t -> t.requireComponent<UITextComponent>().args = listOf("-") })
-        it.addChild(text("HintText", "parkour.ready", 160f, 36f, Vector4f(0.85f, 0.95f, 1f, 1f)))
-        it.addChild(text("LabTitle", "parkour.ready", 160f, 36f, YELLOW))
-        it.addChild(text("LabExpect", "parkour.ready", 210f, 30f))
+        it.addChild(text("HintText", "parkour.ready", 160f, 36f, Vector4f(0.85f, 0.95f, 1f, 1f)).onPanel(1440f))
+        it.addChild(text("LabTitle", "parkour.ready", 160f, 36f, YELLOW).onPanel(1000f))
+        it.addChild(text("LabExpect", "parkour.ready", 160f + 36f * 1.4f, 30f).onPanel(1000f))
     }
 
     fun course(prefabs: PrefabsGenerator, scripts: String? = null): Scene {
         val scene = Scene(SCENE_NAME)
-        scene.addComponent(EnvironmentComponent(skyTexture = Texture(filePath = EngineDefaults.Textures.SKY_HDRI), renderFog = false))
+        scene.addComponent(EnvironmentComponent(
+            skyTexture = Texture(filePath = EngineDefaults.Textures.SKY_HDRI), fogColor = Vector3f(HAZE),
+            fogMode = FogMode.EXP2, fogDensity = 0.012f, fogHeightFalloff = 0.02f,
+        ))
             .addComponent(ScenePhysicsComponent())
         scene.addChild(SceneSun.create())
-        COURSE.forEach { scene.addChild(solid(it)) }
+        COURSE.forEach { box ->
+            scene.addChild(if (box.color == FLOOR) ParkourLabParts.floor(box.slab) else solid(box))
+        }
+        if (scripts != null) scene.addChild(ParkourTiles.ground())
         scene.addChild(ParkourLabScene.build(scripts?.let { File(it, ParkourLab.SCRIPT_FILE).path }))
         scene.addChild(pool())
         val goalMin = Vector3f(-GOAL_HALF, 0f, GOAL_Z - GOAL_HALF)
@@ -537,3 +548,8 @@ object ParkourTemplate : ProjectTemplate {
 }
 
 private infix fun ParkourTemplate.CourseBox.of(surface: String) = copy(surface = surface)
+
+private fun GameObject.onPanel(width: Float) = apply {
+    requireComponent<UIElementComponent>().width = width
+    addComponent(UIImageComponent(tint = Vector4f(0.04f, 0.05f, 0.08f, 0.78f)))
+}

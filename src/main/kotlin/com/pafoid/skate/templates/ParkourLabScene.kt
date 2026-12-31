@@ -27,7 +27,7 @@ internal object ParkourLabScene {
     fun build(scriptPath: String?): GameObject {
         val lab = GameObject(ParkourLab.NAME).addComponent(Transform())
         val mover = scriptPath?.let { File(it).resolveSibling(ParkourLab.MOVER_FILE).path }
-        ground().forEach(lab::addChild)
+        GROUND.forEach { lab.addChild(ParkourLabParts.floor(it)) }
         ParkourLab.ROWS.forEachIndexed { r, row ->
             val parent = GameObject("${r + 1} ${row.title}").addComponent(Transform())
             parent.addChild(sign(r, row))
@@ -41,7 +41,9 @@ internal object ParkourLabScene {
         return lab
     }
 
-    private fun ground(): List<GameObject> {
+    val GROUND: List<ParkourTiles.Slab> by lazy(::ground)
+
+    private fun ground(): List<ParkourTiles.Slab> {
         val start = ParkourTemplate.FLOOR_START_Z
         val lab = Rect(ParkourLab.LEFT, ParkourLab.RIGHT, ParkourLab.FAR, start)
         val bridge = Rect(ParkourLab.RIGHT, -ParkourTemplate.HALF_WIDTH, -BRIDGE, start)
@@ -53,7 +55,7 @@ internal object ParkourLabScene {
             dug("Lines", listOf(lines, yard), ParkourLines.PLACES)
     }
 
-    private fun dug(name: String, rects: List<Rect>, places: List<LabPlace>): List<GameObject> {
+    private fun dug(name: String, rects: List<Rect>, places: List<LabPlace>): List<ParkourTiles.Slab> {
         val holes = places.flatMap { place ->
             val at = place.origin
             place.station.holes.map {
@@ -61,17 +63,12 @@ internal object ParkourLabScene {
             }
         }
         val floor = holes.fold(rects) { left, (hole, _) -> left.flatMap { it.without(hole) } }
-        return floor.mapIndexed { i, rect -> slab("$name floor $i", rect, -ParkourLines.GROUND, 0f, GROUND) } +
-            holes.mapIndexed { i, (rect, bottom) ->
-                slab("$name pit $i", rect, -ParkourLines.GROUND - 0.5f, bottom, PIT_FLOOR)
-            }
+        return floor.mapIndexed { i, rect -> slab("$name floor $i", rect, -ParkourLines.GROUND, 0f) } +
+            holes.mapIndexed { i, (rect, bottom) -> slab("$name pit $i", rect, -ParkourLines.GROUND - 0.5f, bottom) }
     }
 
-    private fun slab(name: String, rect: Rect, bottom: Float, top: Float, color: Vector4f): GameObject {
-        val center = Vector3f((rect.left + rect.right) / 2f, (bottom + top) / 2f, (rect.far + rect.near) / 2f)
-        val half = Vector3f((rect.right - rect.left) / 2f, (top - bottom) / 2f, (rect.near - rect.far) / 2f)
-        return ParkourLabParts.solid(name, Transform(center, half), color)
-    }
+    private fun slab(name: String, rect: Rect, bottom: Float, top: Float) =
+        ParkourTiles.Slab(name, Vector3f(rect.left, bottom, rect.far), Vector3f(rect.right, top, rect.near))
 
     private fun station(place: LabPlace, mover: String?): GameObject {
         val (name, station) = place.name to place.station
@@ -113,7 +110,5 @@ internal object ParkourLabScene {
     private const val SIGN_HEIGHT = 3f
     private const val SIGN_X = -13.5f
 
-    private val GROUND = Vector4f(0.62f, 0.62f, 0.64f, 1f)
-    private val PIT_FLOOR = Vector4f(0.4f, 0.41f, 0.44f, 1f)
     private val INK = Vector4f(0.08f, 0.09f, 0.12f, 1f)
 }

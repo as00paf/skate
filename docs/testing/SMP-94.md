@@ -32,14 +32,16 @@ ones past it, yellow ones are climbed and purple ones move.
 
 On a gamepad the D-pad does the same: left and right for stations, up and down for rows.
 
-The HUD text has no dark panel yet (the look is the
-last step of the plan).
+The look: the ground is tiles of 1 m, in the pits too, so a length can be counted; far rows fade in haze; the HUD's hint, and
+a station's title and second line, stand on a dark panel and can be read in front of a yellow wall (6.2: press **6**, Page Down).
 
 ## All stations without playing
 
 `skate test <project>` plays all 158 stations with the keys above and fails when one does not end as its label says.
 
 ## Pictures
+
+![The look: tiles, haze, panels; one in French](SMP-94/look.jpg)
 
 ![Start, slopes, vault, walls](SMP-94/rows.jpg)
 
@@ -52,6 +54,9 @@ last step of the plan).
 ![Line A, line B, yard](SMP-94/lines.jpg)
 
 ## Run by the agent (2026-12-31)
+
+The look: an exported game in a window (1920 x 1200), in English and French, ten stations and the start. Frame rate without a cap on
+this PC, jumping between rows: median 3.75 ms a frame, 1% low 88 fps.
 
 Rows 5 to 12: an exported game in a window, `docs/testing/SMP-94-rows.jsonl` in English and `SMP-94-moves.jsonl` in French, and all 158
 stations headless on Bullet. Not run: a gamepad, the rows on Jolt, and steps 9 to 11 by hand (walking about and jumping on the platform).

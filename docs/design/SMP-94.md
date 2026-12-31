@@ -142,6 +142,7 @@ shards share. Together in one run they took 14 to 44 s each (31 December 2026); 
 1. Done: ground, teleport, labels, rows 1 to 4 and their scenarios; the values marked * measured.
 2. Done: lines A and B and the yard, first because ANI-90 needs them.
 3. Done: rows 5 to 12 and their scenarios.
-4. The look: grid tiles in metres, haze, tiled pit bottoms, dark hint panel, pictures, 60 fps at 1080p.
+4. Done: the look. `ParkourTiles` writes the ground of the course and the test area as one model with 1 m tiles; the floor's
+   entities keep only their colliders. Haze, dark panels behind the HUD's lines, 1% low 88 fps at 1920 x 1200.
 
 Each step can land on its own.

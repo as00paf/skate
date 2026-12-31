@@ -429,6 +429,8 @@ The runner uses engine components only: a character body, `PlayerController`, `L
 
 Controls: the engine's character actions, with their gamepad defaults: W A S D move (camera-relative), Shift run, Space jump / vault / grab / climb, Left Ctrl crouch / slide / crawl / let go; R or gamepad Y restart (`parkour.restart`, a project action in `Assets/Data/input.actions.json`).
 
+The ground of the course and of the test area is drawn by one model with tiles of 1 m (`ParkourTiles`), so lengths can be counted; its entities hold only the colliders.
+
 The course is 20 m wide and runs along -Z, one station per move (`ParkourTemplate.STATIONS`). An obstacle's name says what to do at it:
 
 | Station | z | What to do |
