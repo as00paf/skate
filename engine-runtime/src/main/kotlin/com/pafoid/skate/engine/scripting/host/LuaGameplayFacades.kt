@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.scripting.host
 
 import com.pafoid.skate.engine.scripting.api.ScriptAudioSource
+import com.pafoid.skate.engine.scripting.api.ScriptCharacter
 import com.pafoid.skate.engine.scripting.api.ScriptClouds
 import com.pafoid.skate.engine.scripting.api.ScriptDestructible
 import com.pafoid.skate.engine.scripting.api.ScriptEntity
@@ -16,9 +17,9 @@ import org.luaj.vm2.Varargs
 import org.luaj.vm2.lib.VarArgFunction
 
 /**
- * Lua tables of the ragdoll, destructible, particle emitter, clouds, audio source, follow camera and mount rider
- * facades. Functions are called with a dot (`ragdoll.goLimp()`); [toLua] and [fromLua] turn entities into the host's
- * entity tables and back.
+ * Lua tables of the ragdoll, character, destructible, particle emitter, clouds, audio source, follow camera and mount
+ * rider facades. Functions are called with a dot (`ragdoll.goLimp()`); [toLua] and [fromLua] turn entities into the
+ * host's entity tables and back.
  */
 internal class LuaGameplayFacades(
     private val toLua: (ScriptEntity) -> LuaValue,
@@ -26,6 +27,7 @@ internal class LuaGameplayFacades(
 ) {
     fun wrap(component: Any?): LuaValue? = when (component) {
         is ScriptRagdoll -> ragdoll(component)
+        is ScriptCharacter -> character(component)
         is ScriptDestructible -> destructible(component)
         is ScriptParticleEmitter -> particles(component)
         is ScriptClouds -> clouds(component)
@@ -203,6 +205,16 @@ internal class LuaGameplayFacades(
 
     private fun bool(b: Boolean): LuaValue = LuaBoolean.valueOf(b)
     private fun num(f: Float): LuaValue = LuaDouble.valueOf(f.toDouble())
+}
+
+private fun character(c: ScriptCharacter): LuaTable = object : LuaTable() {
+    override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
+        "traversal" -> LuaValue.valueOf(c.traversal)
+        "posture" -> LuaValue.valueOf(c.posture)
+        "swim" -> LuaValue.valueOf(c.swim)
+        "grounded" -> LuaBoolean.valueOf(c.grounded)
+        else -> super.get(key)
+    }
 }
 
 private fun destructible(d: ScriptDestructible): LuaTable = object : LuaTable() {
