@@ -2,7 +2,6 @@ package com.pafoid.skate.templates
 
 import com.pafoid.skate.editor.operations.OpResult
 import com.pafoid.skate.editor.operations.ProjectLifecycleOps
-import com.pafoid.skate.editor.operations.ScenarioFiles
 import com.pafoid.skate.editor.operations.ScenarioOps
 import com.pafoid.skate.editor.operations.emptyHeadlessEditorSession
 import kotlinx.serialization.json.buildJsonObject
@@ -12,7 +11,7 @@ import org.junit.jupiter.api.Test
 import java.io.File
 import kotlin.io.path.createTempDirectory
 
-class ParkourLabTest {
+abstract class ParkourLabRows(private val rows: IntRange) {
     @Test
     fun `every row's scenario passes in a new project`() {
         val dir = createTempDirectory("skate-parkour-lab").toFile()
@@ -25,9 +24,9 @@ class ParkourLabTest {
                 put("copyEngineDefaults", false)
             })
             assertTrue(created is OpResult.Ok, "$created")
-            val scenarios = dir.walkTopDown().map(File::getPath)
-                .filter { it.endsWith(ScenarioFiles.EXTENSION) }.toList()
-            assertTrue(scenarios.size == ParkourLab.ROWS.size, "$scenarios")
+            val names = ParkourLabScenarios.files().keys.toList().slice(rows.first - 1 until rows.last)
+            val scenarios = dir.walkTopDown().filter { it.name in names }.map(File::getPath).toList()
+            assertTrue(scenarios.size == rows.count(), "$scenarios")
             val result = ScenarioOps.run.invoke(session, buildJsonObject {
                 put("scenarios", scenarios.joinToString(","))
             })
@@ -38,3 +37,11 @@ class ParkourLabTest {
         }
     }
 }
+
+class ParkourLabRows1To3Test : ParkourLabRows(1..3)
+
+class ParkourLabRows4To6Test : ParkourLabRows(4..6)
+
+class ParkourLabRows7To9Test : ParkourLabRows(7..9)
+
+class ParkourLabRowsFrom10Test : ParkourLabRows(10..ParkourLab.ROWS.size)

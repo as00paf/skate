@@ -133,9 +133,9 @@ station: he ended over the block, on it or, past the limit, in front of it and a
 expect today's result, so a fix shows as a changed check. The lines have no scenario
 file: its presses are at fixed frames, so any faster or slower move would break the rest of the line, and ANI-90 will
 change most of them. `ParkourLinesTest` presses by place instead, and checks the order of the moves, the end and the
-time; it also does every move once in the yard. Today's stations keep their tests. The 12 files are about 49,000 frames:
-`ParkourLabTest` took 68 to 82 s on a quiet machine and 122 to 150 s while the herd was building. To stay under 90 s, CI can play only the
-stations with an orange or red block (21,000 frames) and leave the green ones to `skate test`.
+time; it also does every move once in the yard. Today's stations keep their tests. The 12 files are about 49,000 frames,
+and CI plays every station: `ParkourLabRowsTest.kt` has four classes, rows 1 to 3, 4 to 6, 7 to 9 and 10 to 12, which CI's
+shards share. Together in one run they took 14 to 44 s each (31 December 2026); the first ones also compile the scripts.
 
 ## 7. Build order
 
