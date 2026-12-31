@@ -19,22 +19,48 @@ import java.io.File
 internal object WeaponModels {
     private const val RESOURCES = "/templates/fps/models"
     private const val PISTOL = "Pistol.glb"
-    private const val RIFLE = "Rifle.glb"
+    private const val BOLT_ACTION = "Rifle.glb"
+    private const val RIFLE = "AssaultRifle.glb"
+    private const val SMG = "Smg.glb"
+    private const val SHOTGUN = "Shotgun.glb"
 
-    private class Credit(val file: String, val slug: String, val title: String)
+    private val CC0 = LedgerLicense("CC0-1.0", "https://creativecommons.org/publicdomain/zero/1.0/")
+
+    private class Credit(val files: List<String>, val work: LedgerEntry)
+
+    private fun polyHaven(file: String, slug: String, title: String) = Credit(
+        listOf(file),
+        LedgerEntry(
+            assetIds = emptyList(), provider = "polyhaven", sourceId = slug, variant = "gltf-1k", title = title,
+            sourceUrl = "https://polyhaven.com/a/$slug", authors = listOf(LedgerAuthor("Mateusz Sadek")), license = CC0,
+            modifications = listOf("One gun kept from the set, merged into one mesh, textures reduced to 512 px"),
+            retrievedAt = "2026-12-23T00:00:00Z",
+        ),
+    )
 
     private val CREDITS = listOf(
-        Credit(PISTOL, "service_pistol", "Service Pistol"),
-        Credit(RIFLE, "bolt_action_rifle_7_62", "Bolt Action Rifle 7.62"),
+        polyHaven(PISTOL, "service_pistol", "Service Pistol"),
+        polyHaven(BOLT_ACTION, "bolt_action_rifle_7_62", "Bolt Action Rifle 7.62"),
+        Credit(
+            listOf(RIFLE, SMG, SHOTGUN),
+            LedgerEntry(
+                assetIds = emptyList(), provider = "quaternius", sourceId = "50-lowpoly-guns",
+                variant = "Ultimate Gun Pack by Quaternius.zip", title = "Ultimate Guns Pack",
+                sourceUrl = "https://quaternius.itch.io/50-lowpoly-guns",
+                authors = listOf(LedgerAuthor("Quaternius", "https://quaternius.com")), license = CC0,
+                modifications = listOf("Three guns converted from OBJ to GLB, turned to face +Z and scaled to metres"),
+                retrievedAt = "2026-12-30T00:00:00Z",
+            ),
+        ),
     )
 
     private val FILES: Map<String, String> = mapOf(
         WeaponSamples.PISTOL to PISTOL,
         WeaponSamples.RIFLE to RIFLE,
-        WeaponSamples.SNIPER to RIFLE,
-        WeaponSamples.SHOTGUN to "Shotgun.obj",
+        WeaponSamples.SNIPER to BOLT_ACTION,
+        WeaponSamples.SHOTGUN to SHOTGUN,
         WeaponSamples.LAUNCHER to "Launcher.obj",
-        WeaponSamples.SMG to "Smg.obj",
+        WeaponSamples.SMG to SMG,
         WeaponSamples.ROCKET to "RocketLauncher.obj",
         WeaponSamples.FRAG to "Frag.obj",
         WeaponSamples.FLASH to "Flash.obj",
@@ -51,7 +77,7 @@ internal object WeaponModels {
         val models = File(projectDir, "Assets/${AssetFolder.MODELS.dirName}").also { it.mkdirs() }
         DRAWN.forEach { (name, draw) -> draw().write(File(models, name)) }
         val ledger = CREDITS.fold(AttributionLedger.load(projectDir)) { ledger, credit ->
-            ledger.upsert(entry(credit, copy(credit.file, models)))
+            ledger.upsert(entry(credit, credit.files.map { copy(it, models) }))
         }
         AttributionLedger.save(projectDir, ledger)
     }
@@ -86,17 +112,8 @@ internal object WeaponModels {
         return id
     }
 
-    private fun entry(credit: Credit, id: AssetId) = LedgerEntry(
-        assetIds = listOf(id.value),
-        provider = "polyhaven",
-        sourceId = credit.slug,
-        variant = "gltf-1k",
-        title = credit.title,
-        sourceUrl = "https://polyhaven.com/a/${credit.slug}",
-        authors = listOf(LedgerAuthor("Mateusz Sadek")),
-        license = LedgerLicense("CC0-1.0", "https://creativecommons.org/publicdomain/zero/1.0/"),
-        modifications = listOf("One gun kept from the set, merged into one mesh, textures reduced to 512 px"),
-        retrievedAt = "2026-12-23T00:00:00Z",
-        folders = listOf("Assets/${AssetFolder.MODELS.dirName}/${credit.file}"),
+    private fun entry(credit: Credit, ids: List<AssetId>) = credit.work.copy(
+        assetIds = ids.map { it.value },
+        folders = credit.files.map { "Assets/${AssetFolder.MODELS.dirName}/$it" },
     )
 }

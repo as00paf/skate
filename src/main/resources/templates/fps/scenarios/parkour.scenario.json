@@ -1,0 +1,23 @@
+{
+  "name": "FPS parkour: the player vaults the 1.1 m block and climbs onto the 2.5 m ledge",
+  "scene": "Range",
+  "frames": 400,
+  "input": [
+    {"frame": 5, "action": "moveX", "value": 1},
+    {"frame": 5, "action": "sprint", "press": true},
+    {"frame": 118, "action": "moveX", "value": 0},
+    {"frame": 118, "action": "sprint", "press": false},
+    {"frame": 190, "action": "sprint", "press": true},
+    {"frame": 190, "action": "moveY", "value": 1},
+    {"frame": 325, "action": "jump", "press": true},
+    {"frame": 360, "action": "jump", "press": false},
+    {"frame": 390, "action": "sprint", "press": false},
+    {"frame": 390, "action": "moveY", "value": 0}
+  ],
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "Player": {"min": [-16, 2.4, 15.1], "max": [-14.5, 2.6, 19]}
+    }
+  }
+}

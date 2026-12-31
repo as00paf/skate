@@ -9,14 +9,19 @@ internal object WeaponGrips {
 
     fun of(weapon: String): HeldWeaponComponent = when (weapon) {
         WeaponSamples.PISTOL -> pistol()
-        WeaponSamples.RIFLE, WeaponSamples.SNIPER -> boltAction(weapon)
+        WeaponSamples.RIFLE -> long(
+            weapon, WeaponClass.RIFLE, Vector3f(-0.018f, 0f, -0.002f), Vector3f(0f, 0.065f, 0.3f),
+            sight = Vector3f(0f, 0.146f, 0.12f), magazine = Vector3f(0f, -0.05f, 0.2f),
+        ).also { it.mainGripRotation.x = 10f }
+        WeaponSamples.SNIPER -> boltAction(weapon)
         WeaponSamples.SHOTGUN -> long(
-            weapon, WeaponClass.SHOTGUN, Vector3f(-0.021f, -0.062f, -0.145f), Vector3f(0f, -0.014f, 0.19f),
-            sight = Vector3f(0f, 0.075f, -0.02f), magazine = Vector3f(0f, -0.03f, 0f),
-        )
-        WeaponSamples.SMG -> long(
-            weapon, WeaponClass.SMG, Vector3f(-0.019f, -0.07f, -0.075f), Vector3f(0f, -0.012f, 0.14f),
-            sight = Vector3f(0f, 0.082f, 0.02f), magazine = Vector3f(0f, -0.15f, 0.035f),
+            weapon, WeaponClass.SHOTGUN, Vector3f(-0.017f, -0.004f, -0.012f), Vector3f(0f, -0.022f, 0.315f),
+            sight = Vector3f(0f, 0.072f, 0.3f), magazine = Vector3f(0f, -0.025f, 0.13f),
+        ).also { it.mainGripRotation.x = 25f }
+        WeaponSamples.SMG -> HeldWeaponComponent(
+            weapon, WeaponClass.SMG,
+            mainGrip = Vector3f(-0.02f, -0.015f, -0.002f), supportGrip = Vector3f(0.02f, -0.012f, 0.226f),
+            sight = Vector3f(0f, 0.121f, 0.1f), magazine = Vector3f(0f, -0.09f, 0.115f),
         )
         WeaponSamples.LAUNCHER -> foregrip(weapon, Vector3f(-0.02f, -0.09f, -0.085f), Vector3f(0.02f, -0.06f, 0.205f))
         WeaponSamples.ROCKET -> foregrip(weapon, Vector3f(-0.02f, -0.1f, -0.09f), Vector3f(0.02f, -0.1f, 0.13f))

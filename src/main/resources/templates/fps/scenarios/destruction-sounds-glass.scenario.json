@@ -1,0 +1,18 @@
+{
+  "name": "FPS destruction sounds: a pistol shot breaks the glass pane, whose pieces make the sound of glass",
+  "scene": "Range",
+  "frames": 130,
+  "input": [
+    {"frame": 5, "action": "moveX", "value": -1},
+    {"frame": 5, "action": "sprint", "press": true},
+    {"frame": 79, "action": "moveX", "value": 0},
+    {"frame": 79, "action": "sprint", "press": false},
+    {"frame": 110, "action": "fps.fire", "tap": true}
+  ],
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "Range_Glass (remains)": {"min": [8, -0.1, 6.5], "max": [12, 2.2, 12]}
+    }
+  }
+}

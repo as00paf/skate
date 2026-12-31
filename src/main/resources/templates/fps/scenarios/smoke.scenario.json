@@ -1,0 +1,22 @@
+{
+  "name": "FPS smoke: the cloud hides the player, so the shooter comes through it (without it, it stops at z 0 and shoots)",
+  "scene": "Arena",
+  "frames": 480,
+  "input": [
+    {"frame": 5, "action": "moveX", "value": 1},
+    {"frame": 5, "action": "sprint", "press": true},
+    {"frame": 57, "action": "moveX", "value": 0},
+    {"frame": 57, "action": "sprint", "press": false},
+    {"frame": 75, "action": "moveY", "value": -1},
+    {"frame": 130, "action": "moveY", "value": 0},
+    {"frame": 135, "action": "weapon.thrown", "tap": true},
+    {"frame": 160, "action": "fps.fire", "tap": true}
+  ],
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "Area smoke": {"at": [-7.1, 0, -6], "within": 1},
+      "Enemy_1_2": {"min": [-10, -0.1, -14], "max": [-6.5, 0.2, -5.5]}
+    }
+  }
+}

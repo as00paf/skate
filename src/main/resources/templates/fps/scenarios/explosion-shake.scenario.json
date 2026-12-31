@@ -1,0 +1,20 @@
+{
+  "name": "FPS explosions: a launcher shell at the own feet shakes the view",
+  "scene": "Range",
+  "frames": 106,
+  "input": [
+    {"frame": 3, "action": "fps.next", "tap": true},
+    {"frame": 7, "action": "fps.next", "tap": true},
+    {"frame": 11, "action": "fps.next", "tap": true},
+    {"frame": 50, "action": "lookY", "value": 0.45},
+    {"frame": 90, "action": "lookY", "value": 0},
+    {"frame": 100, "action": "fps.fire", "tap": true}
+  ],
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "Explosion:light": {"min": [-0.5, null, 1], "max": [0.5, null, 3.5]},
+      "Camera": {"min": [null, 1.615, null], "max": [null, null, null]}
+    }
+  }
+}

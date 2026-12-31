@@ -1,0 +1,14 @@
+{
+  "name": "FPS target range: T goes from the arena to the range",
+  "scene": "Arena",
+  "frames": 120,
+  "input": [
+    {"frame": 30, "action": "fps.range", "tap": true}
+  ],
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "Range_Ledge": {"at": [-15.25, 1.25, 17], "within": 0.01}
+    }
+  }
+}
