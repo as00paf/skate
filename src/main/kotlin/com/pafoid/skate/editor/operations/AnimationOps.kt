@@ -3,6 +3,7 @@ package com.pafoid.skate.editor.operations
 import com.pafoid.skate.editor.animation.clipeditor.ClipDocument
 import com.pafoid.skate.editor.animation.controllereditor.ControllerDocument
 import com.pafoid.skate.editor.commands.Command
+import com.pafoid.skate.editor.commands.CompositeCommand
 import com.pafoid.skate.editor.commands.animation.ClipEditCommand
 import com.pafoid.skate.editor.commands.animation.ControllerAction
 import com.pafoid.skate.editor.commands.animation.ControllerEditCommand
@@ -129,27 +130,22 @@ object AnimationOps {
         }
     }
 
-    fun applyAnimation(
-        gameObject: GameObject,
-        animation: Animation,
-        logger: LoggerService,
-        skipMissingBones: Boolean,
-        execute: (Command) -> Unit,
-    ): ApplyAnimationCommand = ApplyAnimationCommand(gameObject, animation, logger, skipMissingBones).also(execute)
+    class ClipOffer(val clip: Animation, val targets: List<GameObject>, val missingBones: List<String>)
 
-    class ClipOffer(val clip: Animation, val missingBones: List<String>)
-
-    fun offers(gameObject: GameObject, clips: List<Animation>, logger: LoggerService): List<ClipOffer> =
+    fun offers(targets: List<GameObject>, clips: List<Animation>, logger: LoggerService): List<ClipOffer> =
         clips.mapNotNull { clip ->
-            val without = ApplyAnimationCommand(gameObject, clip, logger, skipMissingBones = true)
-            when {
-                ApplyAnimationCommand(gameObject, clip, logger).wouldApply() -> ClipOffer(clip, emptyList())
-                without.wouldApply() -> ClipOffer(clip, without.missingBones)
-                else -> null
-            }
+            val checks = targets.associateWith { ApplyAnimationCommand(it, clip, logger, skipMissingBones = true) }
+                .filterValues { it.wouldApply() }
+            val refused = checks.filterKeys { !ApplyAnimationCommand(it, clip, logger).wouldApply() }
+            val missing = refused.values.flatMap { it.missingBones }.distinct()
+            if (checks.isEmpty()) null else ClipOffer(clip, checks.keys.toList(), missing)
         }
 
-    data class Apply(val entity: Ref<GameObject>, val animation: Ref<Animation>, val skipMissingBones: Boolean = false)
+    data class Apply(
+        val entities: Ref<List<GameObject>>,
+        val animation: Ref<Animation>,
+        val skipMissingBones: Boolean = false,
+    )
 
     val apply = object : Operation<Apply>(
         "animation.apply", "Adds an animation to an entity's Animator (and the Animator if it has none); the entity needs a skeleton", OpKind.EDIT,
@@ -177,14 +173,18 @@ object AnimationOps {
                 (if (name == null) animations.firstOrNull() else animations.firstOrNull { it.name == name })
                     ?: throw OpFailure("No animation${name?.let { " '$it'" }.orEmpty()} in ${file.name} (has: $names)")
             }
-            return Apply(entityRef(args), animation, args.optBool("skipMissingBones") ?: false)
+            val entity = entityRef(args)
+            return Apply(Ref { listOf(entity.resolve(it)) }, animation, args.optBool("skipMissingBones") ?: false)
         }
         override fun run(session: EditorSession, args: Apply): OpResult {
-            val entity = args.entity.resolve(session)
+            val entities = args.entities.resolve(session)
             val animation = args.animation.resolve(session)
             val logger = session.engine.logger
-            val command = applyAnimation(entity, animation, logger, args.skipMissingBones, session::execute)
-            val skipped = command.missingBones
+            val commands = entities.map { ApplyAnimationCommand(it, animation, logger, args.skipMissingBones) }
+            val steps = commands.map { command -> { command } }
+            val all = commands.singleOrNull() ?: CompositeCommand("command.CompositeCommand.apply_animation", steps)
+            session.execute(all)
+            val skipped = commands.flatMap { it.missingBones }.distinct()
             return OpResult.Ok(buildJsonObject {
                 put("changed", true)
                 if (skipped.isNotEmpty()) put("skippedBones", JsonArray(skipped.map(::JsonPrimitive)))

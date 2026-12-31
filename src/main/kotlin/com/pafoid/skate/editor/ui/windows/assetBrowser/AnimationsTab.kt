@@ -1,11 +1,16 @@
 package com.pafoid.skate.editor.ui.windows.assetBrowser
 
+import com.pafoid.skate.editor.animation.AnimatorControllerCatalog
 import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.imgui.ContextMenu
+import com.pafoid.skate.editor.imgui.EditorToast
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.contextPopupId
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.tipped
+import com.pafoid.skate.editor.imgui.tippedWith
+import com.pafoid.skate.editor.systems.skeletonOf
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
@@ -37,10 +42,7 @@ class AnimationsTab(
                 previewAnimation(file)
             }
             ImGui.separator()
-            if (stringManager.tipped(ImGui.menuItem("${Icons.CHECK} ${stringManager.getString("context.asset_browser.apply_to_selected")}"), "context.asset_browser.apply_to_selected")) {
-                applyAnimationToSelected(entry.path)
-            }
-            ImGui.separator()
+            if (!AnimatorControllerCatalog.isController(file.name)) applyItem(entry.path)
             if (stringManager.tipped(ImGui.menuItem("${Icons.FOLDER} ${stringManager.getString("context.asset_browser.show_in_folder")}"), "context.asset_browser.show_in_folder")) {
                 Desktop.getDesktop().open(file.parentFile)
             }
@@ -73,7 +75,20 @@ class AnimationsTab(
         engine.logger.logEditor("Preview animation: ${file.name} (not yet implemented)")
     }
     
-    private fun applyAnimationToSelected(animationPath: String) {
-        engine.logger.logEditor("Apply animation to selected not yet implemented: $animationPath")
+    private fun applyItem(path: String) {
+        val targets = engine.sceneManager.currentScene?.selectedGameObjects.orEmpty().filter { skeletonOf(it) != null }
+        val label = "${Icons.CHECK} ${stringManager.getString("context.asset_browser.apply_to_selected")}"
+        val tooltip = if (targets.isEmpty()) "no_skeleton" else "tooltip"
+        val clicked = ImGui.menuItem(label, null, false, targets.isNotEmpty())
+        if (stringManager.tippedWith(clicked, "context.asset_browser.apply_animation.$tooltip")) {
+            val animation = animationOf(path)
+            if (animation != null) {
+                EditorViews.objects.applyAnimation(animation, targets)
+            } else {
+                val message = stringManager.getString("toast.asset_browser.broken_animation", File(path).name)
+                EditorToast.show(message, error = true)
+            }
+        }
+        ImGui.separator()
     }
 }

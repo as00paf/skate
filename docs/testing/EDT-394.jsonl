@@ -1,0 +1,36 @@
+// EDT-394: Apply to Selected on an animation, with nothing selected, then with two characters. Setup: EDT-394.md
+{"op":"wait","seconds":4}
+{"op":"tab","window":"window.asset_browser"}
+{"op":"click","path":"window.asset_browser/tab.asset_browser.animations"}
+{"op":"type","path":"window.asset_browser/lbl.search","text":"QuaterniusCrouch","enter":false}
+{"op":"wait","seconds":2}
+{"op":"click","path":"window.asset_browser/QuaterniusCrouch.glb","button":"right"}
+{"op":"wait","frames":20}
+{"op":"hover","path":"window.asset_browser/context.asset_browser.apply_animation.no_skeleton"}
+{"op":"wait","seconds":1}
+{"op":"shot","name":"nothing_selected"}
+{"op":"key","keys":"escape"}
+{"op":"wait","frames":20}
+{"op":"tab","window":"window.hierarchy"}
+{"op":"type","path":"window.hierarchy/lbl.hierarchy.search","text":"Walker (engine","enter":false}
+{"op":"wait","seconds":1}
+{"op":"click","path":"window.hierarchy/[Gameplay] Walker (engine components only)"}
+{"op":"type","path":"window.hierarchy/lbl.hierarchy.search","text":"Upper-body mask","enter":false}
+{"op":"wait","seconds":1}
+{"op":"click","path":"window.hierarchy/[Animation] Upper-body mask","mods":"ctrl"}
+{"op":"wait","frames":20}
+{"op":"click","path":"window.asset_browser/QuaterniusCrouch.glb","button":"right"}
+{"op":"wait","frames":20}
+{"op":"click","path":"window.asset_browser/context.asset_browser.apply_animation.tooltip"}
+{"op":"wait","path":"dialog.add_animation.title/Crouch_Fwd_Loop","timeout":300}
+{"op":"click","path":"dialog.add_animation.title/Crouch_Fwd_Loop"}
+{"op":"wait","frames":20}
+{"op":"shot","name":"two_characters"}
+{"op":"click","path":"dialog.add_animation.title/dialog.add_animation.add_without"}
+{"op":"wait","frames":20}
+{"op":"tab","window":"window.command_history"}
+{"op":"wait","frames":20}
+{"op":"shot","name":"one_step"}
+{"op":"key","keys":"ctrl+z"}
+{"op":"wait","frames":20}
+{"op":"shot","name":"undone"}

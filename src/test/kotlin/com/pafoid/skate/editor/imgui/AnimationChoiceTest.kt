@@ -56,9 +56,9 @@ class AnimationChoiceTest {
         return Animation("wave", bones.map { AnimationChannel(turn, it, AnimationPath.ROTATION) }, 1f, "wave.glb")
     }
 
-    private fun drop(clips: List<Animation>, target: GameObject) {
+    private fun drop(clips: List<Animation>, vararg targets: GameObject) {
         every { assets.getAnimations(clips.first().path) } returns clips
-        EditorViews.objects.applyAnimation(clips.first(), target)
+        EditorViews.objects.applyAnimation(clips.first(), targets.toList())
     }
 
     private fun GameObject.clips() = getComponent<Animator>()?.animations.orEmpty().map { it.name }
@@ -98,6 +98,24 @@ class AnimationChoiceTest {
         assertEquals(listOf("wave"), walker.clips())
         undo.undo()
         assertEquals(emptyList<String>(), walker.clips())
+    }
+
+    @Test
+    fun SeveralObjects_TakeTheClipInOneUndoStep_AndThoseThatCannotAreLeftOut() {
+        val full = rigged(listOf("Hips", "LeftHandThumb3"))
+        val mitten = rigged(listOf("Hips"))
+        val rock = rigged(listOf("Stone"))
+
+        drop(listOf(clip("Hips", "LeftHandThumb3")), full, mitten, rock)
+        assertEquals(listOf(full, mitten), choice.pending?.selected?.targets)
+        assertEquals(listOf("LeftHandThumb3"), choice.pending?.selected?.missingBones)
+        choice.confirm()
+        assertEquals(listOf(listOf("wave"), listOf("wave"), emptyList()), listOf(full, mitten, rock).map { it.clips() })
+
+        undo.undo()
+        assertEquals(listOf(emptyList<String>(), emptyList()), listOf(full, mitten).map { it.clips() })
+        undo.redo()
+        assertEquals(listOf(listOf("wave"), listOf("wave")), listOf(full, mitten).map { it.clips() })
     }
 
     @Test
