@@ -407,8 +407,8 @@ object ParkourTemplate : ProjectTemplate {
                 "s'accroupir, glisser, ramper, lâcher prise"),
             InstructionLine("lab", listOf(ParkourLabTexts.PREVIOUS, ParkourLabTexts.NEXT),
                 "test area, station by station", "zone de test, poste par poste"),
-            InstructionLine("lab_row", ParkourLab.ROWS.indices.map(ParkourLabScenarios::rowAction),
-                "test area, row by row", "zone de test, rangée par rangée"),
+            InstructionLine("lab_row", ParkourLabTexts.groups,
+                "test area: rows, lines and yard", "zone de test : rangées, lignes et cour"),
             InstructionLine("restart", listOf(RESTART_ACTION), "restart", "recommencer"),
         ),
     )
