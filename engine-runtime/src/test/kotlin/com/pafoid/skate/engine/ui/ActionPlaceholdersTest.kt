@@ -117,19 +117,19 @@ class ActionPlaceholdersTest {
     }
 
     @Test
-    fun OnAGamepad_ASkateTrickWithoutAButton_IsNamedByItsStickMove_InEveryControlScheme() {
+    fun ARidingAction_IsNamedForTheGamepad_EvenOnTheKeyboard_AndAStickMoveByItsMove() {
         val actions = with(SkateActions) { listOf(PUSH, BRAKE, STEER, OLLIE, FLIP, MANUAL) }
         fun shown(controls: ControlScheme): List<String> {
             SkateActions.register(map, controls)
             return actions.map { placeholders.expand("{action:$it}") }
         }
-        val keys = listOf("W", "S", "A / D", "Space", "J", "Left Ctrl")
-        ControlSchemes.all.forEach { assertEquals(keys, shown(it), it.id) }
-        scheme = InputScheme.GAMEPAD
         val flick = listOf(
-            "Right Stick down, then up", "Right Stick down, then up and to a side", "Right Stick half down",
+            "Right Stick down, then up", "Right Stick down, then up-right or up-left", "Right Stick half down",
         )
-        assertEquals(listOf("A", "B", "Left Stick") + flick, shown(ControlSchemes.FLICK_IT))
+        InputScheme.entries.forEach {
+            scheme = it
+            assertEquals(listOf("A", "B", "Left Stick") + flick, shown(ControlSchemes.FLICK_IT))
+        }
         val feet = listOf("Right Stick down and Left Stick up", "Right Stick down and Left Stick up to a side", "LB")
         assertEquals(listOf("A", "B", "LT / RT") + feet, shown(ControlSchemes.FEET))
         val buttons = listOf("Left Stick up", "Left Stick down", "Left Stick", "A", "X", "LB")

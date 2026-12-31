@@ -39,6 +39,7 @@ internal object CharacterInputs {
         val mounted = rider?.mounted == true
         return CharacterInput(
             move = Vector2f(input.moveDirection),
+            deviceMove = input.sampledLocally,
             digitalMove = input.digitalMove,
             sprint = input.sprintPressed,
             jumpPressed = input.jumpPressed,

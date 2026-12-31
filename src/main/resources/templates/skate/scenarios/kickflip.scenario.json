@@ -1,0 +1,23 @@
+{
+  "name": "MainScene kickflip: on the gamepad, on the board, pushed, flicked back then up-right, landed and rolling on",
+  "scene": "MainScene",
+  "frames": 250,
+  "input": [
+    {"frame": 30, "code": "pad.y", "tap": true},
+    {"frame": 90, "code": "pad.a", "press": true},
+    {"frame": 140, "code": "pad.a", "press": false},
+    {"frame": 152, "code": "axis.right_y.pos", "value": 1},
+    {"frame": 164, "code": "axis.right_y.pos", "value": 0},
+    {"frame": 164, "code": "axis.right_y.neg", "value": 1},
+    {"frame": 164, "code": "axis.right_x.pos", "value": 1},
+    {"frame": 176, "code": "axis.right_y.neg", "value": 0},
+    {"frame": 176, "code": "axis.right_x.pos", "value": 0}
+  ],
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "Skater": {"min": [-0.5, -0.1, 5.5], "max": [0.5, 0.3, 7.5]},
+      "Skateboard": {"min": [-0.5, -0.1, 5.5], "max": [0.5, 0.3, 7.5]}
+    }
+  }
+}

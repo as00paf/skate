@@ -142,8 +142,8 @@ class SkateStateComponent(
     val acrossTravel: Boolean
         get() = landingErrorDeg >= tricks.boardslideMinDeg && landingErrorDeg <= 180f - tricks.boardslideMinDeg
 
-    /** Falling or rolling onto the grindable edge fast enough. */
-    val canLockGrind: Boolean get() = nearGrindable && speed >= grind.minEntrySpeed && verticalSpeed <= 0f
+    /** Falling or rolling onto the grindable edge fast enough; braking keeps off it. */
+    val canLockGrind: Boolean get() = nearGrindable && !brakeHeld && speed >= grind.minEntrySpeed && verticalSpeed <= 0f
 
     val softenedImpact: Float get() = SkateSurfaceResponse.landingImpact(fallSpeed, responseSurface, surfaceResponse)
 

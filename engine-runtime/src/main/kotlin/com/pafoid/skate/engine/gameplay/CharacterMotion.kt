@@ -8,6 +8,8 @@ import org.joml.Vector3f
 data class CharacterInput(
     /** x = right, y = forward, dead zone applied. */
     val move: Vector2f = Vector2f(),
+    /** [move] was read from this machine's devices, through the walking actions. */
+    val deviceMove: Boolean = false,
     /** Keys give full length on any key, so only [sprint] runs. */
     val digitalMove: Boolean = false,
     val sprint: Boolean = false,

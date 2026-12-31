@@ -21,6 +21,7 @@ import com.pafoid.skate.engine.gameplay.skate.input.TrickStyle
 import com.pafoid.skate.engine.gameplay.skate.skateboard.PreferredStance
 import com.pafoid.skate.engine.getComponent
 import org.joml.Quaternionf
+import org.joml.Vector2f
 import org.joml.Vector3f
 
 /**
@@ -109,9 +110,11 @@ class SkateCharacter(
         rotation.mul(flickRotation)
     }
 
-    /** The feet clear the board turning through the trick and come back down to catch it. */
+    /** The hips sink before the pop; the feet clear the board turning through the trick, then catch it. */
     private fun trickFeet() {
         val ik = footIk ?: return
+        val onGround = mounted && skate.state in CROUCHING
+        ik.deckCrouch = if (onGround) trickInput.frame.crouch * skate.tricks.crouchDepth else 0f
         val t = trick
         val progress = t?.let(::trickProgress) ?: 0f
         ik.deckLift = TrickFeet.lift(t, progress, skate.tricks)
@@ -123,7 +126,10 @@ class SkateCharacter(
 
     val animationParameters: List<ParameterDef> get() = skate.animationParameters
 
-    /** `SkateIntentSystem`'s work; the mount toggle is applied by [advance]. */
+    /**
+     * `SkateIntentSystem`'s work; the mount toggle is applied by [advance]. The walking keys of this machine's player
+     * do not ride: only the skate actions do.
+     */
     fun readIntent(input: CharacterInput, dt: Float) {
         val scripted = rider.requested.also { rider.requested = MountRequest.NONE }
         val pressed = input.mountPressed && !(mounted && rider.flight.thrown)
@@ -136,11 +142,17 @@ class SkateCharacter(
         }
         SkateInputContext.sync(input.actions, riding)
         val scheme = trickInput.scheme
-        val move = SkateIntent.rideMove(input.actions, input.digitalMove, input.move)
-        val tricks = trickInput.reader.update(input.actions, move, scheme, dt)
+        val generic = if (input.deviceMove) Vector2f() else input.move
+        val goofy = skate.preferredStance == PreferredStance.GOOFY
+        val steered = SkateIntent.rideMove(input.actions, generic)
+        val tricks = trickInput.reader.update(input.actions, steered, scheme, dt, goofy)
+        val lean = trickInput.reader.stickLean(scheme, balancing = skate.state == SkateState.MANUAL)
+        val move = SkateIntent.rideMove(input.actions, generic, lean)
         trickInput.frame = tricks
         skate.spinWithTrick = scheme.style != TrickStyle.BUTTONS
-        skate.intent = SkateIntent.read(input, skate.input, scheme, move, if (riding) tricks else SkateTrickInput.Frame())
+        val ridden = input.copy(move = generic)
+        val asked = if (riding) tricks else SkateTrickInput.Frame()
+        skate.intent = SkateIntent.read(ridden, skate.input, scheme, move, asked)
         skate.mountRequest = request
     }
 
@@ -230,6 +242,8 @@ class SkateCharacter(
     }
 
     companion object {
+        private val CROUCHING = setOf(SkateState.IDLE, SkateState.PUSH, SkateState.RIDE, SkateState.MANUAL)
+
         /** The rules hold no state between calls; one per thread. */
         private val steps = ThreadLocal.withInitial { SkateStep() }
         private val walks = ThreadLocal.withInitial { LocomotionStep() }

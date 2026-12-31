@@ -36,6 +36,9 @@ fun TrickInputSettings.sanitized(): TrickInputSettings = copy(
     manualHoldSec = manualHoldSec.coerceAtLeast(0f),
     ollieChargeSec = ollieChargeSec.coerceAtLeast(0f),
     ollieMinPop = ollieMinPop.coerceIn(0f, 1f),
+    sideRadius = sideRadius.coerceIn(0f, 1f),
+    popSlowSpeed = popSlowSpeed.coerceAtLeast(0f),
+    popFullSpeed = popFullSpeed.coerceAtLeast(popSlowSpeed.coerceAtLeast(0f) + MIN_SPEED_RANGE),
 )
 
 fun FlickSettings.sanitized(): FlickSettings {
@@ -55,5 +58,6 @@ fun FlickSettings.sanitized(): FlickSettings {
 }
 
 private const val MIN_WINDOW_SEC = 0.01f
+private const val MIN_SPEED_RANGE = 0.1f
 private const val MIN_SECTORS = 4
 private const val MAX_SECTORS = 16

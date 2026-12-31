@@ -185,6 +185,37 @@ class MainSceneSkatePushAndTrickTest {
         assertTrue(seen.reachOnDeck in 0.5f..0.97f, "knees bent riding: ${seen.reachOnDeck} of leg length")
     }
 
+    @Test
+    fun MainScene_PullingTheTrickStickBack_SinksTheHips_WithTheFeetOnTheDeck() {
+        val r = rig()
+        fun run(n: Int) = repeat(n) { r.systems.forEach { it(dt) } }
+        run(30)
+        r.character.mounted = true
+        run(60)
+        fun onBoard(bone: String): Vector3f {
+            val world = need(r.skater.getComponent<Transform>(), "Transform").worldMatrix
+            return need(r.board(), "board").invert(Matrix4f()).mul(world).transformPosition(r.model(r.locals, bone))
+        }
+        val standing = onBoard("Hips").y
+        val feet = SIDES.map { onBoard("${it}Foot") }
+        press(r.input, SkateActions.TRICK_Y, down = true)
+        value(r.input, SkateActions.TRICK_Y, -1f)
+        run(30)
+        val depth = r.skate.tricks.crouchDepth
+        assertEquals(depth, standing - onBoard("Hips").y, depth * 0.3f, "the hips sink")
+        SIDES.forEachIndexed { i, side ->
+            assertTrue(onBoard("${side}Foot").distance(feet[i]) < 0.03f, "$side foot stays on the deck")
+        }
+        value(r.input, SkateActions.TRICK_Y, 0f)
+        run(30)
+        assertEquals(standing, onBoard("Hips").y, 0.03f, "and come back up")
+    }
+
+    private fun value(input: InputStateComponent, id: String, value: Float) {
+        val field = ActionValue::class.java.getDeclaredField("value").apply { isAccessible = true }
+        field.setFloat(input.action(id), value)
+    }
+
     private companion object {
         val SIDES = listOf("Left", "Right")
 

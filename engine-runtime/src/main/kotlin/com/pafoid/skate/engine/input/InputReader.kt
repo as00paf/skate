@@ -77,7 +77,10 @@ class ActionInputReader(
     val actions: ActionMap = ActionMap(),
     private val deadZones: () -> DeadZoneSettings = { DeadZoneSettings() },
     val contexts: InputContextStack = InputContextStack.withDefaults(),
-    /** When set, only bindings of its active scheme are read: keyboard/mouse or gamepad, never both. */
+    /**
+     * When set, only bindings of its active scheme are read: keyboard/mouse or gamepad, never both. An action of one
+     * device ([ActionDefinition.device]) is always read.
+     */
     val schemes: InputSchemeTracker? = null,
     /** Values set from outside the devices ([InputTimelinePlayer]); read as one more binding of each action. */
     val scripted: ScriptedActions? = null,
@@ -154,7 +157,8 @@ class ActionInputReader(
     private fun bindingsOf(name: String, scheme: InputScheme? = schemes?.active): List<ActionBinding> {
         val def = actions.definition(name) ?: return emptyList()
         val hidden = resolution()[def.context] ?: return emptyList()
-        val all = actions.bindings(name).let { list -> if (scheme == null) list else list.filter { it.scheme() == scheme } }
+        val anyDevice = scheme == null || def.device != null
+        val all = actions.bindings(name).let { list -> if (anyDevice) list else list.filter { it.scheme() == scheme } }
         return if (hidden.isEmpty()) all else all.filter { it.physicalSourceId() !in hidden }
     }
     /** [scripted]'s value of [name] while its context is active, else 0. */
