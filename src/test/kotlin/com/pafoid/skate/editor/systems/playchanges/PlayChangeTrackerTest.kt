@@ -75,7 +75,7 @@ class PlayChangeTrackerTest {
             tracker.record(SetComponentFieldCommand(s.lamp(), field("linear"), 0.3f).also { it.execute() })
             val red = mapOf(field("color") to Change(Vector3f(1f), Vector3f(1f, 0f, 0f)))
             val step = { EditComponentFieldsCommand(s.lamp(), red) }
-            val composite = CompositeCommand("command.CompositeCommand.edit", "Edit", listOf(step))
+            val composite = CompositeCommand("command.CompositeCommand.edit", listOf(step))
             composite.execute()
             tracker.record(composite)
             s.lamp().linear = 0.4f

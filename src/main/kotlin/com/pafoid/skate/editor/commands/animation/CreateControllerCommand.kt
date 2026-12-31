@@ -1,7 +1,7 @@
 package com.pafoid.skate.editor.commands.animation
 
-import com.pafoid.skate.editor.commands.ExecuteOnlyCommand
-import com.pafoid.skate.editor.commands.ReportsFailure
+import com.pafoid.skate.editor.commands.Command
+import com.pafoid.skate.editor.operations.OpKind
 import com.pafoid.skate.engine.animation.graph.AnimationControllerAsset
 import java.io.File
 
@@ -9,7 +9,9 @@ class CreateControllerCommand(
     private val asset: AnimationControllerAsset,
     val file: File,
     private val projectRoot: File? = null,
-) : ExecuteOnlyCommand, ReportsFailure {
+) : Command {
+    override val opKind: OpKind get() = OpKind.FILE
+
     private var failure: String? = null
 
     override fun execute() {
@@ -26,7 +28,6 @@ class CreateControllerCommand(
     override fun wasSuccessful(): Boolean = failure == null
     override fun getFailureReason(): String? = failure
     override val errorTitleKey: String get() = "error.animator_window.save_failed"
-    override fun getDisplayName(): String = "Create Animator Controller"
     override fun getTargetName(): String = file.name
 
     companion object {

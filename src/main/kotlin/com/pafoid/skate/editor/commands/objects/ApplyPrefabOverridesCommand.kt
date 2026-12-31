@@ -2,7 +2,6 @@ package com.pafoid.skate.editor.commands.objects
 
 import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.commands.KeepsChangedFiles
-import com.pafoid.skate.editor.commands.ReportsFailure
 import com.pafoid.skate.editor.commands.project.FileEdits
 import com.pafoid.skate.engine.assets.prefab.PrefabStore
 import com.pafoid.skate.engine.ecs.GameObject
@@ -20,7 +19,7 @@ class ApplyPrefabOverridesCommand(
     private val service: PrefabService,
     private val store: PrefabStore,
     private val sceneManager: SceneManager,
-) : Command, ReportsFailure, KeepsChangedFiles {
+) : Command, KeepsChangedFiles {
     override val errorTitleKey = "error.prefab_apply.title"
     private var failure: String? = null
     private var undoFailure: String? = null
@@ -81,6 +80,5 @@ class ApplyPrefabOverridesCommand(
     override fun wasSuccessful(): Boolean = failure == null
     override fun getFailureReason(): String? = failure
     override fun undoFailure(): String? = undoFailure
-    override fun getDisplayName(): String = "Apply to Prefab"
     override fun getTargetName(): String? = instance.name
 }

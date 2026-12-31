@@ -68,6 +68,5 @@ class ApplyEnvironmentPresetCommand(
         clouds?.let { cloudsBefore?.applyTo(it) }
     }
 
-    override fun getDisplayName(): String = "Apply Weather Preset"
     override fun getTargetName(): String? = environment.gameObject?.name
 }

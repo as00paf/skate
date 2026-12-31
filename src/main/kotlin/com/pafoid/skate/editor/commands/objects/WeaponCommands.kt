@@ -21,8 +21,6 @@ class GiveWeaponCommand(private val holder: WeaponHolderComponent, private val w
         if (holder.active >= holder.weapons.size) holder.active = (holder.weapons.size - 1).coerceAtLeast(0)
     }
 
-    override fun getDisplayName(): String = javaClass.simpleName
-
     override fun getTargetName(): String = weaponId
 }
 
@@ -69,8 +67,6 @@ class SetWeaponAmmoCommand(
             addAll(slots.map { it?.copy() })
         }
     }
-
-    override fun getDisplayName(): String = javaClass.simpleName
 
     override fun getTargetName(): String = weaponId
 }

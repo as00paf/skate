@@ -1,0 +1,16 @@
+{
+  "name": "Racing landing: 1.7 s after it touches down the car drives on, on its four wheels",
+  "scene": "Racing",
+  "frames": 3141,
+  "input": "jump.jsonl",
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "Car": {"min": [-150, 0.7, 54], "max": [-146, 1.05, 65]},
+      "Car/Wheel_0": {"min": [null, 0.2, null], "max": [null, 0.4, null]},
+      "Car/Wheel_1": {"min": [null, 0.2, null], "max": [null, 0.4, null]},
+      "Car/Wheel_2": {"min": [null, 0.2, null], "max": [null, 0.4, null]},
+      "Car/Wheel_3": {"min": [null, 0.2, null], "max": [null, 0.4, null]}
+    }
+  }
+}

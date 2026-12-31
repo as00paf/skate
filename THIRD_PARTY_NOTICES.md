@@ -130,6 +130,25 @@ https://creativecommons.org/publicdomain/zero/1.0/
   `.skate/attribution.json`.
 - **Licence:** CC0 1.0 Universal (public domain); attribution is not required, given as a courtesy.
 
+## Cars and Modular Streets (Quaternius), Racing template
+
+- **Author:** Quaternius (https://quaternius.com, https://www.patreon.com/quaternius).
+- **Upstream:** both downloaded 2026-12-30 from the author's own pages, each marked CC0 there and on quaternius.com:
+  - *Cars*: https://quaternius.com/packs/cars.html, downloaded from https://quaternius.itch.io/lowpoly-cars,
+    `Realistic Car Pack - Nov 2018.zip`
+    (SHA-256 `af8f45d6e2135cc53870e5d0882cc41ca329bd87b9923b4773d471f161d2bdc7`);
+  - *Modular Streets*: https://quaternius.com/packs/modularstreets.html, downloaded from
+    https://opengameart.org/content/lowpoly-modular-street-pack, `Street Pack by @Quaternius.zip`
+    (SHA-256 `7eb99b2e16a083e117ad4bc78cbab6c93014d74b3babe3da2239606dab3ea883`).
+- **Where:** `src/main/resources/templates/racing/models/*.glb`, built from the packs' OBJ files by
+  `tools/scripts/quaternius_racing.py`: the sports car's body and its two front wheels, two parked cars, two street
+  tiles, a street lamp, a traffic light and a warning sign.
+- **Used by:** the Racing template, which copies them into the project and credits them in its
+  `.skate/attribution.json`.
+- **Licence:** CC0 1.0 Universal (public domain dedication), as stated in each zip's `License.txt`. The Quaternius Asset
+  License of 2026-08-28 (https://quaternius.com/license.html) covers only assets released under it, not these. No
+  attribution is required; it is given above anyway.
+
 ## OpenAL Soft 1.25.2 and Oboe 1.11.2 (Android player)
 
 - **Where:** not vendored. `android/src/main/cpp/CMakeLists.txt` downloads both source archives at build time and

@@ -18,6 +18,5 @@ class ClearTrailsCommand(private val trails: TrailStore, private val target: Str
         saved?.let { TrailStateService.restore(it, trails) }
     }
 
-    override fun getDisplayName(): String = "Clear Trails"
     override fun getTargetName(): String? = target
 }

@@ -2,7 +2,7 @@ package com.pafoid.skate.engine.editor
 
 import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.commands.DropsRedo
-import com.pafoid.skate.editor.commands.ExecuteOnlyCommand
+import com.pafoid.skate.editor.operations.OpKind
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -23,24 +23,24 @@ class UndoRedoManagerTest {
             state.remove(value)
         }
 
-        override fun getDisplayName(): String = "Mock Command"
         override fun getTargetName(): String? = null
     }
 
-    open class MockExecuteOnlyCommand(
+    open class MockFileCommand(
         private val state: MutableList<String>,
         private val value: String,
-    ) : ExecuteOnlyCommand {
+    ) : Command {
+        override val opKind: OpKind get() = OpKind.FILE
+
         override fun execute() {
             state.add(value)
         }
 
-        override fun undo() {}
-        override fun getDisplayName(): String = "Mock Execute Only"
+        override fun undo() = Unit
         override fun getTargetName(): String? = null
     }
 
-    class ReplacesTheScene(state: MutableList<String>) : MockExecuteOnlyCommand(state, "EXEC"), DropsRedo
+    class ReplacesTheScene(state: MutableList<String>) : MockFileCommand(state, "EXEC"), DropsRedo
 
     @Test
     fun UndoRedoManager_AppliedListenersSeeExecuteUndoAndRedo() {
@@ -49,7 +49,7 @@ class UndoRedoManagerTest {
         manager.addAppliedListener { seen += it }
         val state = mutableListOf<String>()
         val cmd = MockCommand(state, "A")
-        val once = MockExecuteOnlyCommand(state, "B")
+        val once = MockFileCommand(state, "B")
 
         manager.executeCommand(cmd)
         manager.executeCommand(once)
@@ -88,7 +88,7 @@ class UndoRedoManagerTest {
 
     @ParameterizedTest
     @ValueSource(booleans = [true, false])
-    fun AnExecuteOnlyCommand_IsNotTracked_AndClearsRedoOnlyWhenItSaysSo(drops: Boolean) {
+    fun AFileCommand_IsNotTracked_AndClearsRedoOnlyWhenItSaysSo(drops: Boolean) {
         val manager = UndoRedoManager(mockk(relaxed = true), mockk(relaxed = true))
         val state = mutableListOf<String>()
         manager.executeCommand(MockCommand(state, "A"))
@@ -98,7 +98,7 @@ class UndoRedoManagerTest {
         assertEquals(1, manager.getUndoCount())
         assertEquals(1, manager.getRedoCount())
 
-        manager.executeCommand(if (drops) ReplacesTheScene(state) else MockExecuteOnlyCommand(state, "EXEC"))
+        manager.executeCommand(if (drops) ReplacesTheScene(state) else MockFileCommand(state, "EXEC"))
 
         assertEquals(listOf("A", "EXEC"), state)
         assertEquals(1, manager.getUndoCount())

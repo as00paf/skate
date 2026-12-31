@@ -25,7 +25,6 @@ class DuplicateGameObjectCommand(
 
     override fun parent(): GameObject = original.parent ?: scene
 
-    override fun getDisplayName(): String = "Duplicate ${original.name}"
     override fun getTargetName(): String = gameObject?.name ?: original.name
 
     companion object {

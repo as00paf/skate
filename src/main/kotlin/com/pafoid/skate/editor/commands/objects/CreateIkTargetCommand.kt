@@ -55,6 +55,5 @@ class CreateIkTargetCommand(
         if (i >= 0) setup.chains[i] = change(setup.chains[i])
     }
 
-    override fun getDisplayName(): String = "Create IK Target"
     override fun getTargetName(): String? = target?.name
 }

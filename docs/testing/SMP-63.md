@@ -21,8 +21,8 @@ leaned and no crate tipped over. Exported games did not have it. It is fixed for
 To watch the launch and the first corner without driving: `tools/herdr/build.sh run editor --project <project> --play
 --input docs/testing/SMP-63.jsonl --seconds 36` (the car sets off after about 26 s, so that loading is over).
 
-Automated, on Bullet and on Jolt: `RacingCarFiguresTest`, `RacingTemplateTest` (three laps at racing pace) and
-`RigidBody3DInitTest` (a body still tips after its component is initialised or reset).
+Automated, on Bullet and on Jolt: `RacingTemplateTest` (three laps at racing pace) and `RigidBody3DInitTest`
+(a body still tips after its component is initialised or reset).
 
 ## The physics fix in the other scenes, checked by the agent (2026-12-23)
 

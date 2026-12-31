@@ -1,7 +1,6 @@
 package com.pafoid.skate.editor.commands.objects
 
 import com.pafoid.skate.editor.commands.Command
-import com.pafoid.skate.editor.commands.KeyedCommand
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.GameObjectRef
 import com.pafoid.skate.engine.ecs.Scene
@@ -19,7 +18,7 @@ class ReparentGameObjectCommand(
     scene: Scene,
     before: GameObject? = null,
     private val keepLocal: Boolean = false,
-) : Command, KeyedCommand {
+) : Command {
     private val oldParent: GameObject = gameObject.parent ?: scene
     private val oldIndex: Int = oldParent.children.indexOf(gameObject)
     private val sameParent = newParent === oldParent
@@ -30,7 +29,7 @@ class ReparentGameObjectCommand(
     private val beforeRef = before?.let(::GameObjectRef)
     private var poses: List<Command>? = null
 
-    override val displayNameKey: String
+    override val labelKey: String
         get() = if (sameParent) "command.ReparentGameObjectCommand.reorder" else "command.ReparentGameObjectCommand"
 
     override fun execute() {
@@ -82,7 +81,6 @@ class ReparentGameObjectCommand(
         return UiRectCommand(moved, element, old, UiRectCommand.Rect.of(element))
     }
 
-    override fun getDisplayName(): String = "${if (sameParent) "Reorder" else "Reparent"} ${movedRef.get().name}"
     override fun getTargetName(): String? = movedRef.get().name
 
     companion object {

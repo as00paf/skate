@@ -27,6 +27,5 @@ class DeleteGameObjectCommand(
         scene.addToSelection(gameObject)
     }
 
-    override fun getDisplayName(): String = "Delete GameObject"
     override fun getTargetName(): String = gameObject.name
 }

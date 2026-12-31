@@ -1,0 +1,16 @@
+{
+  "name": "Racing jump: all four wheels are off the road behind the crest",
+  "scene": "Racing",
+  "frames": 3012,
+  "input": "jump.jsonl",
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "Car": {"min": [-150, 1.8, 111], "max": [-146, 2.6, 120]},
+      "Car/Wheel_0": {"min": [null, 1.3, null]},
+      "Car/Wheel_1": {"min": [null, 1.3, null]},
+      "Car/Wheel_2": {"min": [null, 1.3, null]},
+      "Car/Wheel_3": {"min": [null, 1.3, null]}
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "name": "Racing asphalt: off the throttle at 97 km/h the car is still quick after 10 s (compare the gravel scenario)",
+  "scene": "Racing",
+  "frames": 954,
+  "input": [
+    {"frame": 60, "action": "racing.drive", "value": 1},
+    {"frame": 360, "action": "racing.drive", "value": 0}
+  ],
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "Car": {"min": [-2, 0.7, 360], "max": [2, 1.05, 367]}
+    }
+  }
+}

@@ -1,7 +1,6 @@
 package com.pafoid.skate.editor.commands.input
 
 import com.pafoid.skate.editor.commands.Command
-import com.pafoid.skate.editor.commands.KeyedCommand
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.BindingProfile
@@ -75,7 +74,7 @@ class EditBindingsCommand(
     private val map: ActionMap,
     private val mappings: InputMappings,
     val operation: BindingOperation,
-) : Command, KeyedCommand {
+) : Command {
     private val before: BindingProfile = map.toProfile(mappings.bindings.name)
 
     val result: RebindResult
@@ -98,10 +97,8 @@ class EditBindingsCommand(
         mappings.bindings = profile
     }
 
-    override val displayNameKey: String get() = operation.labelKey
-    override val displayNameArgs: List<Any> get() = operation.labelArgs
-
-    override fun getDisplayName(): String = operation.labelKey
+    override val labelKey: String get() = operation.labelKey
+    override val labelArgs: List<Any> get() = operation.labelArgs
 
     override fun getTargetName(): String = "window.keybindings"
 }

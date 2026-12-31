@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.commands.project
 
-import com.pafoid.skate.editor.commands.ExecuteOnlyCommand
+import com.pafoid.skate.editor.commands.Command
+import com.pafoid.skate.editor.operations.OpKind
 import com.pafoid.skate.editor.systems.ProjectManager
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -12,7 +13,9 @@ class DuplicateSceneAsTestCommand(
     private val projects: ProjectManager,
     private val source: File,
     private val json: Json,
-) : ExecuteOnlyCommand {
+) : Command {
+    override val opKind: OpKind get() = OpKind.FILE
+
     var copy: File? = null
         private set
 
@@ -38,7 +41,6 @@ class DuplicateSceneAsTestCommand(
 
     override fun undo() = Unit
 
-    override fun getDisplayName(): String = "Duplicate Scene as Test"
     override fun getTargetName(): String? = source.nameWithoutExtension
 }
 

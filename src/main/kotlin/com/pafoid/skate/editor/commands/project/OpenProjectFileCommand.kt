@@ -1,8 +1,8 @@
 package com.pafoid.skate.editor.commands.project
 
+import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.commands.DropsRedo
-import com.pafoid.skate.editor.commands.ExecuteOnlyCommand
-import com.pafoid.skate.editor.commands.ReportsFailure
+import com.pafoid.skate.editor.operations.OpKind
 import com.pafoid.skate.editor.systems.PreparedProject
 import com.pafoid.skate.editor.systems.ProjectManager
 import java.io.File
@@ -11,7 +11,8 @@ class OpenProjectFileCommand(
     private val projectManager: ProjectManager,
     private val projectFile: File,
     private val prepared: PreparedProject? = null,
-) : ExecuteOnlyCommand, DropsRedo, ReportsFailure {
+) : Command, DropsRedo {
+    override val opKind: OpKind get() = OpKind.FILE
     override val errorTitleKey = "error.open_project.title"
 
     private var executeSucceeded = false
@@ -24,7 +25,6 @@ class OpenProjectFileCommand(
         projectManager.closeProject()
     }
 
-    override fun getDisplayName(): String = "Open Project File"
     override fun getTargetName(): String = projectFile.name
 
     override fun wasSuccessful(): Boolean = executeSucceeded

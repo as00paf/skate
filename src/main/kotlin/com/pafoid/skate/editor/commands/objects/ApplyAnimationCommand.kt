@@ -1,7 +1,6 @@
 package com.pafoid.skate.editor.commands.objects
 
 import com.pafoid.skate.editor.commands.Command
-import com.pafoid.skate.editor.commands.ExecutionTrackedCommand
 import com.pafoid.skate.editor.systems.skeletonOf
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
@@ -19,7 +18,7 @@ class ApplyAnimationCommand(
     private val gameObject: GameObject,
     private val newAnimation: Animation,
     private val logger: LoggerService
-) : Command, ExecutionTrackedCommand {
+) : Command {
     private var succeeded = false
     private var createdAnimator: Animator? = null
     private var createdSkeleton: SkeletonComponent? = null
@@ -78,6 +77,5 @@ class ApplyAnimationCommand(
 
     override fun wasSuccessful(): Boolean = succeeded
 
-    override fun getDisplayName(): String = "Apply Animation"
     override fun getTargetName(): String = gameObject.name
 }

@@ -1,6 +1,6 @@
 package com.pafoid.skate.editor.commands.project
 
-import com.pafoid.skate.editor.commands.ExecutionTrackedCommand
+import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.commands.KeepsChangedFiles
 import com.pafoid.skate.engine.assets.meta.AssetMeta
 import java.io.File
@@ -11,7 +11,7 @@ class CopyEngineAssetCommand(
     private val register: (File) -> Unit = {},
     private val delete: (File) -> Unit = { it.delete() },
     private val changed: () -> Unit = {},
-) : ExecutionTrackedCommand, KeepsChangedFiles {
+) : Command, KeepsChangedFiles {
     var file: File? = null
         private set
     private var made: FileEdits? = null
@@ -51,7 +51,6 @@ class CopyEngineAssetCommand(
 
     override fun wasSuccessful(): Boolean = failure == null
     override fun getFailureReason(): String? = failure
-    override fun getDisplayName(): String = "Copy into Project"
     override fun getTargetName(): String = reference.substringAfterLast('/')
 }
 
@@ -59,7 +58,7 @@ class ReplaceWithEngineVersionCommand(
     private val files: List<File>,
     private val replace: (File) -> Boolean,
     private val changed: () -> Unit = {},
-) : ExecutionTrackedCommand, KeepsChangedFiles {
+) : Command, KeepsChangedFiles {
     private var edits: Map<File, FileEdits> = emptyMap()
     private var failure: String? = null
 
@@ -96,6 +95,5 @@ class ReplaceWithEngineVersionCommand(
 
     override fun wasSuccessful(): Boolean = failure == null
     override fun getFailureReason(): String? = failure
-    override fun getDisplayName(): String = if (files.size == 1) "Replace with Engine Version" else "Update Engine Defaults"
     override fun getTargetName(): String = files.joinToString { it.name }
 }

@@ -1,6 +1,5 @@
 package com.pafoid.skate.editor.ui.windows.assets
 
-import com.pafoid.skate.editor.commands.CommandNames
 import com.pafoid.skate.editor.commands.project.SaveTextureImportSettingsCommand
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.assets.AssetRegistry
@@ -89,7 +88,7 @@ class TextureImportPanelTest {
         assertEquals(1, texture.rhi.orFail().desc.mipLevels)
         assertFalse(panel.editing.dirty)
         assertEquals(1, history.getUndoCount())
-        assertEquals("command.SaveTextureImportSettingsCommand", CommandNames.key(history.getUndoHistory().single()))
+        assertEquals("command.SaveTextureImportSettingsCommand", history.getUndoHistory().single().labelKey)
 
         history.undo()
         assertEquals(TextureImportSettings(), TextureImportSettings.read(png))

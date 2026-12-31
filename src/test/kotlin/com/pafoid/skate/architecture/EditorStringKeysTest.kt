@@ -130,7 +130,6 @@ class EditorStringKeysTest {
         val onViewport = object : Command {
             override fun execute() = Unit
             override fun undo() = Unit
-            override fun getDisplayName() = "View edit"
             override fun getTargetName() = "window.game_viewport"
         }
         assertEquals("Vue du jeu", CommandNames.targetName(onViewport, fr))

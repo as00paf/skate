@@ -83,7 +83,7 @@ object EntityOps {
             val scene = args.scene.resolve(session)
             val parent = args.parent ?: args.parentPath?.let { session.entity(scene, it) } ?: scene
             val manager = session.engine.gameObjectManager
-            executeEach(session, "command.CompositeCommand.paste", "Paste", args.objects, scene, selectAfter = { args.objects }) {
+            session.executeEach("command.CompositeCommand.paste", args.objects, scene, selectAfter = { args.objects }) {
                 CreateGameObjectCommand(it, scene, manager, parent)
             }
             return OpResult.Ok(JsonArray(args.objects.map { JsonPrimitive(it.name) }))
@@ -219,7 +219,7 @@ object EntityOps {
             val targets = args.targets.resolve(session, scene)
             val manager = session.engine.gameObjectManager
             val copiesOf = { cmds: List<Command> -> cmds.mapNotNull { (it as? DuplicateGameObjectCommand)?.gameObject } }
-            val command = executeEach(session, "command.CompositeCommand.duplicate", "Duplicate", targets, scene, selectAfter = copiesOf) {
+            val command = session.executeEach("command.CompositeCommand.duplicate", targets, scene, selectAfter = copiesOf) {
                 val step = args.stepOf[it] ?: args.step
                 val (offset, rotation) = step
                 DuplicateGameObjectCommand(it, scene, manager, Vector3f(offset), Vector3f(rotation), session::copyOf)
@@ -239,7 +239,9 @@ object EntityOps {
             val targets = requested.filter { it !== scene.prefabRoot }
             if (targets.isEmpty() && requested.isNotEmpty()) throw OpFailure("The prefab's root object cannot be deleted")
             val manager = session.engine.gameObjectManager
-            executeEach(session, "command.CompositeCommand.delete", "Delete", targets, scene) { DeleteGameObjectCommand(it, scene, manager) }
+            session.executeEach("command.CompositeCommand.delete", targets, scene) {
+                DeleteGameObjectCommand(it, scene, manager)
+            }
             return OpResult.Ok(JsonPrimitive(targets.size))
         }
     }
@@ -275,7 +277,7 @@ object EntityOps {
             val wanted = args.parent ?: args.parentPath?.let { session.entity(scene, it) } ?: scene
             val newParent = if (wanted === scene) scene.prefabRoot ?: scene else wanted
             val valid = args.targets.resolve(session, scene).filter { ReparentGameObjectCommand.isValid(it, newParent) }
-            executeEach(session, "command.CompositeCommand.reparent", "Reparent", valid, scene, { scene.selectedGameObjects }) {
+            session.executeEach("command.CompositeCommand.reparent", valid, scene, { scene.selectedGameObjects }) {
                 if (ReparentGameObjectCommand.isValid(it, newParent)) {
                     ReparentGameObjectCommand(it, newParent, scene, keepLocal = args.keepLocal)
                 } else {
@@ -335,7 +337,7 @@ object EntityOps {
             if (rest.take(at) + moved + rest.drop(at) == now) return OpResult.Ok(JsonPrimitive(0))
 
             val key = "command.CompositeCommand.reorder"
-            executeEach(session, key, "Reorder", moved, scene, { scene.selectedGameObjects }) {
+            session.executeEach(key, moved, scene, { scene.selectedGameObjects }) {
                 ReparentGameObjectCommand(it, parent, scene, next, args.keepLocal)
             }
             scene.isDirty = true
@@ -490,15 +492,13 @@ object EntityOps {
         setEnabled, setVisible, setLocked, transform, setUiRect,
     )
 
-    private fun executeEach(
-        session: EditorSession,
+    private fun EditorSession.executeEach(
         key: String,
-        name: String,
         objects: List<GameObject>,
         scene: Scene,
         selectAfter: ((List<Command>) -> List<GameObject>)? = null,
         step: (GameObject) -> Command?,
-    ): Command? = commandForEach(key, name, objects, scene, selectAfter, step)?.also { session.execute(it) }
+    ): Command? = commandForEach(key, objects, scene, selectAfter, step)?.also { execute(it) }
 
     private fun UiRectCommand.Rect.with(v: Map<String, Float>) = UiRectCommand.Rect(
         v["x"] ?: x, v["y"] ?: y, v["width"] ?: width, v["height"] ?: height, v["pivotX"] ?: pivotX, v["pivotY"] ?: pivotY,

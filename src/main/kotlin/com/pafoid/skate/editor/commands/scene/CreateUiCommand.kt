@@ -69,6 +69,6 @@ class CreateUiCommand(
         scene.isDirty = true
     }
 
-    override fun getDisplayName(): String = "Create UI ${kind.name.lowercase().replace('_', ' ')}"
+    override val labelArgs: List<Any> get() = listOf(kind.name.lowercase().replace('_', ' '))
     override fun getTargetName(): String? = created?.name
 }

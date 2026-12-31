@@ -25,7 +25,5 @@ class RemoveComponentCommand(
         component.init(owner)
     }
 
-    override fun getDisplayName(): String = "Remove Component"
-
     override fun getTargetName(): String? = owner?.name
 }

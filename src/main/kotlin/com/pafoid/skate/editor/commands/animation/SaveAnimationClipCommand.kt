@@ -1,11 +1,13 @@
 package com.pafoid.skate.editor.commands.animation
 
 import com.pafoid.skate.editor.animation.clipeditor.ClipDocument
-import com.pafoid.skate.editor.commands.ExecuteOnlyCommand
-import com.pafoid.skate.editor.commands.ReportsFailure
+import com.pafoid.skate.editor.commands.Command
+import com.pafoid.skate.editor.operations.OpKind
 import com.pafoid.skate.engine.animation.edit.SkAnimFormat
 
-class SaveAnimationClipCommand(private val document: ClipDocument) : ExecuteOnlyCommand, ReportsFailure {
+class SaveAnimationClipCommand(private val document: ClipDocument) : Command {
+    override val opKind: OpKind get() = OpKind.FILE
+
     private var failure: String? = null
 
     override fun execute() {
@@ -23,6 +25,5 @@ class SaveAnimationClipCommand(private val document: ClipDocument) : ExecuteOnly
     override fun wasSuccessful(): Boolean = failure == null
     override fun getFailureReason(): String? = failure
     override val errorTitleKey: String get() = "error.animation_editor.save_failed"
-    override fun getDisplayName(): String = "Save Animation Clip"
     override fun getTargetName(): String = document.file.name
 }

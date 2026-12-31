@@ -39,7 +39,6 @@ class ViewportFullScreenTest {
         var applied = 0
         override fun execute() { applied++ }
         override fun undo() { applied-- }
-        override fun getDisplayName() = "Edit"
         override fun getTargetName(): String? = null
     }
 

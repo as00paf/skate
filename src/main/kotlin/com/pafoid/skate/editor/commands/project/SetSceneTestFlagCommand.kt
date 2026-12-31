@@ -22,6 +22,5 @@ class SetSceneTestFlagCommand(
         projects.changeSceneList { TestScenes.setTest(it, file, before) }
     }
 
-    override fun getDisplayName(): String = "Set Test Scene"
     override fun getTargetName(): String? = file.nameWithoutExtension
 }

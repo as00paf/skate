@@ -1,16 +1,19 @@
 package com.pafoid.skate.editor.operations
 
 import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.CharacterBody3D
+import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.terrain.TerrainStep
 import com.pafoid.skate.templates.EmptyTemplate
 import com.pafoid.skate.templates.NewProjectSettings
@@ -21,6 +24,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
@@ -148,5 +152,40 @@ class ComponentSetRefusalTest {
 
         assertSet(setSteps("""{"type": "noise", "amplitude": 0.5}"""))
         assertEquals(listOf<TerrainStep>(TerrainStep.Noise(amplitude = 0.5f)), terrain.recipe.steps)
+    }
+
+    @Test
+    fun Set_MaterialOfALinkedEntity_IsRefused_AndSavedOnceUnlinked() {
+        val path = "Assets/Materials/Shared.skmat"
+        val wall = GameObject("Wall").addComponent(Transform()).addComponent(RenderComponent(material = Material()))
+        scene.addChild(wall)
+        run(MaterialOps.save, "Wall", "path" to path)
+
+        val metal = """"material": {"metallicFactor": 0.7}"""
+        val refusal = "'material' of 'Wall' is not saved while it is linked to $path: run material.edit to change " +
+            "that file for every entity linked to it, or material.assign with kind unlink first to change this " +
+            "entity alone"
+
+        assertRefused(refusal, set("Wall", "RenderComponent", """{$metal, "castShadow": false}"""))
+        val render = wall.requireComponent<RenderComponent>()
+        assertEquals(listOf(0f, true), listOf(render.material?.metallicFactor, render.castShadow))
+        assertSet(set("Wall", "RenderComponent", """{"material": null, "castShadow": false}"""))
+        assertNotNull(render.material, "entity.get shows null for a linked material")
+
+        assertSet(set("Wall", "RenderComponent", """{$metal, "materialPath": null}"""))
+        assertRefused(refusal, set("Wall", "RenderComponent", """{$metal, "materialPath": "$path"}"""))
+        assertEquals(0.7f, reloaded("Wall").material?.metallicFactor)
+    }
+
+    private fun run(op: Operation<*>, entity: String, vararg more: Pair<String, String>) {
+        val target = mapOf("scene" to scene.name, "entity" to entity) + more
+        assertSet(op.invoke(session, JsonObject(target.mapValues { JsonPrimitive(it.value) })))
+    }
+
+    private fun reloaded(entity: String): RenderComponent {
+        val target = JsonObject(mapOf("scene" to JsonPrimitive(scene.name)))
+        assertSet(SaveOps.saveScene.invoke(session, target))
+        assertSet(SaveOps.reloadScene.invoke(session, target))
+        return session.entity(session.scene(scene.name), entity).requireComponent()
     }
 }

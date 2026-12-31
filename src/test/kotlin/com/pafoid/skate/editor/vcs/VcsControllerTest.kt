@@ -67,7 +67,7 @@ class VcsControllerTest {
     }
 
     @Test
-    fun Commit_RunsAsAnExecuteOnlyCommand() {
+    fun Commit_RunsAsAFileCommand() {
         handler()
         repo()
         File(dir, "Scenes/A.scene").writeText("{\"a\":1}\n")

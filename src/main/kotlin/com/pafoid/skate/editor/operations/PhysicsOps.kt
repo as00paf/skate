@@ -200,7 +200,7 @@ object PhysicsOps {
         return when (steps.size) {
             0 -> null
             1 -> steps.single()
-            else -> CompositeCommand(COMPOSITE_KEY, "Apply vehicle preset", steps.map { step -> { step } })
+            else -> CompositeCommand(COMPOSITE_KEY, steps.map { step -> { step } })
         }
     }
 

@@ -18,6 +18,7 @@ import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Component
+import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.prefab.PrefabInstance
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonNull
@@ -158,7 +159,11 @@ object ComponentOps {
     data class SetJson(val target: Target, val fields: JsonObject) : FieldEdit
 
     val set = object : Operation<FieldEdit>(
-        "component.set", "Sets component fields; each value is decoded as the scene file stores it", OpKind.EDIT,
+        "component.set",
+        "Sets component fields; each value is decoded as the scene file stores it. Refused for the material of a " +
+            "RenderComponent linked to a .skmat file (materialPath), which the scene does not save: material.edit " +
+            "changes the file, material.assign with kind unlink frees the entity",
+        OpKind.EDIT,
         listOf(sceneParam, entityParam, componentParam, OpParam("fields", OpParamType.JSON, required = true, doc = "{\"field\": value, ...}, as entity.get shows them")),
     ) {
         override fun parse(args: OpArgs): FieldEdit {
@@ -179,7 +184,7 @@ object ComponentOps {
             is EditFields -> editFields(session, args)
             is SetJson -> {
                 val component = args.target.resolve(session)
-                val command = EditComponentFieldsCommand(component, decode(session, component, args.fields))
+                val command = EditComponentFieldsCommand(component, changes(session, component, args.fields))
                 if (command.isNoOp) edited(false) else {
                     session.execute(command)
                     session.markDirty(ComponentValues.sceneOf(component))
@@ -195,14 +200,33 @@ object ComponentOps {
         } else {
             val steps = (listOf(args.component to args.changes) + args.mirrors)
                 .map { (component, changes) -> { EditComponentFieldsCommand(component, changes) } }
-            CompositeCommand("command.CompositeCommand.edit", "Edit", steps)
+            CompositeCommand("command.CompositeCommand.edit", steps)
         }
         command?.let { session.execute(it) }
         return edited(command != null)
     }
 
-    internal fun changes(session: EditorSession, component: Component, fields: JsonObject): Map<Field, Change> =
-        decode(session, component, fields)
+    internal fun changes(session: EditorSession, component: Component, fields: JsonObject): Map<Field, Change> {
+        val changes = decode(session, component, fields)
+        val material = changes.entries.firstOrNull { it.key.name == "material" }
+        if (component !is RenderComponent || material == null) return changes
+        val link = changes.entries.firstOrNull { it.key.name == "materialPath" }?.value
+        val path = if (link == null) component.materialPath else link.after as String?
+        val (before, after) = material.value
+        val edited = before != after || path != component.materialPath
+        if (path != null && after != null && edited) throw linkedMaterialRefusal(session, component, path)
+        val savedAsNull = (component.savedForm() as RenderComponent).material == null
+        return if (path != null && after == null && savedAsNull) changes - material.key else changes
+    }
+
+    private fun linkedMaterialRefusal(session: EditorSession, component: RenderComponent, path: String): OpFailure {
+        val file = session.engine.assetsManager.paths.relativize(path)
+        return OpFailure(
+            "'material' of '${component.gameObject?.name}' is not saved while it is linked to $file: run " +
+                "material.edit to change that file for every entity linked to it, or material.assign with kind " +
+                "unlink first to change this entity alone",
+        )
+    }
 
     private fun decode(session: EditorSession, component: Component, fields: JsonObject): Map<Field, Change> {
         val byName = ComponentValues.fields(component.javaClass).associateBy { it.name }

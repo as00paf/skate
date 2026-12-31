@@ -1,7 +1,7 @@
 package com.pafoid.skate.editor.commands.project
 
-import com.pafoid.skate.editor.commands.ExecuteOnlyCommand
-import com.pafoid.skate.editor.commands.ReportsFailure
+import com.pafoid.skate.editor.commands.Command
+import com.pafoid.skate.editor.operations.OpKind
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.Scene
@@ -15,7 +15,8 @@ class CreateSceneCommand(
     private val eventSystem: EventSystem,
     private val sceneManager: SceneManager,
     private val projects: ProjectManager,
-) : ExecuteOnlyCommand, ReportsFailure {
+) : Command {
+    override val opKind: OpKind get() = OpKind.FILE
     override val errorTitleKey = "error.create_scene.title"
     private var failure: String? = null
 
@@ -42,6 +43,5 @@ class CreateSceneCommand(
     override fun wasSuccessful(): Boolean = failure == null
     override fun getFailureReason(): String? = failure
 
-    override fun getDisplayName(): String = "Create Scene"
     override fun getTargetName(): String? = name
 }
