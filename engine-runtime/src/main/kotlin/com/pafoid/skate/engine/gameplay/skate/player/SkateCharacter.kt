@@ -117,8 +117,9 @@ class SkateCharacter(
     /** `SkateIntentSystem`'s work; the mount toggle is applied by [advance]. */
     fun readIntent(input: CharacterInput, dt: Float) {
         val scripted = rider.requested.also { rider.requested = MountRequest.NONE }
+        val pressed = input.mountPressed && !(mounted && rider.flight.thrown)
         val request = scripted.takeIf { it != MountRequest.NONE }
-            ?: MountMath.toggle(mounted, input.mountPressed, input.mountDistance, rider.range)
+            ?: MountMath.toggle(mounted, pressed, input.mountDistance, rider.range)
         val riding = when (request) {
             MountRequest.MOUNT -> true
             MountRequest.DISMOUNT -> false
@@ -150,9 +151,9 @@ class SkateCharacter(
             request = MountRequest.DISMOUNT
         }
         when (request) {
-            MountRequest.MOUNT -> mounted = true
+            MountRequest.MOUNT -> getOn(input)
             MountRequest.DISMOUNT -> mounted = false
-            MountRequest.NONE -> {}
+            MountRequest.NONE -> skate.throwProgress = if (rider.flight.thrown) rider.flight.progress else 1f
         }
         locomotion.speedScale = SkateSurfaceResponse.walkScale(surface, tuning)
         val sink = SkateSurfaceResponse.sink(surface, tuning)
@@ -165,6 +166,15 @@ class SkateCharacter(
         boardFlick(rider.mountFlickOffset, rider.mountFlickRotation)
         trickFeet()
         return motion.copy(mount = request)
+    }
+
+    /** A board in the hand is thrown down first; `MountSystem` flies it to the feet. */
+    private fun getOn(input: CharacterInput) {
+        mounted = true
+        if (!rider.carried) return
+        skate.throwProgress = 0f
+        skate.throwSpeed = input.horizontalSpeed
+        steps.get().force(skate, SkateState.THROW_DOWN)
     }
 
     /** Riding: falls off the board and may respawn after [BailTuning.recoverySec]. On foot: at once. */

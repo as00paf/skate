@@ -24,7 +24,7 @@ Letter keys are physical positions named after the US layout (on AZERTY, **W A S
 | Run | Hold **Left Shift** while walking | Left stick all the way, or hold **LT** |
 | Jump | **Space** | **A** |
 | Get on / off the board (within 1.5 m) | **E** | **Y** |
-| Recall the board into the hand | **R** (with a weapon in hand, R reloads it instead) | **Y**, away from the board |
+| Recall the board into the hand (left hand when regular, right when goofy; getting on throws it down) | **R** (with a weapon in hand, R reloads it instead) | **Y**, away from the board |
 | Interact (pickups, doors) | **F** | **D-pad up** |
 | Camera | Mouse (while captured) | Right stick |
 

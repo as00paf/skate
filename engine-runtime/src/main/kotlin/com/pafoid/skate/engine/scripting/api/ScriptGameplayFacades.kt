@@ -252,8 +252,8 @@ interface ScriptMountRider {
     val distance: Float
 
     /**
-     * Gets on at the next gameplay update, snapped onto the mount whatever the distance (a carried mount is dropped
-     * under the feet first). False when already riding, the scene has no mount or the rider component is disabled.
+     * Gets on at the next gameplay update, snapped onto the mount whatever the distance (a carried mount is thrown
+     * down under the feet). False when already riding, the scene has no mount or the rider component is disabled.
      */
     fun mount(): Boolean
 

@@ -199,6 +199,9 @@ Mixamo files were downloaded on the rig James uses, as the parkour clips were (o
 
 ## 6B. Board recall (Q3: new option, human)
 
+> Changed by GPL-152 (human, 2026-12-31): no particle puff; the board moves to the hand in 0.25 s. It hangs at the side by the middle
+> of the deck, in the left hand of a regular rider and the right hand of a goofy one. Getting on throws it down.
+
 The board stays where it was left (floating in water, or lying anywhere) until the player presses **recall**. It then
 reappears **in the skater's hand**, in or out of water. GPL, with the engine part game-agnostic (any mount):
 - **Action:** `mount.recall` in the gameplay context. Defaults: **R** on the keyboard and **Y** on the gamepad. Both

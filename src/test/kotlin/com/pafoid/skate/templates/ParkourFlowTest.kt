@@ -102,6 +102,16 @@ class ParkourFlowTest {
         }
     }
 
+    @Test
+    fun SwingBarsAndHang_KeepHeadAndFeetInThePicture() {
+        for (name in listOf("swing", "bars", "drop", "ledge-run")) {
+            val frames = flow.record(ParkourFlowCourses.singles.first { it.name == name })
+            val worst = frames.maxBy(FlowMetrics::offPicture)
+            val off = FlowMetrics.offPicture(worst)
+            assertTrue(off <= 1f, "$name: frame ${worst.index} (${worst.move}) reaches $off of the half picture")
+        }
+    }
+
     @ParameterizedTest
     @EnumSource(PhysicsBackend::class, names = ["BULLET", "JOLT"])
     fun LowSteps_AreRunOver_AndSteppedOntoAtAWalk(backend: PhysicsBackend) = ParkourCourse(backend).use { world ->
@@ -125,7 +135,7 @@ class ParkourFlowTest {
             Ceiling("ledge-run", 37f, Fade(13f, 41f, 15.1f), 93f, 0.07f, 1.4f),
             Ceiling("wallrun-0", 18f, Fade(15f, 27f, 7f), 140f, 0.1f, 1.57f),
             Ceiling("ladder-run", 39f, Fade(16f, 44f, 15.1f), 88f, 0.15f, 2.96f),
-            Ceiling("swing", 42f, Fade(40f, 16f, 7f), 24f, 0.06f, 1.07f),
+            Ceiling("swing", 42f, Fade(40f, 16f, 7f), 24f, 0.04f, 1.07f),
             Ceiling("bars", 34f, Fade(28f, 11f, 6f), 25f, 0.05f, 1.33f),
             Ceiling("step-run", 9f, Fade(9f, 23f, 5f), 73f, 0.02f, 0.01f),
         )
