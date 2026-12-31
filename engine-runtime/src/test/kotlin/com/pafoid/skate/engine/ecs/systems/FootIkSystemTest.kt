@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.assets.data.models.animations.SkeletonPose
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Animator
+import com.pafoid.skate.engine.ecs.components.CharacterBody3D
 import com.pafoid.skate.engine.ecs.components.FootIkComponent
 import com.pafoid.skate.engine.ecs.components.GroundStateComponent
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
@@ -22,8 +23,11 @@ import com.pafoid.skate.engine.gameplay.ik.DeckFeet
 import com.pafoid.skate.engine.gameplay.ik.FootIkDebugDraw
 import com.pafoid.skate.engine.gameplay.ik.PushStride
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.physics3d.CharacterGround
 import com.pafoid.skate.engine.physics3d.FakeBodyHandle
+import com.pafoid.skate.engine.physics3d.ICharacterHandle
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
+import com.pafoid.skate.engine.physics3d.IRigidBodyHandle
 import com.pafoid.skate.engine.physics3d.PhysicsHit
 import com.pafoid.skate.engine.removeComponent
 import com.pafoid.skate.engine.requireComponent
@@ -86,6 +90,56 @@ class FootIkSystemTest {
     private fun moving(speed: Float) {
         val handle = MovingHandle(speed)
         character.getComponent<RigidBody3D>()?.let { it.rawBody = handle } ?: character.addComponent(RigidBody3D(80f).also { it.rawBody = handle })
+    }
+
+    private class WalkingHandle(speed: Float) : ICharacterHandle {
+        override var linearVelocity = Vector3f(speed, 0f, 0f)
+        override val mass = 70f
+        override val groundState = CharacterGround.ON_GROUND
+        override val crouching = false
+        override val body: IRigidBodyHandle? = null
+        override fun getPosition(out: Vector3f): Vector3f = out.zero()
+        override fun getRotation(out: Quaternionf): Quaternionf = out.identity()
+        override fun setRotation(rotation: Quaternionf) = Unit
+        override fun setPose(position: Vector3f, rotation: Quaternionf, clearMotion: Boolean) = Unit
+        override fun groundNormal(out: Vector3f): Vector3f = out.set(0f, 1f, 0f)
+        override fun setCrouching(crouch: Boolean) = false
+    }
+
+    private fun walking(speed: Float): CharacterBody3D {
+        val body = character.getComponent<CharacterBody3D>() ?: CharacterBody3D().also { character.addComponent(it) }
+        return body.also { it.rawCharacter = WalkingHandle(speed) }
+    }
+
+    private fun assertFadesWithSpeed(body: String, move: (Float) -> Unit) {
+        for ((speed, weight) in listOf(0f to 1f, 2.5f to 1f, 3.5f to 0.5f, 8f to 0f)) {
+            move(speed)
+            frames()
+            assertEquals(weight, footIk.appliedWeight, 1e-4f, "$body at $speed m/s")
+        }
+    }
+
+    @Test
+    fun Running_FadesFootIkOut_ForARigidBody() = assertFadesWithSpeed("RigidBody3D", ::moving)
+
+    @Test
+    fun Running_FadesFootIkOut_ForACharacterBody() = assertFadesWithSpeed("CharacterBody3D") { walking(it) }
+
+    @Test
+    fun OnAMovingPlatform_OnlyTheSpeedOnItCounts() {
+        val body = walking(0f)
+        body.groundVelocity.set(8f, 0f, 0f)
+        val world = character.requireComponent<Transform>().worldMatrix
+        fun ride() = repeat(5) {
+            world.translateLocal(8f * dt, 0f, 0f)
+            frames(1)
+        }
+        ride()
+        assertEquals(1f, footIk.appliedWeight, 1e-4f, "stands on it")
+        assertFalse(footIk.legStates.any { it.swinging }, "the platform moves the feet, no stride does")
+        walking(8f)
+        ride()
+        assertEquals(0f, footIk.appliedWeight, 1e-4f, "runs on it")
     }
 
     @Test

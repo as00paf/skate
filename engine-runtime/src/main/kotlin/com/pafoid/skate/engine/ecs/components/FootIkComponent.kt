@@ -135,6 +135,7 @@ class FootIkComponent(
     @Transient
     var resolvedPelvis: String? = null
 
+    /** m/s along the ground, relative to a platform that carries the character. */
     @Transient
     var speed: Float = 0f
 
