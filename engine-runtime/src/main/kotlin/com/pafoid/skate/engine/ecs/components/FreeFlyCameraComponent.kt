@@ -16,6 +16,8 @@ class FreeFlyCameraComponent(
     @Range(min = 0.0) var lookSensitivity: Float = 0.1f,
     /** Degrees per second with the gamepad's right stick pushed all the way. */
     @Range(min = 0.0) var stickLookSpeed: Float = 120f,
+    /** Metres kept above the terrain while flying; 0 lets the camera go through it. Water does not count as ground. */
+    @Range(min = 0.0) var groundClearance: Float = 2f,
 ) : Component() {
 
     /** [right], [forward] and [up] are -1..1 inputs. Returns true if it moved. */
