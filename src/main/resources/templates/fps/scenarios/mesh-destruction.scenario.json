@@ -1,0 +1,22 @@
+{
+  "name": "FPS mesh destruction: a shotgun shell cuts the wooden crate into pieces",
+  "scene": "Range",
+  "frames": 140,
+  "input": [
+    {"frame": 3, "action": "fps.next", "tap": true},
+    {"frame": 5, "action": "moveX", "value": -1},
+    {"frame": 5, "action": "sprint", "press": true},
+    {"frame": 7, "action": "fps.next", "tap": true},
+    {"frame": 64, "action": "moveX", "value": 0},
+    {"frame": 64, "action": "sprint", "press": false},
+    {"frame": 70, "action": "lookY", "value": 0.15},
+    {"frame": 90, "action": "lookY", "value": 0},
+    {"frame": 110, "action": "fps.fire", "tap": true}
+  ],
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "Range_Crate piece 1": {"min": [5, -0.1, 6], "max": [11, 1.5, 11]}
+    }
+  }
+}

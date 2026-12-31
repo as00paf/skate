@@ -1,0 +1,30 @@
+{
+  "name": "FPS look sensitivity: with the option raised from 100 to 300 % in the pause menu, a push of the stick that turned 30 degrees turns 90",
+  "scene": "Range",
+  "frames": 240,
+  "input": [
+    {"frame": 10, "action": "ui.pause", "tap": true},
+    {"frame": 16, "action": "ui.down", "tap": true},
+    {"frame": 22, "action": "ui.down", "tap": true},
+    {"frame": 28, "action": "ui.down", "tap": true},
+    {"frame": 34, "action": "ui.down", "tap": true},
+    {"frame": 42, "action": "ui.confirm", "tap": true},
+    {"frame": 50, "action": "ui.down", "tap": true},
+    {"frame": 56, "action": "ui.right", "tap": true},
+    {"frame": 62, "action": "ui.right", "tap": true},
+    {"frame": 68, "action": "ui.right", "tap": true},
+    {"frame": 74, "action": "ui.right", "tap": true},
+    {"frame": 84, "action": "ui.pause", "tap": true},
+    {"frame": 94, "action": "ui.pause", "tap": true},
+    {"frame": 110, "action": "lookX", "value": 0.5},
+    {"frame": 140, "action": "lookX", "value": 0},
+    {"frame": 170, "action": "moveY", "value": 1},
+    {"frame": 230, "action": "moveY", "value": 0}
+  ],
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "Player": {"min": [-2.8, -0.1, -0.2], "max": [-2.2, 0.1, 0.2]}
+    }
+  }
+}

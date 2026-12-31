@@ -1,0 +1,24 @@
+{
+  "name": "FPS weapon classes: the sniper breaks the 10 m target, the sidearm key draws the pistol and the primary key the rifle",
+  "scene": "Range",
+  "frames": 300,
+  "input": [
+    {"frame": 3, "action": "fps.next", "tap": true},
+    {"frame": 7, "action": "fps.next", "tap": true},
+    {"frame": 11, "action": "fps.next", "tap": true},
+    {"frame": 15, "action": "fps.next", "tap": true},
+    {"frame": 19, "action": "fps.next", "tap": true},
+    {"frame": 60, "action": "fps.aim", "press": true},
+    {"frame": 110, "action": "fps.fire", "tap": true},
+    {"frame": 120, "action": "fps.aim", "press": false},
+    {"frame": 150, "action": "weapon.sidearm", "tap": true},
+    {"frame": 200, "action": "weapon.primary", "tap": true}
+  ],
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "Range_Target_10 (remains)": {"min": [-2, -0.1, 8], "max": [2, 2.5, 13]},
+      "Player/Arms/Gun_rifle": {"min": [-0.2, 1.35, 0], "max": [0, 1.6, 0.4]}
+    }
+  }
+}

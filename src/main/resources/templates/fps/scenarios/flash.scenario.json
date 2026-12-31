@@ -1,0 +1,23 @@
+{
+  "name": "FPS flash bang: the enemy that looks at the flash stands still (without the flash it is 11 m nearer, at the player)",
+  "scene": "Arena",
+  "frames": 400,
+  "input": [
+    {"frame": 5, "action": "moveX", "value": -1},
+    {"frame": 5, "action": "sprint", "press": true},
+    {"frame": 42, "action": "moveX", "value": 0},
+    {"frame": 42, "action": "sprint", "press": false},
+    {"frame": 65, "action": "moveY", "value": -1},
+    {"frame": 120, "action": "moveY", "value": 0},
+    {"frame": 125, "action": "lookY", "value": 0.34},
+    {"frame": 135, "action": "weapon.thrown", "tap": true},
+    {"frame": 160, "action": "lookY", "value": 0},
+    {"frame": 165, "action": "fps.fire", "tap": true}
+  ],
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "Enemy_1_0": {"min": [-9, -0.1, -4], "max": [-2, 0.2, 3]}
+    }
+  }
+}

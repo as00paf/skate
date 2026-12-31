@@ -1,0 +1,24 @@
+{
+  "name": "FPS destruction sounds: five pistol shots break the stone block, whose pieces make the sound of stone",
+  "scene": "Range",
+  "frames": 340,
+  "input": [
+    {"frame": 5, "action": "moveX", "value": -1},
+    {"frame": 5, "action": "sprint", "press": true},
+    {"frame": 79, "action": "moveX", "value": 0},
+    {"frame": 79, "action": "sprint", "press": false},
+    {"frame": 160, "action": "moveX", "value": -1},
+    {"frame": 206, "action": "moveX", "value": 0},
+    {"frame": 230, "action": "fps.fire", "tap": true},
+    {"frame": 252, "action": "fps.fire", "tap": true},
+    {"frame": 274, "action": "fps.fire", "tap": true},
+    {"frame": 296, "action": "fps.fire", "tap": true},
+    {"frame": 318, "action": "fps.fire", "tap": true}
+  ],
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "Range_Stone piece 2": {"min": [11, -0.1, 7], "max": [13, 1.9, 9.5]}
+    }
+  }
+}

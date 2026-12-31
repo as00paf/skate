@@ -171,16 +171,20 @@ object WeaponSamples {
     fun writeFiles(projectDir: File) {
         File(projectDir, WEAPONS_FILE).also { it.parentFile.mkdirs() }.writeText(weaponSet().encode())
         WeaponModels.write(projectDir)
+        writePrefabs(projectDir, WeaponPrefabs.ALL)
+        AMMO_ITEMS.zip(ITEM_FILES).forEach { (item, path) ->
+            File(projectDir, path).also { it.parentFile.mkdirs() }
+                .writeText(engineJson.encodeToString(ItemDef.serializer(), item))
+        }
+    }
+
+    internal fun writePrefabs(projectDir: File, prefabs: List<WeaponPrefabs.WeaponPrefab>) {
         val serializer = Serializer(AssetPaths().apply { projectRoot = projectDir })
-        WeaponPrefabs.ALL.forEach { (id, path, build) ->
+        prefabs.forEach { (id, path, build) ->
             PrefabStore(serializer).save(
                 PrefabService(serializer).createAsset(id, build()),
                 File(projectDir, path).also { it.parentFile.mkdirs() },
             )
-        }
-        AMMO_ITEMS.zip(ITEM_FILES).forEach { (item, path) ->
-            File(projectDir, path).also { it.parentFile.mkdirs() }
-                .writeText(engineJson.encodeToString(ItemDef.serializer(), item))
         }
     }
 

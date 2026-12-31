@@ -38,6 +38,7 @@ class TemplateScenariosTest {
     fun `the index lists every bundled file, and only those`() {
         listOf(
             FeatureShowcaseTemplate.SCENARIOS, SkateGameTemplate.SCENARIOS, RacingTemplate.SCENARIOS,
+            FpsArenaTemplate.SCENARIOS,
         ).forEach { folder ->
             val index = javaClass.getResource("/templates/$folder/scenarios/${TemplateScenarios.INDEX}").orFail()
             val root = File(index.toURI()).parentFile
@@ -50,12 +51,13 @@ class TemplateScenariosTest {
     @Test
     fun `every scenario parses, plays the template's scene headless and has its image baselines`() {
         listOf(
-            FeatureShowcaseTemplate.SCENARIOS to FeatureShowcaseTemplate.SCENE_NAME,
-            SkateGameTemplate.SCENARIOS to SkateGameTemplate.SCENE_NAME,
-            RacingTemplate.SCENARIOS to RacingTemplate.SCENE_NAME,
-        ).forEach { (folder, sceneName) ->
+            FeatureShowcaseTemplate.SCENARIOS to listOf(FeatureShowcaseTemplate.SCENE_NAME),
+            SkateGameTemplate.SCENARIOS to listOf(SkateGameTemplate.SCENE_NAME),
+            RacingTemplate.SCENARIOS to listOf(RacingTemplate.SCENE_NAME),
+            FpsArenaTemplate.SCENARIOS to FpsArenaTemplate.sceneNames,
+        ).forEach { (folder, scenes) ->
             written(folder).forEach { (path, scenario) ->
-                assertEquals(sceneName, scenario.scene, path)
+                assertTrue(scenario.scene in scenes, "$path plays ${scenario.scene}")
                 assertTrue(scenario.frames != null && !scenario.windowed, "$path is headless")
                 val checks = scenario.expect.filter { it is Expectation.Position || it is Expectation.Images }
                 assertTrue(checks.isNotEmpty(), "$path checks something")

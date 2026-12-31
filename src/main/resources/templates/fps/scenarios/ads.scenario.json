@@ -1,0 +1,19 @@
+{
+  "name": "FPS aim down sights: the rifle comes to the middle of the view and the player walks slower (2.6 m in 2 s, 5 m from the hip)",
+  "scene": "Range",
+  "frames": 180,
+  "input": [
+    {"frame": 3, "action": "fps.next", "tap": true},
+    {"frame": 20, "action": "fps.aim", "press": true},
+    {"frame": 60, "action": "moveY", "value": 1},
+    {"frame": 180, "action": "moveY", "value": 0},
+    {"frame": 181, "action": "fps.aim", "press": false}
+  ],
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "Player/Arms/Gun_rifle": {"min": [-0.02, 1.45, null], "max": [0.02, 1.6, null]},
+      "Player": {"min": [-0.1, -0.1, 1], "max": [0.1, 0.2, 4]}
+    }
+  }
+}

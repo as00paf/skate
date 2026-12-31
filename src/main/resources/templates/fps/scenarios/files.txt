@@ -1,0 +1,24 @@
+# Copied into <project>/Scenarios by TemplateScenarios; one path per line
+ads.scenario.json
+armed.scenario.json
+c4-waits.scenario.json
+c4.scenario.json
+damage.scenario.json
+destruction-sounds-glass.scenario.json
+destruction-sounds-stone.scenario.json
+explosion-shake.scenario.json
+flash.scenario.json
+grenade.scenario.json
+impacts-concrete-brick.scenario.json
+impacts-wood-metal.scenario.json
+map.baselines/map.png
+map.scenario.json
+mesh-destruction.scenario.json
+molotov.scenario.json
+parkour.scenario.json
+ragdoll.scenario.json
+range.scenario.json
+rocket.scenario.json
+sensitivity.scenario.json
+smoke.scenario.json
+weapon-classes.scenario.json

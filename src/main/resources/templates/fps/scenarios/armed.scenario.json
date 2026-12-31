@@ -1,0 +1,14 @@
+{
+  "name": "FPS armed animations: the shooter holds its SMG at the shoulder, and the player holds the pistol in front of the eyes",
+  "scene": "Arena",
+  "frames": 60,
+  "input": [
+  ],
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "Enemy_1_2/Gun_smg": {"min": [-0.4, 3.4, 11.4], "max": [0.4, 4, 12]},
+      "Player/Arms/Gun_pistol": {"min": [-0.2, 1.3, -11.8], "max": [0.05, 1.6, -11.3]}
+    }
+  }
+}
