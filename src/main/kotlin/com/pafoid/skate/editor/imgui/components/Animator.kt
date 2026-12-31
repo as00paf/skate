@@ -60,7 +60,7 @@ fun Animator.imgui(engine: Engine) {
     if (ImGui.beginDragDropTarget()) {
         val newAnimation = ImGui.acceptDragDropPayload<Animation>("ANIMATION", ImGuiDragDropFlags.None)
         val target = gameObject
-        if (newAnimation != null && target != null) EditorViews.objects.applyAnimation(newAnimation, target)
+        if (newAnimation != null && target != null) EditorViews.objects.applyAnimation(newAnimation, listOf(target))
         ImGui.endDragDropTarget()
     }
 

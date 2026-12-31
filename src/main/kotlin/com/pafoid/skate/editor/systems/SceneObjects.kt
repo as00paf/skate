@@ -45,7 +45,7 @@ class SceneObjects(
     private val session: EditorSession,
     private val clipboard: ClipboardService,
     private val editorCamera: () -> CameraComponent?,
-    private val askAnimation: (GameObject, List<AnimationOps.ClipOffer>) -> Unit = { _, _ -> },
+    private val askAnimation: (List<AnimationOps.ClipOffer>) -> Unit = {},
     private val askDelete: (List<GameObject>, Scene) -> Unit =
         { objects, scene -> deleteNowIn(session, objects, scene) },
 ) : ObjectControls {
@@ -244,19 +244,19 @@ class SceneObjects(
         logger.logEditor("$verb ${target.name}: $path")
     }
 
-    override fun applyAnimation(animation: Animation, target: GameObject) {
+    override fun applyAnimation(animation: Animation, targets: List<GameObject>) {
         val clips = engine.assetsManager.getAnimations(animation.path).ifEmpty { listOf(animation) }
-        val offers = AnimationOps.offers(target, clips, logger)
+        val offers = AnimationOps.offers(targets, clips, logger)
         val only = offers.singleOrNull()
         when {
-            offers.isEmpty() -> applyClip(animation, target, skipMissingBones = false)
-            only != null && only.missingBones.isEmpty() -> applyClip(only.clip, target, skipMissingBones = false)
-            else -> askAnimation(target, offers)
+            offers.isEmpty() -> applyClip(animation, targets.take(1), skipMissingBones = false)
+            only != null && only.missingBones.isEmpty() -> applyClip(only.clip, only.targets, skipMissingBones = false)
+            else -> askAnimation(offers)
         }
     }
 
-    override fun applyClip(clip: Animation, target: GameObject, skipMissingBones: Boolean) {
-        val args = AnimationOps.Apply(Ref.live(target), Ref.live(clip), skipMissingBones)
+    override fun applyClip(clip: Animation, targets: List<GameObject>, skipMissingBones: Boolean) {
+        val args = AnimationOps.Apply(Ref.live(targets), Ref.live(clip), skipMissingBones)
         if (run(AnimationOps.apply, args) is OpResult.Ok) currentScene?.isDirty = true
     }
 

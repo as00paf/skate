@@ -5,27 +5,26 @@ import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.operations.AnimationOps.ClipOffer
 import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.core.StringManager
-import com.pafoid.skate.engine.ecs.GameObject
 import imgui.ImGui
 import java.io.File
 
 class AnimationChoice {
-    class Request(val target: GameObject, val offers: List<ClipOffer>) {
+    class Request(val offers: List<ClipOffer>) {
         var selected: ClipOffer = offers.first()
     }
 
     var pending: Request? = null
         private set
 
-    fun request(target: GameObject, offers: List<ClipOffer>) {
-        pending = Request(target, offers)
+    fun request(offers: List<ClipOffer>) {
+        pending = Request(offers)
     }
 
     fun confirm() {
         val request = pending ?: return
         pending = null
         val offer = request.selected
-        EditorViews.objects.applyClip(offer.clip, request.target, skipMissingBones = offer.missingBones.isNotEmpty())
+        EditorViews.objects.applyClip(offer.clip, offer.targets, skipMissingBones = offer.missingBones.isNotEmpty())
     }
 
     fun cancel() {
@@ -47,8 +46,10 @@ class AddAnimationDialog(
         if (request.offers.size > 1) clipList(request)
         val offer = request.selected
         if (offer.missingBones.isNotEmpty()) {
-            val (name, missing) = request.target.name to offer.missingBones.size
-            ImGui.textWrapped(strings.getString("dialog.add_animation.missing", name, missing, offer.clip.name))
+            val only = offer.targets.singleOrNull()
+            val key = if (only != null) "dialog.add_animation.missing" else "dialog.add_animation.missing_some"
+            val who: Any = only?.name ?: offer.targets.size
+            ImGui.textWrapped(strings.getString(key, who, offer.missingBones.size, offer.clip.name))
             ImGui.spacing()
             ImGui.textDisabled(offer.missingBones.joinToString())
         }
@@ -57,7 +58,10 @@ class AddAnimationDialog(
 
     private fun clipList(request: AnimationChoice.Request) {
         val file = File(request.selected.clip.path).name
-        ImGui.textWrapped(strings.getString("dialog.add_animation.choose", file, request.target.name))
+        val targets = request.selected.targets
+        val only = targets.singleOrNull()
+        val key = if (only != null) "dialog.add_animation.choose" else "dialog.add_animation.choose_several"
+        ImGui.textWrapped(strings.getString(key, file, only?.name ?: targets.size))
         ImGui.spacing()
         val rows = request.offers.size.coerceAtMost(MAX_ROWS)
         val height = rows * ImGui.getTextLineHeightWithSpacing() + ImGui.getStyle().windowPaddingY * 2
