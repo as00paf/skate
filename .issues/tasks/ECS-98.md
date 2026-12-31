@@ -1,6 +1,6 @@
 id: ECS-98
 title: A scene left with ctx.scene.load keeps its old state
-status: doing
+status: done
 priority: P1
 assignee: skate-ecs
 deps: 
