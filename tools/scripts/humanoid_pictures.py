@@ -2,14 +2,15 @@
 
     skate create Looks --folder <folder>            then humanoid_looks.py -- <folder>/Looks/Assets/Models
     copy assets/Animations/{Skate,Parkour,Combat} of this repo to <folder>/Looks/Assets/Animations
-    python3 tools/scripts/humanoid_pictures.py out.jsonl [idle] [run] [moves] [face] [hands] [worn]
+    python3 tools/scripts/humanoid_pictures.py out.jsonl [idle] [run] [moves] [face] [hands] [accent] [worn]
     skate batch <folder>/Looks out.jsonl --dry-run  the pictures land in Looks/Captures/<name>/"""
 import json
 import sys
 
 SCENE = "MainScene"
 SUN = 13.6
-WHO = {"James": "engine:Models/james.glb", "Mannequin": "Assets/Models/mannequin.glb", "Street": "Assets/Models/street.glb", "Scout": "Assets/Models/scout.glb"}
+ORANGE = (.94, .50, .12)
+WHO = {"James": "engine:Models/james.glb", "Block": "Assets/Models/block.glb", "Runner": "Assets/Models/runner.glb", "Buddy": "Assets/Models/buddy.glb"}
 CLIPS = "Assets/Animations/"
 lines = []
 
@@ -25,6 +26,13 @@ def person(name, who, x, clip, turn=0.0, z=0.0):
     op("material.assign", entity=name, kind="removeOverride")
     op("animation.apply", entity=name, animation=CLIPS + clip, skipMissingBones=True)
     op("component.set", entity=name, component="Animator", fields={"isPlaying": True})
+    if who != "James":
+        op("component.add", entity=name, type="AppearanceComponent")
+        accent(name, ORANGE)
+
+
+def accent(name, tint):
+    op("component.set", entity=name, component="AppearanceComponent", fields={"skinMaterial": "humanoid_accent", "skinTint": dict(zip("xyzw", (*tint, 1)))})
 
 
 def shot(name, view, yaw=0.0, pitch=0.0, fov=30, size=(1600, 900), at="30"):
@@ -42,7 +50,7 @@ def clear():
 
 
 def main():
-    want = sys.argv[2:] or ["idle", "run", "moves", "face", "hands", "worn"]
+    want = sys.argv[2:] or ["idle", "run", "moves", "face", "hands", "accent", "worn"]
     op("environment.applyPreset", preset="CLEAR_DAY")
     op("environment.set", property="timeOfDay", value=SUN)
     op("entity.createPrimitive", type="CUBE", name="Ground", halfExtents="30,0.05,30")
@@ -61,7 +69,7 @@ def main():
             clear()
     if "face" in want:
         row("idle_0.fbx", 0, .62)
-        shot("face", (0, 1.62, 3.0), fov=15, size=(1800, 640))
+        shot("face", (0.03, 1.62, 3.0), fov=17, size=(1800, 640))
         clear()
     if "moves" in want:
         for name, clip, at, turn in (("skate", "Skate/skate_ride.skanim", "30", 50), ("crouch", "Parkour/parkour_crouch_walk.skanim", "15", 50), ("aim", "Combat/combat_aim_neutral.skanim", "10", 40)):
@@ -70,14 +78,20 @@ def main():
             clear()
     if "hands" in want:
         row("Combat/combat_aim_neutral.skanim", 0, .62)
-        shot("hands", (0, 1.50, 2.4), fov=14, size=(1800, 560), at="10")
+        shot("hands", (-.12, 1.50, 2.9), fov=17, size=(1800, 560), at="10")
+        clear()
+    if "accent" in want:
+        row("idle_0.fbx", 25, 1.0)
+        for who, tint in zip(list(WHO)[1:], ((.12, .62, .90), (.60, .82, .20), (.88, .18, .30))):
+            accent(f"P_{who}", tint)
+        shot("accent", (0, 1.05, 6.6), pitch=1.5, fov=20, size=(1800, 800))
         clear()
     if "worn" in want:
         row("idle_0.fbx", 25, .62)
         for who in WHO:
             op("component.add", entity=f"P_{who}", type="EquipmentComponent")
             op("component.set", entity=f"P_{who}", component="EquipmentComponent", fields={"equipped": {"HEAD": {"itemId": "skate.hat", "count": 1}, "EYES": {"itemId": "skate.glasses", "count": 1}}})
-        shot("worn", (0, 1.62, 3.0), fov=15, size=(1800, 640))
+        shot("worn", (0.03, 1.62, 3.0), fov=17, size=(1800, 640))
         clear()
     with open(sys.argv[1], "w") as out:
         out.write("".join(json.dumps(q) + "\n" for q in lines))
