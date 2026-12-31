@@ -16,11 +16,13 @@ import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.gameplay.ActionPresets
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionConflict
+import com.pafoid.skate.engine.input.ActionDefinition
 import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.ActionOrigin
 import com.pafoid.skate.engine.input.BindingLayer
 import com.pafoid.skate.engine.input.BindingProfile
 import com.pafoid.skate.engine.input.InputContext
+import com.pafoid.skate.engine.input.InputScheme
 import com.pafoid.skate.engine.input.ProjectActionIssue
 import com.pafoid.skate.engine.input.ProjectActionSet
 import com.pafoid.skate.engine.input.ProjectActions
@@ -267,6 +269,13 @@ class ActionBindingsPanel(
             ImGui.sameLine()
             renderSharedHint(id, binding)
         }
+        if (row.bindings.isEmpty()) {
+            row.definition.gestureKey?.let(::translated)?.let { move ->
+                ImGui.textDisabled(move)
+                tip("tip.keybindings.gesture")
+                ImGui.sameLine()
+            }
+        }
         val addActive = capturing?.let { it.actionId == id && it.index == null } == true
         if (addActive) {
             if (ImGui.button(s("btn.cancel") + "##kb_${id}_cancel")) capturing = null
@@ -275,7 +284,7 @@ class ActionBindingsPanel(
             if (ImGui.button("+##kb_${id}_add")) ImGui.openPopup(contextPopupName(id))
             tip("tip.keybindings.add")
         }
-        renderAddMenu(id)
+        renderAddMenu(row.definition)
         ImGui.sameLine()
         if (ImGui.smallButton(s("btn.keybindings.clear") + "##kb_${id}_clear")) send(BindingOperation.Clear(id))
         tip("tip.keybindings.clear")
@@ -366,10 +375,13 @@ class ActionBindingsPanel(
 
     private fun contextPopupName(id: String) = "##kb_add_$id"
 
-    private fun renderAddMenu(id: String) {
+    private fun renderAddMenu(definition: ActionDefinition) {
+        val id = definition.id
         if (!ImGui.beginPopup(contextPopupName(id))) return
-        if (strings.tipped(ImGui.menuItem(s("lbl.keybindings.add_keyboard")), "lbl.keybindings.add_keyboard")) startCapture(id, null, BindingCapture.Kind.KEYBOARD)
-        if (strings.tipped(ImGui.menuItem(s("lbl.keybindings.add_mouse")), "lbl.keybindings.add_mouse")) mouseTarget = id to null
+        if (definition.device != InputScheme.GAMEPAD) {
+            if (strings.tipped(ImGui.menuItem(s("lbl.keybindings.add_keyboard")), "lbl.keybindings.add_keyboard")) startCapture(id, null, BindingCapture.Kind.KEYBOARD)
+            if (strings.tipped(ImGui.menuItem(s("lbl.keybindings.add_mouse")), "lbl.keybindings.add_mouse")) mouseTarget = id to null
+        }
         if (strings.tipped(ImGui.menuItem(s("lbl.keybindings.add_gamepad")), "lbl.keybindings.add_gamepad")) startCapture(id, null, BindingCapture.Kind.GAMEPAD)
         ImGui.endPopup()
     }

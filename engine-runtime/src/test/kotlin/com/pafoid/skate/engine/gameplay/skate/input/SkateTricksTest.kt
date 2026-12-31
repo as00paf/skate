@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.gameplay.skate.player.SkateControllerConfig
 import com.pafoid.skate.engine.gameplay.skate.player.TrickType
 import com.pafoid.skate.engine.gameplay.skate.player.standalone
 import com.pafoid.skate.engine.gameplay.skate.player.update
+import com.pafoid.skate.engine.gameplay.skate.skateboard.PreferredStance
 import com.pafoid.skate.testing.orFail
 import org.joml.Vector2f
 import org.junit.jupiter.api.AfterEach
@@ -42,10 +43,12 @@ class SkateTricksTest {
         val back = hold(6) { stick(Vector2f(0f, -1f)) }
         return when (trick) {
             TrickType.OLLIE -> back + stick(Vector2f()) + hold(3) { stick(Vector2f(0f, 1f)) }
-            TrickType.KICKFLIP -> back + hold(3) { stick(Vector2f(-0.75f, 0.75f)) }
-            TrickType.HEELFLIP -> back + hold(3) { stick(Vector2f(0.75f, 0.75f)) }
-            TrickType.SHOVE_IT -> back + arc(-90f, -270f, 10).map(::stick) + hold(12) { stick(Vector2f(0f, 1f)) }
-            TrickType.THREE_SIXTY_SHOVE_IT -> back + arc(-90f, -450f, 19).map(::stick) + hold(12) { stick(Vector2f(0f, -1f)) }
+            TrickType.KICKFLIP -> back + hold(3) { stick(Vector2f(0.75f, 0.75f)) }
+            TrickType.HEELFLIP -> back + hold(3) { stick(Vector2f(-0.75f, 0.75f)) }
+            TrickType.SHOVE_IT -> back + arc(-90f, 0f, 6).map(::stick)
+            TrickType.THREE_SIXTY_SHOVE_IT -> arc(-180f, 0f, 12).map(::stick)
+            TrickType.FRONTSIDE_SHOVE_IT -> back + arc(-90f, -180f, 6).map(::stick)
+            TrickType.FRONTSIDE_THREE_SIXTY_SHOVE_IT -> arc(0f, -180f, 12).map(::stick)
         }
     }
 
@@ -58,6 +61,7 @@ class SkateTricksTest {
             TrickType.HEELFLIP -> pop + front(0.75f, 0.75f)
             TrickType.SHOVE_IT -> arc(-90f, -270f, 10).map(::stick) + hold(12) { stick(Vector2f(0f, 1f)) }
             TrickType.THREE_SIXTY_SHOVE_IT -> arc(-90f, -450f, 19).map(::stick) + hold(12) { stick(Vector2f(0f, -1f)) }
+            else -> error("Feet has no $trick")
         }
     }
 
@@ -73,6 +77,7 @@ class SkateTricksTest {
         TrickType.HEELFLIP -> ollieTap + airFlip(1f, 0f)
         TrickType.SHOVE_IT -> ollieTap + airFlip(0f, -1f)
         TrickType.THREE_SIXTY_SHOVE_IT -> ollieTap + airFlip(0f, 1f)
+        else -> error("Buttons has no $trick")
     }
 
     private fun gesture(scheme: ControlScheme, trick: TrickType) = when (scheme.style) {
@@ -112,7 +117,8 @@ class SkateTricksTest {
     @Test
     fun everyScheme_LandsTheCoreTrickSet() {
         for (scheme in ControlSchemes.all) {
-            for (trick in TrickType.entries) {
+            val frontside = setOf(TrickType.FRONTSIDE_SHOVE_IT, TrickType.FRONTSIDE_THREE_SIXTY_SHOVE_IT)
+            for (trick in TrickType.entries - frontside.filter { scheme != ControlSchemes.FLICK_IT }.toSet()) {
                 assertEquals(trick, perform(scheme, trick), "${scheme.id} $trick")
             }
         }
@@ -136,18 +142,6 @@ class SkateTricksTest {
 
         val again = flickIt(TrickType.OLLIE) + stick(Vector2f()) + flickIt(TrickType.KICKFLIP)
         assertEquals(listOf(TrickType.OLLIE, TrickType.KICKFLIP), read(ControlSchemes.FLICK_IT, again).filterNotNull())
-    }
-
-    @Test
-    fun aHalfCircleThatKeepsTurning_IsA360NotAShoveIt() {
-        val tricks = read(ControlSchemes.FLICK_IT, flickIt(TrickType.THREE_SIXTY_SHOVE_IT)).filterNotNull()
-        assertEquals(listOf(TrickType.THREE_SIXTY_SHOVE_IT), tricks)
-    }
-
-    @Test
-    fun aStickJumpingStraightToTheDiagonal_IsAKickflip() {
-        val jump = hold(4) { stick(Vector2f(0f, -1f)) } + hold(2) { stick(Vector2f(-1f, 1f)) }
-        assertEquals(listOf(TrickType.KICKFLIP), read(ControlSchemes.FLICK_IT, jump).filterNotNull())
     }
 
     @Test
@@ -210,14 +204,41 @@ class SkateTricksTest {
     }
 
     @Test
-    fun rideMove_StickOrTriggersOnThePad_PushAndBrakeOnTheKeyboard() {
+    fun rideMove_SteersAndLeans() {
         val feet = FakeActions(values = mapOf(SkateActions.STEER to -0.8f, SkateActions.FRONT_Y to 0.3f))
-        assertEquals(Vector2f(-0.8f, 0.3f), SkateIntent.rideMove(feet, keyboard = false))
+        assertEquals(Vector2f(-0.8f, 0.3f), SkateIntent.rideMove(feet))
         val flickIt = FakeActions(values = mapOf(SkateActions.STEER to 0.5f, SkateActions.LEAN to -0.2f))
-        assertEquals(Vector2f(0.5f, -0.2f), SkateIntent.rideMove(flickIt, keyboard = false))
-        val keys = FakeActions(down = setOf(SkateActions.PUSH), values = mapOf(SkateActions.STEER to 1f))
-        assertEquals(Vector2f(1f, 1f), SkateIntent.rideMove(keys, keyboard = true))
-        assertEquals(Vector2f(0f, -1f), SkateIntent.rideMove(FakeActions(down = setOf(SkateActions.BRAKE)), keyboard = true))
+        assertEquals(Vector2f(0.5f, -0.2f), SkateIntent.rideMove(flickIt))
+    }
+
+    @Test
+    fun flickIt_AManualIsBalancedOnTheTrickStick_InsideTheHalfBand() {
+        val input = SkateTrickInput()
+        val s = ControlSchemes.FLICK_IT.tricks
+        fun lean(y: Float, balancing: Boolean = true): Float {
+            input.update(FakeActions.sticks(0f, y), Vector2f(), ControlSchemes.FLICK_IT, dt)
+            return input.stickLean(ControlSchemes.FLICK_IT, balancing)
+        }
+        val middle = (s.manualMin + s.preload) / 2f
+        assertEquals(0f, lean(-middle), 1e-4f)
+        assertEquals(1f, lean(-s.manualMin), 1e-4f, "toward the centre leans forward")
+        assertEquals(-1f, lean(-s.preload + 1e-4f), 1e-2f)
+        assertEquals(-1f, lean(s.manualMin), 1e-4f, "a nose manual: toward the centre leans back")
+        assertEquals(0f, lean(-1f), "pulled back to pop")
+        assertEquals(-1f, lean(-middle, balancing = false), "half back picks a 5-0")
+        assertEquals(0f, lean(0f, balancing = false))
+    }
+
+    @Test
+    fun flickIt_XPushesWithTheLeftFoot_MongoForARegularRider() {
+        val left = SkateIntent.read(
+            CharacterInput(actions = FakeActions(down = setOf(SkateActions.PUSH_LEFT))),
+            config.input, ControlSchemes.FLICK_IT, Vector2f(),
+        )
+        assertTrue(left.pushHeld)
+        assertEquals(PushFoot.LEFT, left.pushFoot)
+        assertEquals(listOf(true, false), PreferredStance.entries.map { PushFoot.LEFT.isMongo(it) })
+        assertEquals(listOf(false, true), PreferredStance.entries.map { PushFoot.RIGHT.isMongo(it) })
     }
 
     @Test
