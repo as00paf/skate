@@ -217,6 +217,8 @@ onUpdate { ctx, dt ->
         else if (!running) { hint.key = "racing.ready"; hint.args = emptyList() }
         else { hint.key = "racing.next"; hint.args = emptyList() }
     }
+    ctx.scene.find("HintPanel")?.getComponent(ScriptUiElement::class)?.visible = !running
+    ctx.scene.find("NextPanel")?.getComponent(ScriptUiElement::class)?.visible = running
     gates.forEachIndexed { i, gate ->
         ctx.scene.find("${gate.name}_Banner")?.getComponent(ScriptMaterial::class)?.color =
             if (!finished && i == next && (running || i == 0)) NEXT_COLOR else OTHER_COLOR
