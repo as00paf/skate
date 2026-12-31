@@ -1,6 +1,6 @@
 id: ANI-95
 title: Parkour poses that leave the body: roll, wall run top, slide, side wall run, vault arm
-status: doing
+status: done
 priority: P2
 assignee: skate-render
 deps: ANI-94
