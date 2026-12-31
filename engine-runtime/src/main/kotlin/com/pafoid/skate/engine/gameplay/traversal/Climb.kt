@@ -75,8 +75,14 @@ class ClimbHold(val kind: ClimbKind, val normal: Vector3f, feet: Vector3f, val o
     val right: Vector3f get() = LedgePlanner.rightOf(Vector3f(normal).negate())
 }
 
-/** The body leaves at [exit] (m/s) at [release] seconds. */
-class ClipMove(val path: List<WarpPoint>, val duration: Float, val exit: Vector3f, val release: Float = duration) {
+/**
+ * The body leaves at [exit] (m/s) at [release] seconds. [hips]: the clip's own path, which the pose keeps to where it
+ * crouches and the body stands; null: the pose follows the body.
+ */
+class ClipMove(
+    val path: List<WarpPoint>, val duration: Float, val exit: Vector3f, val release: Float = duration,
+    val hips: List<WarpPoint>? = null,
+) {
     fun at(time: Float): Vector3f = MotionWarp.sample(path, time).position
 }
 
@@ -131,18 +137,41 @@ object ClimbPlanner {
         if (LedgePlanner.bodyBlocked(stand, yaw, body, obstacle, queries, layerMask, exclude, ignoreObstacle = false)) {
             return Plan(null, ClimbRefusal.NO_ROOM)
         }
+        val path = ontoTop(clip, feet, stand, yaw, 0f, tuning.limits)
+            ?: return Plan(null, ClimbRefusal.WARP)
+        val hips = crouchedOntoTop(clip, feet, stand, yaw, tuning.limits)
+        val onTop = pinAfterWindows(path, clip, stand.y)
+        return Plan(ClipMove(onTop, clip.duration, Vector3f(), hips = hips), null)
+    }
+
+    /** Null when the clip does not bend that far. [lift]: the lower foot over the hips' path at the end of "top". */
+    @Suppress("LongParameterList")
+    private fun ontoTop(
+        clip: MoveClip, feet: Vector3f, stand: Vector3f, yaw: Float, lift: Float, limits: WarpLimits,
+    ): List<WarpPoint>? {
         val targets = HashMap<String, Vector3f>()
-        targets[MoveClips.TOP] = stand
+        targets[MoveClips.TOP] = Vector3f(stand).sub(0f, lift, 0f)
         val top = clip.window(MoveClips.TOP)
         val ledge = clip.window(MoveClips.LEDGE)
         if (top != null && ledge != null) {
-            val authoredEdge = clip.at(top.end).sub(0f, 0f, body.climbInset)
-            val offset = clip.at(ledge.end).sub(authoredEdge).rotateY(yaw)
-            targets[MoveClips.LEDGE] = Vector3f(edge).add(offset)
+            val fromTop = clip.at(ledge.end).sub(clip.at(top.end)).sub(0f, lift, 0f)
+            targets[MoveClips.LEDGE] = Vector3f(stand).add(fromTop.rotateY(yaw))
         }
-        val path = clip.warped(feet, yaw, targets, tuning.limits)
-        if (targets.keys.any { !reaches(path, clip, it, targets.getValue(it)) }) return Plan(null, ClimbRefusal.WARP)
-        return Plan(ClipMove(pinAfterWindows(path, clip, stand.y), clip.duration, Vector3f()), null)
+        val path = clip.warped(feet, yaw, targets, limits)
+        return path.takeIf { targets.all { (name, target) -> reaches(path, clip, name, target) } }
+    }
+
+    /** The feet, not the hips of a man who stands, come onto the top, and stay on it while the hips settle. */
+    private fun crouchedOntoTop(
+        clip: MoveClip, feet: Vector3f, stand: Vector3f, yaw: Float, limits: WarpLimits,
+    ): List<WarpPoint>? {
+        val end = clip.window(MoveClips.TOP)?.end
+        val own = clip.feet
+        if (end == null || own == null) return null
+        return ontoTop(clip, feet, stand, yaw, own.lift(end), limits)?.map { p ->
+            if (p.time <= end) return@map p
+            WarpPoint(p.time, Vector3f(p.position.x, stand.y - own.lift(p.time), p.position.z), p.yaw)
+        }
     }
 
     /** The hands leave at the start of the "land" window, else [DROP_RELEASE]; then the body falls, pushed off the wall. */
