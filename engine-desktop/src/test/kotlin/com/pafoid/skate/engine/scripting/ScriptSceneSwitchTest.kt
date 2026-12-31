@@ -65,7 +65,7 @@ class ScriptSceneSwitchTest {
         """
         function onCreate(ctx)
           local s = ctx.scene
-          ctx.log.info("in " .. s.name .. " " .. tostring(s.load("Nowhere")) .. " " .. tostring(s.load("Level", true)))
+          ctx.log.info("in " .. s.name .. " " .. tostring(s.load("Nowhere")) .. " " .. tostring(s.load("Level")))
         end
         """.trimIndent(),
         LuaScriptHost(),
@@ -77,7 +77,7 @@ class ScriptSceneSwitchTest {
         """
         export function onCreate(ctx: any) {
           const s = ctx.scene;
-          ctx.log.info("in " + s.name + " " + s.load("Nowhere") + " " + s.load("Level", true));
+          ctx.log.info("in " + s.name + " " + s.load("Nowhere") + " " + s.load("Level"));
         }
         """.trimIndent(),
         TypeScriptHost(),

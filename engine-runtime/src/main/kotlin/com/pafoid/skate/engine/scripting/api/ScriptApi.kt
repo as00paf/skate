@@ -339,17 +339,10 @@ interface ScriptScene {
     val clouds: ScriptClouds? get() = null
 
     /**
-     * Switches to the scene called [sceneName] once this frame is done; false when there is none. A scene that is still
-     * open is entered as it was left: in the editor's Play and headless runs every scene of the project stays open,
-     * while an exported game closes the scene it leaves, so there a scene is entered as saved.
+     * Enters the scene called [sceneName] as saved once this frame is done, even when it is the running scene or was
+     * entered before; false when there is none. Values that must survive go in `ctx.saves.data`.
      */
     fun load(sceneName: String): Boolean
-
-    /**
-     * As [load], but with [fresh] the scene is entered as it was before the game touched it, wherever the game runs and
-     * even when it is the running scene. Values in `ctx.saves.data` are kept.
-     */
-    fun load(sceneName: String, fresh: Boolean): Boolean = load(sceneName)
 
     /**
      * Removes [entity] and its children from the running scene once every script has run this frame; their own scripts

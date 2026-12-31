@@ -38,7 +38,7 @@ class VisitedScenesRunTest {
         return ScriptComponent(path)
     }
 
-    private fun project(loadLevel: String) {
+    private fun project() {
         val created = ProjectLifecycleOps.create.invoke(
             session,
             buildJsonObject {
@@ -50,7 +50,7 @@ class VisitedScenesRunTest {
         )
         assertTrue(created is OpResult.Ok, "$created")
         listOf("Hub", "Level", "Quiet").forEach { ok(SceneOps.create, "name" to it) }
-        val loader = script("Loader", "function onUpdate(ctx, dt) $loadLevel end")
+        val loader = script("Loader", "function onUpdate(ctx, dt) ctx.scene.load('Level') end")
         session.scene("Hub").addChild(GameObject("Loader").addComponent(Transform()).addComponent(loader))
         val walk = script(
             "Walk",
@@ -79,17 +79,17 @@ class VisitedScenesRunTest {
 
     @Test
     fun SceneRun_AfterARunThatEnteredLevel_LevelIsAsBefore() {
-        project("ctx.scene.load('Level')")
+        project()
 
         val first = levelXAfterRunning("Hub")
-        assertTrue(first > START + 3f, "a plain load keeps what the earlier visits did, was $first")
+        assertTrue(first > START, "the run moved the player")
         assertEquals(first, levelXAfterRunning("Hub"), "the second run starts from the same Level")
         assertEquals(START, levelXAfterRunning("Quiet"), "a run that never enters Level finds it as saved")
     }
 
     @Test
-    fun SceneRun_ScriptLoadsLevelFresh_EveryVisitStartsOver() {
-        project("ctx.scene.load('Level', true)")
+    fun SceneRun_ScriptLoadsLevelAgain_EveryVisitStartsOver() {
+        project()
 
         assertTrue(levelXAfterRunning("Hub") in START..START + 3f)
     }

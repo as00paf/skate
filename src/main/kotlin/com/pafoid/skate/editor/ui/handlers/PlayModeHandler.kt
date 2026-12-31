@@ -258,11 +258,16 @@ class PlayModeHandler(
             editHistory.setAside(saved.map { it.live }) {
                 saved.map { entry -> entry.live.takeIf { it in sceneManager.openScenes } }
             }
-            sceneManager.restoreForPlay = { scene -> saved.firstOrNull { it.live === scene }?.let(::restoreOne) }
+            saved.first { it.live === active }.entered = true
+            sceneManager.restoreForPlay = { scene -> saved.firstOrNull { it.live === scene }?.let(::enter) }
             return PlayModeController.Snapshot { restore(saved, active) }
         }
 
-        private fun restoreOne(entry: SavedScene): Scene {
+        private fun enter(entry: SavedScene): Scene? {
+            if (!entry.entered) {
+                entry.entered = true
+                return null
+            }
             entry.live = entry.snapshot.restore(sceneManager, engine.serializer, entry.live)
             editHistory.scenesRestored()
             return entry.live
@@ -282,7 +287,9 @@ class PlayModeHandler(
         }
     }
 
-    private class SavedScene(var live: Scene, val snapshot: ScenePlaySnapshot)
+    private class SavedScene(var live: Scene, val snapshot: ScenePlaySnapshot) {
+        var entered = false
+    }
 
     companion object {
         const val PLAY_CHANGES_WINDOW = PlayChangesDialog.NAME

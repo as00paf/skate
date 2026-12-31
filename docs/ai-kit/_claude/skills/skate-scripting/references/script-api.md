@@ -610,8 +610,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `destroy` | `fun destroy(entity: ScriptEntity): Boolean` | Removes the entity and its children at the end of this frame's script update; false when not in the scene. |
 | `find` | `fun find(name: String): ScriptEntity?` | First entity with the given name, or null. |
 | `findAll` | `fun findAll(name: String): List<ScriptEntity>` | All entities with the given name. |
-| `load` | `fun load(sceneName: String): Boolean` | Switches to the scene with that name once this frame is done; false when there is none. A scene that is still open is entered as it was left; pass true for fresh to enter it as saved. |
-| `load` | `fun load(sceneName: String, fresh: Boolean): Boolean` | Switches to the scene with that name once this frame is done; false when there is none. A scene that is still open is entered as it was left; pass true for fresh to enter it as saved. |
+| `load` | `fun load(sceneName: String): Boolean` | Enters the scene with that name as saved once this frame is done, even the running one; false when there is none. Values that must survive go in ctx.saves.data. |
 | `name` | `val name: String` | Name of the running scene. |
 | `restart` | `fun restart(): Boolean` | Restarts the scene as the pause menu's Restart does, once this frame is done; false when unavailable. |
 | `spawn` | `fun spawn(prefab: String, position: Vector3f?, parent: ScriptEntity?): ScriptEntity?` | Creates a prefab (project asset path, or engine id such as "crate") at a world position, under an optional parent; null (warned) when it cannot. |

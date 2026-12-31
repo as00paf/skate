@@ -97,21 +97,9 @@ class ScriptSceneLoadTest {
     }
 
     @Test
-    fun Load_OpenScene_SwitchesWithoutReadingThePack() {
+    fun Load_TheRunningScene_ReadsItAgainFromThePack() {
         val pack = FakePack("Menu")
         val game = Game("Menu", pack)
-
-        game.frame()
-
-        assertEquals(listOf("load true"), game.said())
-        assertEquals(emptyList(), pack.loads)
-        assertSame(game.menu, game.scenes.currentScene)
-    }
-
-    @Test
-    fun LoadFresh_OpenScene_ReadsItAgainFromThePack() {
-        val pack = FakePack("Menu")
-        val game = Game("Menu', true, '", pack)
 
         game.frame()
 
@@ -121,8 +109,8 @@ class ScriptSceneLoadTest {
     }
 
     @Test
-    fun LoadFresh_RunningSceneWithoutAPack_IsPutBackAndLoadedOnce() {
-        val game = Game("Menu', true, '", source = null)
+    fun Load_TheRunningSceneWithoutAPack_IsPutBackAndLoadedOnce() {
+        val game = Game("Menu", source = null)
         val restored = Scene("Menu")
         game.scenes.restoreForPlay = { scene -> restored.also { game.scenes.replaceScene(scene, it) } }
         var loads = 0

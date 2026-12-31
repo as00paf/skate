@@ -43,7 +43,7 @@ ctx.reloadCount says how many times it happened. In the `.kts` file, the script 
 | Skills, stats, quests | `ctx.skills.unlock("dash")`, `ctx.stats.get("mana")`, `ctx.quests.start("orbs")` (below) |
 | Achievements | `ctx.achievements.report("stars")`, `ctx.achievements.progress("stars")`, `ctx.achievements.goal("stars")` (below) |
 | Saves | `ctx.saves.save("slot1")`, `ctx.saves.load("slot1")`, `ctx.saves.exists("slot1")` |
-| Change scene | `ctx.scene.load("Level2")` (the scene must be in the project); `ctx.scene.load("Level2", true)` starts it over as saved, where a plain load in Play or a headless run enters a scene as the game left it (an exported game always enters it as saved); `ctx.scene.name` is the running one |
+| Change scene | `ctx.scene.load("Level2")` (the scene must be in the project); it is always entered as saved, even the running one, so values that must survive go in `ctx.saves.data`; `ctx.scene.name` is the running one |
 | Online play, leaderboards | `ctx.net` (host, join, shared state, messages), `ctx.leaderboards` (submit, top): see `skate-online` |
 | Replays, highlight videos | `ctx.replay` (open, export, cancel; below) |
 | Inspector values | `ctx.properties["speed"]` (a string; declare it, below) |

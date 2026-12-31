@@ -179,9 +179,6 @@ interface ScriptSceneSwitcher {
     val currentName: String
     fun request(name: String): Boolean
 
-    /** As [request]; [fresh] enters the scene as it was before the game touched it. */
-    fun request(name: String, fresh: Boolean): Boolean = request(name)
-
     /** Asks for a restart of the running scene, applied after the current update; false when unavailable. */
     fun restart(): Boolean = false
 }
@@ -592,8 +589,6 @@ class ScriptSceneImpl(
         get() = root().getComponent<CloudLayerComponent>()?.let { CloudsFacade(it, warn) }
 
     override fun load(sceneName: String): Boolean = switcher.request(sceneName)
-
-    override fun load(sceneName: String, fresh: Boolean): Boolean = switcher.request(sceneName, fresh)
 
     override fun restart(): Boolean = switcher.restart()
 
