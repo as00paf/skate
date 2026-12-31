@@ -1,12 +1,11 @@
 package com.pafoid.skate.editor.commands.objects
 
 import com.pafoid.skate.editor.commands.Command
-import com.pafoid.skate.editor.commands.KeyedCommand
 import com.pafoid.skate.editor.systems.playchanges.PlayChange
 
-class KeepPlayChangesCommand(private val changes: List<PlayChange>) : Command, KeyedCommand {
-    override val displayNameKey: String = "command.KeepPlayChangesCommand"
-    override val displayNameArgs: List<Any> get() = listOf(changes.size)
+class KeepPlayChangesCommand(private val changes: List<PlayChange>) : Command {
+    override val labelKey: String = "command.KeepPlayChangesCommand"
+    override val labelArgs: List<Any> get() = listOf(changes.size)
 
     override fun execute() = changes.forEach { write(it, it.playValue) }
 
@@ -24,8 +23,6 @@ class KeepPlayChangesCommand(private val changes: List<PlayChange>) : Command, K
         }
         ComponentValues.sceneOf(component)?.isDirty = true
     }
-
-    override fun getDisplayName(): String = "Keep Play changes (${changes.size})"
 
     override fun getTargetName(): String? = changes.map { it.entity }.distinct().singleOrNull()
 }

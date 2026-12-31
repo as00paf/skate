@@ -75,8 +75,6 @@ internal class RenameDefinitionCommand(
         return written
     }
 
-    override fun getDisplayName(): String = javaClass.simpleName
-
     override fun getTargetName(): String = "${change.from} → ${change.to}"
 
     private companion object {

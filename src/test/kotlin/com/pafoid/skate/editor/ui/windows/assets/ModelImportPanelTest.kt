@@ -1,6 +1,5 @@
 package com.pafoid.skate.editor.ui.windows.assets
 
-import com.pafoid.skate.editor.commands.CommandNames
 import com.pafoid.skate.editor.commands.project.SaveModelImportSettingsCommand
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.assets.AssetRegistry
@@ -78,7 +77,7 @@ class ModelImportPanelTest {
         assertEquals(2f, maxCoord(assets, obj, 1), 1e-3f)
         assertEquals(1f, maxCoord(assets, obj, 0), 1e-3f)
         assertFalse(panel.editing.dirty)
-        assertEquals("command.SaveModelImportSettingsCommand", CommandNames.key(history.getUndoHistory().single()))
+        assertEquals("command.SaveModelImportSettingsCommand", history.getUndoHistory().single().labelKey)
 
         history.undo()
         assertEquals(ModelImportSettings(), ModelImportSettings.read(obj))

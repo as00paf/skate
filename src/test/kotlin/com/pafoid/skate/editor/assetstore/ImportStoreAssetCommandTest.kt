@@ -1,9 +1,9 @@
 package com.pafoid.skate.editor.assetstore
 
-import com.pafoid.skate.editor.commands.CommandCategory
 import com.pafoid.skate.editor.commands.assetstore.ImportRunner
 import com.pafoid.skate.editor.commands.assetstore.ImportStoreAssetCommand
 import com.pafoid.skate.editor.commands.assetstore.ImportStoreAssetCommand.Change
+import com.pafoid.skate.editor.operations.OpKind
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.assets.attribution.AttributionLedger
@@ -57,8 +57,8 @@ open class ImportStoreAssetCommandTest {
     @Test
     fun Command_IsAsyncWithTranslatedName() {
         val c = command()
-        assertEquals(CommandCategory.ASYNC, c.getCategory())
-        assertEquals("assetstore.command.import", c.displayNameKey)
+        assertEquals(OpKind.ASYNC, c.opKind)
+        assertEquals("assetstore.command.import", c.labelKey)
         assertEquals("assetstore.error.import.title", c.errorTitleKey)
         assertEquals("Wooden Table 01", c.getTargetName())
     }
@@ -67,7 +67,7 @@ open class ImportStoreAssetCommandTest {
     fun Command_ExecuteUndoRedo_NotifiesEveryChange() {
         val c = command()
         c.execute()
-        assertTrue(c.didCompleteSuccessfully())
+        assertTrue(c.wasSuccessful())
         assertTrue(c.getCompletionJob().orFail().isCompleted)
         assertEquals(File(project, folder).canonicalFile, c.importedFolder?.canonicalFile)
         c.undo()

@@ -1,15 +1,13 @@
 package com.pafoid.skate.editor.systems
 
-import com.pafoid.skate.editor.commands.AsyncCommand
 import com.pafoid.skate.editor.commands.Command
-import com.pafoid.skate.editor.commands.CommandCategory
+import com.pafoid.skate.editor.commands.CommandNames
 import com.pafoid.skate.editor.commands.DropsRedo
-import com.pafoid.skate.editor.commands.ExecutionTrackedCommand
 import com.pafoid.skate.editor.commands.KeepsChangedFiles
-import com.pafoid.skate.editor.commands.ReportsFailure
 import com.pafoid.skate.editor.commands.WritesSceneFile
 import com.pafoid.skate.editor.events.EditorError
 import com.pafoid.skate.editor.operations.OpFailure
+import com.pafoid.skate.editor.operations.OpKind
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.Scene
@@ -50,8 +48,8 @@ class UndoRedoManager(
     fun executeCommand(command: Command) {
         CommandClock.tick()
         sceneEdits?.sync()
-        when (command.getCategory()) {
-            CommandCategory.UNDOABLE -> {
+        when (command.opKind) {
+            OpKind.EDIT -> {
                 command.execute()
                 if (!didCommandSucceed(command)) {
                     return
@@ -63,7 +61,7 @@ class UndoRedoManager(
                 applied(command)
             }
 
-            CommandCategory.EXECUTE_ONLY -> {
+            OpKind.FILE -> {
                 command.execute()
                 sceneEdits?.sync()
                 if (!didCommandSucceed(command)) {
@@ -73,7 +71,9 @@ class UndoRedoManager(
                 applied(command)
             }
 
-            CommandCategory.ASYNC -> executeAsyncCommand(command)
+            OpKind.ASYNC -> executeAsyncCommand(command)
+
+            OpKind.QUERY -> error("A query has no command: ${CommandNames.logName(command)}")
         }
     }
 
@@ -113,9 +113,9 @@ class UndoRedoManager(
             undoStack.add(command)
             throw e
         }
-        val undoFailure = (command as? ReportsFailure)?.undoFailure()
-        if (command is ReportsFailure && undoFailure != null) {
-            eventSystem.publish(EditorError(command.errorTitleKey, undoFailure))
+        val undoFailure = command.undoFailure()
+        if (undoFailure != null) {
+            publishFailure(command, undoFailure)
             undoStack.add(command)
             return false
         }
@@ -132,7 +132,7 @@ class UndoRedoManager(
         CommandClock.tick()
         val command = synchronized(historyLock) {
             val redoCommand = redoStack.lastOrNull() ?: return
-            if (redoCommand.getCategory() != CommandCategory.ASYNC) {
+            if (redoCommand.opKind != OpKind.ASYNC) {
                 return@synchronized redoCommand
             }
 
@@ -142,7 +142,7 @@ class UndoRedoManager(
             redoCommand
         }
 
-        if (command.getCategory() == CommandCategory.ASYNC) {
+        if (command.opKind == OpKind.ASYNC) {
             executeAsyncRedoCommand(command)
             return
         }
@@ -240,55 +240,38 @@ class UndoRedoManager(
     }
 
     private fun executeAsyncCommand(command: Command) {
-        val asyncCommand = command as? AsyncCommand
-        if (asyncCommand == null) {
-            logger.logEditor("Async command category requires AsyncCommand contract: ${command.getDisplayName()}")
-            return
-        }
         val commandEpoch = synchronized(historyLock) { historyEpoch }
 
         command.execute()
-        val completionJob = asyncCommand.getCompletionJob()
+        val completionJob = command.getCompletionJob()
         if (completionJob == null) {
-            logger.logEditor("Async command did not expose completion job: ${command.getDisplayName()}")
+            logger.logEditor("Async command did not expose completion job: ${CommandNames.logName(command)}")
             return
         }
 
         completionJob.invokeOnCompletion { throwable ->
-            if (!isCurrentCompletion(asyncCommand, completionJob)) {
+            if (!isCurrentCompletion(command, completionJob)) {
                 return@invokeOnCompletion
             }
-            if (throwable != null || !asyncCommand.didCompleteSuccessfully()) {
+            if (throwable != null || !command.wasSuccessful()) {
                 return@invokeOnCompletion
             }
             synchronized(historyLock) {
                 if (commandEpoch != historyEpoch) {
                     return@synchronized
                 }
-                if (asyncCommand.shouldPushToHistoryOnSuccess()) {
-                    pushCommandInternal(command)
-                } else if (command is DropsRedo) {
-                    redoStack.clear()
-                }
+                pushCommandInternal(command)
             }
         }
     }
 
     private fun executeAsyncRedoCommand(command: Command) {
-        val asyncCommand = command as? AsyncCommand
-        if (asyncCommand == null) {
-            logger.logEditor("Async command category requires AsyncCommand contract: ${command.getDisplayName()}")
-            synchronized(historyLock) {
-                pendingAsyncRedoCommands.remove(command)
-            }
-            return
-        }
         val commandEpoch = synchronized(historyLock) { historyEpoch }
 
         command.execute()
-        val completionJob = asyncCommand.getCompletionJob()
+        val completionJob = command.getCompletionJob()
         if (completionJob == null) {
-            logger.logEditor("Async redo command did not expose completion job: ${command.getDisplayName()}")
+            logger.logEditor("Async redo command did not expose completion job: ${CommandNames.logName(command)}")
             synchronized(historyLock) {
                 pendingAsyncRedoCommands.remove(command)
             }
@@ -296,7 +279,7 @@ class UndoRedoManager(
         }
 
         completionJob.invokeOnCompletion { throwable ->
-            if (!isCurrentCompletion(asyncCommand, completionJob)) {
+            if (!isCurrentCompletion(command, completionJob)) {
                 return@invokeOnCompletion
             }
             synchronized(historyLock) {
@@ -305,7 +288,7 @@ class UndoRedoManager(
                     return@synchronized
                 }
             }
-            if (throwable != null || !asyncCommand.didCompleteSuccessfully()) {
+            if (throwable != null || !command.wasSuccessful()) {
                 return@invokeOnCompletion
             }
 
@@ -320,8 +303,8 @@ class UndoRedoManager(
         }
     }
 
-    private fun isCurrentCompletion(asyncCommand: AsyncCommand, completionJob: Job): Boolean {
-        val currentJob = asyncCommand.getCompletionJob()
+    private fun isCurrentCompletion(command: Command, completionJob: Job): Boolean {
+        val currentJob = command.getCompletionJob()
         return currentJob === completionJob
     }
 
@@ -333,9 +316,12 @@ class UndoRedoManager(
     }
 
     private fun didCommandSucceed(command: Command): Boolean {
-        val trackedCommand = command as? ExecutionTrackedCommand ?: return true
-        val ok = trackedCommand.wasSuccessful()
-        if (!ok && command is ReportsFailure) eventSystem.publish(EditorError(command.errorTitleKey, command.getFailureReason()))
+        val ok = command.wasSuccessful()
+        if (!ok) publishFailure(command, command.getFailureReason())
         return ok
+    }
+
+    private fun publishFailure(command: Command, reason: String?) {
+        command.errorTitleKey?.let { eventSystem.publish(EditorError(it, reason)) }
     }
 }

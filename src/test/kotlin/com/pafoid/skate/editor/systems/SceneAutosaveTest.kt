@@ -288,7 +288,6 @@ class SceneAutosaveTest {
     private class Change(private val apply: () -> Unit, private val revert: () -> Unit) : Command {
         override fun execute() = apply()
         override fun undo() = revert()
-        override fun getDisplayName() = "Change"
         override fun getTargetName(): String? = null
     }
 }

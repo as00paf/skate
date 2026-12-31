@@ -10,16 +10,13 @@ open class SetValueCommand<T>(
 
     override fun execute() = set(after)
     override fun undo() = set(before)
-    override fun getDisplayName(): String = javaClass.simpleName
     override fun getTargetName(): String? = target()
 }
 
 class KeyedSetValueCommand<T>(
-    override val displayNameKey: String,
+    override val labelKey: String,
     targetName: String?,
     before: T,
     after: T,
     set: (T) -> Unit,
-) : SetValueCommand<T>(before, after, { targetName }, set), KeyedCommand {
-    override fun getDisplayName(): String = displayNameKey
-}
+) : SetValueCommand<T>(before, after, { targetName }, set)

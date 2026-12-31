@@ -21,8 +21,6 @@ class SetStatCommand(private val component: StatsComponent, private val entry: S
 
     override fun undo() = restore(before)
 
-    override fun getDisplayName(): String = javaClass.simpleName
-
     override fun getTargetName(): String = entry.name
 
     private fun restore(lines: List<String>) {
@@ -47,8 +45,6 @@ class AddStatModifierCommand(
         handle = null
     }
 
-    override fun getDisplayName(): String = javaClass.simpleName
-
     override fun getTargetName(): String = modifier.stat
 }
 
@@ -65,8 +61,6 @@ class RemoveStatModifiersCommand(
     }
 
     override fun undo() = removed.forEach { component.set.addModifier(it) }
-
-    override fun getDisplayName(): String = javaClass.simpleName
 
     override fun getTargetName(): String = source
 }

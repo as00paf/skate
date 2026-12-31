@@ -1,7 +1,6 @@
 package com.pafoid.skate.editor.systems
 
 import com.pafoid.skate.editor.commands.Command
-import com.pafoid.skate.editor.commands.ReportsFailure
 import com.pafoid.skate.editor.events.EditorError
 import com.pafoid.skate.engine.core.EventSystem
 import io.mockk.mockk
@@ -15,7 +14,7 @@ class UndoRedoFailedUndoTest {
     private val manager = UndoRedoManager(events, mockk(relaxed = true))
     private val errors = mutableListOf<EditorError>().also { list -> events.subscribe<EditorError> { list += it } }
 
-    private class Write(var undoFails: Boolean = false) : ReportsFailure {
+    private class Write(var undoFails: Boolean = false) : Command {
         override val errorTitleKey = "error.test.title"
         var undoFailure: String? = null
         var applied = false
@@ -27,7 +26,6 @@ class UndoRedoFailedUndoTest {
         }
         override fun wasSuccessful() = applied
         override fun undoFailure() = undoFailure
-        override fun getDisplayName() = "Write"
         override fun getTargetName(): String? = null
     }
 
@@ -35,7 +33,6 @@ class UndoRedoFailedUndoTest {
         var undone = 0
         override fun execute() {}
         override fun undo() { undone++ }
-        override fun getDisplayName() = "Plain"
         override fun getTargetName(): String? = null
     }
 

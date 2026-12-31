@@ -1,8 +1,7 @@
 package com.pafoid.skate.editor.commands.objects
 
 import com.pafoid.skate.editor.commands.Command
-import com.pafoid.skate.editor.commands.ExecuteOnlyCommand
-import com.pafoid.skate.editor.commands.KeyedCommand
+import com.pafoid.skate.editor.operations.OpKind
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.AlphaMode
 import com.pafoid.skate.engine.assets.data.models.Material
@@ -89,7 +88,6 @@ class EditMaterialCommand(
 
     override fun execute() = after.applyTo(material)
     override fun undo() = before.applyTo(material)
-    override fun getDisplayName(): String = "Edit Material"
     override fun getTargetName(): String? = targetName
 }
 
@@ -98,20 +96,20 @@ class AssignMaterialCommand(
     private val material: Material?,
     private val materialPath: String?,
     private val kind: Kind = Kind.ASSIGN,
-) : Command, KeyedCommand {
+) : Command {
     private val componentRef = ComponentRef(component)
     private val component: RenderComponent get() = componentRef.get()
-    enum class Kind(val englishName: String) {
-        ASSIGN("Assign Material"),
-        OVERRIDE("Override Material"),
-        REMOVE_OVERRIDE("Remove Material Override"),
-        UNLINK("Unlink Material Asset"),
-        LINK("Link Material Asset"),
-        LOAD("Load Material Asset"),
-        TEXTURE("Apply Texture"),
+    enum class Kind {
+        ASSIGN,
+        OVERRIDE,
+        REMOVE_OVERRIDE,
+        UNLINK,
+        LINK,
+        LOAD,
+        TEXTURE,
     }
 
-    override val displayNameKey: String get() = "command.AssignMaterialCommand.${kind.name.lowercase()}"
+    override val labelKey: String get() = "command.AssignMaterialCommand.${kind.name.lowercase()}"
 
     private val beforeMaterial = component.material
     private val beforePath = component.materialPath
@@ -128,7 +126,6 @@ class AssignMaterialCommand(
         component.materialPath = beforePath
     }
 
-    override fun getDisplayName(): String = kind.englishName
     override fun getTargetName(): String? = component.gameObject?.name
 }
 
@@ -136,13 +133,14 @@ class SaveMaterialAssetCommand(
     private val material: Material,
     private val file: File,
     private val paths: AssetPaths = AssetPaths(),
-) : ExecuteOnlyCommand {
+) : Command {
+    override val opKind: OpKind get() = OpKind.FILE
+
     override fun execute() {
         file.parentFile?.mkdirs()
         MaterialAsset.from(material, file.nameWithoutExtension, paths).save(file)
     }
 
     override fun undo() {}
-    override fun getDisplayName(): String = "Save Material Asset"
     override fun getTargetName(): String? = file.name
 }

@@ -1,7 +1,7 @@
 package com.pafoid.skate.editor.commands.project
 
-import com.pafoid.skate.editor.commands.ExecuteOnlyCommand
-import com.pafoid.skate.editor.commands.ReportsFailure
+import com.pafoid.skate.editor.commands.Command
+import com.pafoid.skate.editor.operations.OpKind
 import com.pafoid.skate.editor.terrain.TerrainSettingsSave
 import com.pafoid.skate.engine.assets.serialization.writeFailureReason
 import com.pafoid.skate.engine.core.LoggerService
@@ -16,7 +16,8 @@ class SaveSceneAsCommand(
     private val sceneManager: SceneManager,
     private val logger: LoggerService,
     private val terrainSave: TerrainSettingsSave = TerrainSettingsSave(),
-) : ExecuteOnlyCommand, ReportsFailure {
+) : Command {
+    override val opKind: OpKind get() = OpKind.FILE
     override val errorTitleKey = "error.save_scene.title"
     private var failure: String? = null
 
@@ -45,6 +46,5 @@ class SaveSceneAsCommand(
 
     override fun undo() = Unit
 
-    override fun getDisplayName(): String = "Save Scene As"
     override fun getTargetName(): String? = scene.name
 }

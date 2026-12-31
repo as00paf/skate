@@ -1,7 +1,7 @@
 package com.pafoid.skate.editor.commands.project
 
 import com.pafoid.skate.editor.commands.ChangesProjectFiles
-import com.pafoid.skate.editor.commands.ExecutionTrackedCommand
+import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.core.LoggerService
 import java.io.File
@@ -12,7 +12,7 @@ class RenameFileCommand(
     private val logger: LoggerService,
     private val registry: AssetRegistry? = null,
     private val onMoved: (from: File, to: File) -> Unit = { _, _ -> },
-) : ExecutionTrackedCommand, ChangesProjectFiles {
+) : Command, ChangesProjectFiles {
 
     private val oldFile = File(oldPath)
     private val newFile = File(oldFile.parent, newName)
@@ -79,6 +79,6 @@ class RenameFileCommand(
 
     override fun getFailureReason(): String? = failureReason
 
-    override fun getDisplayName(): String = "Rename ${oldFile.name} → $newName"
+    override val labelArgs: List<Any> get() = listOf(oldFile.name, newName)
     override fun getTargetName(): String? = oldFile.name
 }

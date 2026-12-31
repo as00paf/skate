@@ -32,7 +32,5 @@ class QuestStateCommand(
 
     override fun undo() = quests.read(before)
 
-    override fun getDisplayName(): String = javaClass.simpleName
-
     override fun getTargetName(): String = target
 }

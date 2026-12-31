@@ -54,7 +54,6 @@ class TransformCommand(entries: List<Entry>) : Command, EditsComponentFields {
         }
     }
 
-    override fun getDisplayName(): String = "Transform"
     override fun getTargetName(): String? =
         entries.singleOrNull()?.gameObject?.name ?: "${entries.size} objects"
 

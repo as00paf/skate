@@ -1,14 +1,16 @@
 package com.pafoid.skate.editor.commands.project
 
+import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.commands.DropsRedo
-import com.pafoid.skate.editor.commands.ExecuteOnlyCommand
+import com.pafoid.skate.editor.operations.OpKind
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.SceneManager
 
 class CloseSceneCommand(
     private val scene: Scene,
     private val sceneManager: SceneManager
-) : ExecuteOnlyCommand, DropsRedo {
+) : Command, DropsRedo {
+    override val opKind: OpKind get() = OpKind.FILE
 
     override fun execute() {
         sceneManager.closeScene(scene)
@@ -18,6 +20,5 @@ class CloseSceneCommand(
         sceneManager.openScene(scene)
     }
 
-    override fun getDisplayName(): String = "Close Scene"
     override fun getTargetName(): String = scene.name
 }

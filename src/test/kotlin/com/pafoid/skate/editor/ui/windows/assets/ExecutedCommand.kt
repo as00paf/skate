@@ -1,7 +1,6 @@
 package com.pafoid.skate.editor.ui.windows.assets
 
 import com.pafoid.skate.editor.commands.Command
-import com.pafoid.skate.editor.commands.ExecutionTrackedCommand
 import com.pafoid.skate.editor.operations.AssetOps
 import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.operations.runInEditor
@@ -12,7 +11,7 @@ import java.io.File
 
 internal fun executed(execute: (Command) -> Unit, command: Command): Boolean {
     execute(command)
-    return (command as? ExecutionTrackedCommand)?.wasSuccessful() != false
+    return command.wasSuccessful()
 }
 
 internal fun configSave(history: UndoRedoManager): (File, String) -> Boolean {

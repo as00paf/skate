@@ -3,19 +3,16 @@ package com.pafoid.skate.editor.commands
 import com.pafoid.skate.engine.core.StringManager
 
 object CommandNames {
-    fun key(command: Command): String = "command.${command.javaClass.simpleName}"
+    private val wordStart = Regex("(?<=[a-z])(?=[A-Z])")
 
     fun displayName(command: Command, strings: StringManager): String {
-        (command as? KeyedCommand)?.let { keyed ->
-            if (strings.hasString(keyed.displayNameKey)) {
-                val args = keyed.displayNameArgs
-                return if (args.isEmpty()) strings.getString(keyed.displayNameKey) else strings.getString(keyed.displayNameKey, *args.toTypedArray())
-            }
-        }
-        val key = key(command)
-        return if (strings.hasString(key)) strings.getString(key) else command.getDisplayName()
+        val args = command.labelArgs
+        return if (args.isEmpty()) strings.getString(command.labelKey) else strings.format(command.labelKey, args)
     }
 
     fun targetName(command: Command, strings: StringManager): String? =
         command.getTargetName()?.let { if (strings.hasString(it)) strings.getString(it) else it }
+
+    fun logName(command: Command): String =
+        command.javaClass.simpleName.removeSuffix("Command").replace(wordStart, " ")
 }

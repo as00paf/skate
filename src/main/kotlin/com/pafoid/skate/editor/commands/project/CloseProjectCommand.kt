@@ -1,13 +1,15 @@
 package com.pafoid.skate.editor.commands.project
 
+import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.commands.DropsRedo
-import com.pafoid.skate.editor.commands.ExecuteOnlyCommand
+import com.pafoid.skate.editor.operations.OpKind
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.engine.project.Project
 
 class CloseProjectCommand(
     private val projectManager: ProjectManager
-) : ExecuteOnlyCommand, DropsRedo {
+) : Command, DropsRedo {
+    override val opKind: OpKind get() = OpKind.FILE
 
     var backup: Project? = null
 
@@ -20,6 +22,5 @@ class CloseProjectCommand(
         backup?.let { projectManager.openProject(it) }
     }
 
-    override fun getDisplayName(): String = "Close Project"
     override fun getTargetName(): String = backup?.name.orEmpty()
 }

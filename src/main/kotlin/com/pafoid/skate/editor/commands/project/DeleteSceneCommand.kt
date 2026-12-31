@@ -1,7 +1,8 @@
 package com.pafoid.skate.editor.commands.project
 
+import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.commands.DropsRedo
-import com.pafoid.skate.editor.commands.ExecuteOnlyCommand
+import com.pafoid.skate.editor.operations.OpKind
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.core.LoggerService
@@ -15,7 +16,9 @@ class DeleteSceneCommand(
     private val projectManager: ProjectManager,
     private val sceneManager: SceneManager,
     private val logger: LoggerService
-) : ExecuteOnlyCommand, DropsRedo {
+) : Command, DropsRedo {
+    override val opKind: OpKind get() = OpKind.FILE
+
     private class Deleted(val file: File, val content: ByteArray, val meta: ByteArray?) {
         var listedBefore: ProjectSceneList.State? = null
         var listedAfter: ProjectSceneList.State? = null
@@ -70,6 +73,5 @@ class DeleteSceneCommand(
 
     private fun bytesOf(file: File): ByteArray? = file.takeIf { it.isFile }?.readBytes()
 
-    override fun getDisplayName(): String = "Delete Scene"
     override fun getTargetName(): String? = scene.name
 }

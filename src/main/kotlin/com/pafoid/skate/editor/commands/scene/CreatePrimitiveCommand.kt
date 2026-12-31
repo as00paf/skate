@@ -65,6 +65,6 @@ class CreatePrimitiveCommand(
         }
     }
 
-    override fun getDisplayName(): String = "Create $name"
+    override val labelArgs: List<Any> get() = listOf(name)
     override fun getTargetName(): String = name
 }

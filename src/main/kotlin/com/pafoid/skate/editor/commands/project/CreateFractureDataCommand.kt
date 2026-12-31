@@ -1,6 +1,6 @@
 package com.pafoid.skate.editor.commands.project
 
-import com.pafoid.skate.editor.commands.ExecutionTrackedCommand
+import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.commands.KeepsChangedFiles
 import java.io.File
 
@@ -9,7 +9,7 @@ class CreateFractureDataCommand(
     private val content: String,
     private val register: (File) -> Unit = {},
     private val delete: (File) -> Unit = { it.delete() },
-) : ExecutionTrackedCommand, KeepsChangedFiles {
+) : Command, KeepsChangedFiles {
     private var edits: FileEdits? = null
     private var failure: String? = null
 
@@ -37,6 +37,5 @@ class CreateFractureDataCommand(
 
     override fun wasSuccessful(): Boolean = failure == null
     override fun getFailureReason(): String? = failure
-    override fun getDisplayName(): String = "Create Fracture Data"
     override fun getTargetName(): String = file.name
 }

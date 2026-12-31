@@ -41,6 +41,5 @@ class SetScenePostProcessCommand(
     override fun execute() = apply(after)
     override fun undo() = apply(before)
 
-    override fun getDisplayName(): String = "Set Scene Post-Processing"
     override fun getTargetName(): String = scene.name
 }

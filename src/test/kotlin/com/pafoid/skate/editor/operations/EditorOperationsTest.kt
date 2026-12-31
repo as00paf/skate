@@ -102,7 +102,6 @@ class EditorOperationsTest {
         val edit = object : Command {
             override fun execute() = Unit
             override fun undo() = Unit
-            override fun getDisplayName() = "Test edit"
             override fun getTargetName(): String? = null
         }
         session.execute(edit)

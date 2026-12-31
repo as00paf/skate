@@ -24,6 +24,5 @@ class AddProjectSceneCommand(
         TestScenes.setTest(project, file, wasTest)
     }
 
-    override fun getDisplayName(): String = "Add Scene to Project"
     override fun getTargetName(): String = file.nameWithoutExtension
 }

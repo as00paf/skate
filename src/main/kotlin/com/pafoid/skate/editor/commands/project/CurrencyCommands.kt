@@ -49,7 +49,5 @@ class CurrencyStateCommand(
 
     override fun undo() = currency.read(before)
 
-    override fun getDisplayName(): String = javaClass.simpleName
-
     override fun getTargetName(): String = target
 }

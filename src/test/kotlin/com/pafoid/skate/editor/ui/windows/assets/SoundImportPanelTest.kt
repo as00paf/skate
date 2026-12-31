@@ -1,6 +1,5 @@
 package com.pafoid.skate.editor.ui.windows.assets
 
-import com.pafoid.skate.editor.commands.CommandNames
 import com.pafoid.skate.editor.commands.objects.AddAudioComponentCommand
 import com.pafoid.skate.editor.commands.project.SaveSoundImportSettingsCommand
 import com.pafoid.skate.editor.systems.UndoRedoManager
@@ -86,7 +85,7 @@ class SoundImportPanelTest {
         assertTrue(panel.apply(sound))
         assertFalse(panel.editing.dirty)
         assertEquals(1, history.getUndoCount())
-        assertEquals("command.SaveSoundImportSettingsCommand", CommandNames.key(history.getUndoHistory().single()))
+        assertEquals("command.SaveSoundImportSettingsCommand", history.getUndoHistory().single().labelKey)
         val guid = AssetMeta.read(sound).orFail().guid
         system.update(1f / 60f)
         assertEquals(200L to 500L, al.loopPoints[BUFFER], "the next play loops the region")

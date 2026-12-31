@@ -78,6 +78,5 @@ class ArrayCommand(
         }
     }
 
-    override fun getDisplayName(): String = "Array"
     override fun getTargetName(): String? = originals.singleOrNull()?.name ?: "${originals.size} objects"
 }

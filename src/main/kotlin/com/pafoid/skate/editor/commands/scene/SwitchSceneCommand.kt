@@ -1,13 +1,15 @@
 package com.pafoid.skate.editor.commands.scene
 
-import com.pafoid.skate.editor.commands.ExecuteOnlyCommand
+import com.pafoid.skate.editor.commands.Command
+import com.pafoid.skate.editor.operations.OpKind
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.SceneManager
 
 class SwitchSceneCommand(
     private val scene: Scene?,
     private val sceneManager: SceneManager
-) : ExecuteOnlyCommand {
+) : Command {
+    override val opKind: OpKind get() = OpKind.FILE
 
     var backup: Scene? = null
 
@@ -20,6 +22,5 @@ class SwitchSceneCommand(
         backup?.let { sceneManager.switchScene(it) }
     }
 
-    override fun getDisplayName(): String = "Switch Scene"
     override fun getTargetName(): String? = scene?.name
 }

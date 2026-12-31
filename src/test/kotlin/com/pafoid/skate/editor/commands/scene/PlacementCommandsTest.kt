@@ -1,7 +1,7 @@
 package com.pafoid.skate.editor.commands.scene
 
-import com.pafoid.skate.editor.commands.CommandCategory
 import com.pafoid.skate.editor.commands.scene.placement.PlacementSpace
+import com.pafoid.skate.editor.operations.OpKind
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.MeshPart
@@ -78,7 +78,7 @@ class PlacementCommandsTest {
         command.execute()
         assertEquals(4, scene.children.size)
         assertTrue(command.copies.all { it.parent === scene })
-        assertEquals(CommandCategory.UNDOABLE, command.getCategory())
+        assertEquals(OpKind.EDIT, command.opKind)
     }
 
     @Test
