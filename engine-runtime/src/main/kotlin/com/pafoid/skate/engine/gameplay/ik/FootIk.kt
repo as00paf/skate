@@ -248,6 +248,10 @@ class FootIkBinder {
     var pelvis: BoneOffsetConstraint? = null
         private set
 
+    /** Lowers the pelvis so that both feet reach a tilted deck. */
+    var deckPelvis: BoneOffsetConstraint? = null
+        private set
+
     private var clip: Array<Matrix4f>? = null
     private var boundLegs: List<LegIk>? = null
     private var boundPelvis: String? = null
@@ -276,8 +280,13 @@ class FootIkBinder {
                     .apply { endUp = DeckFeet.soleUp(skeleton, it.endBone) }
             }
         }
-        pelvis = FootIkLegs.boneName(skeleton, pelvisBone)?.let { rig.addBoneOffset(BoneOffsetConstraint(it, space = IkSpace.WORLD)) }
+        FootIkLegs.boneName(skeleton, pelvisBone)?.let { bindPelvis(rig, it) }
         return true
+    }
+
+    private fun bindPelvis(rig: IkRig, bone: String) {
+        pelvis = rig.addBoneOffset(BoneOffsetConstraint(bone, space = IkSpace.WORLD))
+        deckPelvis = rig.addBoneOffset(BoneOffsetConstraint(bone, space = IkSpace.MODEL))
     }
 
     private fun stateOf(resolved: LegIk?, skeleton: Skeleton) = FootIkLeg().also {
@@ -305,6 +314,8 @@ class FootIkBinder {
         deck.clear()
         pelvis?.let { rig.boneOffsets.remove(it) }
         pelvis = null
+        deckPelvis?.let { rig.boneOffsets.remove(it) }
+        deckPelvis = null
         boundLegs = null
         boundPelvis = null
         boundSkeleton = null

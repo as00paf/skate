@@ -56,6 +56,7 @@ internal object CharacterInputs {
             gravity = gravity,
             frictionless = body is CharacterBody3D && ground.ground.walkable,
             groundTag = ground.groundTag,
+            landingIn = ground.landingIn,
             velocityYaw = if (speed > MIN_HEADING_SPEED) atan2(velocity.x, velocity.z) else Float.NaN,
             yaw = MotionMath.yawOfRotation(body.getRotation()),
             cameraForward = if (input.worldMove) Vector3f(0f, 0f, 1f) else Vector3f(camera.camForward),

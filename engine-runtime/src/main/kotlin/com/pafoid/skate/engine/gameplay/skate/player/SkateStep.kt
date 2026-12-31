@@ -28,7 +28,10 @@ class SkateStep {
         save(s)
         val now = machine.current
         if (before != now) changed(s, combo, before, now)
-        if (before == SkateState.AIR && now == SkateState.AIR) airTrick(s, dt)
+        if (before == SkateState.AIR && now == SkateState.AIR) {
+            airTrick(s, dt)
+            s.popClipTime = TrickClip.airborne(s.popClipTime, s.popMarks, input.landingIn, dt)
+        }
         if (now == SkateState.MANUAL) updateManualBalance(s, dt)
         combo.update(dt)
         val motion = popLook(s, solve(s, input, dt))
@@ -49,7 +52,11 @@ class SkateStep {
     private fun popLook(s: SkateStateComponent, motion: CharacterMotion): CharacterMotion {
         if (s.state != SkateState.AIR) return motion
         val own = s.popTrick?.name?.takeIf { it in s.animations }
-        return motion.copy(state = own ?: SkateState.AIR.name, animation = s.animations[own ?: SkateState.AIR.name])
+        return motion.copy(
+            state = own ?: SkateState.AIR.name,
+            animation = s.animations[own ?: SkateState.AIR.name],
+            animationTime = if (own != null && s.popMarks.isNotEmpty()) s.popClipTime else Float.NaN,
+        )
     }
 
     /** Runs the state's enter hook. */
@@ -226,6 +233,8 @@ class SkateStep {
                 c.ollie = c.jumpPressed && (c.grounded || previous == SkateState.GRIND)
                 c.trick = if (c.ollie) c.requestedTrick ?: TrickType.OLLIE else null
                 c.popTrick = c.trick
+                c.popMarks = emptyList()
+                c.popClipTime = 0f
                 c.trickTime = 0f
                 c.spinTurn = 0f
                 c.spinning = c.ollie && abs(c.move.x) > c.tricks.spinStickThreshold &&

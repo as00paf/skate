@@ -31,6 +31,10 @@ class GroundStateComponent(
     @Transient
     var groundSurface: String? = null
 
+    /** Seconds until a rider in the air comes down; NaN on the ground or with none under its fall. */
+    @Transient
+    var landingIn = Float.NaN
+
     @Transient
     val climb = StepClimb()
 
@@ -72,6 +76,7 @@ class GroundStateComponent(
         ground = GroundInfo()
         groundTag = null
         groundSurface = null
+        landingIn = Float.NaN
         climb.cancel()
         settled = false
         wasGrounded = false

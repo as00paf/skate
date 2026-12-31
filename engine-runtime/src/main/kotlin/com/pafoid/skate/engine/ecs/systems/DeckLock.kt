@@ -8,9 +8,11 @@ import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.FootIkComponent
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
+import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.gameplay.ground.GroundQueries
 import com.pafoid.skate.engine.gameplay.ik.DeckFeet
+import com.pafoid.skate.engine.gameplay.ik.FootIkBinder
 import com.pafoid.skate.engine.gameplay.ik.FootIkLeg
 import com.pafoid.skate.engine.gameplay.ik.FootPlacement
 import com.pafoid.skate.engine.gameplay.ik.PushStride
@@ -29,25 +31,41 @@ internal class DeckLock(private val queries: GroundQueries, private val scene: (
     /**
      * Deck goals are absolute, so the clip's own foot motion cannot lift a foot off the board. They go to the
      * constraints in model space, which keeps them on the board when the next frame's animation solves them first.
-     * A clip that moves the board places the feet on it too, and keeps them. False when the feet are not on a board.
+     * A clip that moves the board places the feet on it too, and keeps them: they only lean with it. False when the
+     * feet are not on a board.
      */
-    fun lock(
-        go: GameObject, ik: FootIkComponent, legs: List<TwoBoneIkConstraint?>, world: Matrix4f, dt: Float,
-    ): Boolean {
+    fun lock(go: GameObject, ik: FootIkComponent, binder: FootIkBinder, world: Matrix4f, dt: Float): Boolean {
         val deck = deckPose(go, ik, world)
         ik.pushCycle = if (deck != null && ik.pushStep) pushCycle(ik, go.getComponent<Animator>()) else -1f
         ik.pushStepPhase = PushStride.phase(ik.pushCycle, ik.pushTiming)
         worldToModel.set(world).invert()
-        val byClip = go.getComponent<Animator>()?.mountPose(clipMount) ?: 0f
+        val animator = go.getComponent<Animator>()
+        val byClip = animator?.mountPose(clipMount) ?: 0f
+        val clipFeet = if (deck != null && byClip > 0f) clipFeet(go, animator, world) else null
+        var drop = 0f
         ik.legStates.forEachIndexed { i, leg ->
-            val constraint = legs.getOrNull(i) ?: return@forEachIndexed
-            val gameplay = if (isFrontFoot(ik, leg, i)) ik.frontFootDeckWeight else ik.backFootDeckWeight
+            val constraint = binder.deck.getOrNull(i) ?: return@forEachIndexed
+            val gameplay = if (isFrontFoot(go, ik, leg, i)) ik.frontFootDeckWeight else ik.backFootDeckWeight
             val goal = if (deck != null) ik.deckLockWeight.coerceIn(0f, 1f) * gameplay.coerceIn(0f, 1f) else 0f
             leg.deckWeight = FootPlacement.weightStep(leg.deckWeight, goal, dt, ik.rampSeconds)
             if (deck != null) placeOnDeck(deck, ik, i, constraint) else leg.pushHeld = false
             constraint.weight = leg.deckWeight * (1f - byClip)
+            constraint.endRotation = null
+            clipFeet?.goal(leg)?.let { goal ->
+                val weight = byClip * ik.deckLockWeight.coerceIn(0f, 1f)
+                lean(constraint, goal, weight)
+                drop = maxOf(drop, goal.hipDrop * weight)
+            }
         }
+        binder.deckPelvis?.let { it.offset.set(0f, -drop, 0f); it.weight = if (drop > 0f) 1f else 0f }
         return deck != null
+    }
+
+    private fun clipFeet(go: GameObject, animator: Animator?, world: Matrix4f): ClipFeet? {
+        val rider = go.getComponent<MountRiderComponent>()
+        val skeleton = go.getComponent<SkeletonComponent>()
+        if (rider == null || skeleton == null || animator == null) return null
+        return ClipFeet(Matrix4f(worldToModel).mul(rider.lean).mul(world), animator, skeleton)
     }
 
     private class DeckPose(
@@ -71,7 +89,7 @@ internal class DeckLock(private val queries: GroundQueries, private val scene: (
 
     private fun placeOnDeck(deck: DeckPose, ik: FootIkComponent, index: Int, constraint: TwoBoneIkConstraint) {
         val leg = ik.legStates[index]
-        val front = isFrontFoot(ik, leg, index)
+        val front = isFrontFoot(deck.rider, ik, leg, index)
         val pushing = front == ik.pushWithFrontFoot
         leg.deckGoal.set(deckGoal(deck.mount, deck.frame, front, ik, leg.ankleHeight * deck.scale))
         if (!pushing && ik.pushWithFrontFoot && ik.pushCycle >= 0f) {
@@ -91,13 +109,15 @@ internal class DeckLock(private val queries: GroundQueries, private val scene: (
 
     /** Where the front foot leaves the deck to push, and the back foot slides up to. */
     private fun frontSpot(deck: DeckPose, ik: FootIkComponent): Vector3f {
-        val ankle = ik.legStates.filterIndexed { i, leg -> isFrontFoot(ik, leg, i) }.firstOrNull()?.ankleHeight ?: 0f
+        val foot = ik.legStates.filterIndexed { i, leg -> isFrontFoot(deck.rider, ik, leg, i) }.firstOrNull()
+        val ankle = foot?.ankleHeight ?: 0f
         return deckGoal(deck.mount, deck.frame, front = true, ik, ankle * deck.scale)
     }
 
     private fun toeSide(deck: DeckPose, ik: FootIkComponent): Float {
         val riderForward = deck.world.transformDirection(Vector3f(0f, 0f, 1f)).normalize()
-        return DeckFeet.toeSide(riderForward, deck.frame.transform(Vector3f(1f, 0f, 0f)), ik.leftFootForward)
+        val boardRight = deck.frame.transform(Vector3f(1f, 0f, 0f))
+        return DeckFeet.toeSide(riderForward, boardRight, leftFootForward(deck.rider, ik))
     }
 
     private fun deckGoal(
@@ -112,27 +132,6 @@ internal class DeckLock(private val queries: GroundQueries, private val scene: (
             val along = if (front) ik.deckFrontFoot else -ik.deckBackFoot
             DeckFeet.footGoal(board, frame, along, ik.deckHeight, ankle, out)
         }
-    }
-
-    private fun socketPosition(mount: GameObject, name: String): Vector3f? {
-        fun find(go: GameObject): GameObject? =
-            go.children.firstNotNullOfOrNull { child -> child.takeIf { it.name == name } ?: find(child) }
-        return find(mount)?.getComponent<Transform>()?.worldMatrix?.getTranslation(Vector3f())
-    }
-
-    /** -1 when not pushing. The animator's cycle is shifted so it starts when the clip's foot leaves the deck. */
-    private fun pushCycle(ik: FootIkComponent, animator: Animator?): Float {
-        if (ik.pushPhase >= 0f) return ik.pushPhase
-        val machine = animator?.stateMachine
-        val clip = animator?.currentAnimation?.name
-        val clipCycle = when {
-            machine != null ->
-                PushStride.cycle(machine.currentState, machine.normalizedTime, ik.pushState, ik.pushPhase)
-            clip != null && ik.pushState.isNotEmpty() && clip.contains(ik.pushState, ignoreCase = true) ->
-                PushStride.cycle(ik.pushState, animator.normalizedTime, ik.pushState, ik.pushPhase)
-            else -> -1f
-        }
-        return PushStride.shift(clipCycle, ik.pushStart)
     }
 
     /** With no ground under the spot (over a gap) the foot stays on the deck. */
@@ -169,8 +168,45 @@ internal class DeckLock(private val queries: GroundQueries, private val scene: (
         normal.lerp(hit.normal, blend).normalize()
     }
 
-    private fun isFrontFoot(ik: FootIkComponent, leg: FootIkLeg, index: Int): Boolean =
-        isLeft(leg, index) == ik.leftFootForward
+    private fun isFrontFoot(go: GameObject, ik: FootIkComponent, leg: FootIkLeg, index: Int): Boolean =
+        isLeft(leg, index) == leftFootForward(go, ik)
+
+    /** A mirrored clip swaps the feet. */
+    private fun leftFootForward(go: GameObject, ik: FootIkComponent): Boolean =
+        ik.leftFootForward != (go.getComponent<Animator>()?.stateMachine?.mirrored == true)
+}
+
+/** The clip's goal joins the deck's, each by its share of the pose. */
+private fun lean(constraint: TwoBoneIkConstraint, goal: ClipFeet.Goal, weight: Float) {
+    val total = constraint.weight + weight
+    if (total <= 0f) return
+    val share = weight / total
+    constraint.target.lerp(goal.ankle, share)
+    constraint.endRotation = goal.turn
+    constraint.endRotationWeight = share
+    constraint.endNormalWeight *= 1f - share
+    constraint.weight = total
+}
+
+private fun socketPosition(mount: GameObject, name: String): Vector3f? {
+    fun find(go: GameObject): GameObject? =
+        go.children.firstNotNullOfOrNull { child -> child.takeIf { it.name == name } ?: find(child) }
+    return find(mount)?.getComponent<Transform>()?.worldMatrix?.getTranslation(Vector3f())
+}
+
+/** -1 when not pushing. The animator's cycle is shifted so it starts when the clip's foot leaves the deck. */
+private fun pushCycle(ik: FootIkComponent, animator: Animator?): Float {
+    if (ik.pushPhase >= 0f) return ik.pushPhase
+    val machine = animator?.stateMachine
+    val clip = animator?.currentAnimation?.name
+    val clipCycle = when {
+        machine != null ->
+            PushStride.cycle(machine.currentState, machine.normalizedTime, ik.pushState, ik.pushPhase)
+        clip != null && ik.pushState.isNotEmpty() && clip.contains(ik.pushState, ignoreCase = true) ->
+            PushStride.cycle(ik.pushState, animator.normalizedTime, ik.pushState, ik.pushPhase)
+        else -> -1f
+    }
+    return PushStride.shift(clipCycle, ik.pushStart)
 }
 
 /** A leg of a non-humanoid setup counts by its index. */

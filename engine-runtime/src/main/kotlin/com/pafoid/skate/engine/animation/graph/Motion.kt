@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.animation.graph
 
+import com.pafoid.skate.engine.animation.ClipMark
 import com.pafoid.skate.engine.animation.RootBone
 import com.pafoid.skate.engine.animation.RootDelta
 import com.pafoid.skate.engine.animation.RootMotion
@@ -31,6 +32,9 @@ interface Motion {
 
     /** Clip seconds; blend trees have none. */
     val warpWindows: List<WarpWindow> get() = emptyList()
+
+    /** Blend trees have none. */
+    val marks: List<ClipMark> get() = emptyList()
 }
 
 /** [weights] are normalized by their sum. */
@@ -79,6 +83,7 @@ class ClipMotion(
     override val warpWindows: List<WarpWindow> = emptyList(),
     /** Sampled at clip time in seconds. */
     private val mountTrack: ((Float, MountPose) -> Unit)? = null,
+    override val marks: List<ClipMark> = emptyList(),
     private val source: ClipSource,
 ) : Motion {
     private val tracks = HashMap<String, RootTrack?>()
@@ -112,7 +117,7 @@ class ClipMotion(
         /** Held at its end it shows its last pose: the clip itself starts over when asked for its full length. */
         fun of(animation: Animation, skeleton: Skeleton) = ClipMotion(
             animation.name, animation.duration, animation.ikWeights, { RootTrack.of(animation, it) },
-            animation.warpWindows, mountTrackOf(animation),
+            animation.warpWindows, mountTrackOf(animation), animation.marks,
         ) { time, out ->
             animation.update(if (time < animation.duration) time else animation.duration.nextDown(), skeleton)
             out.setBones(skeleton)

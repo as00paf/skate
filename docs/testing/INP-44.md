@@ -8,7 +8,8 @@
 - The kickflip is now **up-right** and the heelflip **up-left**, as in EA's games (they were the other way round).
 - New: **A** pushes with the right foot and **X** with the left; he crouches while the right stick is back; a faster flick
   pops higher; frontside shove-its; **B** drops off a grind; a manual is balanced on the right stick.
-- Both feet play the same push until its clip exists (ANI-99), and the crouch only sinks the hips until ANI-100.
+- Both feet play the same push until its clip exists (ANI-99). The crouch is a clip since
+  ANI-98.
 
 ## You need
 
@@ -22,7 +23,7 @@ A gamepad (Xbox names below). Create a new project from the **Skate** template a
 2. Press **Y** to get on. Hold **A**, let go, then hold **X**.
    - Expected: he pushes with both.
 3. While rolling, pull the **right stick** straight back and hold it.
-   - Expected: his hips sink, his feet stay on the board. Let go gently: he stands up again, no trick.
+   - Expected: he crouches, his feet stay on the board. Let go gently: he stands up again, no trick.
 4. Pull back, then flick **up**. Then the same to **up-right**, then **up-left**.
    - Expected: ollie, kickflip, heelflip; the name shows at the bottom.
 5. Pull back, then roll the stick along its rim to the **right**, then in another try to the **left**.

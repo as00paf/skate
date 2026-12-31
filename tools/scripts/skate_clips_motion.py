@@ -130,8 +130,13 @@ def thin(times, values, slack):
     return sorted(keep)
 
 
-def bake(move, skeleton, start=0., end=None, name=None, loop=None):
-    """The .skanim as a dict, with the board as the track `Mount`: its own middle, from where it rests."""
+def bake(move, skeleton, start=0., end=None, name=None, loop=None, marks=None, carries=True):
+    """The .skanim as a dict, with the board as the track `Mount`: its own middle, from where it rests.
+
+    `marks` are the names of the move's marks that go in this part. The engine sends each as an event, so a mark where
+    two parts meet belongs to one of them. `carries` False leaves the board out: the game's foot lock then keeps the
+    feet on it.
+    """
     end = move.duration if end is None else end
     n = int(round((end - start) * FPS))
     times = np.linspace(0, end - start, n + 1)
@@ -142,7 +147,8 @@ def bake(move, skeleton, start=0., end=None, name=None, loop=None):
         drop = move.root(start + t) + rig.RIDE_HEIGHT
         tracks = body.tracks(drop)
         centre = board.centre() - (0, drop, 0) - REST
-        tracks["Mount"] = (centre, rig.quat(board.turned))
+        if carries:
+            tracks["Mount"] = (centre, rig.quat(board.turned))
         for bone, (at, q) in tracks.items():
             moves.setdefault(bone, []).append(at)
             row = turns.setdefault(bone, [])
@@ -158,7 +164,7 @@ def bake(move, skeleton, start=0., end=None, name=None, loop=None):
                 at = at[:1] if np.ptp(rows, axis=0).max() < 1e-6 else at
             keys = [{"time": round(float(times[i]), 5), "value": [round(float(v), 5) + 0. for v in rows[i]]} for i in at]
             out.append({"bone": bone, "path": path, "interpolation": "LINEAR", "keys": keys})
-    events = [{"time": round(t - start, 5), "name": n} for n, t in move.marks.items() if start <= t <= end]
+    events = [{"time": round(t - start, 5), "name": n} for n, t in move.marks.items() if marks is None or n in marks]
     return {"version": 1, "name": name or move.name, "fps": float(FPS), "duration": round(end - start, 5),
             "loop": move.loop if loop is None else loop, "humanoid": True, "mirrored": False, "tracks": out,
             "events": events, "ikCurves": [], "warpWindows": []}
