@@ -1,6 +1,8 @@
 package com.pafoid.skate.templates
 
 import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
+import com.pafoid.skate.engine.ecs.components.SwimComponent
+import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.gameplay.CharacterActions
 import com.pafoid.skate.engine.gameplay.CharacterPosture
 import com.pafoid.skate.engine.gameplay.CharacterStatus
@@ -172,6 +174,16 @@ class ParkourLinesTest {
             if (missing.isEmpty()) null else "${t.moves} at ${t.x}: ${run.moves} ${run.trace}\n"
         }
         assertEquals(emptyList<String>(), failed)
+    }
+
+    @Test
+    fun Runner_HasAClipForEverySwimStateButTheDive() {
+        course.play(ParkourTemplate.START, 30, emptyList())
+        val scene = requireNotNull(course.engine.sceneManager.currentScene)
+        val runner = requireNotNull(scene.findFirstByName(ParkourTemplate.RUNNER))
+        val clips = requireNotNull(runner.getComponent<TraversalComponent>()?.clipSource)
+        val names = (SwimComponent.DEFAULT_ANIMATIONS - SwimState.DIVE_IN.name).values.toSet()
+        assertEquals(emptyList<String>(), names.filter { clips.clip(it, loop = true) == null })
     }
 
     private companion object {

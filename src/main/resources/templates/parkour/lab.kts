@@ -5,6 +5,7 @@
 //     parkour.lab.next_row and previous_row: row by row; parkour.lab.open: the lines, the yard, then the start of the
 //     course;
 //   - parkour.restart (R): back to the pad he used last, and so does falling into a pit;
+//   - parkour.lab.go is sent when a station is chosen, for the blocks that move (mover.kts);
 //   - shows the station's title and what should happen ("LabTitle", "LabExpect");
 //   - when he leaves a station after trying it, logs "LAB 3.4: PASS" if he stood inside its Goal, else "LAB 3.4: FAIL".
 // The Goal's position and scale are the middle and half the size of the box his feet must be in.
@@ -14,10 +15,10 @@ import kotlin.math.abs
 
 /** Left of this X the course's own script leaves him alone. */
 val EDGE = -10.5f
-/** His feet below this are in a pit, unless he swims or climbs. */
-val PIT_HEIGHT = -1.5f
+/** His feet below this are in a pit, unless he swims or climbs. A jump into a pool may pass -2. */
+val PIT_HEIGHT = -2.5f
 val PAD_RADIUS = 0.6f
-/** Farther from the pad than this, he has tried the station. */
+/** Farther from the pad than this, on the move, he has tried the station. */
 val TRIED = 1f
 
 class Station(val name: String, val pad: Vector3f, val goal: Vector3f?, val size: Vector3f, val title: ScriptWorldText?, val expect: ScriptWorldText?)
@@ -63,6 +64,7 @@ fun goTo(ctx: ScriptContext, p: Vector3f, newRow: Int, newColumn: Int) {
     row = newRow
     column = newColumn
     tried = false
+    ctx.events.emit("parkour.lab.go")
     current()?.let { place(ctx, it.pad) }
 }
 
@@ -129,14 +131,14 @@ onUpdate { ctx, _ ->
             place(ctx, Vector3f(start.x, 0f, start.z))
         }
         inLab && (again || fell) -> if (current() == null) place(ctx, Vector3f(p.x, 0f, start.z)) else goTo(ctx, p, row, column)
-        inLab -> walked(p)
+        inLab -> walked(p, ctx.input.action("moveX") != 0f || ctx.input.action("moveY") != 0f)
     }
     show(ctx, inLab)
 }
 
-/** Stepping on a pad chooses its station. */
-fun walked(p: Vector3f) {
-    current()?.let { if (p.distance(it.pad) > TRIED) tried = true }
+/** Stepping on a pad chooses its station. Sliding on after a fall put him back, with no stick, is not a try. */
+fun walked(p: Vector3f, moving: Boolean) {
+    current()?.let { if (moving && p.distance(it.pad) > TRIED) tried = true }
     rows.forEachIndexed { r, stations ->
         stations.forEachIndexed { s, station ->
             if ((r != row || s != column) && abs(p.x - station.pad.x) < PAD_RADIUS && abs(p.z - station.pad.z) < PAD_RADIUS) {

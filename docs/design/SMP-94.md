@@ -1,9 +1,10 @@
 # SMP-94: Parkour, a course that tests every interaction with the environment
 
-Status: approved. Step 1 is built (rows 1 to 4, 53 stations); the limits below are played, on Bullet.
+Status: approved. Everything but the look is built (12 rows, 158 stations, two lines, the yard); the limits below are
+played, on Bullet.
 
 **Proposal: keep today's course as it is and build a test area on its left, in the same scene: 12 rows, one per kind
-of move, about 145 stations, plus two free lines and an open yard.** Any station is a few key presses away. Every block
+of move, 158 stations, plus two free lines and an open yard.** Any station is a few key presses away. Every block
 carries its move and size: green inside the limit, orange at it, red past it. Today's course has one comfortable size per
 move, and nothing at a limit, at an angle, at a corner, on a slope or moving.
 
@@ -17,14 +18,14 @@ measured in step 1, with a bar or wall moved a little between runs. **Bold** is 
 | 1 Steps | Walk up, STEP_UP | Runs on over 0.45 (GPL-155). STEP_UP 0.25 to 0.45, up to 3 m/s. Stairs up to risers of 0.30 at a run; at a walk up to 0.25*, at 0.30 he stops: no room to stand on a 0.3 tread | Step 0.35, stairs 0.15 | Steps 0.10, 0.25, 0.30, 0.35, 0.44, **0.50**; stairs with risers 0.15, 0.25, 0.30 (run only), taken at 45°, and a turning flight |
 | 2 Slopes, feet | Foot IK, slide off | Walks up to 50°. Feet reach 0.4 up or down, hips drop 0.1, foot tilts 35° | None | Ramps 15, 35, 50, **55°**; across a 20° and a 35° slope; one foot on a block of 0.1, 0.2, 0.4, **0.5**; rubble; stop, turn and walk on each |
 | 3 Vault | VAULT | Height over 0.45 to 1.2, depth 1.0, within 45°, on its own from 4 m/s, else jump 0.56 to 1.04 before it; needs 1.5 to 2 of floor behind*. Past 45° he slides along the box and past it | 1.0 by 0.4 | Heights 0.5, 0.8, 1.15, **1.3**; depths 0.1, 1.0, **1.2**; turned 30, 45, **55°**; a beam above; a pit behind; floor 1 lower behind; two boxes **1.5**, 2 and 3 apart |
-| 4 Walls | GRAB, CLIMB_UP, WALL_RUN | Grab over 1.2 to 2.2 from 0.52 away; after a jump up to 3.15*. WALL_RUN 1.4 to 2.2, from 4 m/s, jump 1.8 to 3.2 before it*, nearer he grabs. Top needs 1.75 of headroom. A top rising 10° leaves him hanging*, 40° cannot be held | 2.0 twice, 1.8 | Heights 1.3, 1.4, 2.2, 2.3, 3.1, **3.3**; turned 30, 45, **55°**; 0.1 thin; top falling 20, rising **10** and **40°**; headroom 1.8 and **1.6** |
+| 4 Walls | GRAB, CLIMB_UP, WALL_RUN | Grab over 1.2 to 2.2 from 0.52 away; after a jump up to 3.15*. WALL_RUN 1.4 to 2.2, from 4 m/s, jump 1.8 to 3.2 before it*, nearer he grabs. Top needs 1.75 of headroom. A top rising 10° leaves him hanging*, 40° cannot be held | 2.0 twice, 1.8 | Heights 1.3, 1.45, 2.2, 2.3, 3.1, **3.3**; turned 30, 45, **55°**; 0.1 thin; top falling 20, rising **10** and **40°**; headroom 1.8 and **1.6** |
 | 5 Edges | HANG, SHIMMY, DROP | Edge at least 0.5 wide, level within 0.05; stops at its end; 0.8 m/s | 2.0 wall, roof open on the right | Widths **0.4**, 0.5, 1.0; roof open on the left; outer and inner corner; 0.04 and **0.10** level change; a break of 0.5; edge falling 10°; a second ledge 1.8 above |
-| 6 Climbing | WALL_CLIMB, LADDER, POLE | Found within 0.8 and 60°; wall leans up to 17°. 0.57, 0.60 and 0.92 m/s up; pole slide 6 m/s | 3.2 wall, 3.0 ladder, 6.0 pole | Walls 3 and 6, leaning 15 and **20°**, roof over the top; ladders 3 and 6, met at 45, 60, **70°**, met from the top; poles 0.05, 0.15 and 0.5 thick; pole to a ledge 1.5 and 3 away |
-| 7 Overhead | BARS, SWING | Hands at 2.1, catch 0.6 around them, so an underside up to 3.6 with a jump*; bars 2.4 m/s; swing up to 97° | Bars 2.4, swing 2.6 over 5 | Bars at 2.2, 2.7, 3.6, **3.8**; a 90° bend; a 10° slope; breaks of 0.2 and **0.5**; swing over 5, 7, 9; two swings 4 apart; swing to a ledge |
+| 6 Climbing | WALL_CLIMB, LADDER, POLE | Found within 0.8 and 60°; wall leans up to 17°, but he climbs straight up: at 5° he sticks at the top, at 15° after 0.2*. 0.57, 0.60 and 0.92 m/s up; pole slide 6 m/s | 3.2 wall, 3.0 ladder, 6.0 pole | Walls 3 and 6, leaning **5** and **15°**, roof over the top; ladders 3 and 6, met at 45, 60, **70°**, met from the top; poles 0.05, 0.15 and 0.5 thick; pole to a ledge 1.5 and 3 away |
+| 7 Overhead | BARS, SWING | Hands at 2.1, catch 0.6 around them, so an underside up to 3.6 with a jump*; bars 2.4 m/s; a break of 0.2 already stops him*; swing up to 97°, nothing is caught for 0.5 s after letting go | Bars 2.4, swing 2.6 over 5 | Bars at 2.2, 2.7, 3.6, **3.8**; a 90° bend; a 10° slope; breaks of **0.2** and **0.5**; swing over 5, 7, 9; two swings 4 and 6 apart; swing to a ledge |
 | 8 Low | SLIDE, CROUCH, CRAWL | Body 1.1 when down, 1.82 standing; crawls under 1.3. Slide from 4.5 m/s, 1.2 s, 7.9 long* | Slide 1.4, crawl 1.2 | Openings **1.05**, 1.15, 1.25, 1.35, 1.75, 1.85; slide tunnels 1, 4, 7, **9** long; slide at 30°, down a slope, off an edge; a bend while crawling; standing up under a roof |
-| 9 Jumps | Jump, air grab, ROLL, hard landing | 1.0 high. Gap 2.2 walking, 7.75 running*; past that he falls and catches the far edge, up to 3 walking and 9 running*. Fall of 2.5 or more: roll when moving, else hard | None on their own | Gaps walking 2.0, 2.5 (caught); running 5, 7, 7.7 and 9 (caught), **11**; onto a block 0.5 and 1.0 higher; falls of 2.3, 2.6, 5, moving and standing; landing on a slope |
-| 10 Beside, narrow | WALL_RUN_SIDE, balance | From 4 m/s, wall within 0.8 and 30°, 1.1 s, 8.4 of pit crossed*; kick 4 m/s out. Balances on ground under 0.5 wide | Wall on the right, pit 7; beam 0.3 | Pits 6, 8.5, **10**, wall on the left and right; met at 15, 30, **40°**; two walls 3 apart to kick between; beams 0.1, 0.3, 0.45, **0.55**; a bend; a sloping beam |
-| 11 Water | All swim states, climb out | Swims from 1.08 deep, wades again under 0.81; dives in from 3 m/s with 2.0 of water; climbs out 1.0 above the water; 20 s of breath | 3.0 deep, edge 0.3 | Depths 0.8, 1.1, 1.9, 2.1, 3.5; edges 0.3, 1.0, **1.1**; a 15° beach; under-water tunnels 4 and 8; a roof 0.3 above the water; current 1 and 3 m/s |
+| 9 Jumps | Jump, air grab, ROLL, hard landing | 1.0 high. Gap 2.2 walking, 7.75 running*; past that he falls and catches the far edge, up to 3 walking and 9 running*. Fall of 2.5 or more: roll when moving, else hard | None on their own | Gaps walking 2.0, 2.5 (caught); running 5, 7, 7.5 and 9 (caught), **11**; onto a block 0.5 and 1.0 higher; falls of 2.3, 2.6, 5, moving and standing; landing on a slope |
+| 10 Beside, narrow | WALL_RUN_SIDE, balance | From 4 m/s, wall within 0.8 and 30°, 1.1 s, 8.4 of pit crossed*; kick 4 m/s out. Balances on ground under 0.5 wide | Wall on the right, pit 7; beam 0.3 | Pits 6, 8.4, **10** (falls, catches the edge), wall on the left and right; met at 15, 30, **40°**; two walls 3 apart to kick between; beams 0.1, 0.3, 0.45, **0.55**; a bend; a sloping beam |
+| 11 Water | All swim states, climb out | Swims from 1.08 deep, wades again under 0.81; dives in from 3 m/s with 2.0 of water; climbs out 0.9 above the water, at 1.0 the waves decide*; 20 s of breath | 3.0 deep, edge 0.3 | Depths 0.8, 1.1, 1.9, 2.1, 3.5; edges 0.3, 0.9, **1.1**; a 15° beach; under-water tunnels 4 and 8; a roof 0.3 above the water; current 1 and **3 m/s** |
 | 12 Moving | Any of them | Carried when standing on a kinematic body (PHY-110); holds do not follow (section 5) | None | Platform at 1 and 3 m/s, lift, moving vault box, moving ledge, rising slide bar, moving bars, a crate that can be pushed |
 
 Rows 3, 4, 8, 9 and 10 are met walking and running from the same pad: Shift is the only difference.
@@ -102,6 +103,17 @@ Found by reading the code, not by playing. The stations are built all the same, 
   0.30. A run up stairs taken at 45° throws him into the air, so that station is only walked.
 - Row 4, seen in step 1: he grabs a wall whose top rises 10° away from him, but cannot climb onto it (`Ledge.climb` finds
   no room for his body).
+- Rows 5 to 12, seen when building them; each station expects today's result, so a fix shows as a failing check:
+  - 5.6: a shimmy goes on into a wall that stands across the edge, up to its middle. `LedgePlanner.shimmy` looks only for
+    the edge's ends.
+  - 6.3, 6.4: a leaning wall is climbed straight up, so the hands lose it, and he never gets onto the top.
+  - 7.6: he can catch the front end of low monkey bars as a ledge.
+  - 7.9 to 7.11: how far a swing throws him depends a lot on when he lets go: 7 to 18 m, or 8 m straight up near the top.
+  - 12.6, 12.8: the hold stays in the air when the ledge or the bars move on (GPL-153).
+  - 12.9: pushing the crate, his ground state flickers between standing, balancing and falling.
+  - Row 11 and line B: with the shipped clip `swim_dive_in` the dive carries him 3 m backwards, so the Runner has the other
+    swim clips but not this one. The dive follows the built-in arc and shows the jump pose until the clip is right.
+  - Put back on a pad by `teleport` he keeps his running speed for about half a second and slides on.
 - ANI-92: no shimmy round a corner, no hop to a ledge above or beside, no jump back off a ledge, wall or
   ladder, no sideways climbing, no way down onto a ledge or ladder from the top, no step off the top of a pole or the end
   of the bars (rows 5, 6, 7).
@@ -112,8 +124,8 @@ Found by reading the code, not by playing. The stations are built all the same, 
 
 ## 6. Which scenario checks what
 
-The stations are data in `ParkourLab.kt` and its row files. A block is measured from the middle of the obstacle's face on the
-floor: x right, y up, -z ahead. A station has its blocks, the goal box his feet must end in and the drives, the keys its
+The stations are data in `ParkourLab.kt` and its row files. A purple block has a `LabMotion`, which `mover.kts` plays.
+A block is measured from the middle of the obstacle's face on the floor: x right, y up, -z ahead. A station has its blocks, the goal box his feet must end in and the drives, the keys its
 scenario presses, in frames from the pad.
 
 Headless files in `Scenarios/`, run by `skate test`: one per row, `lab-01-steps` to `lab-12-moving`. Each uses the tester's own keys and plays every station of its row. `lab.kts` logs `PASS` or `FAIL` per
@@ -121,14 +133,15 @@ station: he ended over the block, on it or, past the limit, in front of it and a
 expect today's result, so a fix shows as a changed check. The lines have no scenario
 file: its presses are at fixed frames, so any faster or slower move would break the rest of the line, and ANI-90 will
 change most of them. `ParkourLinesTest` presses by place instead, and checks the order of the moves, the end and the
-time; it also does every move once in the yard. Today's stations keep their tests. The four files of step 1 take about 20 s to play, so CI runs
-all of them.
+time; it also does every move once in the yard. Today's stations keep their tests. The 12 files are about 49,000 frames:
+`ParkourLabTest` took 68 to 82 s on a quiet machine and 122 to 150 s while the herd was building. To stay under 90 s, CI can play only the
+stations with an orange or red block (21,000 frames) and leave the green ones to `skate test`.
 
 ## 7. Build order
 
 1. Done: ground, teleport, labels, rows 1 to 4 and their scenarios; the values marked * measured.
 2. Done: lines A and B and the yard, first because ANI-90 needs them.
-3. Rows 5 to 10 and their scenarios, then rows 11 and 12.
+3. Done: rows 5 to 12 and their scenarios.
 4. The look: grid tiles in metres, haze, tiled pit bottoms, dark hint panel, pictures, 60 fps at 1080p.
 
 Each step can land on its own.

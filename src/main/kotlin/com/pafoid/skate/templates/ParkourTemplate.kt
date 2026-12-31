@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.defaults.clips.CrouchClips
 import com.pafoid.skate.engine.assets.defaults.clips.MixamoParkourClips
+import com.pafoid.skate.engine.assets.defaults.clips.MixamoSwimClips
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
@@ -88,6 +89,7 @@ object ParkourTemplate : ProjectTemplate {
         "parkour_roll_to_run", "parkour_rope_swing", "parkour_run_slide", "parkour_crawl", "parkour_balance",
     )
 
+    val RUNNER_SWIM_CLIPS: List<MixamoParkourClips.Spec> = MixamoSwimClips.SPECS.filterNot { it.fromApex }
     val RUNNER_PARKOUR_CLIPS: List<MixamoParkourClips.Spec> = MixamoParkourClips.SPECS.filter {
         it.state != null || MixamoParkourClips.clipName(it) in RUNNER_EXTRA_CLIPS
     }
@@ -407,8 +409,10 @@ object ParkourTemplate : ProjectTemplate {
                 "s'accroupir, glisser, ramper, lâcher prise"),
             InstructionLine("lab", listOf(ParkourLabTexts.PREVIOUS, ParkourLabTexts.NEXT),
                 "test area, station by station", "zone de test, poste par poste"),
-            InstructionLine("lab_row", ParkourLabTexts.groups,
-                "test area: rows, lines and yard", "zone de test : rangées, lignes et cour"),
+            InstructionLine("lab_row", ParkourLabTexts.firstAndLastRow,
+                "test area: rows 1 to ${ParkourLab.ROWS.size}", "zone de test : rangées 1 à ${ParkourLab.ROWS.size}"),
+            InstructionLine("lab_open", listOf(ParkourLabTexts.OPEN),
+                "test lines, yard, start", "lignes de test, cour, départ"),
             InstructionLine("restart", listOf(RESTART_ACTION), "restart", "recommencer"),
         ),
     )
@@ -423,7 +427,8 @@ object ParkourTemplate : ProjectTemplate {
     )
 
     override fun writeFiles(ctx: TemplateContext) {
-        val scripts = mapOf(SCRIPT_FILE to SCRIPT_RESOURCE, ParkourLab.SCRIPT_FILE to ParkourLab.SCRIPT_RESOURCE)
+        val scripts = mapOf(SCRIPT_FILE to SCRIPT_RESOURCE, ParkourLab.SCRIPT_FILE to ParkourLab.SCRIPT_RESOURCE,
+            ParkourLab.MOVER_FILE to ParkourLab.MOVER_RESOURCE)
         scripts.forEach { (file, resource) ->
             val script = File(ctx.assetsDir, "Scripts/$file").also { it.parentFile.mkdirs() }
             val input = ParkourTemplate::class.java.getResourceAsStream(resource) ?: error("Missing resource $resource")
@@ -491,7 +496,8 @@ object ParkourTemplate : ProjectTemplate {
             EngineDefaults.Animations.IDLE_0, EngineDefaults.Animations.RUNNING, EngineDefaults.Animations.JUMP,
             EngineDefaults.Animations.FALLING_IDLE,
             EngineDefaults.Animations.LANDING,
-        ) + RUNNER_PARKOUR_CLIPS.map(MixamoParkourClips::reference) + CrouchClips.SPECS.map { it.reference }
+        ) + (RUNNER_PARKOUR_CLIPS + RUNNER_SWIM_CLIPS).map(MixamoParkourClips::reference) +
+            CrouchClips.SPECS.map { it.reference }
         scene.addChild(prefabs.spawnAnimatedCharacter(RUNNER, START, EngineDefaults.Animations.WALKING, clips).apply {
             getComponent<Transform>()?.rotation?.y = 180f
             addComponent(CharacterBody3D(radius = RUNNER_RADIUS, height = RUNNER_HEIGHT - 2f * RUNNER_RADIUS, mass = RUNNER_MASS))
