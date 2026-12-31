@@ -1,6 +1,6 @@
 id: ANI-77
 title: Pole climb and pole slide with IK instead of clips
-status: doing
+status: done
 priority: P3
 assignee: skate-animation
 deps: ANI-74
