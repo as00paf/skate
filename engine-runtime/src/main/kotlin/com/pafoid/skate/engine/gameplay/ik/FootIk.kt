@@ -86,6 +86,22 @@ class FootIkLeg {
 
     /** Meaningful while [swinging]. */
     val landing = Vector3f()
+
+    /** Null for a leg that did not resolve. */
+    internal var lift: LegLift? = null
+
+    internal fun reset() {
+        lift?.lift?.reset()
+        weight = 0f
+        offset = 0f
+        targetOffset = 0f
+        valid = false
+        normal.set(WORLD_UP)
+        deckWeight = 0f
+        pushHeld = false
+        hasPrevFoot = false
+        swinging = false
+    }
 }
 
 /**
@@ -236,6 +252,7 @@ class FootIkBinder {
     var deckPelvis: BoneOffsetConstraint? = null
         private set
 
+    private var clip: Array<Matrix4f>? = null
     private var boundLegs: List<LegIk>? = null
     private var boundPelvis: String? = null
     private var boundSkeleton: Skeleton? = null
@@ -252,7 +269,7 @@ class FootIkBinder {
             if (resolved == null) {
                 logger.warning("Foot IK: leg ${leg.rootBone} > ${leg.midBone} > ${leg.endBone} not found in the rig; that foot is not planted")
             }
-            state += FootIkLeg().also { it.resolved = resolved; it.ankleHeight = resolved?.let { r -> DeckFeet.ankleHeight(skeleton, r.endBone) } ?: 0f }
+            state += stateOf(resolved, skeleton)
             legs += resolved?.let {
                 rig.addTwoBone(TwoBoneIkConstraint(it.rootBone, it.midBone, it.endBone, space = IkSpace.WORLD, relative = true, softness = LEG_SOFTNESS))
             }
@@ -270,6 +287,24 @@ class FootIkBinder {
     private fun bindPelvis(rig: IkRig, bone: String) {
         pelvis = rig.addBoneOffset(BoneOffsetConstraint(bone, space = IkSpace.WORLD))
         deckPelvis = rig.addBoneOffset(BoneOffsetConstraint(bone, space = IkSpace.MODEL))
+    }
+
+    private fun stateOf(resolved: LegIk?, skeleton: Skeleton) = FootIkLeg().also {
+        if (resolved == null) return@also
+        it.resolved = resolved
+        it.ankleHeight = DeckFeet.ankleHeight(skeleton, resolved.endBone)
+        it.lift = LegLift(skeleton, resolved)
+    }
+
+    /**
+     * Before the feet are lifted without any other IK: an animation that is paused goes back to these [locals] in the
+     * next frame, so a lift is not taken for a part of the clip.
+     */
+    internal fun keepClip(rig: IkRig, locals: Array<Matrix4f>) {
+        if (rig.basePose != null) return
+        val kept = clip?.takeIf { it.size == locals.size } ?: Array(locals.size) { Matrix4f() }.also { clip = it }
+        for (i in locals.indices) kept[i].set(locals[i])
+        rig.basePose = kept
     }
 
     fun detach(rig: IkRig) {

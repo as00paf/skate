@@ -18,6 +18,10 @@ class StepClimb {
     var remaining = 0f
         private set
 
+    /** Metres from where the climb started to the top of the step; 0 without a climb. */
+    var height = 0f
+        private set
+
     /** Horizontal metres to the face; negative once the feet are past it. */
     private var distance = 0f
 
@@ -42,6 +46,7 @@ class StepClimb {
             direction.set(heading.x / length, 0f, heading.z / length)
             face.set(direction).mul(step.distance).add(feet)
             topY = feet.y + step.height
+            height = step.height
             measure(feet)
             return
         }
@@ -60,6 +65,7 @@ class StepClimb {
     fun cancel() {
         active = false
         remaining = 0f
+        height = 0f
     }
 
     private fun measure(feet: Vector3f) {

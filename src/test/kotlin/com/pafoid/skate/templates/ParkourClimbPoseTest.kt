@@ -235,6 +235,12 @@ class ParkourClimbPoseTest {
         }
     }
 
+    private fun assertHipsStayOffTheWall(poses: List<Pose>, top: Float, face: Float) {
+        val hips = poses.filter { it.state == TraversalState.WALL_RUN }.map { it.at.getValue(HumanoidBone.HIPS) }
+        val nearest = hips.filter { it.y < top }.minOf { it.z - face }
+        assertTrue(nearest > MAX_SLIP, "the hips are $nearest m from the wall")
+    }
+
     private fun offTheEdge(hand: Vector3f, height: Float, z: Float) = hypot(hand.y - height, hand.z - z)
 
     @Test
@@ -247,7 +253,8 @@ class ParkourClimbPoseTest {
         assertHipsPassOver(TraversalState.VAULT, play(ParkourTemplate.VAULT_Z + 6f, 100, run), top)
         assertHipsFollowTheBody(TraversalState.STEP_UP, play(ParkourTemplate.STEP_UP_Z + 1.5f, 140, listOf(walk)))
         val wallRun = play(ParkourTemplate.WALL_RUN_Z + 6.5f, 180, run + jump(38))
-        assertHipsFollowTheBody(TraversalState.WALL_RUN, wallRun)
+        assertHipsPassOver(TraversalState.WALL_RUN, wallRun, ParkourTemplate.WALL_HEIGHT)
+        assertHipsStayOffTheWall(wallRun, ParkourTemplate.WALL_HEIGHT, ParkourTemplate.WALL_RUN_Z)
         val stop = """{"frame": 8, "action": "moveY", "value": 0}"""
         val ledge = play(ParkourTemplate.LEDGE_Z + 0.6f, 220, listOf(walk, stop, jump(10), jump(100)))
         assertHipsPassOver(TraversalState.CLIMB_UP, ledge, LEDGE_TOP)

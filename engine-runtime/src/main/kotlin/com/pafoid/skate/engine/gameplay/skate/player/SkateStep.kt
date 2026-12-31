@@ -35,7 +35,7 @@ class SkateStep {
         if (now == SkateState.MANUAL) updateManualBalance(s, dt)
         combo.update(dt)
         val motion = popLook(s, solve(s, input, dt))
-        val droppedOff = before == SkateState.GRIND && now == SkateState.AIR && s.brakeHeld && !s.ollie
+        val droppedOff = before == SkateState.GRIND && now == SkateState.AIR && s.intent.brakeAction && !s.ollie
         return if (droppedOff) motion.copy(impulse = dropOff(s, input)) else motion
     }
 
@@ -252,12 +252,12 @@ class SkateStep {
                 transition(from, SkateState.AIR, 10) { !it.grounded && it.airborneTime > it.air.coyoteTime }
             }
             transition(SkateState.RIDE, SkateState.GRIND, 15) {
-                it.nearGrindable && !it.brakeHeld && it.speed >= it.grind.minEntrySpeed
+                it.nearGrindable && !it.intent.brakeAction && it.speed >= it.grind.minEntrySpeed
             }
             transition(SkateState.AIR, SkateState.GRIND, 15) { it.canLockGrind }
             transition(SkateState.GRIND, SkateState.BAIL, 20) { it.speed < it.grind.minHoldSpeed }
             transition(SkateState.GRIND, SkateState.AIR, 10) {
-                it.jumpPressed || it.brakeHeld || !it.nearGrindable || timeInState >= it.grind.maxDurationSec
+                it.jumpPressed || it.intent.brakeAction || !it.nearGrindable || timeInState >= it.grind.maxDurationSec
             }
 
             val landed = { c: SkateStateComponent -> c.grounded && timeInState >= c.air.minAirTime }
