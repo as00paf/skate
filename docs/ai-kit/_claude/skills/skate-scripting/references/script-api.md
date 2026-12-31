@@ -148,6 +148,15 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `surface` | `val surface: String` | The surface of its Destructible (wood, glass, ...). |
 | `target` | `val target: ScriptEntity` | The prop that broke (event physics.fractured); it may have left the scene, or stay hidden with its remains. |
 
+## `ScriptCharacter`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `grounded` | `val grounded: Boolean` | True on the ground, on foot or riding; false in the air, in a traversal move and while swimming. The event character.grounded tells when it changes. |
+| `posture` | `val posture: String` | STAND, CROUCH, CRAWL, SLIDE or BALANCE on foot, else STAND. The event character.posture tells when it changes. |
+| `swim` | `val swim: String` | NONE out of the water, else TREAD, SURFACE_SWIM, DIVE, UNDER_IDLE, UNDER_SWIM, SURFACING or DIVE_IN. The event character.swim tells when it changes. |
+| `traversal` | `val traversal: String` | The traversal move: NONE, VAULT, GRAB, HANG, SHIMMY, CLIMB_UP, DROP, STEP_UP, WALL_CLIMB, LADDER, WALL_RUN, POLE, BARS, SWING or WALL_RUN_SIDE. The event character.traversal tells when it changes. |
+
 ## `ScriptClouds`
 
 | Member | Signature | Description |

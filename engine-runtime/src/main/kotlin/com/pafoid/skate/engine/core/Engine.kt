@@ -28,6 +28,7 @@ import com.pafoid.skate.engine.ecs.systems.CameraManager
 import com.pafoid.skate.engine.ecs.systems.CameraProbe
 import com.pafoid.skate.engine.ecs.systems.CharacterAnimationSystem
 import com.pafoid.skate.engine.ecs.systems.CharacterMotionSystem
+import com.pafoid.skate.engine.ecs.systems.CharacterStatusSystem
 import com.pafoid.skate.engine.ecs.systems.ClothSystem
 import com.pafoid.skate.engine.ecs.systems.CutsceneSystem
 import com.pafoid.skate.engine.ecs.systems.DayNightCycleSystem
@@ -589,7 +590,7 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
         val destructionSystem = EngineWiring.destruction(
             eventSystem, physicsSystem,
             prefabs = prefabFiles("Broken prefab")::instantiate,
-            warn = { logger.log(it, LogLevel.WARN) },
+            warn = { logger.log(it, LogLevel.WARN, outputToConsole = true) },
             debris = debrisSystem,
             models = assetsManager::resolveModel,
         ).also(::addSaveParticipant)
@@ -642,6 +643,7 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
                 cameraManager.transform.worldMatrix.getTranslation(out)
             },
             LocomotionSystem(cameraManager, inputSampleSystem, eventSystem),
+            CharacterStatusSystem(eventSystem),
             CharacterAnimationSystem(),
             WeaponPoseSystem(eventSystem, weaponSystem::stateOf),
             WeaponPlacementSystem { cameraManager.camera },

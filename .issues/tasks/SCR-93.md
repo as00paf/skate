@@ -1,6 +1,6 @@
 id: SCR-93
 title: Scripts can read what the character is doing
-status: doing
+status: done
 priority: P2
 assignee: skate-scripting
 deps: 

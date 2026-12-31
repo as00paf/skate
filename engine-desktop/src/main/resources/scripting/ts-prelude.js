@@ -240,6 +240,15 @@ globalThis.__skateHandler = function (name) {
         };
     }
 
+    function character(c) {
+        return {
+            get traversal() { return c.getTraversal(); },
+            get posture() { return c.getPosture(); },
+            get swim() { return c.getSwim(); },
+            get grounded() { return c.getGrounded(); },
+        };
+    }
+
     function destructible(d) {
         return { get broken() { return d.getBroken(); } };
     }
@@ -458,6 +467,7 @@ globalThis.__skateHandler = function (name) {
                     case 'UiButton': return uiButton(comp);
                     case 'UiSlider': return uiSlider(comp);
                     case 'Ragdoll': return ragdoll(comp);
+                    case 'Character': return character(comp);
                     case 'Destructible': return destructible(comp);
                     case 'ParticleEmitter': return particleEmitter(comp);
                     case 'FollowCamera': return followCamera(comp);

@@ -26,6 +26,7 @@ import com.pafoid.skate.engine.ecs.random.RandomService
 import com.pafoid.skate.engine.ecs.random.RandomStream
 import com.pafoid.skate.engine.events.GameplayEvent
 import com.pafoid.skate.engine.events.NoiseEvent
+import com.pafoid.skate.engine.gameplay.CharacterStatus
 import com.pafoid.skate.engine.gameplay.achievements.AchievementService
 import com.pafoid.skate.engine.gameplay.currency.CurrencyService
 import com.pafoid.skate.engine.gameplay.currency.ShopService
@@ -61,6 +62,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptAchievements
 import com.pafoid.skate.engine.scripting.api.ScriptAi
 import com.pafoid.skate.engine.scripting.api.ScriptAnimator
 import com.pafoid.skate.engine.scripting.api.ScriptAudioSource
+import com.pafoid.skate.engine.scripting.api.ScriptCharacter
 import com.pafoid.skate.engine.scripting.api.ScriptClouds
 import com.pafoid.skate.engine.scripting.api.ScriptContext
 import com.pafoid.skate.engine.scripting.api.ScriptControls
@@ -293,6 +295,9 @@ object ScriptFacades {
 
         register(ScriptRagdoll::class) { go -> go.getComponent<RagdollComponent>()?.let { RagdollFacade(it) } }
         registerName("Ragdoll", ScriptRagdoll::class)
+
+        register(ScriptCharacter::class) { go -> CharacterStatus.of(go)?.let { CharacterFacade(go) } }
+        registerName("Character", ScriptCharacter::class)
 
         register(ScriptDestructible::class) { go ->
             go.getComponent<DestructibleComponent>()?.let { DestructibleFacade(it) }
