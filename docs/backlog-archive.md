@@ -1438,6 +1438,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (observation 0115) the reified GameObject.addComponent(component) replaces all components of type T, so a value typed as the base class Component removes every component of the object, without an error. Fail with a clear message, or use the value's own class.
   - Done when: a test adds a collider through a variable typed Component and the Transform is still there, or the call fails and says why.
   - Result 2026-12-29: already fixed on master by EDT-336 (b1aa53ffe): a value typed Component replaces only its own class; EngineExtensionsTraversalTest covers it.
+- [x] **ECS-98** `P1` A scene left with ctx.scene.load keeps its old state
+  - Do: found in SMP-69. After a play only the start scene is restored: a scene entered with ctx.scene.load keeps its changed state into later scenarios of the same run, and probably after Stop in the editor (not checked: check it first; an edited scene that is saved after Stop would then lose data). Restore every scene that a play touched. Also there is no way to enter a visited scene fresh: decide from what engines usually do (loading a scene gives it as saved unless asked otherwise) and check who relies on the kept state (FPS arena's range, CrashBang!, templates, saves) before changing the default; list them in the result.
+  - Done when: tests show that every visited scene is as before after Stop and between scenarios, and that a script can enter a scene fresh; docs for scripts say what a load does.
+  - Lead 2026-12-30: a plain ctx.scene.load always gives the scene as saved, as an exported game already does; no keep-state parameter (nobody uses it and an export cannot honour it).
 
 ## Physics — `PHY` (`skate-physics`)
 
@@ -1847,6 +1851,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **PHY-108** `P3` BulletPhysics3D.remove removes a body twice and logs 'does not exist'
   - Do: removing an object logs "Rigid... does not exist" because the same body is removed twice (found from the code in SMP-84). Remove it once.
   - Done when: removing an object with a rigid body in Play logs no such warning.
+- [x] **PHY-109** `P1` Native library install fails when another process installs it at the same moment
+  - Do: batch 97's second CI run failed in NativeExtractorTest.NativeExtractor_ConcurrentInstalls_AllGetTheCompleteFile on Windows: 'installed native ... does not match the bundled binary'. Older than the batch (code unchanged since 2026-12-22). Likely cause, to confirm: NativeExtractor.holds retries only on IOException, but while another process moves its copy over the file, isFile gives false or length gives 0 without an exception, so the last check gives up at once. Two games or editors started together could then fail to start. Fix the cause in the code (for instance do not replace a file that already holds the bytes, and let the final check wait for a file that is briefly gone); do not weaken or retry the test.
+  - Done when: the cause is shown by a test that fails before the fix (or many repeats on Windows, count given), and the concurrent test passes a few hundred times in a row on Windows.
 
 ## Animation — `ANI` (`skate-animation`)
 
@@ -2179,6 +2186,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: found by skate-modeler in CB-33 with a 30-bone rig made in Blender. 1) An IK chain finds its target by name in the whole scene: of two riders whose grips are both named GripL, the second reaches for the first one's. Look near the character first (own children, then the parent's subtree), then in the scene. 2) Every animation of a .glb gets the file's name: with clips wave and look, animation.apply --name wave says 'has: tiny_plain, tiny_plain'. Keep the names in the file. 3) animation.apply refuses a clip that moves bones the skeleton lacks without naming them (a .skanim only says 'Apply Animation failed'); repro: running.fbx on the 30-bone rig. Say which bones, and offer to leave their tracks out. 4) The kit skill skate-animation does not say that sideways and forward hip movement is dropped with root motion off. The CLI operation itself is skate-cli's: hand it over with a NEEDS line if the fix is there.
   - Done when: two characters with the same target names each use their own; both clips of one .glb can be applied by name; the refusal names the bones, and a clip can be applied without them; the kit says what happens to the hips; tests for 1 to 3.
   - Deps: ANI-77
+- [x] **ANI-89** `P3` Replay: cheaper pose capture on the mobile tier
+  - Do: QA-96 (docs/testing/QA-96.md) found that the replay recorder's PoseTrack inverts the bone matrices of every skeleton 30 times a second: 0.17 ms a frame on the desktop, a tenth of the rise in a build without JIT. Make the capture cheaper (skip skeletons that did not move, avoid the inversion), or let the mobile tier record less often. Measure first; close as not worth it when a release build gains nothing.
+  - Done when: before/after capture time is recorded and replays still look the same (existing replay tests green).
 
 ## Audio — `AUD` (`skate-audio`)
 
@@ -2485,6 +2495,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **INP-42** `P1` Rebinding: a shared input drops another binding of the same action, sticks are misnamed, no add or remove
   - Do: found by CrashBang! (CB-18). (1) ctx.controls.rebind(action, code, "share", slot) silently drops a binding when the action already holds that input in another slot, and later slots shift; repro in a script: ctx.controls.rebind("cb.steer", "key.d", "share", 1) leaves 4 bindings of 5. Keep slots stable, or refuse with a result the script can read, and document it in docs/scripting-api.md. (2) A whole-stick axis is named "Left Stick Right" in {action:cb.steer} and in bindings[].name; name the whole stick (English and French). (3) Let scripts add and remove a binding of an action, kept between runs like rebind. Kotlin and Lua.
   - Done when: unit tests cover the duplicate input, the whole-stick name and add/remove surviving a reload; the docs state what a duplicate does.
+- [x] **INP-43** `P1` Stick look turns per frame instead of per second
+  - Do: engine fault found in SMP-69: the same push of the look stick turns 45 degrees at 30 fps, 90 at 60 and 216 at 144. InputSampleSystem.sample adds the stick's lookX/lookY (times stickSensitivity) to the mouse delta. Scale the stick part, not the mouse part, by the frame time, so that a saved stickSensitivity turns as fast as it does today at 60 fps. Check every user of cameraLook (first person, follow camera, others), replays, split screen players, slow motion and pause, and any script or template that reads the look actions itself; a camera must not scale twice.
+  - Done when: a test turns the same angle at 30, 60 and 144 fps with the stick, and the mouse stays frame-rate independent; replay tests green; FPS arena scenarios that use the stick still pass at 60 fps.
 
 ## Gameplay — `GPL` (`skate-gameplay`)
 
@@ -3047,6 +3060,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **GPL-147** `P1` TrailWriterComponent: no line when switched back on, and no dashes with wheels at ground height
   - Do: two faults found by skate-gamedev in CB-31. 1) A writer whose entity is switched off (active = false) and on again goes on from its last point, so moving the object less than 4 m presses a line across the snow; a script has no way to end a line. Repro in ../crashbang (read only for you): in Assets/Scripts/Snow.kts make lift set active = false on the grooves and true after 0.05 s, then Scenarios/trails-steal.scenario.json. 2) A writer whose wheelHeight is at the ground leaves dashed lines: a point that dips under the surface seems to write nothing, and the descriptions of wheelHeight and contactDistance do not say to place it above. Reproduce both in unit tests first.
   - Done when: switching off, or a teleport by a script, ends the line; a writer at or slightly under the ground writes an unbroken line on a bumpy surface; both have a test; the field descriptions and the AI kit say where to place the writer.
+- [x] **GPL-148** `P1` Auto-vault at a block with a small gap beside it throws the player through walls
+  - Do: engine fault found in SMP-69. With a 0.5 m gap between a 1.1 m high block and the wall, a player sprinting along the wall starts a vault 6 m before the block and is thrown at about 96 m/s through the end wall. Repro project build/projects/launch-repro in the samples worktree, Scenarios/t/parkour.scenario.json (Bullet, 60 fps; copy the project, run it with tools/herdr/build.sh scenario). Find the cause: a vault must start only near a block the character really hits, and no parkour move may leave the character with a speed it could not reach. Fix the cause, not only the speed.
+  - Done when: a test with the gap, on Bullet and Jolt at 30, 60 and 144 fps, shows no launch and no early vault; normal vaults, climbs and pole moves keep passing.
 
 ## In-game UI — `GUI` (`skate-gameui`)
 
@@ -3651,6 +3667,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (REN-159) ParticleEmitter has lit (off by default). Add it to ScriptParticleEmitter in every script language, with the docs and the kit skill.
   - Done when: the test of SCR-88 also reads and sets lit in each language.
   - Deps: REN-159, SCR-88
+- [x] **SCR-90** `P1` Script hot reload re-reads every source on the frame thread twice a second (BUG-048)
+  - Do: BUG-048 in docs/bugs.md, figures in docs/testing/QA-96.md. ScriptRuntime.checkForChanges reads the whole source of every running script, once per entity, on the frame thread: about 45 ms every 0.5 s in the Feature Showcase on Windows. No reload check at all in an exported game (desktop and Android player), where the pack cannot change. In the editor compare date and size once per path, off the frame thread; read the source only when they changed. Hot reload while playing keeps working, also for shared/imported scripts if it covers them today.
+  - Done when: a test shows an exported game never checks and that several entities with one script cost one check and no source read while nothing changed; the existing hot reload tests are green; before/after time of the check in the Feature Showcase is in the bug's entry, and BUG-048 is marked fixed.
 
 ## Networking & platform — `NET` (`skate-online`)
 
@@ -5233,6 +5252,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: the right-click menu of the Animations tab has Apply to Selected, which only logs 'not yet implemented'. Run the flow of EDT-393 on the selected object (all selected objects that have a skeleton, in one undo step); disabled with a tooltip when nothing fitting is selected. Look for other menu entries of the Asset Browser that only log, and list them.
   - Done when: the entry adds the clip, with the choice dialog when there is one to make, and undo; a test.
   - Deps: EDT-393
+- [x] **EDT-395** `P2` Asset Browser: menu entries that only write to the Console
+  - Do: found in EDT-394. Animations: Preview Animation (and clicking the tile) says 'not yet implemented': open the clip where the editor already plays clips (clip editor/animation preview), or remove the entry and the click if nothing fits. Sounds: Add to GameObject does nothing: reuse the drop of a sound on an object, for all selected objects in one undo step. Textures: Refresh reloads nothing: reload the texture, or remove it if the file watcher already does. Animations, Textures, Sounds, Prefabs: Properties only logs: show the details where the other asset kinds show them, or remove the entry. Textures: Apply to Selected handles one object and stays enabled with nothing suitable selected: all selected objects in one undo step, disabled with a tooltip otherwise. Reuse existing windows and operations; build no new window. Prefer removing an entry over a second way to do the same thing.
+  - Done when: no Asset Browser menu entry or tile click only logs; the two apply actions are one undo step for several objects (test); screenshots of each menu; steps in docs/testing.
+  - Deps: EDT-394
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -6727,6 +6750,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - 2026-12-30: the human connected a phone for AND-43 and AND-46; skate-android prepares, the runs start when the lead says the phone is authorized, on wireless adb and unplugged.
   - 2026-12-30: rehearsal on the emulator first; the human uses the phone until about 19:55 and says when it is free: no phone run before that.
   - Deps: AND-42
+- [x] **AND-47** `P1` Pause menu Restart restores the launch scene after a scene switch
+  - Do: found by reading the code in ECS-98. On Android the pause menu's Restart (EngineGame.installGameUi) always restores the launch scene, even after a script has switched scenes. Restart the current scene, as desktop's GameSceneRestart does; share its code if possible.
+  - Done when: a test switches scene and restarts the current one; checked on a phone or emulator when one is available, otherwise said.
 
 ## CLI & MCP — `CLI` (`skate-cli`)
 
@@ -7425,6 +7451,12 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: input timelines for straight, corner, drift, jump and gravel are scenario files that pass.
   - From round 70b: RacingCarFiguresTest is deleted (QA-87), but docs/design/GPL-102.md, docs/testing/GPL-122.md, GPL-135.md and SMP-63.md still name it: fix them and say what still covers the hand brake, the drifts and the 100-0 distance. The Racing template has no scenario files: a launch-and-brake one would cover the car presets.
   - Deps: SMP-64, SCR-75
+- [x] **SMP-69** `P3` FPS 105m: full arena
+  - Do: docs/design/GPL-105.md (approved, read its Decisions first) slice 105m.
+  - Done when: one scenario file per row of section 3 of the note; export runs; docs/testing/GPL-105.md; frame time of three smokes and two fires measured.
+  - From SMP-68's picture (docs/testing/SMP-68/arena.jpg): a yellow tint covers part of the minimap and of the ammo corner; the help panel names the stick instead of the mouse for looking and says E reloads (decision: R reloads, so restart needs another key); the pistol points up and to the left instead of at the crosshair. Enemies hold no gun and are not on the minimap (GUI-66 markers follow objects). The rifle model is bolt-action but the weapon is automatic: make it semi-automatic or bolt, or pick another model.
+  - From SCR-78: also a small scripted C4 demo in the Weapons lane of the Feature Showcase (docs/testing/SCR-78.md has the script).
+  - Deps: GPL-127, GPL-128, AUD-42, GPL-129, GUI-66, GPL-130, EDT-289, ANI-82, SMP-68
 
 ## CrashBang! game (separate repo, built as an engine user) — `CB` (`skate-gamedev`)
 
