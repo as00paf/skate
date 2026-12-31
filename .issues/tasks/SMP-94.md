@@ -1,8 +1,8 @@
 id: SMP-94
 title: Parkour: a course that tests every interaction with the environment
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-samples
 deps: 
 note: 
 created: 2026-12-31
