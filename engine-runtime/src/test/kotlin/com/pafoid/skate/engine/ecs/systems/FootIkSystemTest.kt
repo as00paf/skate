@@ -50,7 +50,7 @@ class FootIkSystemTest {
     private var groundNormal = Vector3f(0f, 1f, 0f)
     private val queries = object : GroundQueries {
         override fun raycast(from: Vector3f, to: Vector3f, layerMask: Int, exclude: IPhysicsBody3D?): PhysicsHit {
-            val y = if (from.x > 0f) leftGround else rightGround
+            val y = (if (from.x > 0f) leftGround else rightGround) - groundNormal.z / groundNormal.y * from.z
             return PhysicsHit(null, Vector3f(from.x, y, from.z), Vector3f(groundNormal), (from.y - y) / (from.y - to.y))
         }
         override fun sphereCast(radius: Float, from: Vector3f, to: Vector3f, layerMask: Int, exclude: IPhysicsBody3D?): PhysicsHit? = null
@@ -140,6 +140,48 @@ class FootIkSystemTest {
         walking(8f)
         ride()
         assertEquals(0f, footIk.appliedWeight, 1e-4f, "runs on it")
+    }
+
+    /** The body and the clip stand still, so every movement of a foot is a correction. */
+    @Test
+    fun PassingTheSpeedWhereFootIkFades_OnASteepRamp_DoesNotPopTheFeet() {
+        footIk.rampSeconds = 0.15f
+        footIk.smoothing = 0.08f
+        groundNormal = Vector3f(0f, 1f, -0.7f).normalize()
+        moving(2.5f)
+        frames(60)
+        fun largestStep(speeds: List<Float>): Float {
+            var last = positions()
+            return speeds.maxOf { speed ->
+                moving(speed)
+                frames(1)
+                val now = positions()
+                now.keys.maxOf { now.getValue(it).distance(last.getValue(it)) }.also { last = now }
+            }
+        }
+        val up = (0..60).map { 2.5f + it / 30f }
+        assertTrue(largestStep(up + up.reversed()) < 0.01f, "speeding up and slowing down")
+        assertTrue(footIk.legStates.all { it.lift?.lift?.height == 0f }, "foot IK has the feet again")
+        val worst = largestStep(List(30) { 8f } + List(30) { 0f })
+        assertTrue(worst < 0.04f, "at once: $worst m")
+    }
+
+    @Test
+    fun RunningOnASteepRamp_LiftsTheToesOutOfIt_AlsoWhileTheClipIsPaused() {
+        groundNormal = Vector3f(0f, 1f, -0.7f).normalize()
+        moving(8f)
+        frames(30)
+        fun toes(): Vector3f {
+            val pose = character.requireComponent<SkeletonComponent>().pose
+            val toes = pose.skeleton.getBoneByName("mixamorig:LeftToeBase").orFail()
+            return pose.globalTransforms[toes.index].getTranslation(Vector3f())
+        }
+        val first = toes()
+        assertTrue(first.y >= first.z * 0.7f - 0.01f, "toes at $first")
+        assertEquals(0f, footIk.appliedWeight)
+        assertTrue(footIk.legStates[0].lift.orFail().lift.pitch > 0.1f, "tilted by the lift")
+        frames(30)
+        assertNear(first, toes(), 1e-3f, "the lift does not add up")
     }
 
     @Test
@@ -259,13 +301,15 @@ class FootIkSystemTest {
         assertEquals(held, footIk.legStates.map { it.offset }, "targets do not move while speed > threshold")
         assertEquals(0.5f, footIk.appliedWeight, 1e-4f)
 
-        moving(7.5f) // run speed
-        frames()
+        moving(7.5f)
+        leftGround = 0f
+        frames(10)
         assertEquals(held, footIk.legStates.map { it.offset })
         assertEquals(0f, footIk.appliedWeight)
         assertNear(animated.getValue("LeftFoot"), positions().getValue("LeftFoot"), 1e-4f, "running plays the clip as authored")
 
         moving(0f)
+        leftGround = 0.3f
         frames()
         assertFalse(footIk.frozen)
         assertEquals(0.3f, footIk.legStates[0].offset, 1e-5f, "standing again: the targets follow the ground")

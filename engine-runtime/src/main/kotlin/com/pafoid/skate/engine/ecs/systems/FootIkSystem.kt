@@ -14,12 +14,15 @@ import com.pafoid.skate.engine.ecs.components.RagdollComponent
 import com.pafoid.skate.engine.ecs.components.RagdollState
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.gameplay.CharacterBodies
 import com.pafoid.skate.engine.gameplay.ground.GroundMath
 import com.pafoid.skate.engine.gameplay.ground.GroundQueries
 import com.pafoid.skate.engine.gameplay.ik.FootIkBinder
 import com.pafoid.skate.engine.gameplay.ik.FootIkDebugDraw
 import com.pafoid.skate.engine.gameplay.ik.FootPlacement
+import com.pafoid.skate.engine.gameplay.ik.LiftConfig
+import com.pafoid.skate.engine.gameplay.ik.LiftSetting
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.utils.SkeletonMath
 import com.pafoid.skate.engine.utils.WORLD_UP
@@ -106,6 +109,12 @@ class FootIkSystem(private val queries: GroundQueries) : System() {
         binder.pelvis?.let { it.offset.set(0f, ik.pelvisOffset - ik.sink, 0f); it.weight = pelvisWeight }
         tmpWorldToModel.set(world).invert()
         if (deck.lock(go, ik, binder.deck, world, dt)) solveDeckFeet(go, animator, skeletonComponent, binder)
+        val moves = go.getComponent<TraversalComponent>()?.active == true
+        val clipFeet = ik.enabled && !mounted && !ik.suspended && !moves && !keepsItsPose(go, animator)
+        val locals = skeletonComponent.pose.localTransforms
+        ik.legStates.forEach { it.lift?.undo(locals) }
+        if (clipFeet && ik.frozen) binder.keepClip(animator.ik, locals)
+        liftFeet(go, ik, clipFeet, world, dt)
     }
 
     /**
@@ -121,6 +130,39 @@ class FootIkSystem(private val queries: GroundQueries) : System() {
         if (!IkPass.solveAgain(animator.ik, pose.skeleton, pose.localTransforms, tmpWorldToModel, legs)) return
         SkeletonMath.buildSkinMatrices(pose, skeletonComponent.matrixPalette)
         skeletonComponent.markPaletteDirty()
+    }
+
+    /**
+     * At a run the ground under a foot changes by centimetres a frame, so the feet are lifted in the pose about to be
+     * shown and not in the next one. Bounces do not count as leaving the ground: a foot in the air is not touched anyway.
+     */
+    private fun liftFeet(go: GameObject, ik: FootIkComponent, on: Boolean, world: Matrix4f, dt: Float) {
+        val shown = go.getComponent<SkeletonComponent>() ?: return
+        val locals = shown.pose.localTransforms
+        val faded = 1f - FootPlacement.speedFactor(ik.speed, ik.activeBelowSpeed, ik.speedFade)
+        val goal = if (on) ik.weight.coerceIn(0f, 1f) * faded else 0f
+        val setting by lazy(LazyThreadSafetyMode.NONE) { if (on) liftSetting(go, ik, world) else null }
+        var moved = false
+        ik.legStates.forEach { leg ->
+            val lift = leg.lift ?: return@forEach
+            lift.lift.fade(goal, dt, ik.rampSeconds)
+            if (lift.lift.strength > 0f && lift.apply(locals, world, tmpWorldToModel, setting, dt)) moved = true
+        }
+        if (!moved) return
+        SkeletonMath.buildSkinMatrices(shown.pose, shown.matrixPalette)
+        shown.markPaletteDirty()
+    }
+
+    private fun liftSetting(go: GameObject, ik: FootIkComponent, world: Matrix4f): LiftSetting {
+        val body = CharacterBodies.of(go)
+        val mask = body?.let(CharacterBodies::collisionMask) ?: -1
+        val pitch = Math.toRadians((ik.maxRollDegrees * ik.footRoll.coerceIn(0f, 1f)).toDouble()).toFloat()
+        return LiftSetting(
+            world.getTranslation(Vector3f()),
+            go.getComponent<GroundStateComponent>()?.ground?.normal ?: WORLD_UP,
+            (body as? CharacterBody3D)?.groundVelocity ?: Vector3f(),
+            LiftConfig(ik.maxReach, ik.maxLookahead, pitch, ik.swingSpeed),
+        ) { from, to -> queries.raycast(from, to, mask, body) }
     }
 
     /** The feet stand on the ground in the first frame already instead of moving there in the next ones. */
