@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.scripting.runtime
 
 import com.pafoid.skate.engine.assets.data.models.Material
+import com.pafoid.skate.engine.assets.loading.LookLoader
 import com.pafoid.skate.engine.assets.save.GameSaves
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
@@ -82,6 +83,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptQuests
 import com.pafoid.skate.engine.scripting.api.ScriptRagdoll
 import com.pafoid.skate.engine.scripting.api.ScriptRandom
 import com.pafoid.skate.engine.scripting.api.ScriptRandomStream
+import com.pafoid.skate.engine.scripting.api.ScriptRenderer
 import com.pafoid.skate.engine.scripting.api.ScriptReplay
 import com.pafoid.skate.engine.scripting.api.ScriptRigidBody
 import com.pafoid.skate.engine.scripting.api.ScriptSaves
@@ -162,11 +164,14 @@ class ScriptServices(
     val replay: () -> ReplayRequestSystem? = { null },
     /** Publishes a gameplay event on the engine's bus (a weapon given by a script); a no-op without one. */
     val publish: (GameplayEvent) -> Unit = {},
+    /** Loads what `ScriptRenderer` swaps in; null without an engine (tools, tests): nothing is swapped. */
+    val looks: LookLoader? = null,
 ) {
-    val facadeEnv: ScriptFacadeEnv = ScriptFacadeEnv(teleport)
+    val facadeEnv: ScriptFacadeEnv = ScriptFacadeEnv(looks, teleport)
 }
 
 class ScriptFacadeEnv(
+    val looks: LookLoader? = null,
     /** Moves the object's body to its Transform pose and clears its motion; a no-op without a physics system. */
     val teleport: (GameObject) -> Unit = {},
 )
@@ -229,9 +234,14 @@ object ScriptFacades {
         registerName("AudioSource", ScriptAudioSource::class)
 
         register(ScriptMaterial::class) { go ->
-            go.getComponent<RenderComponent>()?.material?.let { MaterialFacade(it) }
+            go.getComponent<RenderComponent>()?.let { render -> render.material?.let { MaterialFacade(render, it) } }
         }
         registerName("Material", ScriptMaterial::class)
+
+        registerWithEnv(ScriptRenderer::class) { go, env ->
+            go.getComponent<RenderComponent>()?.let { RendererFacade(it, env.looks) }
+        }
+        registerName("Renderer", ScriptRenderer::class)
 
         register(ScriptWorldText::class) { go -> go.getComponent<WorldTextComponent>()?.let { WorldTextFacade(it) } }
         registerName("WorldText", ScriptWorldText::class)
@@ -391,13 +401,32 @@ private class AudioSourceFacade(private val audio: AudioComponent) : ScriptAudio
     override fun pause() = audio.pause()
 }
 
-private class MaterialFacade(private val material: Material) : ScriptMaterial {
+/** Follows [render] when its material is swapped; [initial] stands in while it shows its model's own materials. */
+private class MaterialFacade(private val render: RenderComponent, private val initial: Material) : ScriptMaterial {
+    private val material: Material get() = render.material ?: initial
+
     override var color: Vector4f
         get() = Vector4f(material.baseColor)
         set(value) { material.baseColor.set(value) }
     override var emissive: Vector3f
         get() = Vector3f(material.emissiveFactor)
         set(value) { material.emissiveFactor.set(value) }
+}
+
+private class RendererFacade(private val render: RenderComponent, private val looks: LookLoader?) : ScriptRenderer {
+    override val model: String? get() = render.model?.path?.let(::shown)
+    override val material: String? get() = render.materialPath?.let(::shown)
+    override val loading: Boolean get() = looks?.isLoading(render) ?: false
+
+    override fun setModel(path: String) {
+        looks?.setModel(render, path)
+    }
+
+    override fun setMaterial(path: String?) {
+        looks?.setMaterial(render, path)
+    }
+
+    private fun shown(path: String): String? = (looks?.assetPath(path) ?: path).ifBlank { null }
 }
 
 private class UiTextFacade(private val text: UITextComponent) : ScriptUiText {

@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.Material
+import com.pafoid.skate.engine.assets.loading.LookRequests
 import com.pafoid.skate.engine.platform.memory.NativeMemory
 import com.pafoid.skate.engine.render.data.RenderMode
 import com.pafoid.skate.engine.render.material.MaterialAsset
@@ -38,6 +39,10 @@ data class RenderComponent(
     /** By [Material.name]; wins over [material]. Runtime state, not saved. */
     @Transient
     val materialOverrides: MutableMap<String, Material> = HashMap()
+
+    /** What was asked of [com.pafoid.skate.engine.assets.loading.LookLoader]. Runtime state, not saved. */
+    @Transient
+    internal var lookRequests: LookRequests? = null
 
     @Transient
     private var materialFileUnusable = false

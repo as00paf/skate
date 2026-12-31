@@ -675,9 +675,7 @@ class AssetsManager(
         }
 
         return try {
-            val model = takePrefetchedModel(absolutePath) ?: decodeModelNow(absolutePath)
-            models[absolutePath] = model
-            model
+            readModel(absolutePath)
         } catch (e: Exception) {
             logger.log("Failed to load model: $path. Error: ${e.message}", LogLevel.ERROR)
             val cubeFile = File(paths.localPath(EngineDefaults.Models.CUBE)).absolutePath
@@ -687,6 +685,20 @@ class AssetsManager(
             logger.log("Loading default CUBE model instead of $path", LogLevel.ERROR)
             val cube = loadModel(EngineDefaults.Models.CUBE)
             `3dModel`(path = requested, mesh = cube.mesh, skeleton = cube.skeleton)
+        }
+    }
+
+    private fun readModel(key: String): `3dModel` =
+        (takePrefetchedModel(key) ?: decodeModelNow(key)).also { models[key] = it }
+
+    /** [loadModel], but a file that cannot be read is a failure (not logged) instead of the default cube. */
+    fun tryLoadModel(requested: String): Result<`3dModel`> = runCatching {
+        val key = File(paths.localPath(requested)).absolutePath
+        val cached = models[key]
+        when {
+            cached != null -> cached.also { prefetchedModels.remove(key)?.onSuccess(codec::discardModel) }
+            referenceOnly -> referenceModel(requested, key) ?: throw FileNotFoundException(requested)
+            else -> readModel(key)
         }
     }
 
