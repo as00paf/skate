@@ -80,7 +80,7 @@ class PlayInputReplayTest {
         val recorder = PlayInputRecorder({ play.engine.systemManager }, { play.engine.runtimePlaying })
         assertTrue(recorder.start(scene.name))
         val snapshot = ScenePlaySnapshot.capture(scene, session.engine.serializer)
-        val recorded = play.play(scene.name, snapshot, ScenePlayer(1f / 50f, player), frames = 500)
+        val recorded = play.play(scene.name, snapshot) { ScenePlayer(1f / 50f, player).play(it, frames = 500) }
         assertTrue(recorded.scriptErrors.isEmpty(), "${recorded.scriptErrors}")
         val mover = recorded.copy.children.single { it.name == "Mover" }
         val recordedEnd = mover.requireComponent<Transform>().worldMatrix.getTranslation(Vector3f())

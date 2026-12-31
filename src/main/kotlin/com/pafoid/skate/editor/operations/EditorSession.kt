@@ -15,6 +15,7 @@ import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
@@ -56,6 +57,10 @@ class EditorSession(
     fun runProject(): Project = project.copyForRun(engine.serializer)
 
     val scenes: List<Scene> get() = engine.sceneManager.openScenes.toList()
+
+    fun scenesBeside(start: Scene): List<ScenePlaySnapshot> =
+        scenes.filter { it !== start && it.sourceFile != null && it.prefabSource == null }
+            .map { ScenePlaySnapshot.capture(it, engine.serializer) }
 
     val hasChanges: Boolean get() = undoRedo.getUndoCount() != savedUndoCount || projects.isProjectDirty
 

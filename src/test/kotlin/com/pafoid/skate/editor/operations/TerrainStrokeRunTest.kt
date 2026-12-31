@@ -67,7 +67,7 @@ class TerrainStrokeRunTest {
     private fun groundInRun(session: EditorSession, scene: Scene, x: Float): Float {
         val snapshot = ScenePlaySnapshot.capture(scene, session.engine.serializer)
         val play = session.playEngine()
-        val played = play.play(scene.name, snapshot, ScenePlayer(1f / 60f, null), 5)
+        val played = play.play(scene.name, snapshot) { ScenePlayer(1f / 60f).play(it, 5) }
         val copyTerrain = played.copy.children.first { it.name == "Mountain" }.requireComponent<TerrainComponent>()
         val field = copyTerrain.runtime.heightField.orFail()
         val physics = play.engine.systemManager.getSystem<PhysicsSystem>().orFail()

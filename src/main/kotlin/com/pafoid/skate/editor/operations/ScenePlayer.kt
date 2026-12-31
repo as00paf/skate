@@ -172,6 +172,15 @@ data class HeadlessOnline(val serviceUrl: String = System.getenv(ENV).orEmpty().
     }
 }
 
+class RunScenes(val name: String, val start: ScenePlaySnapshot, val others: List<ScenePlaySnapshot> = emptyList()) {
+    companion object {
+        fun of(session: EditorSession, start: Scene): RunScenes {
+            val snapshot = ScenePlaySnapshot.capture(start, session.engine.serializer)
+            return RunScenes(start.name, snapshot, session.scenesBeside(start))
+        }
+    }
+}
+
 class HeadlessPlayEngine(
     project: Project,
     private val logTo: LoggerService? = null,
@@ -232,18 +241,12 @@ class HeadlessPlayEngine(
     fun play(
         sceneName: String,
         snapshot: ScenePlaySnapshot,
-        player: ScenePlayer,
-        frames: Int,
-        module: ProjectModuleHost? = null,
-    ): Played = play(sceneName, snapshot, module) { player.play(it, frames) }
-
-    fun play(
-        sceneName: String,
-        snapshot: ScenePlaySnapshot,
         module: ProjectModuleHost? = null,
         play: (PlayWorld) -> ScenePlayer.Run,
-    ): Played =
-        prepare(sceneName, snapshot, module).use { prepared ->
+    ): Played = play(RunScenes(sceneName, snapshot), module, play)
+
+    fun play(scenes: RunScenes, module: ProjectModuleHost? = null, play: (PlayWorld) -> ScenePlayer.Run): Played =
+        prepare(scenes, module).use { prepared ->
             val run = play(prepared.world)
             Played(run, prepared.world.copy, prepared.scriptErrors)
         }
@@ -267,8 +270,7 @@ class HeadlessPlayEngine(
     }
 
     fun prepare(
-        sceneName: String,
-        snapshot: ScenePlaySnapshot,
+        scenes: RunScenes,
         module: ProjectModuleHost? = null,
         logPrefix: String = "",
         joinPlay: Boolean = false,
@@ -278,7 +280,7 @@ class HeadlessPlayEngine(
         try {
             RunSaves.startEmpty(engine)
             restartOnline()
-            val world = opened.playWorld(EnginePlayWorld.load(engine, sceneName, snapshot))
+            val world = opened.playWorld(EnginePlayWorld.load(engine, scenes.name, scenes.start), scenes.others)
             world.settle()
             world.waitForScripts()
             if (joinPlay) module?.joinPlay(engine) else module?.startPlay(engine)
