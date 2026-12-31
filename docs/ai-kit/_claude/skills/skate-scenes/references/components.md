@@ -663,7 +663,7 @@ default shown.
 | `crouchSpeedScale` | Float | `0.5` | Share (0 to 1) of the walk and run speeds while crouched. Only a Character Body crouches (crouch action). |
 | `runNoise` | Float | `6` | How far AIs hear each running stride, in metres. 0: silent. |
 | `landNoise` | Float | `8` | How far AIs hear a landing, in metres. 0: silent. |
-| `lookStickSensitivity` | Float | `2` | Degrees the camera turns per frame at full look-stick deflection. |
+| `lookStickSensitivity` | Float | `2` | Degrees the camera turns in 1/60 of a second at full look-stick deflection: 2 is 120 degrees per second, at any frame rate. |
 | `lookMouseSensitivity` | Float | `0.1` | Degrees the camera turns per unit of mouse motion while the cursor is captured. |
 | `postureTuning` | PostureTuning |  | Crouch held crouches; crouch pressed while running slides; crouched under a low ceiling crawls. |
 | `landingTuning` | LandingTuning |  | How a high fall lands: a roll that keeps the momentum when moving, a hard landing when standing still. |
