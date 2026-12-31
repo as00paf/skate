@@ -80,8 +80,8 @@ object SkateGameTemplate : ProjectTemplate {
                 "gamepad", emptyList(), "with a gamepad:", "à la manette :", "On the board", "Sur la planche",
             ),
             InstructionLine(
-                "push", listOf(SkateActions.PUSH, SkateActions.PUSH_LEFT),
-                "push with the right / left foot (hold)", "pousser du pied droit / gauche (maintenir)",
+                "push", listOf(SkateActions.PUSH_LEFT, SkateActions.PUSH),
+                "push with the left / right foot (hold)", "pousser du pied gauche / droit (maintenir)",
             ),
             InstructionLine("steer", listOf(SkateActions.STEER), "steer", "tourner"),
             InstructionLine("brake", listOf(SkateActions.BRAKE), "brake, leave a grind", "freiner, quitter un grind"),

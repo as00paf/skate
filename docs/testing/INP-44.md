@@ -6,7 +6,7 @@
   for the camera, keyboard and mouse work as before.
 - The pause menu no longer has the **Controls** and **Input** rows.
 - The kickflip is now **up-right** and the heelflip **up-left**, as in EA's games (they were the other way round).
-- New: **A** pushes with the right foot and **X** with the left; he crouches while the right stick is back; a faster flick
+- New: **A** pushes with the left foot and **X** with the right (INP-45); he crouches while the right stick is back; a faster flick
   pops higher; frontside shove-its; **B** drops off a grind; a manual is balanced on the right stick.
 - Both feet play the same push until its clip exists (ANI-99), and the crouch only sinks the hips until ANI-100.
 
@@ -56,4 +56,4 @@ A gamepad (Xbox names below). Create a new project from the **Skate** template a
 
 ## Tell us
 
-Two choices are easy to turn around: the right stick mirrors for a goofy rider, and **A** is the right foot, **X** the left.
+One choice is easy to turn around: the right stick mirrors for a goofy rider.
