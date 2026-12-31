@@ -21,6 +21,8 @@ data class SkateIntent(
     /** Null when not pushing, or pushed by the stick. */
     val pushFoot: PushFoot? = null,
     val brakeHeld: Boolean = false,
+    /** The brake action alone, without a move pulled back (that leans into a 5-0): it keeps or drops off a rail. */
+    val brakeAction: Boolean = false,
     val manualHeld: Boolean = false,
     /** Asked by the trick stick; null lets the lean pick. */
     val manual: ManualType? = null,
@@ -69,10 +71,12 @@ data class SkateIntent(
                 actions.isDown(SkateActions.PUSH_LEFT) -> PushFoot.LEFT
                 else -> null
             }
+            val brakeAction = actions.isDown(SkateActions.BRAKE)
             return SkateIntent(
                 pushFoot = foot,
                 pushHeld = foot != null || (stickActive && stick.y > tuning.pushStickThreshold),
-                brakeHeld = actions.isDown(SkateActions.BRAKE) || (stickActive && stick.y < -tuning.pushStickThreshold),
+                brakeHeld = brakeAction || (stickActive && stick.y < -tuning.pushStickThreshold),
+                brakeAction = brakeAction,
                 manualHeld = actions.isDown(SkateActions.MANUAL) || tricks.manual != null,
                 manual = tricks.manual,
                 olliePressed = tricks.ollie,
