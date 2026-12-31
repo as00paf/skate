@@ -57,6 +57,11 @@ class Move:
     name, duration, loop = "", 1., False
     marks = {}
 
+    def wear(self, shoes, deck):
+        """{side: skate_clips_skin.Shoe} and the skate_clips_skin.Deck they stand on. Before any pose."""
+        self.shoes, self.deck = shoes, deck
+        return self
+
     def root(self, t):
         """How high the game's jump has the rider."""
         return 0.
@@ -75,9 +80,9 @@ class Move:
             return np.array([x, y + self.root(t), z]), rig.turn(heading, pitch, roll), toes, heading
         turned = rig.turn(heading, pitch, roll)
         if space == "ground":
-            return rig.Shoe.ankle(side, turned, x, y - self.ground(t), z, lambda *_: 0.), turned, toes, heading
-        inside = lambda px, pz: rig.Board.deck(pz) if abs(pz) < rig.LENGTH / 2 and abs(px) < rig.HALF_WIDTH else None
-        ankle = rig.Shoe.ankle(side, turned, x, y, z, inside)
+            flat = lambda px, pz: np.zeros(len(px))
+            return self.shoes[side].ankle(turned, toes, x, y - self.ground(t), z, flat), turned, toes, heading
+        ankle = self.shoes[side].ankle(turned, toes, x, y, z, self.deck)
         yaw = np.degrees(np.arctan2(-board.turned[0, 2], board.turned[2, 2]))
         return board.world(ankle), board.turned @ turned, toes, heading + yaw
 

@@ -10,7 +10,7 @@ import struct
 
 import numpy as np
 
-DECK_TOP, LENGTH, HALF_WIDTH, KICK_START, KICK_RISE = .096, .81, .10, .27, .035
+DECK_TOP, LENGTH, KICK_RISE = .096, .81, .035
 TRUCK_Z, WHEEL_X, DECK_BOTTOM = .23, .08, .084
 RIDE_HEIGHT, BOARD_CENTRE = .1, .05
 SIDES = {"Left": 1, "Right": -1}
@@ -173,11 +173,6 @@ class Board:
     def __init__(self, place, turned):
         self.place, self.turned = np.asarray(place, float), turned
 
-    @staticmethod
-    def deck(z):
-        k = max(abs(z) - KICK_START, 0) / (LENGTH / 2 - KICK_START)
-        return DECK_TOP + KICK_RISE * k * k
-
     LOW = [(x, 0., z) for x in (-WHEEL_X, WHEEL_X) for z in (-TRUCK_Z, TRUCK_Z)] + \
           [(0., DECK_BOTTOM + KICK_RISE, z) for z in (-LENGTH / 2, LENGTH / 2)]
 
@@ -195,25 +190,3 @@ class Board:
 
     def centre(self):
         return self.world((0, BOARD_CENTRE, 0))
-
-
-class Shoe:
-    """Points of the sole from the ankle at rest, for the left foot: the ball first."""
-    ANKLE = .139
-    BALL = np.array([.012, -.139, .140])
-    SOLE = [BALL, (-.040, -.139, .15), (.062, -.139, .13), (.015, -.137, .235), (-.028, -.139, -.075), (.030, -.139, -.075), (-.03, -.139, .05), (.05, -.139, .05)]
-
-    @classmethod
-    def ankle(cls, side, turned, x, z, gap, floor):
-        """The ankle, with the ball over (x, z) and the lowest point of the sole `gap` over the floor."""
-        flip = np.array([SIDES[side], 1, 1])
-        points = [turned @ (np.asarray(p, float) * flip) for p in cls.SOLE]
-        at = np.array([x, 0., z]) - points[0] * (1, 0, 1)
-        lift = -1e9
-        for p in points:
-            q = at + p
-            ground = floor(q[0], q[2])
-            if ground is not None:
-                lift = max(lift, ground - p[1])
-        at[1] = (lift if lift > -1e8 else floor(0, z) - points[0][1]) + gap
-        return at

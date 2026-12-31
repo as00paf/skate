@@ -2,7 +2,7 @@
 
 The board is a part of each clip, as the track `Mount`.
 
-Usage: (needs numpy and skate_clips_rig.py, skate_clips_motion.py, skate_clips_moves.py; Blender 5.2 and
+Usage: (needs numpy and skate_clips_rig.py, skate_clips_motion.py, skate_clips_moves.py, skate_clips_skin.py; Blender 5.2 and
 skate_clips_pictures.py for pictures)
 
     blender --background --factory-startup --python-exit-code 1 --python tools/scripts/skate_clips.py -- [names]
@@ -22,9 +22,11 @@ import numpy as np
 import skate_clips_motion as motion
 import skate_clips_moves as moves
 import skate_clips_rig as rig
+import skate_clips_skin as skins
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-JAMES = os.path.join(ROOT, "assets", "Models", "james.glb")
+MODELS = os.path.join(ROOT, "assets", "Models")
+JAMES = os.path.join(MODELS, "james.glb")
 
 
 def check(move, skeleton):
@@ -61,8 +63,10 @@ def main():
     a = args.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:])
     os.makedirs(a.out, exist_ok=True)
     skeleton = rig.Skeleton(JAMES)
+    found, deck = skins.parts(JAMES, skeleton.rest), skins.Deck(os.path.join(MODELS, "skateboard.obj"))
+    shoes = {side: skins.Shoe(side, skeleton, found) for side in rig.SIDES}
     for name in a.names or moves.MOVES:
-        move = moves.MOVES[name]()
+        move = moves.MOVES[name]().wear(shoes, deck)
         check(move, skeleton)
         write(move, skeleton, a.out)
         if a.pictures:

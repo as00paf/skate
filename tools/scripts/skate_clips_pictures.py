@@ -1,16 +1,16 @@
 """Pictures of a move from Blender's workbench, one per time and view: <dir>/<move>_<view>/<n>.png. See skate_clips.py.
 
-Usage: imported by skate_clips.py (needs Blender 5.2 with its bpy and mathutils, numpy, skate_clips_rig.py).
+Usage: imported by skate_clips.py (needs Blender 5.2 with its bpy and mathutils, numpy, skate_clips_rig.py,
+skate_clips_skin.py).
 """
-import json
 import os
-import struct
 
 import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
 import skate_clips_rig as rig
+import skate_clips_skin as skins
 
 TO_BLENDER = np.array([[1., 0, 0, 0], [0, 0, -1, 0], [0, 1, 0, 0], [0, 0, 0, 1]])
 VIEWS = {
@@ -20,54 +20,27 @@ VIEWS = {
 
 
 class Skin:
-    """James's skinned meshes. His vertices are in metres and his bind matrices in centimetres, which the glTF add-on
-    does not take: here they follow the rest pose instead."""
+    """James's skinned meshes as Blender objects."""
 
     def __init__(self, path, rest):
-        data = open(path, "rb").read()
-        size = struct.unpack_from("<I", data, 12)[0]
-        self.doc, self.bin = json.loads(data[20:20 + size]), data[28 + size:]
         bpy.ops.import_scene.gltf(filepath=path)
         paints = {m.name.split(".")[0]: m for m in bpy.data.materials}
         for o in list(bpy.data.objects):
             bpy.data.objects.remove(o)
         self.parts = []
-        for node in self.doc["nodes"]:
-            if "mesh" not in node or "skin" not in node:
-                continue
-            skin = self.doc["skins"][node["skin"]]
-            bones = [self.doc["nodes"][j]["name"].split("_", 1)[-1] for j in skin["joints"]]
-            binds = [np.linalg.inv(rest[b]) if b in rest else np.eye(4) for b in bones]
-            for p in self.doc["meshes"][node["mesh"]]["primitives"]:
-                at = p["attributes"]
-                v, faces = self.read(at["POSITION"]), self.read(p["indices"]).reshape(-1, 3)
-                mesh = bpy.data.meshes.new("part")
-                mesh.from_pydata(v, [], faces.tolist())
-                uv = self.read(at["TEXCOORD_0"])[faces.ravel()] * (1, -1) + (0, 1)
-                mesh.uv_layers.new().data.foreach_set("uv", uv.ravel())
-                mesh.materials.append(paints.get(self.doc["materials"][p["material"]]["name"].split(".")[0]))
-                mesh.polygons.foreach_set("use_smooth", [True] * len(faces))
-                bpy.context.scene.collection.objects.link(bpy.data.objects.new("part", mesh))
-                w = self.read(at["WEIGHTS_0"]).astype(float)
-                self.parts.append((mesh, np.c_[v, np.ones(len(v))], self.read(at["JOINTS_0"]).astype(int),
-                                   w / w.sum(1, keepdims=True), bones, binds))
-
-    def read(self, index):
-        a = self.doc["accessors"][index]
-        view = self.doc["bufferViews"][a["bufferView"]]
-        kind = np.dtype({5121: "u1", 5123: "<u2", 5125: "<u4", 5126: "<f4"}[a["componentType"]])
-        n = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}[a["type"]]
-        start = view.get("byteOffset", 0) + a.get("byteOffset", 0)
-        step = view.get("byteStride", n * kind.itemsize)
-        rows = np.frombuffer(self.bin, "u1", step * (a["count"] - 1) + n * kind.itemsize, start)
-        rows = np.lib.stride_tricks.as_strided(rows, (a["count"], n * kind.itemsize), (step, 1)).copy().view(kind)
-        return rows / np.iinfo(kind).max if a.get("normalized") else rows
+        for part in skins.parts(path, rest):
+            mesh = bpy.data.meshes.new("part")
+            mesh.from_pydata(part.points, [], part.faces.tolist())
+            uv = part.uv[part.faces.ravel()] * (1, -1) + (0, 1)
+            mesh.uv_layers.new().data.foreach_set("uv", uv.ravel())
+            mesh.materials.append(paints.get(part.material.split(".")[0]))
+            mesh.polygons.foreach_set("use_smooth", [True] * len(part.faces))
+            bpy.context.scene.collection.objects.link(bpy.data.objects.new("part", mesh))
+            self.parts.append((mesh, part))
 
     def pose(self, world):
-        for mesh, v, joints, weights, bones, binds in self.parts:
-            m = np.array([TO_BLENDER @ world[b] @ i if b in world else np.eye(4) for b, i in zip(bones, binds)])
-            out = np.einsum("vj,vjab,vb->va", weights, m[joints], v)[:, :3]
-            mesh.vertices.foreach_set("co", out.astype("f4").ravel())
+        for mesh, part in self.parts:
+            mesh.vertices.foreach_set("co", (part.pose(world) @ TO_BLENDER[:3, :3].T).astype("f4").ravel())
             mesh.update()
 
 
