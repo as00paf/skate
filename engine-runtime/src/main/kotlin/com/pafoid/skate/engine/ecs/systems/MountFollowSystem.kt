@@ -44,13 +44,10 @@ class MountFollowSystem : System() {
                 )
                 position.set(pose.position)
                 rotation.set(pose.rotation)
-<<<<<<< HEAD
+                mountRider.flight.underFeet(position, rotation, go.worldPosition, yaw)
                 val byClip = go.getComponent<Animator>()?.mountPose(clip) ?: 0f
                 rotation.transform(clip.position, clipPosition).add(position)
                 rotation.mul(clip.rotation, clipRotation)
-=======
-                mountRider.flight.underFeet(position, rotation, go.worldPosition, yaw)
->>>>>>> landing
                 flick(mountRider.mountSpin, mountRider.mountFlickOffset, mountRider.mountFlickRotation)
                 if (byClip > 0f) {
                     position.lerp(clipPosition, byClip)
