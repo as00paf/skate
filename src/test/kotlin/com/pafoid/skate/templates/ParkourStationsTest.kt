@@ -1,6 +1,7 @@
 package com.pafoid.skate.templates
 
 import com.pafoid.skate.engine.gameplay.CharacterActions
+import com.pafoid.skate.engine.gameplay.traversal.TraversalState
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.ConflictResolution
@@ -50,6 +51,24 @@ class ParkourStationsTest {
         fallsFrom.forEach { (from, station) ->
             val fall = SideFall()
             assertStandsAt(station, fall, course.play(Vector3f(0f, 0.05f, from), 600, emptyList(), fall::press))
+        }
+    }
+
+    @Test
+    fun SideWall_SprintingAndJumpingAlongIt_CrossesThePit() {
+        listOf(56, 62, 66).forEach { press ->
+            val input = listOf(
+                """{"frame": 0, "action": "sprint", "press": true}""",
+                """{"frame": 0, "action": "moveY", "value": 1}""",
+                """{"frame": $press, "action": "jump", "press": true}""",
+                """{"frame": 150, "action": "moveY", "value": 0}""",
+            )
+            val frames = course.play(Vector3f(0.7f, 0.05f, ParkourTemplate.SIDE_WALL_Z + 8f), 180, input)
+            val from = "jumping at ${frames[press].feet}"
+            assertTrue(frames.any { it.state == TraversalState.WALL_RUN_SIDE }, "$from: no wall run")
+            assertTrue(frames.all { it.feet.y > -0.3f }, "$from: falls in, lowest ${frames.minOf { it.feet.y }}")
+            val far = ParkourTemplate.SIDE_WALL_Z - ParkourTemplate.SIDE_WALL_PIT
+            assertTrue(frames.last().feet.z < far, "$from: ends at ${frames.last().feet}")
         }
     }
 

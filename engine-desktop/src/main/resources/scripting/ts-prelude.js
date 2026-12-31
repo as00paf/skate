@@ -165,6 +165,17 @@ globalThis.__skateHandler = function (name) {
         };
     }
 
+    // Renderer: model, material (null without a file) and loading read; setMaterial(null) shows the model's own.
+    function renderer(r) {
+        return {
+            get model() { return r.getModel(); },
+            get material() { return r.getMaterial(); },
+            get loading() { return r.getLoading(); },
+            setModel: (path) => { r.setModel(String(path)); },
+            setMaterial: (path) => { r.setMaterial(path === null || path === undefined ? null : String(path)); },
+        };
+    }
+
     // Audio source: volume (0 to 1) and loops read and write, isPlaying reads.
     function audioSource(s) {
         return {
@@ -227,6 +238,10 @@ globalThis.__skateHandler = function (name) {
             power: () => r.power(),
             recover: () => r.recover(),
         };
+    }
+
+    function destructible(d) {
+        return { get broken() { return d.getBroken(); } };
     }
 
     // Particle emitter: burst(count) spawns at once without (re)starting emission.
@@ -373,6 +388,11 @@ globalThis.__skateHandler = function (name) {
             case 'physics.trigger_entered':
             case 'physics.trigger_exited':
                 return has('getSelf', 'getOther') ? { self: entity(p.getSelf()), other: entity(p.getOther()) } : p;
+            case 'physics.fractured':
+                return has('getTarget', 'getAttacker', 'getPoint', 'getImpulse', 'getSurface') ? {
+                    target: entity(p.getTarget()), attacker: optional(p.getAttacker()), point: p.getPoint(),
+                    impulse: p.getImpulse(), surface: p.getSurface(),
+                } : p;
             case 'stats.changed':
                 return has('getOwner', 'getStat', 'getOld', 'getNew') ? { owner: p.getOwner(), stat: p.getStat(), old: p.getOld(), new: p.getNew() } : p;
             default:
@@ -430,6 +450,7 @@ globalThis.__skateHandler = function (name) {
                     case 'Animator': return animator(comp);
                     case 'AudioSource': return audioSource(comp);
                     case 'Material': return material(comp);
+                    case 'Renderer': return renderer(comp);
                     case 'WorldText': return worldText(comp);
                     case 'UiText': return uiText(comp);
                     case 'UiElement': return uiElement(comp);
@@ -437,6 +458,7 @@ globalThis.__skateHandler = function (name) {
                     case 'UiButton': return uiButton(comp);
                     case 'UiSlider': return uiSlider(comp);
                     case 'Ragdoll': return ragdoll(comp);
+                    case 'Destructible': return destructible(comp);
                     case 'ParticleEmitter': return particleEmitter(comp);
                     case 'FollowCamera': return followCamera(comp);
                     case 'MountRider': return mountRider(comp);

@@ -10,11 +10,11 @@ import com.pafoid.skate.android.scripts.DexScriptLoader
 import com.pafoid.skate.engine.assets.pack.PackSource
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
-import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 import com.pafoid.skate.engine.ecs.random.resolveSeed
 import com.pafoid.skate.engine.ecs.systems.ScriptingSystem
 import com.pafoid.skate.engine.input.ViewRect
 import com.pafoid.skate.engine.launcher.GameLoop
+import com.pafoid.skate.engine.launcher.GameSceneRestart
 import com.pafoid.skate.engine.platform.PlatformRuntime
 import com.pafoid.skate.engine.project.ProjectRuntime
 import com.pafoid.skate.engine.render.MobileQualityTier
@@ -172,11 +172,11 @@ class EngineGame(
     }
 
     private fun installGameUi(engine: Engine, host: AndroidPlatformHost, settings: GameSettingsStore) {
-        val scene = engine.sceneManager.currentScene ?: return
+        if (engine.sceneManager.currentScene == null) return
         engine.gameLocale.attach(settings)
-        val launchState = ScenePlaySnapshot.capture(scene, engine.serializer)
+        val sceneRestart = GameSceneRestart(engine.sceneManager, engine.serializer, engine.eventSystem)
         engine.pauseActions.restart = {
-            engine.sceneManager.currentScene?.let { launchState.restore(engine.sceneManager, engine.serializer, it) }
+            sceneRestart.restart()
             engine.random.restart()
         }
         engine.pauseActions.quit = host::requestClose

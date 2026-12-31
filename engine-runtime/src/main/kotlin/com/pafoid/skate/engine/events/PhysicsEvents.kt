@@ -56,7 +56,8 @@ data class DestructibleDamaged(
  * Published once before [target] is removed or replaced, so listeners can still read its Transform. [impulse] is 0 for
  * API damage; [pieces] is 0 for a removal, 1 for a swap. [seed] is a runtime fracture's cut (0 otherwise): a server
  * sends it with [point] and [impulse] so clients call `DestructionService.breakNow(target, point, impulse, seed)` and
- * get the same pieces.
+ * get the same pieces. [attacker] fired the shot, set off the blast or is the object [target] hit; null when nobody
+ * is known (API damage, a barrel's blast, a client's copy of a server's break).
  */
 data class Fractured(
     val target: GameObject,
@@ -66,6 +67,7 @@ data class Fractured(
     val mode: DestructionMode,
     val pieces: Int,
     val seed: Long = 0L,
+    val attacker: GameObject? = null,
 ) : PhysicsEvent("physics.fractured")
 
 /** A POWERED ragdoll on a backend without joint motors (Simple) stays limp; published once per ragdoll. */

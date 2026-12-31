@@ -21,6 +21,10 @@ import com.pafoid.skate.engine.render.post.PostProcessConfig
 import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.rhi.RhiDevice
+import com.pafoid.skate.engine.scripting.api.ScriptRenderer
+import com.pafoid.skate.engine.scripting.api.getComponent
+import com.pafoid.skate.engine.scripting.runtime.ScriptEntityImpl
+import com.pafoid.skate.engine.scripting.runtime.ScriptFacadeEnv
 import com.pafoid.skate.engine.utils.AssetInfo
 import com.pafoid.skate.engine.utils.Atlas
 import org.junit.jupiter.api.AfterEach
@@ -76,6 +80,28 @@ class PackedSceneTexturesTest {
         assertNotNull(sky()?.rhi)
     }
 
+    @Test
+    fun AModelAndMaterialSwappedInByAScript_AreReadFromThePack() {
+        val plain = GameObject("Turntable").addComponent(RenderComponent())
+        open(Scene("Start").apply { addChild(plain) })
+        val entity = ScriptEntityImpl(current().children.single(), ScriptFacadeEnv(looks = engine.looks))
+        val renderer = checkNotNull(entity.getComponent<ScriptRenderer>())
+
+        renderer.setModel(MODEL)
+        renderer.setMaterial(MATERIAL)
+        val end = System.nanoTime() + 20_000_000_000L
+        while (renderer.loading && System.nanoTime() < end) {
+            engine.looks.update()
+            Thread.sleep(1)
+        }
+
+        assertEquals(emptyList<String>(), logged.filter { "cannot be used" in it || "Failed" in it })
+        assertEquals(MODEL to MATERIAL, renderer.model to renderer.material)
+        val shown = current().children.single().getComponent<RenderComponent>()
+        assertEquals(1, shown?.model?.mesh?.size)
+        assertNotNull(shown?.material?.baseColorTexture?.rhi)
+    }
+
     private fun current(): Scene = checkNotNull(engine.sceneManager.currentScene)
 
     private fun sky(): Texture? = current().getComponent<EnvironmentComponent>()?.skyTexture
@@ -115,7 +141,7 @@ class PackedSceneTexturesTest {
 
     private companion object {
         const val SCENE = "Scenes/Start.scene"
-        const val MATERIAL = "Assets/Materials/rock.skmat"
+        const val MATERIAL = "Assets/Materials/turntable.skmat"
         const val MODEL = "Assets/Models/table.obj"
         const val TEXTURE = "Assets/Textures/rock.png"
         const val SKY = "Assets/Textures/sky.png"

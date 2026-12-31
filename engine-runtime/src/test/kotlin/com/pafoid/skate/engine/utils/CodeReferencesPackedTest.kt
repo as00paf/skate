@@ -74,4 +74,20 @@ class CodeReferencesPackedTest {
         assertTrue(packed.containsAll(named), "$packed")
         assertTrue("Scenes/Test.scene" !in packed, "$packed")
     }
+
+    @Test
+    fun TheModelAndMaterialAScriptSwapsIn_ArePackedWithWhatTheyUse() {
+        write("Assets/Models/gold.obj", "mtllib gold.mtl")
+        write("Assets/Models/gold.mtl", "newmtl gold")
+        write("Assets/Materials/Gold.skmat", """{"textures":{"baseColor":"Assets/Textures/gold.png"}}""")
+        write("Assets/Textures/gold.png", "png")
+        write(
+            "Assets/Scripts/A.lua",
+            "r.setModel('Assets/Models/gold.obj')\nr.setMaterial(\"Assets/Materials/Gold.skmat\")",
+        )
+
+        val named = listOf("Models/gold.obj", "Models/gold.mtl", "Materials/Gold.skmat", "Textures/gold.png")
+        val packed = packed()
+        assertTrue(packed.containsAll(named.map { "Assets/$it" }), "$packed")
+    }
 }

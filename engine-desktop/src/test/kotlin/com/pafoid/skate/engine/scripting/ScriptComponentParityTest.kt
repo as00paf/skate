@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptClouds
 import com.pafoid.skate.engine.scripting.api.ScriptContext
 import com.pafoid.skate.engine.scripting.api.ScriptEntity
 import com.pafoid.skate.engine.scripting.api.ScriptScene
+import com.pafoid.skate.engine.scripting.completion.apiIndexFromReflection
 import com.pafoid.skate.engine.scripting.host.LuaScriptHost
 import com.pafoid.skate.engine.scripting.host.ScriptFactory
 import com.pafoid.skate.engine.scripting.host.ScriptHost
@@ -103,12 +104,14 @@ class ScriptComponentParityTest {
 
     private class Members(type: KClass<*>) {
         private val methods = type.java.methods.filter { !Modifier.isStatic(it.modifiers) && !it.isSynthetic }
+        private val readOnly = API.type(type.simpleName)?.members.orEmpty()
+            .filter { it.signature.startsWith("val ") }.map { it.name }.toSet()
 
         val properties = methods.filter { it.isGetter() }.map { getter ->
             val stem = getter.name.removePrefix("get").removePrefix("is")
             val name = if (getter.name.startsWith("is")) getter.name else stem.replaceFirstChar(Char::lowercase)
             val setter = methods.firstOrNull {
-                it.name == "set$stem" && it.parameterTypes.toList() == listOf(getter.returnType)
+                name !in readOnly && it.name == "set$stem" && it.parameterTypes.toList() == listOf(getter.returnType)
             }
             Property(name, getter, setter)
         }
@@ -240,6 +243,7 @@ class ScriptComponentParityTest {
     }
 
     private companion object {
+        val API = apiIndexFromReflection()
         val GETTER = Regex("^(get|is)[A-Z]")
         const val SCENE = "ctx.scene"
         const val CLOUDS = "ctx.scene.clouds"

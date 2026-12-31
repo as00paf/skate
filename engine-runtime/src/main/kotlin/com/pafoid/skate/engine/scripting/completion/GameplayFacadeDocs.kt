@@ -14,6 +14,16 @@ internal val GAMEPLAY_FACADE_DOCS = mapOf(
     "ScriptRagdoll.recover" to
         "Back to ANIMATED at the entity's own position (teleport its body first); false when already " +
         "animated.",
+    "ScriptDestructible.broken" to
+        "True once the prop broke, in this run or in the save it was loaded from. The event physics.fractured " +
+        "tells when.",
+    "ScriptBreak.target" to
+        "The prop that broke (event physics.fractured); it may have left the scene, or stay hidden with its remains.",
+    "ScriptBreak.attacker" to
+        "Who fired the shot or set off the blast, or the object the prop hit; null when nobody is known.",
+    "ScriptBreak.point" to "World-space point of the hit that broke it.",
+    "ScriptBreak.impulse" to "Strength of the impact that broke it, in newton-seconds; 0 for damage.",
+    "ScriptBreak.surface" to "The surface of its Destructible (wood, glass, ...).",
     "ScriptParticleEmitter.isPlaying" to "True while the emitter emits; live particles may outlast it.",
     "ScriptParticleEmitter.particleCount" to "Particles alive now.",
     "ScriptParticleEmitter.emissionRate" to

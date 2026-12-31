@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptAiStateChange
 import com.pafoid.skate.engine.scripting.api.ScriptAiTargetSpotted
 import com.pafoid.skate.engine.scripting.api.ScriptAnimationEvent
 import com.pafoid.skate.engine.scripting.api.ScriptAnimator
+import com.pafoid.skate.engine.scripting.api.ScriptBreak
 import com.pafoid.skate.engine.scripting.api.ScriptCollision
 import com.pafoid.skate.engine.scripting.api.ScriptContact
 import com.pafoid.skate.engine.scripting.api.ScriptContext
@@ -20,6 +21,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptMaterial
 import com.pafoid.skate.engine.scripting.api.ScriptNavAgent
 import com.pafoid.skate.engine.scripting.api.ScriptNavPath
 import com.pafoid.skate.engine.scripting.api.ScriptRandomStream
+import com.pafoid.skate.engine.scripting.api.ScriptRenderer
 import com.pafoid.skate.engine.scripting.api.ScriptRigidBody
 import com.pafoid.skate.engine.scripting.api.ScriptSaves
 import com.pafoid.skate.engine.scripting.api.ScriptScatterItem
@@ -531,6 +533,7 @@ internal object LuaContextWrapper {
         is ScriptHealth -> health(comp)
         is ScriptAnimator -> animator(comp)
         is ScriptMaterial -> material(comp)
+        is ScriptRenderer -> renderer(comp)
         is ScriptWorldText -> worldText(comp)
         else -> uiTable(comp) ?: gameplayFacades.wrap(comp) ?: LuaValue.NIL
     }
@@ -669,6 +672,21 @@ internal object LuaContextWrapper {
                 "emissive" -> m.emissive = toVector(value)
                 else -> super.set(key, value)
             }
+        }
+    }
+
+    /** `model`, `material` (nil without a file) and `loading` read; `setMaterial(nil)` shows the model's own. */
+    private fun renderer(r: ScriptRenderer): LuaTable = object : LuaTable() {
+        init {
+            fn("setModel") { a -> r.setModel(a.checkjstring(1)); LuaValue.NONE }
+            fn("setMaterial") { a -> r.setMaterial(if (a.isnoneornil(1)) null else a.checkjstring(1)); LuaValue.NONE }
+        }
+
+        override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
+            "model" -> r.model?.let { LuaValue.valueOf(it) } ?: LuaValue.NIL
+            "material" -> r.material?.let { LuaValue.valueOf(it) } ?: LuaValue.NIL
+            "loading" -> bool(r.loading)
+            else -> super.get(key)
         }
     }
 
@@ -965,6 +983,7 @@ internal object LuaContextWrapper {
             set("self", entity(v.self))
             set("other", entity(v.other))
         }
+        is ScriptBreak -> breakTable(v)
         is ScriptStatChange -> LuaTable().apply {
             set("owner", LuaValue.valueOf(v.owner))
             set("stat", LuaValue.valueOf(v.stat))
@@ -976,6 +995,14 @@ internal object LuaContextWrapper {
         is Map<*, *> -> LuaTable().apply { v.forEach { (key, value) -> set(key.toString(), toLua(value)) } }
         is List<*> -> list(v.map { toLua(it) })
         else -> LuaValue.valueOf(v.toString())
+    }
+
+    private fun breakTable(v: ScriptBreak) = LuaTable().apply {
+        set("target", entity(v.target))
+        set("attacker", v.attacker?.let { entity(it) } ?: LuaValue.NIL)
+        set("point", vectorProxy(v.point))
+        set("impulse", num(v.impulse.toDouble()))
+        set("surface", LuaValue.valueOf(v.surface))
     }
 
     private fun fromLua(v: LuaValue): Any? = when {

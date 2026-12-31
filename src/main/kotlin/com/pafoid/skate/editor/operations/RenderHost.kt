@@ -36,6 +36,7 @@ data class CaptureRequest(
     val project: Project,
     val sceneName: String,
     val snapshot: ScenePlaySnapshot,
+    val otherScenes: List<ScenePlaySnapshot>,
     val shots: List<Int>,
     val dt: Float,
     val width: Int,

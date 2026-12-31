@@ -11,6 +11,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptAnimationEvent
 import com.pafoid.skate.engine.scripting.api.ScriptAnimator
 import com.pafoid.skate.engine.scripting.api.ScriptAudioSource
 import com.pafoid.skate.engine.scripting.api.ScriptBinding
+import com.pafoid.skate.engine.scripting.api.ScriptBreak
 import com.pafoid.skate.engine.scripting.api.ScriptClouds
 import com.pafoid.skate.engine.scripting.api.ScriptCollision
 import com.pafoid.skate.engine.scripting.api.ScriptContact
@@ -18,6 +19,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptContext
 import com.pafoid.skate.engine.scripting.api.ScriptControl
 import com.pafoid.skate.engine.scripting.api.ScriptControls
 import com.pafoid.skate.engine.scripting.api.ScriptCurrency
+import com.pafoid.skate.engine.scripting.api.ScriptDestructible
 import com.pafoid.skate.engine.scripting.api.ScriptEntity
 import com.pafoid.skate.engine.scripting.api.ScriptEvents
 import com.pafoid.skate.engine.scripting.api.ScriptFollowCamera
@@ -46,6 +48,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptRagdoll
 import com.pafoid.skate.engine.scripting.api.ScriptRandom
 import com.pafoid.skate.engine.scripting.api.ScriptRandomStream
 import com.pafoid.skate.engine.scripting.api.ScriptRaycastHit
+import com.pafoid.skate.engine.scripting.api.ScriptRenderer
 import com.pafoid.skate.engine.scripting.api.ScriptReplay
 import com.pafoid.skate.engine.scripting.api.ScriptReplayVideo
 import com.pafoid.skate.engine.scripting.api.ScriptRigidBody
@@ -283,7 +286,8 @@ private val SCRIPT_TYPES: List<KClass<*>> = listOf(
     ScriptCurrency::class, ScriptShop::class, ScriptStats::class, ScriptStatModifier::class, ScriptStatChange::class,
     ScriptWeapons::class, ScriptWeaponAmmo::class, ScriptAudioSource::class, ScriptMaterial::class,
     ScriptWorldText::class, ScriptSkills::class, ScriptClouds::class, ScriptControls::class, ScriptControl::class,
-    ScriptBinding::class, ScriptReplay::class, ScriptReplayVideo::class,
+    ScriptBinding::class, ScriptReplay::class, ScriptReplayVideo::class, ScriptRenderer::class,
+    ScriptDestructible::class, ScriptBreak::class,
 )
 
 /** Exactly the script API (plus JOML vectors and Map get/put); nothing else is reachable from JS. */

@@ -3,7 +3,6 @@ package com.pafoid.skate.editor.operations
 import com.pafoid.skate.editor.commands.project.ProjectSceneList
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
-import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
@@ -214,17 +213,17 @@ object QueryOps {
             val timeline = args.input?.let { InputTimelines.load(it, session.projectFile.parentFile) }
             val module = session.moduleHost
             CodeOps.requireLoaded(session)
-            val snapshot = ScenePlaySnapshot.capture(source, session.engine.serializer)
+            val scenes = RunScenes.of(session, source)
             val player = ScenePlayer(args.dt, timeline)
             val host = session.playEngine().engine
             val observe: (Int) -> Unit = { tracks.observe(host.sceneManager.currentScene) }
             var net: NetSceneRun.Played? = null
             val (played, moduleErrors) = session.collectModuleErrors {
                 when (val options = args.net) {
-                    null -> session.playEngine().play(source.name, snapshot, module) {
+                    null -> session.playEngine().play(scenes, module) {
                         player.play(it, args.frames, observe)
                     }
-                    else -> NetSceneRun.play(session, source, module, options) { player.play(it, args.frames, observe) }
+                    else -> NetSceneRun.play(session, scenes, module, options) { player.play(it, args.frames, observe) }
                         .also { net = it }.played
                 }
             }

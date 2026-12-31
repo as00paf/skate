@@ -18,6 +18,8 @@ molotov.scenario.json
 parkour.scenario.json
 ragdoll.scenario.json
 range.scenario.json
+range-again.scenario.json
+range-mid-fight.scenario.json
 rocket.scenario.json
 sensitivity.scenario.json
 smoke.scenario.json

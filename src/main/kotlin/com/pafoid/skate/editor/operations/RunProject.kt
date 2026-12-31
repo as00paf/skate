@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 import com.pafoid.skate.engine.ecs.random.resolveSeed
 import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.ui.GameSettings
@@ -42,9 +43,17 @@ class RunProject(private val engine: Engine, project: Project) : AutoCloseable {
 
     private var lastPlay: EnginePlayWorld? = null
 
-    fun playWorld(loaded: Scene): EnginePlayWorld {
+    fun playWorld(loaded: Scene, otherScenes: List<ScenePlaySnapshot>): EnginePlayWorld {
         lastPlay?.restoreScenes()
+        otherScenes.forEach(::update)
         return EnginePlayWorld(engine, loaded).also { lastPlay = it }
+    }
+
+    private fun update(current: ScenePlaySnapshot) {
+        val manager = engine.sceneManager
+        val open = manager.openScenes.firstOrNull { it.sourceFile == current.sourceFile } ?: return
+        if (current.hasSameData(ScenePlaySnapshot.capture(open, engine.serializer))) return
+        current.restore(manager, engine.serializer, open)
     }
 
     fun canPlay(project: Project) = project.getProjectFile() == file && project.scenesPath == scenes

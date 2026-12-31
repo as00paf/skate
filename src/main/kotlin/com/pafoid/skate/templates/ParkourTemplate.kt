@@ -168,7 +168,7 @@ object ParkourTemplate : ProjectTemplate {
     const val SWING_PIT = 5f
     const val SWING_HEIGHT = 2.6f
     const val SIDE_WALL_Z = -222f
-    const val SIDE_WALL_PIT = 10f
+    const val SIDE_WALL_PIT = 7f
 
     const val SIDE_WALL_X = 1.2f
     const val SIDE_WALL_HEIGHT = 4f

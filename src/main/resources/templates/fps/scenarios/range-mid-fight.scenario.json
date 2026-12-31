@@ -1,0 +1,25 @@
+{
+  "name": "FPS target range in mid-fight: T leaves the fight for the range, and T there goes back to a fresh arena, its dead shooter alive and wave 1 waiting",
+  "scene": "Arena",
+  "frames": 700,
+  "input": [
+    {"frame": 3, "action": "fps.next", "tap": true},
+    {"frame": 20, "action": "lookY", "value": -0.12},
+    {"frame": 40, "action": "lookY", "value": 0},
+    {"frame": 45, "action": "fps.aim", "press": true},
+    {"frame": 70, "action": "fps.fire", "press": true},
+    {"frame": 125, "action": "fps.fire", "press": false},
+    {"frame": 130, "action": "fps.aim", "press": false},
+    {"frame": 330, "action": "fps.range", "tap": true},
+    {"frame": 450, "action": "fps.range", "tap": true}
+  ],
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "Player": {"at": [0, 0, -12], "within": 0.1},
+      "Enemy_1_0": {"at": [-12, 0, 12], "within": 4.5},
+      "Enemy_1_1": {"at": [12, 0, 12], "within": 4.5},
+      "Enemy_1_2/Gun_smg": {"min": [-5, 3.2, 7], "max": [5, 4.2, 15]}
+    }
+  }
+}
