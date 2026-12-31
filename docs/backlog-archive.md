@@ -1442,6 +1442,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: found in SMP-69. After a play only the start scene is restored: a scene entered with ctx.scene.load keeps its changed state into later scenarios of the same run, and probably after Stop in the editor (not checked: check it first; an edited scene that is saved after Stop would then lose data). Restore every scene that a play touched. Also there is no way to enter a visited scene fresh: decide from what engines usually do (loading a scene gives it as saved unless asked otherwise) and check who relies on the kept state (FPS arena's range, CrashBang!, templates, saves) before changing the default; list them in the result.
   - Done when: tests show that every visited scene is as before after Stop and between scenarios, and that a script can enter a scene fresh; docs for scripts say what a load does.
   - Lead 2026-12-30: a plain ctx.scene.load always gives the scene as saved, as an exported game already does; no keep-state parameter (nobody uses it and an export cannot honour it).
+- [x] **ECS-99** `P2` One scene restart for desktop and Android
+  - Do: move GameSceneRestart and its test from :engine-desktop to :engine-runtime, have Android's EngineGame use it and delete android's SceneRestart (a copy made in AND-47 because :android cannot see :engine-desktop).
+  - Done when: one class serves both; GameSceneRestartTest, the Android JVM tests and TetrisDeviceTest#restart_afterPlaySwitchedScenes_staysInTheGameScene pass.
+  - Deps: ECS-98, AND-47
 
 ## Physics — `PHY` (`skate-physics`)
 
@@ -3670,6 +3674,12 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **SCR-90** `P1` Script hot reload re-reads every source on the frame thread twice a second (BUG-048)
   - Do: BUG-048 in docs/bugs.md, figures in docs/testing/QA-96.md. ScriptRuntime.checkForChanges reads the whole source of every running script, once per entity, on the frame thread: about 45 ms every 0.5 s in the Feature Showcase on Windows. No reload check at all in an exported game (desktop and Android player), where the pack cannot change. In the editor compare date and size once per path, off the frame thread; read the source only when they changed. Hot reload while playing keeps working, also for shared/imported scripts if it covers them today.
   - Done when: a test shows an exported game never checks and that several entities with one script cost one check and no source read while nothing changed; the existing hot reload tests are green; before/after time of the check in the Feature Showcase is in the bug's entry, and BUG-048 is marked fixed.
+- [x] **SCR-91** `P2` Scripts can set an entity's model and material
+  - Do: found in CB-15. A script can change an entity's colour (ScriptMaterial: color, emissive) but not its model or material, so CrashBang! gives each sled 32 part entities to show 8 to 10 of them. Let a script set the model (by asset path or GUID) and the material (.skmat path) of an entity with a RenderComponent, in every script language; loading must not stall a frame, a wrong path gives a clear error and keeps the old look, and an export packs what a script names the way it does for prefabs. Check first whether something close exists.
+  - Done when: tests in Kotlin, Lua and TypeScript swap model and material; an exported game finds them; docs/scripting-api.md and the AI kit describe it.
+- [x] **SCR-92** `P2` Scripts can tell that a destructible prop broke
+  - Do: found in SMP-89. A broken prop with remains stays in the scene as a hidden entity, so range.kts reads visible == false; a prop hidden for another reason would look broken. Give scripts a clear way: a broken field on a facade and a hook or event when it breaks (who and where, if the engine knows), in every script language. Check what the engine already publishes first. Then use it in range.kts and drop the visible check.
+  - Done when: tests in Kotlin, Lua and TypeScript see a prop break once; range.kts uses it and its tests pass; docs/scripting-api.md and the AI kit describe it.
 
 ## Networking & platform — `NET` (`skate-online`)
 
@@ -7112,6 +7122,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: docs/design/EDT-consolidation.md §4.2 slice CLI-b (human 2026-12-21: last, after EDT-d): drop CommandCategory and the marker interfaces for OpKind, one failure channel, one name. Mechanical bulk edit over ~127 command files; the lead warns the area owners first.
   - Done when: one contract, all command tests green.
   - Deps: EDT-270
+- [x] **CLI-99** `P2` A reused headless session misses edits to scenes other than the start scene
+  - Do: suspected in ECS-98, not proven: a HeadlessPlayEngine reads the scenes other than the start scene once, so edits made to them later in an MCP or batch session are missed by its next runs. Prove it with a test, then have each run use the current scenes.
+  - Done when: a test edits a second scene between two runs of one session and the second run sees the edit.
+  - Deps: ECS-98
 
 ## Samples & templates — `SMP` (`skate-samples`)
 
@@ -7457,6 +7471,17 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - From SMP-68's picture (docs/testing/SMP-68/arena.jpg): a yellow tint covers part of the minimap and of the ammo corner; the help panel names the stick instead of the mouse for looking and says E reloads (decision: R reloads, so restart needs another key); the pistol points up and to the left instead of at the crosshair. Enemies hold no gun and are not on the minimap (GUI-66 markers follow objects). The rifle model is bolt-action but the weapon is automatic: make it semi-automatic or bolt, or pick another model.
   - From SCR-78: also a small scripted C4 demo in the Weapons lane of the Feature Showcase (docs/testing/SCR-78.md has the script).
   - Deps: GPL-127, GPL-128, AUD-42, GPL-129, GUI-66, GPL-130, EDT-289, ANI-82, SMP-68
+- [x] **SMP-89** `P3` FPS arena: drop the kept-scene workarounds
+  - Do: since ECS-98 ctx.scene.load always enters a scene as saved. In range.kts remove the loop that puts the props back before ctx.scene.load(ARENA), with its comment. In arena.kts the comment above the RANGE check is wrong now and the wave 1 limit is no longer needed: allow T at any time (coming back starts the arena over), and update the header, the in-game help if it names the limit, docs/samples.md and docs/testing/GPL-105.md.
+  - Done when: the scripts hold no workaround; a scenario goes to the range in mid-fight and back to a fresh arena; the FPS scenarios pass.
+  - From INP-43: docs/testing/GPL-105.md still says the stick turns the view per frame; since INP-43 it turns per second at any frame rate, correct it.
+  - Deps: ECS-98, SMP-69
+- [x] **SMP-90** `P3` Skate: a cap and glasses you can recognise, a hint for a board out of reach
+  - Do: SMP-3 note, task 2 (docs/design/SMP-3.md). Show the bundled cap and glasses models on a low stand instead of two crates; when the player presses E too far from the board, the HUD says to call it with R (by action, EN and FR). Correct 'small boxes' in the instructions.
+  - Done when: the first view shows a cap and glasses; a scenario walks away, presses E, sees the hint, calls the board and rides; pickup and wearing still work.
+- [x] **SMP-92** `P3` Racing: a HUD that can be read over anything
+  - Do: SMP-3 note, task 5. Dark panels behind the lap and time block, the speed and the hint, as in Marble Run.
+  - Done when: every HUD text is readable in pictures at the start gate, beside the town and against cloud, EN and FR.
 
 ## CrashBang! game (separate repo, built as an engine user) — `CB` (`skate-gamedev`)
 
@@ -7569,3 +7594,7 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: the report gives pace and medal times before and after for every mountain, and all scenarios pass on the new install.
   - Human 2026-12-29: question 8 = one board per mountain for all modes, as now. Question 10 = keep the board names and clear the old times on the service (NET-43 and its CLI task; the human runs it when the new version is out). Strike both questions in GAME.md.
   - Deps: CB-27, SCR-86
+- [x] **CB-36** `P3` Trails: drop the workarounds for GPL-147
+  - Do: skate-gamedev, once the engine install has GPL-147. In Snow.kts switch the groove writers off and on at a steal and a reset instead of lifting them 20 m for 0.05 s, and put GROOVE_Y back to where the runners touch the snow. ctx.net racers keep their lines.
+  - Done when: scenarios trails and trails-steal pass with unchanged pictures and the workarounds are gone.
+  - Deps: GPL-147, CB-15

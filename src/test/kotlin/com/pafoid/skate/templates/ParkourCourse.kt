@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.animation.retarget.HumanoidBone
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.Transform
@@ -31,6 +32,10 @@ class ParkourCourse : AutoCloseable {
 
     lateinit var engine: Engine
         private set
+
+    var prepare: (Scene) -> Unit = {}
+
+    val serializer get() = session.engine.serializer
 
     val strings: File get() = dir.walkTopDown().first { it.name == ProjectLayout.STRINGS_FILE }
 
@@ -68,6 +73,7 @@ class ParkourCourse : AutoCloseable {
         val scene = ScenePlaySnapshot.capture(source, serializer).decode(serializer)
         val placed = requireNotNull(scene.findFirstByName(ParkourTemplate.RUNNER))
         placed.requireComponent<Transform>().translation.set(from)
+        prepare(scene)
         val timeline = InputTimeline.parse(input.joinToString("\n"))
         val host = session.playEngine()
         engine = host.engine
