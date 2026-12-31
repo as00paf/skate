@@ -1,6 +1,6 @@
 id: CLI-99
 title: A reused headless session misses edits to scenes other than the start scene
-status: doing
+status: done
 priority: P2
 assignee: skate-cli
 deps: ECS-98
