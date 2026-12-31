@@ -1,0 +1,23 @@
+{
+  "name": "FPS target range again: the target broken before T is whole on the next visit, and breaks again",
+  "scene": "Range",
+  "frames": 290,
+  "input": [
+    {"frame": 20, "action": "fps.fire", "tap": true},
+    {"frame": 45, "action": "fps.fire", "tap": true},
+    {"frame": 70, "action": "fps.fire", "tap": true},
+    {"frame": 95, "action": "fps.fire", "tap": true},
+    {"frame": 120, "action": "fps.range", "tap": true},
+    {"frame": 150, "action": "fps.range", "tap": true},
+    {"frame": 175, "action": "fps.fire", "tap": true},
+    {"frame": 200, "action": "fps.fire", "tap": true},
+    {"frame": 225, "action": "fps.fire", "tap": true},
+    {"frame": 250, "action": "fps.fire", "tap": true}
+  ],
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "Range_Target_10 piece 1": {"min": [-2, -0.1, 8], "max": [2, 2.5, 13]}
+    }
+  }
+}
