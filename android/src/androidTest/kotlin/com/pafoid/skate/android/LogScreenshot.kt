@@ -11,10 +11,17 @@ object LogScreenshot {
     private const val QUALITY = 70
     private const val CHUNK = 3000
 
-    fun take(tag: String, name: String): String {
+    fun take(tag: String, name: String, closeUp: Boolean = false): String {
         val bitmap = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
             ?: return "no screenshot $name"
-        val small = Bitmap.createScaledBitmap(bitmap, bitmap.width / DOWNSCALE, bitmap.height / DOWNSCALE, true)
+        val width = bitmap.width / DOWNSCALE
+        val height = bitmap.height / DOWNSCALE
+        val small = if (closeUp) {
+            Bitmap.createBitmap(bitmap, (bitmap.width - width) / 2, (bitmap.height - height) / 2, width, height)
+                .copy(Bitmap.Config.ARGB_8888, false)
+        } else {
+            Bitmap.createScaledBitmap(bitmap, width, height, true)
+        }
         val bytes = ByteArrayOutputStream()
             .also { small.compress(Bitmap.CompressFormat.JPEG, QUALITY, it) }
             .toByteArray()

@@ -136,7 +136,7 @@ class ProjectRuntime(
         scene.children.forEach { gameObject ->
             gameObject.getComponent<RenderComponent>()?.resolveModelFromByteArray(assets)
             gameObject.getComponent<Animator>()?.let { animator ->
-                val resolved = animator.animations.mapNotNull { assets.resolveAnimation(it.path) }
+                val resolved = animator.animations.mapNotNull { assets.resolveAnimation(it.path, it.name) }
                 animator.animations.clear()
                 animator.animations.addAll(resolved)
             }

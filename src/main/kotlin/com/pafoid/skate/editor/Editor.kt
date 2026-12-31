@@ -7,6 +7,7 @@ import com.pafoid.skate.editor.data.KeyNames
 import com.pafoid.skate.editor.data.ViewportFocusReport
 import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.gizmos.EditorCamera
+import com.pafoid.skate.editor.imgui.AnimationChoice
 import com.pafoid.skate.editor.imgui.DeleteObjectsConfirmation
 import com.pafoid.skate.editor.imgui.EditorInteraction
 import com.pafoid.skate.editor.imgui.EditorToast
@@ -82,6 +83,7 @@ class Editor(
     val clipboardService = ClipboardService(engine.serializer)
 
     val deleteConfirmation = DeleteObjectsConfirmation()
+    val animationChoice = AnimationChoice()
     val deleteFiles = DeleteFileConfirmation(StepExecutor.Jobs(engine.jobSystem))
     val editorInputState = EditorInputState()
     val viewportFocus = ViewportFocusReport()
@@ -269,7 +271,9 @@ class Editor(
         EditorViews.windows = imGuiLayer
         EditorViews.play = playModeHandler
         EditorViews.replay = playReplay
-        EditorViews.objects = SceneObjects(editorSession, clipboardService, { editorCamera.camera }) { objects, scene ->
+        EditorViews.objects = SceneObjects(
+            editorSession, clipboardService, { editorCamera.camera }, animationChoice::request,
+        ) { objects, scene ->
             objects.forEach { deleteConfirmation.request(it, scene) }
         }
         engine.eventSystem.subscribe<ProjectEvent.Opened> { RenderPassToggles.enableAll(engine.renderer.renderGraph) }

@@ -50,6 +50,7 @@ class ExportedCookedModelTest {
     private fun export(): Exported {
         File("assets/Models/Foliage/tree_pine_lod0.glb").copyTo(File(project, "Assets/Models/tree.glb"))
         File("assets/Animations/jump.fbx").copyTo(File(project, "Assets/Animations/cooked_hop.fbx"))
+        File("assets/Animations/Parkour/QuaterniusCrouch.glb").copyTo(File(project, "Assets/Animations/two_clips.glb"))
         GltfFixture.write(File(project, "Assets/Models/table"), "table", "textures/table_diff_1k.png")
         val file = File(project, "Game.skateproject").also { it.writeText("{}") }
         val packer = AssetsPacker(mockk<LoggerService>(relaxed = true), File(dir, "no-strings"))
@@ -86,7 +87,7 @@ class ExportedCookedModelTest {
         val table = codec.buildModel(codec.decodeModel(paths.localPath("Assets/Models/table/table.gltf")), "Assets/Models/table/table.gltf")
         assertEquals(GltfFixture.TEXTURE_SIZE, table.mesh.single().material.baseColorTexture?.width, "texture beside the model")
 
-        val clip = codec.decodeAnimation(paths.localPath("Assets/Animations/cooked_hop.fbx"))
+        val clip = codec.decodeAnimations(paths.localPath("Assets/Animations/cooked_hop.fbx")).single()
         val sourceClip = AnimationLoader().loadAnimations("assets/Animations/jump.fbx").first()
         assertEquals(sourceClip.channels.size, clip.channels.size)
         assertEquals(sourceClip.duration, clip.duration)
@@ -103,5 +104,8 @@ class ExportedCookedModelTest {
         assertEquals("table_part", table.mesh.single().name)
         assertTrue(assets.resolveModel("Assets/Models/tree.glb").orFail().mesh.isNotEmpty())
         assertTrue(assets.resolveAnimation("Assets/Animations/cooked_hop.fbx").orFail().channels.isNotEmpty())
+        listOf("Crouch_Fwd_Loop", "Crouch_Idle_Loop").forEach { name ->
+            assertEquals(name, assets.resolveAnimation("Assets/Animations/two_clips.glb", name)?.name)
+        }
     }
 }

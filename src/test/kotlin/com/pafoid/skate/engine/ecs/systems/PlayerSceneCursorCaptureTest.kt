@@ -33,7 +33,7 @@ class PlayerSceneCursorCaptureTest {
         val model = `3dModel`(mesh = listOf(), skeleton = Skeleton(Bone(0, "root"), 1))
         every { it.loadModel(any()) } returns model
         every { it.getModel(any()) } returns model
-        every { it.loadAnimationSync(any()) } answers { Animation("clip", emptyList(), 1f, firstArg()) }
+        every { it.loadAnimationSync(any(), any()) } answers { Animation("clip", emptyList(), 1f, firstArg()) }
         every { it.getTexture(any()) } returns Texture()
         every { it.getBundledTexture(any()) } returns Texture()
     }

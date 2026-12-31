@@ -158,4 +158,36 @@ class IkSetupSystemTest {
         system.update(1f / 60f)
         assertEquals(Vector3f(1f, 0f, 0f), a.ikTarget(), "a new Grip in the character itself wins over the scene's")
     }
+
+    private fun sled(name: String, rider: GameObject, grip: Vector3f) = GameObject(name).addComponent(Transform()).also {
+        it.addChild(rider)
+        val steer = GameObject("Steer").addComponent(Transform())
+        steer.addChild(target("Grip", grip))
+        it.addChild(steer)
+    }
+
+    @Test
+    fun TwoCharactersOnTheirOwnSleds_EachReachTheirOwnTargetOfTheSameName() {
+        val a = character("Rider", IkSetup(mutableListOf(chain)))
+        val b = character("Rider", IkSetup(mutableListOf(chain)))
+        val (_, system) = playing(sled("Sled A", a, Vector3f(1f, 0f, 0f)), sled("Sled B", b, Vector3f(9f, 0f, 0f)))
+
+        system.update(1f / 60f)
+
+        assertEquals(Vector3f(1f, 0f, 0f), a.ikTarget())
+        assertEquals(Vector3f(9f, 0f, 0f), b.ikTarget())
+    }
+
+    @Test
+    fun ACharacterMovedToAnotherSled_ReachesForThatSledsTarget() {
+        val rider = character("Rider", IkSetup(mutableListOf(chain)))
+        val other = sled("Sled B", GameObject("Empty"), Vector3f(9f, 0f, 0f))
+        val (_, system) = playing(sled("Sled A", rider, Vector3f(1f, 0f, 0f)), other)
+        system.update(1f / 60f)
+        assertEquals(Vector3f(1f, 0f, 0f), rider.ikTarget())
+
+        other.addChild(rider)
+        system.update(1f / 60f)
+        assertEquals(Vector3f(9f, 0f, 0f), rider.ikTarget())
+    }
 }

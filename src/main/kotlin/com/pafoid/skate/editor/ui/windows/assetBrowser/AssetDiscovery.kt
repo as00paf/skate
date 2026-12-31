@@ -11,6 +11,8 @@ object AssetDiscovery {
 
     private val COMPANIONS = setOf("mtl", "bin")
 
+    private val CLIP_HOLDERS = setOf("glb", "gltf", "fbx")
+
     fun root(projectRoot: File?, engineRoot: File = File(System.getProperty("user.dir"))): File =
         projectRoot?.let { File(it, PROJECT_ASSETS_DIR) } ?: File(engineRoot, ENGINE_ASSETS_DIR)
 
@@ -26,12 +28,18 @@ object AssetDiscovery {
         return root.walkTopDown()
             .onEnter { it == root || !it.name.startsWith(".") }
             .filter { it.isFile }
-            .mapNotNull { file -> folderOf(file)?.let { it to file } }
+            .mapNotNull { file ->
+                val folder = if (holdsClips(root, file)) AssetFolder.ANIMATIONS else folderOf(file)
+                folder?.let { it to file }
+            }
             .groupBy({ it.first }, { it.second })
             .mapValues { (_, files) -> files.sortedWith(byName) }
     }
 
     fun discover(root: File, folder: AssetFolder): List<File> = discover(root)[folder].orEmpty()
+
+    private fun holdsClips(root: File, file: File): Boolean =
+        file.extension.lowercase() in CLIP_HOLDERS && file.startsWith(File(root, AssetFolder.ANIMATIONS.dirName))
 
     fun isModelTexture(root: File, file: File): Boolean {
         val parts = runCatching { file.relativeTo(root).invariantSeparatorsPath }.getOrNull()?.split('/') ?: return false

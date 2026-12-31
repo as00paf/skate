@@ -33,7 +33,7 @@ class ModelThumbnailDiskCache(private val dir: File) {
     }
 
     companion object {
-        private const val THUMBNAIL_LOOK_VERSION = 2
+        private const val THUMBNAIL_LOOK_VERSION = 3
 
         fun dirFor(projectRoot: File): File = File(ProjectLayout.ensureHiddenDir(projectRoot), "cache/thumbnails")
 

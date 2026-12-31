@@ -57,9 +57,10 @@ class AssetDiscoveryTest {
         touch("Assets/Misc/moved.png")
         touch("Assets/Models/Board@Ollie.glb")
         touch("Assets/Models/board.glb")
+        touch("Assets/Animations/crouch.glb")
 
         assertEquals(listOf("moved.png"), names(AssetFolder.TEXTURES))
-        assertEquals(listOf("Board@Ollie.glb"), names(AssetFolder.ANIMATIONS))
+        assertEquals(listOf("Board@Ollie.glb", "crouch.glb"), names(AssetFolder.ANIMATIONS))
         assertEquals(listOf("board.glb"), names(AssetFolder.MODELS))
     }
 

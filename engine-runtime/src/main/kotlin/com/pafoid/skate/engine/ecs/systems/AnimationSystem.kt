@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.animation.graph.AnimationStateMachine
 import com.pafoid.skate.engine.animation.graph.BoneTilts
 import com.pafoid.skate.engine.animation.graph.Pose
 import com.pafoid.skate.engine.animation.graph.blendPosesMasked
+import com.pafoid.skate.engine.animation.hold.HandGrips
 import com.pafoid.skate.engine.animation.ik.CarryArm
 import com.pafoid.skate.engine.animation.ik.CarrySide
 import com.pafoid.skate.engine.animation.ik.IkDebugDraw
@@ -208,6 +209,7 @@ class AnimationSystem(
         val worldToModel = ago.skeleton.gameObject?.let { tmpWorldToModel.set(it.worldMatrix()).invert() }
         val pose = ago.skeleton.pose
         IkPass.run(rig, pose.skeleton, pose.localTransforms, worldToModel, sourceFresh)
+        HandGrips.apply(rig, pose.skeleton, pose.localTransforms)
     }
 
     /** [controller] itself when unmasked. */

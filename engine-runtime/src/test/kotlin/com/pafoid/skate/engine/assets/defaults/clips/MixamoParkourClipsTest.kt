@@ -29,6 +29,7 @@ import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.gameplay.skate.prefabs.Skater
 import com.pafoid.skate.engine.gameplay.traversal.AnimationClipSource
+import com.pafoid.skate.engine.gameplay.traversal.TraversalState
 import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.joml.Matrix4f
@@ -187,11 +188,13 @@ class MixamoParkourClipsTest {
     /** The Animator plays the first clip whose name holds the request, so each state's request must find its own clip first. */
     @Test
     fun EachTraversalState_FindsItsOwnClipByName() {
-        assertEquals(TraversalComponent.DEFAULT_ANIMATIONS.keys, MixamoParkourClips.STATE_CLIPS.keys)
+        val onThePole = setOf(TraversalState.POLE.name, TraversalComponent.POLE_SLIDE)
+        val states = TraversalComponent.DEFAULT_ANIMATIONS - onThePole
+        assertEquals(states.keys, MixamoParkourClips.STATE_CLIPS.keys)
         val names = MixamoParkourClips.SPECS.map(MixamoParkourClips::clipName) + ParkourClips.SPECS.map { it.file.substringBeforeLast('.') } +
             listOf("walking", "idle_0", "running", "jump", "falling idle")
         assertEquals("parkour_step_up", names.single { it.contains("step_up") })
-        for ((state, request) in TraversalComponent.DEFAULT_ANIMATIONS) {
+        for ((state, request) in states) {
             assertEquals(MixamoParkourClips.STATE_CLIPS.getValue(state), names.first { it.contains(request, ignoreCase = true) }, "$state asks for \"$request\"")
         }
     }

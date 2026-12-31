@@ -1,6 +1,6 @@
 # ANI-85: traversal moves play once
 
-Design note. **Status: approved**, with the human's answers below. The pole is left out (ANI-77).
+Design note. **Status: approved**, with the human's answers below. The pole came later, with the same rules (ANI-77).
 
 ## Proposal
 

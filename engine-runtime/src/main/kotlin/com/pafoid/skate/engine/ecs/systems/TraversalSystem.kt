@@ -30,6 +30,7 @@ import com.pafoid.skate.engine.gameplay.traversal.AnimationClipSource
 import com.pafoid.skate.engine.gameplay.traversal.ClimbHold
 import com.pafoid.skate.engine.gameplay.traversal.ClimbPlanner
 import com.pafoid.skate.engine.gameplay.traversal.LedgePlanner
+import com.pafoid.skate.engine.gameplay.traversal.PoleGrip
 import com.pafoid.skate.engine.gameplay.traversal.Probe
 import com.pafoid.skate.engine.gameplay.traversal.Surroundings
 import com.pafoid.skate.engine.gameplay.traversal.TraversalBody
@@ -42,6 +43,7 @@ import com.pafoid.skate.engine.gameplay.traversal.TraversalPose
 import com.pafoid.skate.engine.gameplay.traversal.TraversalState
 import com.pafoid.skate.engine.gameplay.traversal.TraversalStep
 import com.pafoid.skate.engine.gameplay.traversal.VaultPlanner
+import com.pafoid.skate.engine.gameplay.traversal.poleCycle
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
@@ -121,6 +123,7 @@ class TraversalSystem(
             }
             val limbs = limbsOf(go, c, footOffset)
             if (c.active && ik != null) handGoals(c, ik, mask, rigid, limbs, dt)
+            if (ik != null) poleGoals(go, c, footOffset, ik)
             if (event == TraversalEvent.FINISHED) TraversalGoals.ALL.forEach { ik?.clearGoal(it) }
             when {
                 ik == null -> Unit
@@ -164,7 +167,7 @@ class TraversalSystem(
             ik.setGoal(TraversalGoals.LEFT_HAND, Vector3f(bar.hands).sub(right), weight = 1f)
             ik.setGoal(TraversalGoals.RIGHT_HAND, Vector3f(bar.hands).add(right), weight = 1f)
         }
-        c.climbHold?.let { climbing ->
+        c.climbHold?.takeIf { it.pole == null }?.let { climbing ->
             val goals = if (limbs.isEmpty()) {
                 ClimbPlanner.goals(climbing, c.climbTuning, queries, mask, rigid)
             } else {
@@ -174,13 +177,28 @@ class TraversalSystem(
         }
     }
 
+    private fun poleGoals(go: GameObject, c: TraversalComponent, footOffset: Float, ik: IkSetup) {
+        val hold = c.climbHold
+        val pole = hold?.pole
+        val skeleton = go.getComponent<SkeletonComponent>()?.pose?.skeleton
+        if (hold == null || pole == null || skeleton == null) return
+        val world = Matrix4f().translation(hold.placed.add(0f, footOffset, 0f)).rotateY(hold.yaw)
+            .scale(go.getComponent<Transform>()?.worldMatrix?.getScale(Vector3f()) ?: Vector3f(1f))
+        PoleGrip.goals(pole, skeleton, world, c.climbTuning.wallGap, step.poleCycle(c))
+            .forEach {
+                val goal = ik.setGoal(it.name, it.position, it.rotation, it.weight)
+                goal.pole = it.bend
+                goal.handShape = it.handShape
+            }
+    }
+
     /**
      * Where the clip put the hands and feet last frame, before IK, in the world. Empty when no climb clip poses them:
      * then they go to fixed places on the wall. Seen from the climb's own [ClimbHold.feet], not from the drawn body,
      * which the physics steps shake by some centimetres.
      */
     private fun limbsOf(go: GameObject, c: TraversalComponent, footOffset: Float): Map<String, Vector3f> {
-        val hold = c.climbHold
+        val hold = c.climbHold?.takeIf { it.pole == null }
         val posed = step.shownClip(c) != null
         val pose = go.getComponent<SkeletonComponent>()?.pose?.takeIf { posed }
         val drawn = go.getComponent<Transform>()?.worldMatrix

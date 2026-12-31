@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.assets.data.models.animations.SkeletonPose
+import com.pafoid.skate.engine.assets.loaders.BoneNameMapper
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.ecs.GameObject
@@ -17,50 +18,58 @@ import com.pafoid.skate.engine.removeComponent
 class ApplyAnimationCommand(
     private val gameObject: GameObject,
     private val newAnimation: Animation,
-    private val logger: LoggerService
+    private val logger: LoggerService,
+    private val skipMissingBones: Boolean = false,
 ) : Command {
-    private var succeeded = false
+    private var failure: String? = null
+
+    var missingBones: List<String> = emptyList()
+        private set
     private var createdAnimator: Animator? = null
     private var createdSkeleton: SkeletonComponent? = null
 
     override fun execute() {
-        succeeded = false
+        failure = null
         createdAnimator?.let { created ->
             createdSkeleton?.let { gameObject.addComponent(it) }
             gameObject.addComponent(created)
-            succeeded = true
             return
         }
         val skeleton = skeletonOf(gameObject)
         val existing = gameObject.getComponent<Animator>()
-        val validator = existing ?: Animator(mutableListOf())
-        when {
-            skeleton == null -> logger.log(
-                "Animation '${newAnimation.name}' cannot be added because ${gameObject.name} does not currently have a skeleton.",
-                LogLevel.ERROR
-            )
-            !validator.validateSkeletonCompatibility(skeleton, newAnimation) -> logger.log(
-                "Animation '${newAnimation.name}' is incompatible with the current skeleton. Skipping.",
-                LogLevel.ERROR
-            )
-            existing?.animations?.any { it.name == newAnimation.name } == true -> logger.log(
-                "'${gameObject.name}' already contains '${newAnimation.name}' animation.",
-                LogLevel.ERROR
-            )
-            existing != null -> {
-                addMissingSkeleton(skeleton)
-                existing.animations.add(newAnimation)
-                succeeded = true
-            }
-            else -> {
-                addMissingSkeleton(skeleton)
-                val animator = Animator(mutableListOf(newAnimation))
-                gameObject.addComponent(animator)
-                createdAnimator = animator
-                succeeded = true
-            }
+        failure = refusal(skeleton, existing)
+        if (skeleton == null || failure != null) {
+            logger.log(failure.orEmpty(), LogLevel.ERROR)
+            return
         }
-        if (succeeded) logger.log("Animation '${newAnimation.name}' added successfully!", LogLevel.ACTION)
+        addMissingSkeleton(skeleton)
+        if (existing != null) {
+            existing.animations.add(newAnimation)
+        } else {
+            createdAnimator = Animator(mutableListOf(newAnimation)).also { gameObject.addComponent(it) }
+        }
+        logger.log("Animation '${newAnimation.name}' added successfully!", LogLevel.ACTION)
+    }
+
+    fun wouldApply(): Boolean = refusal(skeletonOf(gameObject), gameObject.getComponent<Animator>()) == null
+
+    private fun refusal(skeleton: Skeleton?, existing: Animator?): String? {
+        val clip = newAnimation.name
+        val name = gameObject.name
+        if (skeleton == null) return "Animation '$clip' cannot be added: $name does not currently have a skeleton."
+        val validator = existing ?: Animator()
+        missingBones = validator.missingBones(skeleton, newAnimation)
+        val nothingLeft = missingBones.isNotEmpty() &&
+            newAnimation.channels.all { BoneNameMapper.map(it.targetNodeName) in missingBones }
+        return when {
+            nothingLeft -> "Animation '$clip' moves none of the bones of $name."
+            !skipMissingBones && !validator.validateSkeletonCompatibility(skeleton, newAnimation) ->
+                "Animation '$clip' moves ${missingBones.size} bones that $name does not have: " +
+                    "${missingBones.joinToString()}. " +
+                    "animation.apply leaves their tracks out with skipMissingBones."
+            existing?.animations?.any { it.name == clip } == true -> "'$name' already contains '$clip' animation."
+            else -> null
+        }
     }
 
     private fun addMissingSkeleton(skeleton: Skeleton) {
@@ -75,7 +84,9 @@ class ApplyAnimationCommand(
         createdSkeleton?.let { gameObject.removeComponent(it) }
     }
 
-    override fun wasSuccessful(): Boolean = succeeded
+    override fun wasSuccessful(): Boolean = failure == null
+
+    override fun getFailureReason(): String? = failure
 
     override fun getTargetName(): String = gameObject.name
 }

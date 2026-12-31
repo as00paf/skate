@@ -27,7 +27,10 @@ operations read files from the project folder.
 1. Place a rigged model (skate-scenes). Check it has a skeleton: `skate op entity.get . --scene <scene> --path <entity>`
    lists its `bones`.
 2. Add its clips: `animation.apply --entity <path> --animation Assets/Animations/run.fbx` once per clip. The first
-   call adds the `Animator`. A file with several animations takes `--name`.
+   call adds the `Animator`. A file with one animation gives a clip named after the file; the clips of a file with
+   several keep their own names, and `--name` picks one: `--animation Assets/Models/kid.glb --name wave`.
+   A clip that moves bones the character lacks (the fingers of a Mixamo clip on a simple rig) is refused, and the
+   message lists those bones. `--skipMissingBones true` applies it without their tracks.
 3. One looping clip and no logic: turn playback on with `component.set --component Animator --fields
    '{"isPlaying": true}'`. The Animator plays its first clip. It plays nothing while `isPlaying` is off.
 4. Otherwise write a controller (below) and assign it with `animation.setController`.
@@ -65,7 +68,8 @@ operations read files from the project folder.
   plays the rest pose. `speed` scales playback; `pinRoot` keeps baked root movement out (climbs, dives).
 - **Clip names** are the animation names on the Animator (`entity.get` lists them). `clips` (a list of project paths
   or asset GUIDs) loads extra clips with the controller. The operations save each project clip as its GUID, so renaming
-  a clip keeps the controller working.
+  a clip keeps the controller working. Of a file with several clips, `clips` loads only the first: put the others on
+  the Animator with `animation.apply --name`.
 - **Transitions:** `from: null` is "any state" (`exceptFrom` lists states it must not leave). Conditions all hold
   at once. Ops: `GREATER`, `LESS`, `EQUALS` (float, with `threshold`), `TRUE`, `FALSE` (bool), `TRIGGER` (fires once,
   then resets). `duration` is the crossfade in seconds. `hasExitTime` waits until normalized time `exitTime` (0..1).
@@ -87,9 +91,8 @@ whole content of an existing one. Both take the full JSON, so read the file firs
 - The engine's character systems (walking, swimming, combat, the skater) set their own parameters on the
   `CharacterAnimationComponent`. Copy `engine:Animations/humanoid.controller.json` and keep its parameter names to
   get locomotion for free; add states and layers around them. `blendTimes` there overrides fades per state.
-- Scripts cannot set controller parameters or receive animation events in this engine version. For script-driven
-  animation, design the controller so it runs on exit-time transitions, or drive the character through an engine
-  controller that sets them.
+- Scripts set them with `ScriptAnimator` (`ctx.entity.getComponent("Animator")`): `setFloat`, `setBool`, `setTrigger`,
+  `play`. They receive the controller's events with `ctx.events.on("animation.event")` (skate-scripting).
 
 ## Masks, root motion, LOD, IK
 
@@ -97,11 +100,23 @@ whole content of an existing one. Both take the full JSON, so read the file firs
   (with `rootBone`, a bone or humanoid name such as `LeftArm`). Bones outside the mask keep the base pose.
 - `animation.setRootMotion --rootMotion '{"enabled": true}'`: fields `rootBone` (blank: hips), `horizontal`,
   `vertical` (climbs), `yaw`, `applyToObject` (move the entity itself when no gameplay controller does it).
+- **Hips:** with root motion off, a clip from an `.fbx`, `.glb` or `.gltf` plays in place. Its hips turn and go up and
+  down, but their sideways and forward movement is dropped, a lean or a side step included. Turn root motion on with
+  `applyToObject`, or move the entity from a script. A `.skanim` made with `animation.createClip --source` never has that
+  movement, with root motion on or off.
 - `animation.setLod --lod '{"nearDistance": 15, "farDistance": 40, "midRate": 30, "farRate": 10, "offscreenRate": 4}'`:
   update rates per distance. Lower rates for crowds; never for the player.
 - IK: add an `IkSetup` with `chains`, then `animation.createIkTarget --chain <name>` makes a target child at the
   chain's end bone. Move that child (skate-scenes) and the limb follows. `FootIkComponent` plants feet on slopes and
   stairs; its fields are tuned for humanoids already.
+- **Which object an IK chain reaches for:** its `target` is a name, and the nearest object of that name wins: first under
+  the character, then under its parent, then under that one's parent, up to the whole scene. So two sleds can each hold a
+  rider and a steering with a `GripL`, and each rider holds its own. Inside another character (an entity with its own
+  `IkSetup`) nothing is found. A hidden object still counts, so give the grips of a spare steering other names.
+- **Another target while the game runs:** a script moves the rider under the other sled with
+  `rider.setParent(otherSled, false)`, or the steering with its targets under the rider's sled. The chains then reach for
+  the nearest target again, at once. For another place on the same object, move the target itself
+  (`transform.position`). When no target is found, the limb goes back to the clip over `rampSeconds`.
 - `WarpTarget` lands a clip's warp window on an object (vaults, ledge grabs); `BoneAttachment` sits an object on a
   skeleton socket (a hat on `head`, a sword in a hand).
 

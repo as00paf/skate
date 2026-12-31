@@ -69,7 +69,9 @@ runner.
     back and forth (no jump in the loop). Hold **W**: he moves along the bars, still hanging and swinging. **Left Ctrl**
     lets go. The camera sits close behind him under the bars.
 
-## Not done yet: pole climb and pole slide (ANI-77)
+## Pole climb and pole slide
+
+Done in [ANI-77](ANI-77.md), with IK instead of clips. The rest of this section is out of date.
 
 Pole climb and pole slide are still in `TraversalComponent.UNCLIPPED` (they keep the current clip) until the human
 finds clips: ANI-77. The swing bar plays the template's `rope_swing` clip, which is not In Place. Mixamo download

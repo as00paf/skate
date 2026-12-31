@@ -184,7 +184,7 @@ class AnimatorInspectorTest {
         val events = EventSystem()
         val undo = UndoRedoManager(events, logger)
         val session = mockEditorSession(undo, logger)
-        every { session.engine.assetsManager.loadAnimationSync(any()) } answers {
+        every { session.engine.assetsManager.loadAnimationSync(any(), any()) } answers {
             Animation(File(firstArg<String>()).nameWithoutExtension, emptyList(), 1f, firstArg())
         }
         EditorViews.session = session

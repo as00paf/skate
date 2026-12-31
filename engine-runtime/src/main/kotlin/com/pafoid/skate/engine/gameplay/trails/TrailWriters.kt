@@ -40,7 +40,7 @@ object TrailWriters {
         val upright = world.m11() / world.getScale(scratch).y.coerceAtLeast(1e-6f) >= MIN_UPRIGHT
         for (i in points.indices) {
             val p = world.transformPosition(Vector3f(points[i]))
-            val touching = upright && ground.under(p.x, p.y + PROBE_LIFT, p.z, PROBE_LIFT + c.contactDistance) != null
+            val touching = upright && groundAt(c, ground, p.x, p.y, p.z) != null
             val last = c.lastWheels[i]
             if (!touching) {
                 c.lastWheels[i] = null
@@ -116,11 +116,21 @@ object TrailWriters {
         for (r in c.pending) {
             val mx = (r.ax + r.bx) * 0.5f
             val mz = (r.az + r.bz) * 0.5f
-            val sink = ground.under(mx, r.y + PROBE_LIFT, mz, PROBE_LIFT + c.contactDistance) ?: continue
+            val sink = groundAt(c, ground, mx, r.y, mz) ?: continue
             if (sink.stamp(r.ax, r.az, r.bx, r.bz, r.radius, r.strength, r.kind)) changed++
         }
         c.pending.clear()
         return changed
+    }
+
+    /**
+     * The contact may be as far under the ground as above it. Something over it that takes no trails (the rider's legs)
+     * hides nothing: the second look starts just above the contact.
+     */
+    private fun groundAt(c: TrailWriterComponent, ground: TrailGround, x: Float, y: Float, z: Float): TrailStampSink? {
+        val reach = c.contactDistance
+        val deep = if (reach > PROBE_LIFT) ground.under(x, y + reach, z, 2f * reach) else null
+        return deep ?: ground.under(x, y + PROBE_LIFT, z, PROBE_LIFT + reach)
     }
 
     private fun horizontal(v: Vector3f): Vector3f {
