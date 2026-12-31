@@ -125,10 +125,11 @@ class GroundDetector(private val config: GroundConfig, private val caster: RayCa
             ?.let { StepAhead(it, face * config.stepProbeDistance) }
     }
 
+    /** Nothing before the face reaches over the low ray, so a surface found higher there is the face's grazed edge. */
     private fun isUpright(feet: Vector3f, ahead: Vector3f, face: Float): Boolean {
         val before = (face - FACE_RUN / config.stepProbeDistance).coerceAtLeast(0f)
         val foot = heightAt(feet, Vector3f(ahead).mul(before)) ?: 0f
-        return Math.toDegrees(atan2(LOW_RAY - foot, FACE_RUN).toDouble()) >= MIN_STEP_FACE_DEG
+        return foot > LOW_RAY || Math.toDegrees(atan2(LOW_RAY - foot, FACE_RUN).toDouble()) >= MIN_STEP_FACE_DEG
     }
 
     /** Surface above the feet at a horizontal [offset] from them, up to the step height. */

@@ -82,7 +82,13 @@ class ClimbHold(val kind: ClimbKind, val normal: Vector3f, feet: Vector3f, val o
 class ClipMove(
     val path: List<WarpPoint>, val duration: Float, val exit: Vector3f, val release: Float = duration,
     val hips: List<WarpPoint>? = null,
+    /** What it is played on. */
+    val obstacle: GameObject? = null,
 ) {
+    /** Radians, 0 = +Z. */
+    var yaw: Float = path.first().yaw
+        internal set
+
     fun at(time: Float): Vector3f = MotionWarp.sample(path, time).position
 }
 
@@ -118,7 +124,9 @@ object ClimbPlanner {
         }
         val path = clip.warped(feet, yaw, mapOf(MoveClips.TOP to target), tuning.limits)
         if (!reaches(path, clip, MoveClips.TOP, target)) return Plan(null, ClimbRefusal.WARP)
-        return Plan(ClipMove(pinAfterWindows(path, clip, target.y), clip.duration, Vector3f(dir).mul(speed.coerceAtLeast(0f))), null)
+        val exit = Vector3f(dir).mul(speed.coerceAtLeast(0f))
+        val onTop = pinAfterWindows(path, clip, target.y)
+        return Plan(ClipMove(onTop, clip.duration, exit, obstacle = reading.gameObject), null)
     }
 
     /**
@@ -345,6 +353,11 @@ internal class LimbGrip(at: Vector3f) {
         private set
     private var holds = false
     private val last = Vector3f(at)
+
+    fun carry(carrier: HoldCarrier) {
+        carrier.carry(place)
+        carrier.carry(last)
+    }
 
     /** [onWall] is the wall point for a place, null when there is no wall. */
     fun update(at: Vector3f, dt: Float, onWall: (Vector3f) -> Vector3f?) {

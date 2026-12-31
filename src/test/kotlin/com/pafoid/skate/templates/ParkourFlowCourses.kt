@@ -127,9 +127,9 @@ object ParkourFlowCourses {
 
     val underBars = FlowRun("bars-under", bars(-8f), 300) { run() }
 
-    fun step(height: Float, walks: Boolean = false): FlowRun {
+    fun step(height: Float, walks: Boolean = false, from: Vector3f = Vector3f(0f, 0.05f, 0f)): FlowRun {
         val tread = stepUp(-8f).map { it.copy(max = Vector3f(it.max).setComponent(1, height)) }
-        return FlowRun("step-$height", tread, if (walks) 300 else 160) { if (walks) walk() else run() }
+        return FlowRun("step-$height", tread, if (walks) 300 else 160, from) { if (walks) walk() else run() }
     }
 
     private class Piece(val boxes: (Float) -> Boxes, val action: String? = null, val before: Float = 0f)
