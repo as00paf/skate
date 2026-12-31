@@ -508,6 +508,7 @@ default shown.
 | `fastMultiplier` | Float | `4` | Speed multiplier while Shift (gamepad LB) is held. 1 or more. |
 | `lookSensitivity` | Float | `0.1` | Degrees turned per mouse pixel while the right mouse button is held. |
 | `stickLookSpeed` | Float | `120` | Degrees turned per second with the gamepad's right stick pushed all the way. |
+| `groundClearance` | Float | `2` | Height in metres the camera keeps above the terrain while it flies. Water does not stop it. 0 lets it fly through the ground. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"FreeFlyCameraComponent"` |  |
 
