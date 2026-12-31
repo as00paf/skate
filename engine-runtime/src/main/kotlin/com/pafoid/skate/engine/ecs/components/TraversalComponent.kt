@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.gameplay.traversal.LedgeTuning
 import com.pafoid.skate.engine.gameplay.traversal.MoveClip
 import com.pafoid.skate.engine.gameplay.traversal.MoveClipSource
 import com.pafoid.skate.engine.gameplay.traversal.MovePath
+import com.pafoid.skate.engine.gameplay.traversal.MoveRefusal
 import com.pafoid.skate.engine.gameplay.traversal.OverheadTuning
 import com.pafoid.skate.engine.gameplay.traversal.SideRun
 import com.pafoid.skate.engine.gameplay.traversal.SideWallRunTuning
@@ -85,6 +86,10 @@ class TraversalComponent(
     @Transient var move: ClipMove? = null
     @Transient var pose: String = ""
     @Transient var lastClimbRefusal: ClimbRefusal? = null
+
+    /** This frame's; null when no move was refused. */
+    @Transient var refusal: MoveRefusal? = null
+
     @Transient var clipSource: MoveClipSource? = null
     @Transient var regrabIn: Float = 0f
     /** A body found far from where the move last put the feet was teleported, which ends the move. */
@@ -123,6 +128,7 @@ class TraversalComponent(
         move = null
         pose = ""
         lastClimbRefusal = null
+        refusal = null
         regrabIn = 0f
         placedFeet = null
         clipCache.clear()

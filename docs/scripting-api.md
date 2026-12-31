@@ -322,6 +322,76 @@ export function onUpdate(ctx: any, dt: number) {
 }
 ```
 
+## What a character is doing (SCR-93)
+
+`getComponent<ScriptCharacter>()` / `getComponent("Character")` on a character that walks, traverses or swims (it has a
+Locomotion, Traversal or Swim component) reads its state now. An event tells each change once, before the scripts' next
+update.
+
+| Read | Values | Event | Payload |
+|---|---|---|---|
+| `traversal` | `NONE`, `VAULT`, `GRAB`, `HANG`, `SHIMMY`, `CLIMB_UP`, `DROP`, `STEP_UP`, `WALL_CLIMB`, `LADDER`, `WALL_RUN`, `POLE`, `BARS`, `SWING`, `WALL_RUN_SIDE` | `character.traversal` | `character`, `from`, `to` |
+| `posture` | `STAND`, `CROUCH`, `CRAWL`, `SLIDE`, `BALANCE` | `character.posture` | `character`, `from`, `to` |
+| `swim` | `NONE`, `TREAD`, `SURFACE_SWIM`, `DIVE`, `UNDER_IDLE`, `UNDER_SWIM`, `SURFACING`, `DIVE_IN` | `character.swim` | `character`, `from`, `to` |
+| `grounded` | true or false | `character.grounded` | `character`, `grounded` |
+| | | `character.move_refused` | `character`, `move`, `reason` |
+
+- The events need a character with a Player Controller and a Ground State, as the templates' characters have.
+- `posture` is `STAND` in the air, in a traversal move, swimming and riding. `grounded` is false in a traversal move and
+  while swimming.
+- The first ground a character finds within half a second of its start sends no `character.grounded`: the scene put it
+  there.
+- `swim.surfaced`, `swim.dived` and `swim.breath` still tell their own moments, with the swimmer in `body`.
+
+`character.move_refused` tells why a move did not start. `move` is the traversal state it would have started. It is sent
+for each jump press at an obstacle that could not be taken, and once for a move that starts without a press (running into
+a box to vault, pushing the stick up on a ledge) until it stops being refused. A jump with nothing ahead, or at a move
+switched off on the Traversal component, sends none. `reason` is one of:
+
+| Reason | Meaning |
+|---|---|
+| `TOO_HIGH` | No edge as high as the character can reach. |
+| `TOO_FAR` | Too far from it. |
+| `TOO_CLOSE` | Too close to it to vault. |
+| `ANGLE` | Not facing it squarely enough. |
+| `TOO_DEEP` | Its top goes on too far to vault over. |
+| `TOO_NARROW` | The edge is too short for both hands. |
+| `TOO_SLOW` | The run-up is too slow to run up the wall. |
+| `NO_LANDING` | Nothing to land on behind it. |
+| `NO_HEADROOM` | No room above the edge for the hands, or on the top to stand. |
+| `BLOCKED` | Something else is in the way: a beam over the box, a wall behind it, something under the ledge. |
+| `OUT_OF_REACH` | The move cannot stretch that far: the landing or the top is too low, too high or too far for it. |
+
+```kotlin
+onCreate { ctx ->
+    ctx.events.on("character.move_refused") { e ->
+        val refused = e as Map<*, *>
+        ctx.scene.find("Hint")?.getComponent(ScriptUiText::class)?.text = "${refused["move"]}: ${refused["reason"]}"
+    }
+}
+
+onUpdate { ctx, dt ->
+    val runner = ctx.scene.find("Runner")?.getComponent(ScriptCharacter::class) ?: return@onUpdate
+    ctx.scene.find("State")?.getComponent(ScriptUiText::class)?.text = "${runner.traversal} ${runner.posture}"
+}
+```
+
+```lua
+function onCreate(ctx)
+  ctx.events.on("character.traversal", function(e)
+    if e.to == "WALL_RUN" then ctx.events.emit("score.changed", 10) end
+  end)
+end
+```
+
+```typescript
+export function onCreate(ctx: any) {
+  ctx.events.on("character.grounded", (e: any) => {
+    if (e.grounded) ctx.log.info(e.character.name + " landed");
+  });
+}
+```
+
 ## Navigation and enemy AI (SCR-20)
 
 These calls drive the GPL-74 navigation and enemy AI. They work the same in Kotlin Script, Lua and TypeScript.
@@ -1417,6 +1487,15 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `point` | `val point: Vector3f` | World-space point of the hit that broke it. |
 | `surface` | `val surface: String` | The surface of its Destructible (wood, glass, ...). |
 | `target` | `val target: ScriptEntity` | The prop that broke (event physics.fractured); it may have left the scene, or stay hidden with its remains. |
+
+## `ScriptCharacter`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `grounded` | `val grounded: Boolean` | True on the ground, on foot or riding; false in the air, in a traversal move and while swimming. The event character.grounded tells when it changes. |
+| `posture` | `val posture: String` | STAND, CROUCH, CRAWL, SLIDE or BALANCE on foot, else STAND. The event character.posture tells when it changes. |
+| `swim` | `val swim: String` | NONE out of the water, else TREAD, SURFACE_SWIM, DIVE, UNDER_IDLE, UNDER_SWIM, SURFACING or DIVE_IN. The event character.swim tells when it changes. |
+| `traversal` | `val traversal: String` | The traversal move: NONE, VAULT, GRAB, HANG, SHIMMY, CLIMB_UP, DROP, STEP_UP, WALL_CLIMB, LADDER, WALL_RUN, POLE, BARS, SWING or WALL_RUN_SIDE. The event character.traversal tells when it changes. |
 
 ## `ScriptClouds`
 
