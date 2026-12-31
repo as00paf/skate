@@ -588,7 +588,7 @@ These work the same in Kotlin Script, Lua and TypeScript (Lua calls functions wi
   - `fov` and `yawOffset` last until Play stops. The others are the camera's own settings in Properties.
 - **Mount rider:** `getComponent<ScriptMountRider>()` / `getComponent("MountRider")` on the rider.
   - `mount()` gets on at the next gameplay update, snapped onto the mount whatever the distance (a carried mount is
-    dropped under the feet first); `dismount()` gets off and leaves the mount where it is. Both return false when there
+    thrown down under the feet); `dismount()` gets off and leaves the mount where it is. Both return false when there
     is nothing to do (already riding, no mount in the scene, not riding, MountRider disabled).
   - `mounted` changes after that update. `carried`, `mountObject` (the board or sled entity) and `distance` read it.
   - On a player skater, a `mount()` or `dismount()` made in the same frame as the player's mount button press wins: the

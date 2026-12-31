@@ -33,6 +33,8 @@ data class FollowTarget(
     val turnRate: Float = 0f,
     /** The bars he hangs from, metres above [position]: the camera stays under them. Null when he holds none. */
     val barsHeight: Float? = null,
+    /** While he hangs from a ledge or swings, the middle of his body from [position]: the camera aims there. */
+    val bodyMiddle: Vector3f? = null,
 )
 
 /** Null where there is no water. */
@@ -44,8 +46,14 @@ fun interface WaterSurface {
 fun interface SphereProbe {
     fun cast(from: Vector3f, to: Vector3f, radius: Float): Float?
 
+    /** As [cast], for what may pull the camera in: it leaves out what the camera only ducks under. */
+    fun arm(from: Vector3f, to: Vector3f, radius: Float): Float? = cast(from, to, radius)
+
     /** The same fraction for a sphere rising to a ceiling the camera should duck under. */
     fun ceiling(from: Vector3f, to: Vector3f, radius: Float): Float? = null
+
+    /** As [ceiling], for monkey bars, which the camera ducks under at any height. */
+    fun monkeyBars(from: Vector3f, to: Vector3f, radius: Float): Float? = null
 }
 
 /** The arm length the target's settings ask for: the preset's or the component's, scaled. */
@@ -59,6 +67,11 @@ fun wantedHeight(camera: FollowCameraComponent, target: FollowTarget): Float = w
     target.swimming -> camera.swimPivotHeight
     else -> target.preset?.takeIf { camera.usePlayerPresets }?.height ?: camera.pivotHeight
 } + target.settings.heightOffset
+
+private fun wantedAim(camera: FollowCameraComponent, target: FollowTarget): Vector3f {
+    val middle = target.bodyMiddle ?: return Vector3f()
+    return Vector3f(middle).sub(0f, wantedHeight(camera, target) - target.settings.heightOffset, 0f)
+}
 
 object FollowCameraRig {
 
@@ -116,7 +129,8 @@ object FollowCameraRig {
             s.minPitch += (wantMinPitch - s.minPitch) * preset
             s.maxPitch += (wantMaxPitch - s.maxPitch) * preset
             s.pitch = s.pitch.coerceIn(s.minPitch, maxOf(s.minPitch, s.maxPitch))
-            s.pivot.lerp(Vector3f(target.position).add(0f, s.pivotHeight, 0f), ease(camera.followSharpness, step))
+            s.aim.lerp(wantedAim(camera, target), ease(camera.bodyAimSharpness, step))
+            s.pivot.lerp(s.pivotOver(target.position), ease(camera.followSharpness, step))
         }
 
         if (target.look.x != 0f || target.look.y != 0f) look(camera, target) else autoAlign(camera, target, step)
@@ -129,7 +143,7 @@ object FollowCameraRig {
             val from = Vector3f(s.pivot).sub(0f, duck.sweptPivotDrop, 0f)
             val sweptForward = freeFlyForward(Vector3f(s.pitch - duck.sweptPitchDrop, s.viewYaw, 0f))
             val wanted = Vector3f(from).fma(-s.distance, sweptForward)
-            SpringArm.clampedLength(s.distance, probe.cast(from, wanted, camera.probeRadius), camera.minDistance)
+            SpringArm.clampedLength(s.distance, probe.arm(from, wanted, camera.probeRadius), camera.minDistance)
         } else s.distance
         s.armLength = SpringArm.smoothed(s.armLength, allowed, camera.returnSharpness, step)
 
@@ -154,7 +168,8 @@ object FollowCameraRig {
         s.distance = wantedDistance(camera, target)
         s.armLength = s.distance
         s.pivotHeight = wantedHeight(camera, target)
-        s.pivot.set(target.position).add(0f, s.pivotHeight, 0f)
+        s.aim.set(wantedAim(camera, target))
+        s.pivot.set(s.pivotOver(target.position))
         s.idle = 0f
         s.time = 0f
         s.waterLift = 0f

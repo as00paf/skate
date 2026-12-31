@@ -25,7 +25,6 @@ import com.pafoid.skate.engine.ecs.systems.AudioSystem
 import com.pafoid.skate.engine.ecs.systems.CameraControlSystem
 import com.pafoid.skate.engine.ecs.systems.CameraCycleSystem
 import com.pafoid.skate.engine.ecs.systems.CameraManager
-import com.pafoid.skate.engine.ecs.systems.CameraProbe
 import com.pafoid.skate.engine.ecs.systems.CharacterAnimationSystem
 import com.pafoid.skate.engine.ecs.systems.CharacterMotionSystem
 import com.pafoid.skate.engine.ecs.systems.CharacterStatusSystem
@@ -91,6 +90,7 @@ import com.pafoid.skate.engine.gameplay.DebugLines
 import com.pafoid.skate.engine.gameplay.achievements.AchievementService
 import com.pafoid.skate.engine.gameplay.achievements.AchievementUnlocked
 import com.pafoid.skate.engine.gameplay.camera.CameraCycle
+import com.pafoid.skate.engine.gameplay.camera.CameraObstacles
 import com.pafoid.skate.engine.gameplay.camera.StaticCeilings
 import com.pafoid.skate.engine.gameplay.camera.TakeControl
 import com.pafoid.skate.engine.gameplay.combat.ExplosionEffectsSystem
@@ -649,12 +649,12 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
             WeaponPlacementSystem { cameraManager.camera },
             CharacterMotionSystem(),
             DeathSystem(eventSystem),
-            MountSystem(eventSystem, weaponSystem::takesReloadPress) { point -> destructionDust.burst(point, "dirt") },
+            MountSystem(eventSystem, weaponSystem::takesReloadPress),
             MountFollowSystem(),
             FlickRestoreSystem(),
             FlickSystem(),
             FollowCameraSystem(
-                CameraProbe(physicsSystem::sphereCast),
+                CameraObstacles(physicsSystem.queries),
                 eventSystem,
                 waterQueries = { physicsSystem.waterQueries },
                 ceilings = StaticCeilings(physicsSystem.groundQueries),

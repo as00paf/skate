@@ -43,6 +43,10 @@ import org.joml.Vector3f
  */
 fun interface CameraProbe {
     fun cast(from: Vector3f, to: Vector3f, radius: Float, exclude: IPhysicsBody3D?): Float?
+
+    /** See [SphereProbe.arm]. */
+    fun arm(from: Vector3f, to: Vector3f, radius: Float, exclude: IPhysicsBody3D?): Float? =
+        cast(from, to, radius, exclude)
 }
 
 /**
@@ -129,13 +133,18 @@ class FollowCameraSystem(
 }
 
 private class BodyProbe(
-    private val arm: CameraProbe,
+    private val obstacles: CameraProbe,
     private val ceilings: StaticCeilings?,
     private val own: IPhysicsBody3D?,
 ) : SphereProbe {
-    override fun cast(from: Vector3f, to: Vector3f, radius: Float): Float? = arm.cast(from, to, radius, own)
+    override fun cast(from: Vector3f, to: Vector3f, radius: Float): Float? = obstacles.cast(from, to, radius, own)
+
+    override fun arm(from: Vector3f, to: Vector3f, radius: Float): Float? = obstacles.arm(from, to, radius, own)
 
     override fun ceiling(from: Vector3f, to: Vector3f, radius: Float): Float? = ceilings?.cast(from, to, radius, own)
+
+    override fun monkeyBars(from: Vector3f, to: Vector3f, radius: Float): Float? =
+        ceilings?.monkeyBars(from, to, radius, own)
 }
 
 private val FOLLOW_CAMERA_RUNTIME_FIELDS = setOf("state")
@@ -175,12 +184,21 @@ private fun turnRate(body: IPhysicsBody3D): Float =
 private fun barsHeight(traversal: TraversalComponent): Float? =
     if (traversal.state == TraversalState.BARS) traversal.overheadTuning.handReach else null
 
+private fun bodyMiddle(traversal: TraversalComponent): Vector3f? = when (traversal.state) {
+    TraversalState.SWING ->
+        traversal.barHold?.let { it.hands.sub(it.feet(traversal.overheadTuning.handReach), Vector3f()).mul(0.5f) }
+    TraversalState.GRAB, TraversalState.HANG, TraversalState.SHIMMY ->
+        Vector3f(0f, traversal.ledgeTuning.hangDrop / 2f, 0f)
+    else -> null
+}
+
 fun followTarget(target: GameObject): FollowTarget {
     val transform = target.getComponent<Transform>()
     val body = CharacterBodies.of(target)?.takeIf(CharacterBodies::inWorld)
     val rotation: Quaternionfc = body?.getRotation() ?: transform?.orientation ?: Quaternionf()
     val velocity = body?.let(CharacterBodies::velocity) ?: Vector3f()
     val swim = target.getComponent<SwimComponent>()?.takeIf { it.enabled && it.active }
+    val traversal = target.getComponent<TraversalComponent>()
     return FollowTarget(
         position = Vector3f(transform?.translation ?: Vector3f()),
         yaw = MotionMath.yawOfRotation(rotation),
@@ -192,6 +210,7 @@ fun followTarget(target: GameObject): FollowTarget {
         headOut = swim?.state?.let { !it.underwater && it != SwimState.DIVE_IN },
         dead = isCorpse(target),
         turnRate = body?.let(::turnRate) ?: 0f,
-        barsHeight = target.getComponent<TraversalComponent>()?.let(::barsHeight),
+        barsHeight = traversal?.let(::barsHeight),
+        bodyMiddle = traversal?.let(::bodyMiddle),
     )
 }

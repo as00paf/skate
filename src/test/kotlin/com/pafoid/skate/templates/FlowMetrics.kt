@@ -6,11 +6,16 @@ import org.joml.Vector3f
 import kotlin.math.abs
 import kotlin.math.acos
 import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.math.tan
 
 object FlowMetrics {
     private const val RUN_SPEED = 8f
     private const val FPS = 60f
     private const val SETTLED = 40
+    private const val HEAD_RADIUS = 0.2f
+    private const val FOOT_LENGTH = 0.2f
 
     private fun step(from: FlowFrame, to: FlowFrame, bone: HumanoidBone): Vector3f {
         val before = Vector3f(from.bones.getValue(bone)).sub(from.feet)
@@ -54,6 +59,29 @@ object FlowMetrics {
     fun cameraJump(frames: List<FlowFrame>): Float = frames.drop(SETTLED).zipWithNext().maxOf { (a, b) ->
         b.eye.distance(a.eye) - b.feet.distance(a.feet)
     }
+
+    fun cameraStep(frames: List<FlowFrame>): Float =
+        frames.drop(SETTLED).zipWithNext().maxOf { (a, b) -> b.eye.distance(a.eye) }
+
+    fun cameraToHead(frames: List<FlowFrame>): Float =
+        frames.drop(SETTLED).minOf { it.eye.distance(it.bones.getValue(HumanoidBone.HEAD)) }
+
+    private fun offCentre(f: FlowFrame, point: Vector3f, margin: Float): Float {
+        val pitch = Math.toRadians(f.view.x.toDouble()).toFloat()
+        val yaw = Math.toRadians(f.view.y.toDouble()).toFloat()
+        val ahead = Vector3f(sin(yaw) * cos(pitch), -sin(pitch), -cos(yaw) * cos(pitch))
+        val up = Vector3f(sin(yaw) * sin(pitch), cos(pitch), -cos(yaw) * sin(pitch))
+        val arm = Vector3f(point).sub(f.eye)
+        val depth = arm.dot(ahead)
+        if (depth <= margin) return Float.POSITIVE_INFINITY
+        return (abs(arm.dot(up)) + margin) / (depth * tan(Math.toRadians(f.fov / 2.0)).toFloat())
+    }
+
+    fun offPicture(f: FlowFrame): Float = maxOf(
+        offCentre(f, f.bones.getValue(HumanoidBone.HEAD), HEAD_RADIUS),
+        offCentre(f, f.bones.getValue(HumanoidBone.LEFT_FOOT), FOOT_LENGTH),
+        offCentre(f, f.bones.getValue(HumanoidBone.RIGHT_FOOT), FOOT_LENGTH),
+    )
 
     fun secondsLost(frames: List<FlowFrame>, from: Float, to: Float): Float {
         val start = frames.first { it.feet.z < from }

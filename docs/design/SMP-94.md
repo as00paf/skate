@@ -14,7 +14,7 @@ measured in step 1, with a bar or wall moved a little between runs. **Bold** is 
 
 | Row | State | Limit in the code | Course today | Variants |
 |---|---|---|---|---|
-| 1 Steps | Walk up, STEP_UP | Runs on over 0.25; from 0.30 a run brakes to a stand, then STEP_UP*. STEP_UP 0.25 to 0.45, up to 3 m/s. Stairs up to risers of 0.25*, at 0.30 he stops: no room to stand on a 0.3 tread | Step 0.35, stairs 0.15 | Steps 0.10, 0.25, 0.30, 0.35, 0.44, **0.50**; stairs with risers 0.15, 0.25, **0.30**, taken at 45°, and a turning flight |
+| 1 Steps | Walk up, STEP_UP | Runs on over 0.45 (GPL-155). STEP_UP 0.25 to 0.45, up to 3 m/s. Stairs up to risers of 0.30 at a run; at a walk up to 0.25*, at 0.30 he stops: no room to stand on a 0.3 tread | Step 0.35, stairs 0.15 | Steps 0.10, 0.25, 0.30, 0.35, 0.44, **0.50**; stairs with risers 0.15, 0.25, 0.30 (run only), taken at 45°, and a turning flight |
 | 2 Slopes, feet | Foot IK, slide off | Walks up to 50°. Feet reach 0.4 up or down, hips drop 0.1, foot tilts 35° | None | Ramps 15, 35, 50, **55°**; across a 20° and a 35° slope; one foot on a block of 0.1, 0.2, 0.4, **0.5**; rubble; stop, turn and walk on each |
 | 3 Vault | VAULT | Height over 0.45 to 1.2, depth 1.0, within 45°, on its own from 4 m/s, else jump 0.56 to 1.04 before it; needs 1.5 to 2 of floor behind*. Past 45° he slides along the box and past it | 1.0 by 0.4 | Heights 0.5, 0.8, 1.15, **1.3**; depths 0.1, 1.0, **1.2**; turned 30, 45, **55°**; a beam above; a pit behind; floor 1 lower behind; two boxes **1.5**, 2 and 3 apart |
 | 4 Walls | GRAB, CLIMB_UP, WALL_RUN | Grab over 1.2 to 2.2 from 0.52 away; after a jump up to 3.15*. WALL_RUN 1.4 to 2.2, from 4 m/s, jump 1.8 to 3.2 before it*, nearer he grabs. Top needs 1.75 of headroom. A top rising 10° leaves him hanging*, 40° cannot be held | 2.0 twice, 1.8 | Heights 1.3, 1.4, 2.2, 2.3, 3.1, **3.3**; turned 30, 45, **55°**; 0.1 thin; top falling 20, rising **10** and **40°**; headroom 1.8 and **1.6** |
@@ -42,7 +42,7 @@ test falls off it.
      |  free running      | | 10 Beside, narrow             |     |      |
      |                    | |  9 Jumps                      |     |today's
      +--------+-----------+ |  8 Low                        |     |course|  z -120
-              |  A  |  B  | |  7 Overhead                   |     |      |
+              |  B  |  A  | |  7 Overhead                   |     |      |
               |     |     | |  6 Climbing                   |     | 17   |
               |FREE LINES | |  5 Edges                      |     |stations
               |100 long,  | |  4 Walls                      |     |      |
@@ -60,8 +60,9 @@ test falls off it.
                    up to 11.5 of obstacle, then room to stop
 ```
 
-**Yard:** blocks rising by 0.3 from 0.3 to 3.3 with gaps of 1 to 7, a wall corner, two poles, a ladder frame, bars, a
-swing and a small pool, so every move can follow every other.
+**Yard** (z -110 to -190): blocks rising by 0.3 from 0.3 to 3.3 with gaps of 1 to 7, a wall corner, a climbing wall, a
+wall to run along, two poles, two ladders, bars, a swing, stairs, a beam, boxes and bars to vault, slide and crawl, and a
+pool under a tower, so every move can follow every other.
 
 ## 3. Getting to a station
 
@@ -75,12 +76,20 @@ swing and a small pool, so every move can follow every other.
 
 Run at 8 m/s; each number is the free floor in metres before the next move. ANI-90 can use both as they are.
 
-- **Line A, ground:** 10, vault 1.0, 5, slide under 1.4, 7, vault 0.8, 5, jump a gap of 5, 6, run up a 2.2 wall, 4,
-  stairs up to 2.7, 3, jump down and roll, 6, run along a wall on the right over 8, 4, the same on the left, 8, end.
-- **Line B, height and water:** 10, run up a 2.2 wall, 6, jump a gap of 5, 3, beam 0.3 wide and 6 long, 4, swing over 6,
-  5, monkey bars 6 long, 3, ledge 2.0 up, 5, dive 4.2 down into 3.5 of water, swim 8, climb out 0.6, 6, end.
+- **Line A, ground (12.3 s):** 10, vault 1.0, 5, slide under 1.4, 7, vault 0.8, 5, jump a gap of 5, 6, run up a 2.2
+  wall, 4, stairs up to 2.7, 3, run off and roll (12 to the next pit), run along a wall on the right over 7, 6, the same
+  on the left, end.
+- **Line B, height and water (21.8 s):** 10, run up a 2.2 wall, 6, jump a gap of 5, 3, beam 0.3 wide and 6 long, 4,
+  swing over 5, 10, monkey bars over 6, 3, ledge 2.0 up, 5, dive 4.2 down into 3.5 of water, swim 20, climb out 0.6,
+  end.
 
-Step 2 tunes the spacing so that no move has to wait for the one before.
+Tuned in play so that no move waits for the one before: a swing let go early flies about 10, and a dive with the stick
+forward goes to the bottom, so he needs about 12 to come up again. The slide ends just before the second vault. On the
+beam he walks, whatever the player presses. Neither line needs a workaround for a known fault. `ParkourLines.kt` holds
+the pieces, and its `marks` give the distance of each move from the first one.
+
+Seen on the lines, not blocking them: he shows the balance pose for one frame when he jumps off the edge of the gap, and
+rolls after climbing out of the pool though he did not fall.
 
 ## 5. What the engine cannot do yet
 
@@ -89,8 +98,8 @@ Found by reading the code, not by playing. The stations are built all the same, 
 - Row 12: PHY-110 carries a character that stands on a moving platform, on both backends. Drive platforms and the lift
   with a Kinematic body's `linearVelocity` and `angularVelocity`, not its transform; the row is also PHY-110's demo and
   human test. GPL-153: a hang, climb or bar hold still stays at its place in the world when the object moves.
-- GPL-153, row 1: a step of 0.30 to 0.45 brakes a run from 8 to 0.2 m/s before STEP_UP starts, since STEP_UP only
-  starts at 3 m/s or less. A run up stairs taken at 45° throws him into the air, so that station is only walked.
+- Row 1: GPL-155 took away the stop at steps of 0.30 to 0.45 in a run. A walk still stops at stairs with risers of
+  0.30. A run up stairs taken at 45° throws him into the air, so that station is only walked.
 - Row 4, seen in step 1: he grabs a wall whose top rises 10° away from him, but cannot climb onto it (`Ledge.climb` finds
   no room for his body).
 - ANI-92: no shimmy round a corner, no hop to a ledge above or beside, no jump back off a ledge, wall or
@@ -107,17 +116,18 @@ The stations are data in `ParkourLab.kt` and its row files. A block is measured 
 floor: x right, y up, -z ahead. A station has its blocks, the goal box his feet must end in and the drives, the keys its
 scenario presses, in frames from the pad.
 
-Headless files in `Scenarios/`, run by `skate test`: one per row, `lab-01-steps` to `lab-12-moving`, then `line-a` and
-`line-b`. Each uses the tester's own keys and plays every station of its row. `lab.kts` logs `PASS` or `FAIL` per
+Headless files in `Scenarios/`, run by `skate test`: one per row, `lab-01-steps` to `lab-12-moving`. Each uses the tester's own keys and plays every station of its row. `lab.kts` logs `PASS` or `FAIL` per
 station: he ended over the block, on it or, past the limit, in front of it and able to walk away. Stations of section 5
-expect today's result, so a fix shows as a changed check. The lines also have a time limit, and one Kotlin test checks
-the order of their states. Today's stations keep their tests. The four files of step 1 take about 20 s to play, so CI runs
+expect today's result, so a fix shows as a changed check. The lines have no scenario
+file: its presses are at fixed frames, so any faster or slower move would break the rest of the line, and ANI-90 will
+change most of them. `ParkourLinesTest` presses by place instead, and checks the order of the moves, the end and the
+time; it also does every move once in the yard. Today's stations keep their tests. The four files of step 1 take about 20 s to play, so CI runs
 all of them.
 
 ## 7. Build order
 
 1. Done: ground, teleport, labels, rows 1 to 4 and their scenarios; the values marked * measured.
-2. Lines A and B and the yard, first because ANI-90 needs them.
+2. Done: lines A and B and the yard, first because ANI-90 needs them.
 3. Rows 5 to 10 and their scenarios, then rows 11 and 12.
 4. The look: grid tiles in metres, haze, tiled pit bottoms, dark hint panel, pictures, 60 fps at 1080p.
 
