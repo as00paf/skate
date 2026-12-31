@@ -299,7 +299,10 @@ class HeadlessPlayEngine(
     private fun copyLogsSince(before: LoggerService.LogEntry?, to: LoggerService, prefix: String) {
         val entries = engine.logger.logs.toList()
         val start = before?.let { b -> entries.indexOfFirst { it === b } + 1 } ?: 0
-        entries.drop(start).forEach { to.log(prefix + it.message, it.level, it.source, throwable = it.throwable) }
+        entries.drop(start).forEach {
+            val engineWarning = it.level == LogLevel.WARN && it.source == "engine"
+            to.log(prefix + it.message, it.level, it.source, outputToConsole = engineWarning, throwable = it.throwable)
+        }
     }
 
     override fun close() {
