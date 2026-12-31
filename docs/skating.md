@@ -59,16 +59,10 @@ skater's network prediction model.
 
 ## Controls and game options
 
-The keys and gamepad layouts are in [controls.md](controls.md). Two pause menu options belong to skating:
+The controls are in [controls.md](controls.md): on the board only a gamepad plays, with the controls of EA's Skate. The
+pause menu has no choice of scheme or device.
 
-- `skate.controls` (**Controls: …**): the gamepad scheme, Flick-it, Feet or Buttons (`ControlSchemes`);
-- `skate.inputDevice` (**Input: …**): Auto, Keyboard or Gamepad.
-
-The engine registers both for every project, and applies their saved values at every scene load, but the pause menu
-shows them only over a scene that has an object with a `SkateStateComponent` (`GameOption.shownIn`). A project can
-also hide them for good in its pause-menu settings.
-
-A **Customize** row (`SkateCustomization`) opens the player's look, shown over a scene with a skater that has a
+A **Customize** row of the pause menu (`SkateCustomization`) opens the player's look, shown over a scene with a skater that has a
 `PlayerController`:
 
 | Option | Values | What it changes |

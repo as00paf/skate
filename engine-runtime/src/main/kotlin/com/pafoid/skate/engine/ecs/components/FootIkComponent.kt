@@ -9,7 +9,8 @@ import kotlinx.serialization.Transient
 
 /**
  * Shifts each animated foot by the ground's height difference from the character's floor (the model origin) and
- * lowers the pelvis for the lower foot. On flat ground the pose is unchanged. Fades out above [activeBelowSpeed].
+ * lowers the pelvis for the lower foot. On flat ground the pose is unchanged. Fades out above [activeBelowSpeed]; a
+ * foot of the clip that would then be inside the ground is still lifted out of it.
  */
 @Serializable
 @Suppress("LongParameterList") // Every field is a serialized inspector property.
@@ -102,6 +103,14 @@ class FootIkComponent(
     @Transient
     var frontFootFlick: Float = 0f
 
+    /** Meters the hips sink on the board, set by gameplay: a crouch before a pop. The feet stay on the deck. */
+    @Transient
+    var deckCrouch: Float = 0f
+
+    /** [deckCrouch], smoothed. */
+    @Transient
+    var crouch: Float = 0f
+
     /** Negative (the default) takes the cycle time from the animator while it plays [pushState]. */
     @Transient
     var pushPhase: Float = -1f
@@ -135,6 +144,7 @@ class FootIkComponent(
     @Transient
     var resolvedPelvis: String? = null
 
+    /** m/s along the ground, relative to a platform that carries the character. */
     @Transient
     var speed: Float = 0f
 
@@ -154,7 +164,7 @@ class FootIkComponent(
 
     override fun reset() {
         suspended = false
-        legStates.forEach { it.weight = 0f; it.offset = 0f; it.targetOffset = 0f; it.valid = false; it.normal.set(0f, 1f, 0f); it.deckWeight = 0f; it.pushHeld = false; it.hasPrevFoot = false; it.swinging = false }
+        legStates.forEach { it.reset() }
         appliedWeight = 0f
         pelvisOffset = 0f
         speed = 0f
@@ -165,6 +175,8 @@ class FootIkComponent(
         backFootDeckWeight = 1f
         deckLift = 0f
         frontFootFlick = 0f
+        deckCrouch = 0f
+        crouch = 0f
         pushPhase = -1f
         pushCycle = -1f
         pushStepPhase = PushStride.Phase.DECK
@@ -174,5 +186,6 @@ class FootIkComponent(
 /** Shown read-only by the inspector. */
 val FOOT_IK_RUNTIME_FIELDS = setOf(
     "legStates", "appliedWeight", "pelvisOffset", "resolvedPelvis", "speed", "frozen", "frontFootDeckWeight",
-    "backFootDeckWeight", "deckLift", "frontFootFlick", "pushPhase", "pushCycle", "pushStepPhase", "pushTiming",
+    "backFootDeckWeight", "deckLift", "frontFootFlick", "deckCrouch", "crouch",
+    "pushPhase", "pushCycle", "pushStepPhase", "pushTiming",
 )

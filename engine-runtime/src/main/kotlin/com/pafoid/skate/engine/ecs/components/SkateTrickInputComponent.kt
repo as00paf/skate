@@ -12,7 +12,7 @@ import kotlinx.serialization.Transient
 /** Nothing but [schemeId] and [controlsPath] is saved. */
 @Serializable
 class SkateTrickInputComponent(
-    /** Blank = the scheme the player picked in the pause menu. */
+    /** Blank = Flick-it, EA Skate's controls. */
     var schemeId: String = "",
     /** Its `controls` section tunes each scheme's thresholds; by default the skater config, so the project's copy applies. */
     @AssetRef(AssetFolder.DATA, endsWith = ".character.json") var controlsPath: String = Skater.CONFIG_PATH,
@@ -25,7 +25,7 @@ class SkateTrickInputComponent(
     /** Loaded on first use after a reset. */
     @Transient private var tuned: Map<String, ControlScheme>? = null
 
-    /** [schemeId] when it names one, else the pause menu's choice. */
+    /** [schemeId] when it names one, else the game's. */
     val scheme: ControlScheme
         get() {
             val base = schemeId.takeIf { it.isNotBlank() }?.let(ControlSchemes::byId) ?: SkateControls.scheme

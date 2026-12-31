@@ -1,7 +1,6 @@
 package com.pafoid.skate.engine.gameplay.skate
 
 import com.pafoid.skate.engine.ecs.components.ComponentRegistry
-import com.pafoid.skate.engine.gameplay.skate.input.SkateControls
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -29,12 +28,6 @@ class SkatingDocTest {
         assertTrue("SkateStateSystem" in systems && systems.size >= 8, "the source scan found $systems")
         val missing = systems.filter { "`$it`" !in doc }
         assertTrue(missing.isEmpty(), "docs/skating.md does not name the installed systems $missing")
-    }
-
-    @Test
-    fun Doc_NamesTheSkateGameOptions() {
-        val missing = listOf(SkateControls.OPTION_ID, SkateControls.DEVICE_OPTION_ID).filter { "`$it`" !in doc }
-        assertTrue(missing.isEmpty(), "docs/skating.md does not name the options $missing")
     }
 
     @Test

@@ -21,12 +21,15 @@ object SkateHud {
     const val PROMPT_LABEL = "PromptLabel"
     const val MESSAGE_LABEL = "MessageLabel"
     const val TRICK_LABEL = "TrickLabel"
+    const val GAMEPAD_LABEL = "GamepadLabel"
     const val SCRIPT_FILE = "hud.kts"
     private const val SCRIPT_RESOURCE = "/templates/skate/hud.kts"
 
     const val HAT_PROMPT = "skate.prompt.hat"
     const val GLASSES_PROMPT = "skate.prompt.glasses"
     const val BOARD_FAR = "skate.board.far"
+
+    const val GAMEPAD_NEEDED = "skate.gamepad.needed"
 
     private val INTERACT = ActionPlaceholders.placeholder(Interaction.ACTION)
     private val RECALL = ActionPlaceholders.placeholder(CharacterActions.RECALL_MOUNT)
@@ -63,6 +66,7 @@ object SkateHud {
         .also {
             it.addChild(label(PROMPT_LABEL, HAT_PROMPT, 34f, Vector4f(1f)).at(0f, 60f))
             it.addChild(label(MESSAGE_LABEL, "skate.picked.hat", 30f, Vector4f(0.8f, 0.95f, 1f, 1f)).at(0f, 120f))
+            it.addChild(label(GAMEPAD_LABEL, GAMEPAD_NEEDED, 34f, Vector4f(1f, 0.85f, 0.3f, 1f)).at(0f, 180f))
             it.addChild(label(TRICK_LABEL, "trick.ollie", 40f, Vector4f(1f, 0.85f, 0.3f, 1f)).at(1f, -230f))
         }
 

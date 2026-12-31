@@ -218,6 +218,7 @@ import com.pafoid.skate.engine.ui.UiScreenMatch
 import com.pafoid.skate.engine.utils.WORLD_UP
 import com.pafoid.skate.templates.Instructions
 import com.pafoid.skate.templates.ParkourTemplate
+import com.pafoid.skate.templates.SkateHud
 import com.pafoid.skate.templates.TemplateScreens
 import com.pafoid.skate.templates.WeaponSamples
 import kotlinx.serialization.json.JsonObject
@@ -1107,6 +1108,8 @@ object FeatureShowcase {
     const val PROMPT_LABEL = "PromptLabel"
 
     const val TRICK_LABEL = "TrickLabel"
+
+    const val GAMEPAD_LABEL = "GamepadLabel"
 
     const val COIN_LABEL = "CoinLabel"
     const val HUD_LABEL_WIDTH = 480f
@@ -3058,6 +3061,8 @@ object FeatureShowcase {
                     .addComponent(UITextComponent("showcase.breath", listOf("100"), Vector4f(0.8f, 0.95f, 1f, 1f), 30f, alignX = 0.5f)))
                 addChild(uiNode(TRICK_LABEL, 0.5f, 1f, 0f, -215f, HUD_LABEL_WIDTH, 40f).hidden()
                     .addComponent(UITextComponent("trick.ollie", color = Vector4f(1f, 0.85f, 0.3f, 1f), fontSize = 32f, alignX = 0.5f)))
+                addChild(uiNode(GAMEPAD_LABEL, 0.5f, 1f, 0f, -305f, HUD_LABEL_WIDTH * 2f, 40f).hidden()
+                    .addComponent(UITextComponent(SkateHud.GAMEPAD_NEEDED, color = Vector4f(1f, 0.85f, 0.3f, 1f), fontSize = 30f, alignX = 0.5f)))
                 addChild(uiNode(COIN_LABEL, 0.5f, 1f, 0f, -260f, HUD_LABEL_WIDTH, 40f).hidden()
                     .addComponent(UITextComponent("showcase.coins", listOf("0", COIN_COUNT.toString()), Vector4f(1f, 0.78f, 0.2f, 1f), 30f, alignX = 0.5f)))
             })

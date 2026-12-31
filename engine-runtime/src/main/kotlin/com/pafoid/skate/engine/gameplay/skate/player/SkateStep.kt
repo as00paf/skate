@@ -5,9 +5,11 @@ import com.pafoid.skate.engine.gameplay.CharacterInput
 import com.pafoid.skate.engine.gameplay.CharacterMotion
 import com.pafoid.skate.engine.gameplay.MotionMath
 import com.pafoid.skate.engine.gameplay.StateMachine
+import com.pafoid.skate.engine.gameplay.skate.skateboard.PreferredStance
 import org.joml.Vector3f
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.sign
 
 /**
  * All state is in the components: the [StateMachine] is restored from the component on every call and written back,
@@ -29,7 +31,18 @@ class SkateStep {
         if (before == SkateState.AIR && now == SkateState.AIR) airTrick(s, dt)
         if (now == SkateState.MANUAL) updateManualBalance(s, dt)
         combo.update(dt)
-        return popLook(s, solve(s, input, dt))
+        val motion = popLook(s, solve(s, input, dt))
+        val droppedOff = before == SkateState.GRIND && now == SkateState.AIR && s.intent.brakeAction && !s.ollie
+        return if (droppedOff) motion.copy(impulse = dropOff(s, input)) else motion
+    }
+
+    /** To the side steered to, else in front of the rider. */
+    private fun dropOff(s: SkateStateComponent, input: CharacterInput): Vector3f {
+        val travel = input.velocityYaw.takeIf { it.isFinite() } ?: input.yaw
+        val toes = if ((s.preferredStance == PreferredStance.GOOFY) != s.fakie) -1f else 1f
+        val side = if (abs(s.move.x) > s.input.moveDeadZone) sign(s.move.x) else toes
+        return MotionMath.directionOfYaw(travel - side * (PI / 2).toFloat()).mul(s.grind.dropOffImpulse)
+            .add(0f, s.grind.dropOffImpulse * DROP_OFF_LIFT, 0f)
     }
 
     /** A trick with a clip of its own plays it from the pop. One asked later keeps the ollie's. */
@@ -93,7 +106,7 @@ class SkateStep {
         manualHeld = intent.manualHeld
         requestedManual = intent.manual
         jumpPressed = intent.olliePressed || intent.trick != null
-        popStrength = if (intent.trick != null) 1f else intent.popStrength
+        popStrength = intent.popStrength
         requestedTrick = intent.trick ?: intent.airTrick
         move.set(intent.move)
         nearGrindable = input.groundTag == PrefabsGenerator.GRINDABLE_TAG
@@ -229,11 +242,13 @@ class SkateStep {
                 transition(from, SkateState.AIR, 20) { it.grounded && it.jumpPressed }
                 transition(from, SkateState.AIR, 10) { !it.grounded && it.airborneTime > it.air.coyoteTime }
             }
-            transition(SkateState.RIDE, SkateState.GRIND, 15) { it.nearGrindable && it.speed >= it.grind.minEntrySpeed }
+            transition(SkateState.RIDE, SkateState.GRIND, 15) {
+                it.nearGrindable && !it.intent.brakeAction && it.speed >= it.grind.minEntrySpeed
+            }
             transition(SkateState.AIR, SkateState.GRIND, 15) { it.canLockGrind }
             transition(SkateState.GRIND, SkateState.BAIL, 20) { it.speed < it.grind.minHoldSpeed }
             transition(SkateState.GRIND, SkateState.AIR, 10) {
-                it.jumpPressed || !it.nearGrindable || timeInState >= it.grind.maxDurationSec
+                it.jumpPressed || it.intent.brakeAction || !it.nearGrindable || timeInState >= it.grind.maxDurationSec
             }
 
             val landed = { c: SkateStateComponent -> c.grounded && timeInState >= c.air.minAirTime }
@@ -265,6 +280,9 @@ class SkateStep {
     }
 
     private companion object {
+        /** Upward share of the impulse that drops off a grind. */
+        const val DROP_OFF_LIFT = 0.7f
+
         /** 1/s. */
         const val THROW_YAW_RATE = 12f
 
