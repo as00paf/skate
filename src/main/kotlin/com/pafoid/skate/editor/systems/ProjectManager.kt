@@ -332,7 +332,7 @@ class ProjectManager(
         CollisionMeshes.source = registry?.let { editorCollisionMeshSource(it, assetPaths) } ?: CollisionMeshSource.NONE
         TerrainAssets.source = registry?.let { TerrainAssetSource.forRegistry(it) } ?: TerrainAssetSource.NONE
         FractureAssets.source = registry?.let { FractureAssetSource.forRegistry(it) } ?: FractureAssetSource.NONE
-        ModelCpuMeshes.source = registry?.let { CpuMeshSource.forRegistry(it) } ?: CpuMeshSource.NONE
+        ModelCpuMeshes.source = registry?.let { CpuMeshSource.forRegistry(it, assetPaths) } ?: CpuMeshSource.NONE
     }
 
     private fun loadDefaultScenes(project: Project, decoded: DecodedScenes? = null) {

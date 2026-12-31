@@ -583,7 +583,7 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
         val destructionSystem = EngineWiring.destruction(
             eventSystem, physicsSystem,
             prefabs = prefabFiles("Broken prefab")::instantiate,
-            warn = { logger.log(it, LogLevel.WARN) },
+            warn = { logger.log(it, LogLevel.WARN, outputToConsole = true) },
             debris = debrisSystem,
             models = assetsManager::resolveModel,
         ).also(::addSaveParticipant)
