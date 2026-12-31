@@ -44,8 +44,14 @@ fun interface WaterSurface {
 fun interface SphereProbe {
     fun cast(from: Vector3f, to: Vector3f, radius: Float): Float?
 
+    /** As [cast], for what may pull the camera in: it leaves out what the camera only ducks under. */
+    fun arm(from: Vector3f, to: Vector3f, radius: Float): Float? = cast(from, to, radius)
+
     /** The same fraction for a sphere rising to a ceiling the camera should duck under. */
     fun ceiling(from: Vector3f, to: Vector3f, radius: Float): Float? = null
+
+    /** As [ceiling], for monkey bars, which the camera ducks under at any height. */
+    fun monkeyBars(from: Vector3f, to: Vector3f, radius: Float): Float? = null
 }
 
 /** The arm length the target's settings ask for: the preset's or the component's, scaled. */
@@ -129,7 +135,7 @@ object FollowCameraRig {
             val from = Vector3f(s.pivot).sub(0f, duck.sweptPivotDrop, 0f)
             val sweptForward = freeFlyForward(Vector3f(s.pitch - duck.sweptPitchDrop, s.viewYaw, 0f))
             val wanted = Vector3f(from).fma(-s.distance, sweptForward)
-            SpringArm.clampedLength(s.distance, probe.cast(from, wanted, camera.probeRadius), camera.minDistance)
+            SpringArm.clampedLength(s.distance, probe.arm(from, wanted, camera.probeRadius), camera.minDistance)
         } else s.distance
         s.armLength = SpringArm.smoothed(s.armLength, allowed, camera.returnSharpness, step)
 

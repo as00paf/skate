@@ -43,6 +43,10 @@ import org.joml.Vector3f
  */
 fun interface CameraProbe {
     fun cast(from: Vector3f, to: Vector3f, radius: Float, exclude: IPhysicsBody3D?): Float?
+
+    /** See [SphereProbe.arm]. */
+    fun arm(from: Vector3f, to: Vector3f, radius: Float, exclude: IPhysicsBody3D?): Float? =
+        cast(from, to, radius, exclude)
 }
 
 /**
@@ -129,13 +133,18 @@ class FollowCameraSystem(
 }
 
 private class BodyProbe(
-    private val arm: CameraProbe,
+    private val obstacles: CameraProbe,
     private val ceilings: StaticCeilings?,
     private val own: IPhysicsBody3D?,
 ) : SphereProbe {
-    override fun cast(from: Vector3f, to: Vector3f, radius: Float): Float? = arm.cast(from, to, radius, own)
+    override fun cast(from: Vector3f, to: Vector3f, radius: Float): Float? = obstacles.cast(from, to, radius, own)
+
+    override fun arm(from: Vector3f, to: Vector3f, radius: Float): Float? = obstacles.arm(from, to, radius, own)
 
     override fun ceiling(from: Vector3f, to: Vector3f, radius: Float): Float? = ceilings?.cast(from, to, radius, own)
+
+    override fun monkeyBars(from: Vector3f, to: Vector3f, radius: Float): Float? =
+        ceilings?.monkeyBars(from, to, radius, own)
 }
 
 private val FOLLOW_CAMERA_RUNTIME_FIELDS = setOf("state")

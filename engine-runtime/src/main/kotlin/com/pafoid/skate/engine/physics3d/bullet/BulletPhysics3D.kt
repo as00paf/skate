@@ -296,13 +296,8 @@ class BulletPhysics3D(
         layerMask: Int,
         excludeBody: IPhysicsBody3D?,
     ): PhysicsHit? {
-        val convex = castShape(shape)
         val excluded = excludedObject(excludeBody)
-        sweepFrom.translation.set(from.x, from.y, from.z)
-        sweepTo.translation.set(to.x, to.y, to.z)
-        sweepResults.clear()
-        partBounds.refresh()
-        meshPadding.sweepUnpadded(sweepResults) { physicsSpace.sweepTest(convex, sweepFrom, sweepTo, sweepResults, 0f) }
+        sweep(shape, from, to)
         var closest: PhysicsSweepTestResult? = null
         for (i in sweepResults.indices) {
             val hit = sweepResults[i]
@@ -312,6 +307,30 @@ class BulletPhysics3D(
         }
         sweepResults.clear()
         return closest?.let { hit(it.collisionObject, it.hitFraction, it.getHitNormalLocal(queryNormal), from, to) }
+    }
+
+    override fun shapeCastAll(
+        shape: ColliderShape,
+        from: JomlVector3f,
+        to: JomlVector3f,
+        layerMask: Int,
+        excludeBody: IPhysicsBody3D?,
+    ): List<PhysicsHit> {
+        val excluded = excludedObject(excludeBody)
+        sweep(shape, from, to)
+        val hits = sweepResults.filter { isQueryable(it.collisionObject, layerMask, excluded) }
+            .map { hit(it.collisionObject, it.hitFraction, it.getHitNormalLocal(queryNormal), from, to) }
+        sweepResults.clear()
+        return hits.sortedBy { it.fraction }
+    }
+
+    private fun sweep(shape: ColliderShape, from: JomlVector3f, to: JomlVector3f) {
+        val convex = castShape(shape)
+        sweepFrom.translation.set(from.x, from.y, from.z)
+        sweepTo.translation.set(to.x, to.y, to.z)
+        sweepResults.clear()
+        partBounds.refresh()
+        meshPadding.sweepUnpadded(sweepResults) { physicsSpace.sweepTest(convex, sweepFrom, sweepTo, sweepResults, 0f) }
     }
 
     private fun castShape(shape: ColliderShape): ConvexShape {

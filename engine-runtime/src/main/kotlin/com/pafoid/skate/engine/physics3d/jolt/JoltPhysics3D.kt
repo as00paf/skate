@@ -628,7 +628,15 @@ class JoltPhysics3D internal constructor(
         to: Vector3f,
         layerMask: Int,
         excludeBody: IPhysicsBody3D?,
-    ): PhysicsHit? {
+    ): PhysicsHit? = shapeCastAll(shape, from, to, layerMask, excludeBody).firstOrNull()
+
+    override fun shapeCastAll(
+        shape: ColliderShape,
+        from: Vector3f,
+        to: Vector3f,
+        layerMask: Int,
+        excludeBody: IPhysicsBody3D?,
+    ): List<PhysicsHit> {
         require(shape !is ColliderShape.TriangleMesh && shape !is ColliderShape.CompoundHull && shape !is ColliderShape.Heightfield) { "Shape casts need a convex shape" }
         val castShape = JoltShapes.create(shape)
         val excluded = excludedHandle(excludeBody)
@@ -650,22 +658,19 @@ class JoltPhysics3D internal constructor(
             castShape.close()
         }
 
-        var best: JoltRigidBodyHandle? = null
-        var bestFraction = Float.MAX_VALUE
-        val normal = Vector3f()
+        val hits = ArrayList<PhysicsHit>()
         for (i in 0 until shapeCollector.countHits()) {
             val hit = shapeCollector.get(i)
             val handle = handles[hit.bodyId2] ?: continue
-            if (!isQueryable(handle, layerMask, excluded) || hit.fraction >= bestFraction) continue
-            best = handle
-            bestFraction = hit.fraction
+            if (!isQueryable(handle, layerMask, excluded)) continue
             val axis = hit.penetrationAxis
-            normal.set(-axis.x, -axis.y, -axis.z)
+            val normal = Vector3f(-axis.x, -axis.y, -axis.z)
+            if (normal.lengthSquared() > 0f) normal.normalize()
+            val point = Vector3f(to).sub(from).mul(hit.fraction).add(from)
+            hits += PhysicsHit(handle.reportedObject, point, normal, hit.fraction, handle.asPart)
         }
-        val hitHandle = best ?: return null
-        if (normal.lengthSquared() > 0f) normal.normalize()
-        val point = Vector3f(to).sub(from).mul(bestFraction).add(from)
-        return PhysicsHit(hitHandle.reportedObject, point, normal, bestFraction, hitHandle.asPart)
+        hits.sortBy { it.fraction }
+        return hits
     }
 
     override fun overlap(

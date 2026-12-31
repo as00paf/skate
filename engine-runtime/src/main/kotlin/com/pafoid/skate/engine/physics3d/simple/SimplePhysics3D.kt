@@ -370,6 +370,10 @@ class SimplePhysics3D : IPhysics3D {
     override fun shapeCast(shape: ColliderShape, from: Vector3f, to: Vector3f, layerMask: Int, excludeBody: IPhysicsBody3D?): PhysicsHit? =
         sweep(boundingRadius(shape), from, to, layerMask, excludeBody).minByOrNull { it.fraction }
 
+    override fun shapeCastAll(
+        shape: ColliderShape, from: Vector3f, to: Vector3f, layerMask: Int, excludeBody: IPhysicsBody3D?,
+    ): List<PhysicsHit> = sweep(boundingRadius(shape), from, to, layerMask, excludeBody).sortedBy { it.fraction }
+
     /** Moving bodies are spheres here, static ones their box or heightfield; only a box query is tested as a box. */
     override fun overlap(
         shape: ColliderShape,
