@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.assets.defaults.clips
 
+import com.pafoid.skate.engine.animation.MotionWarp
 import com.pafoid.skate.engine.animation.RootBone
 import com.pafoid.skate.engine.animation.edit.ClipEditing
 import com.pafoid.skate.engine.animation.edit.Reduction
@@ -7,6 +8,7 @@ import com.pafoid.skate.engine.animation.edit.RootMotionBake
 import com.pafoid.skate.engine.animation.edit.SkAnimFormat
 import com.pafoid.skate.engine.animation.edit.SkClip
 import com.pafoid.skate.engine.animation.edit.SkIkCurve
+import com.pafoid.skate.engine.animation.edit.SkKey
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.data.models.animations.AnimationPath
 import com.pafoid.skate.engine.assets.data.models.animations.InterpolationType
@@ -80,7 +82,8 @@ object MixamoClipBuild {
         val kept = if (start == 0f && spec.keep.endInclusive == 1f) baked else ClipEditing.trim(baked, start, end)
         val facing = if (spec.turnAround) turnAround(kept, target) else kept
         val flat = if (spec.flatHips) flatHips(facing) else facing
-        val swung = if (spec.pingPong) pingPong(flat) else flat
+        val bridged = spec.bridges.entries.fold(flat) { made, (bone, part) -> bridge(made, bone, part) }
+        val swung = if (spec.pingPong) pingPong(bridged) else bridged
         val base = Reduction.reduce(if (spec.duration > 0f) ClipEditing.retimeClip(swung, spec.duration) else swung)
         val d = base.duration
         return base.copy(
@@ -116,6 +119,21 @@ object MixamoClipBuild {
         return clip.withTrack(hips.copy(keys = flat))
     }
 
+    /** [part] is in fractions of the clip; the turn starts and ends without speed. */
+    fun bridge(clip: SkClip, bone: String, part: ClosedFloatingPointRange<Float>): SkClip {
+        val track = clip.track(bone, AnimationPath.ROTATION)?.takeIf { it.keys.size > 1 } ?: return clip
+        val from = track.keys.last { it.time <= part.start * clip.duration + TINY }
+        val to = track.keys.first { it.time >= part.endInclusive * clip.duration - TINY }
+        fun turn(key: SkKey) = key.value.let { Quaternionf(it[0], it[1], it[2], it[3]) }
+        val keys = track.keys.map { key ->
+            if (key.time <= from.time || key.time >= to.time) return@map key
+            val share = MotionWarp.ease((key.time - from.time) / (to.time - from.time))
+            val at = turn(from).slerp(turn(to), share)
+            key.copy(value = listOf(at.x, at.y, at.z, at.w))
+        }
+        return clip.withTrack(track.copy(keys = keys))
+    }
+
     fun turnAround(clip: SkClip, skeleton: Skeleton): SkClip {
         val root = RootBone.resolve(skeleton).orFail()
         val bind = Matrix4f(root.parentModel).mul(root.bindLocal).getNormalizedRotation(Quaternionf())
@@ -147,6 +165,7 @@ object MixamoClipBuild {
     }
 
     private const val HIPS = "Hips"
+    private const val TINY = 1e-4f
     private val FEET = listOf("LeftFoot", "RightFoot")
 
     private fun describe(spec: MixamoParkourClips.Spec, clip: Animation): String {

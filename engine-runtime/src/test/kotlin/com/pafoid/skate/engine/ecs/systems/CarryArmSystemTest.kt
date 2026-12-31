@@ -20,7 +20,6 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
-import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -44,30 +43,32 @@ class CarryArmSystemTest {
 
     private fun frames(n: Int) = repeat(n) { animation.update(dt) }
     private val pose get() = character.requireComponent<SkeletonComponent>().pose
-    private fun hand(name: String) =
-        pose.globalTransforms[james.getBoneByName(name).orFail().index].getTranslation(Vector3f())
-    private fun gripGap() =
-        hand("RightHand").distance(CarryArm.grip(james, pose.localTransforms, CarrySide.RIGHT).orFail())
+
+    /** From the palm to where it hangs beside the hip, give or take the arm's swing. */
+    private fun gripGap(): Float {
+        val palm = CarryArm.palm(james, pose.globalTransforms, CarrySide.RIGHT).orFail().position
+        return palm.distance(CarryArm.target(james, pose.localTransforms, CarrySide.RIGHT).orFail().position)
+    }
 
     @Test
     fun Walking_CarriedMount_RightHandOnTheGrip_FadesInAndOut() {
         animator.play(AnimationLoader().loadAnimations("assets/Animations/walking.fbx")[0], 0f)
         frames(5)
         val free = gripGap()
-        assertTrue(free > 0.05f, "walking, nothing carried: the arm swings ($free m off the grip)")
+        assertTrue(free > SWING, "walking, nothing carried: the arm swings ($free m off the grip)")
 
         rider.carried = true
         frames(1)
         assertTrue(animator.carryWeight in 0.01f..0.2f, "fading in: ${animator.carryWeight}")
         for (i in 0 until 40) {
             frames(1)
-            if (i >= 15) assertEquals(0f, gripGap(), 0.02f, "frame $i")
+            if (i >= 15) assertEquals(0f, gripGap(), SWING, "frame $i")
         }
 
         rider.carried = false
         frames(20)
         assertEquals(0f, animator.carryWeight)
-        assertTrue(gripGap() > 0.02f, "put down: the arm swings again")
+        assertTrue(gripGap() > SWING, "put down: the arm swings again")
     }
 
     @Test
@@ -87,7 +88,7 @@ class CarryArmSystemTest {
         assertEquals("swim_under", machine.currentState)
         for (i in 0 until 60) {
             frames(1)
-            assertEquals(0f, gripGap(), 0.02f, "frame $i")
+            assertEquals(0f, gripGap(), SWING, "frame $i")
         }
     }
 
@@ -98,5 +99,10 @@ class CarryArmSystemTest {
         rider.carried = true
         frames(30)
         assertEquals(0f, animator.carryWeight)
+    }
+
+    private companion object {
+        /** Metres. */
+        const val SWING = 0.11f
     }
 }

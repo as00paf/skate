@@ -491,6 +491,7 @@ default shown.
 | `duckUnderCeilings` | Boolean | `true` | Lowers and levels the camera under a low bar or in a tunnel so the target stays in view. Needs Spring Arm Collision. |
 | `duckHeadroom` | Float | `0.4` | The camera starts to duck when the ceiling is closer than this above the point it looks at, in metres. |
 | `duckSharpness` | Float | `12` | How fast the camera ducks under a low ceiling and rises again after it. Higher values move faster; 0 moves at once. |
+| `bodyAimSharpness` | Float | `6` | How fast the camera moves its aim to the middle of the body when the target hangs from a ledge or swings on a bar, and back after it. Higher values move faster; 0 moves at once. |
 | `maxTrail` | Float | `0` | Farthest the camera falls behind its place as the target speeds up, in metres. 0 means no limit. |
 | `speedFov` | Float | `0` | Degrees the field of view widens by at Full Speed. A field of view set by the player widens in proportion. 0 turns this off. |
 | `speedFovAt` | Float | `55` | Speed of the target's physics body, in m/s, at which Speed FOV is reached. 55 m/s is 200 km/h. A target moved without physics widens nothing. |
@@ -692,9 +693,10 @@ default shown.
 | `walkCameraHeight` | Float | `1.4` | Height of the follow camera's look-at point while walking, in meters. |
 | `rideCameraDistance` | Float | `6` | Follow camera distance behind the character while mounted, in meters. |
 | `rideCameraHeight` | Float | `1` | Height of the follow camera's look-at point while mounted, in meters. |
-| `carrySocket` | String | `"rightHand"` | Skeleton socket the mount is held at after a recall (R / gamepad Y), such as rightHand. Without a skeleton or that socket, the mount is held at the character's right side. |
-| `carryOffset` | Vector3f | `(0, 0, 0)` | Offset in meters of the carried mount from the carry socket, in the socket's frame. |
+| `carrySocket` | String | `"rightHand"` | Skeleton socket the mount is held at after a recall (R / gamepad Y). In leftHand or rightHand it hangs at that side, held by its edge; a skater uses the left hand when regular and the right hand when goofy, whichever of the two is set here. |
+| `carryOffset` | Vector3f | `(0, 0, 0)` | Offset in meters of the carried mount: in a hand, in the mount's own frame; on another socket, in the socket's frame. |
 | `carryRotation` | Vector3f | `(0, 0, 0)` | Rotation of the carried mount on the carry socket, in degrees (X, Y, Z). |
+| `handling` | MountHandling |  | How the mount is held, called to the hand and thrown down. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"MountRiderComponent"` |  |
 
@@ -773,7 +775,7 @@ default shown.
 | `manual` | ManualTuning |  | Speed to start a manual and how the balance drifts and is corrected. |
 | `bail` | BailTuning |  | Time on the ground after a fall and the drag while falling. |
 | `tricks` | TrickTuning |  | Air time of each board trick, body spins and named grinds. |
-| `preferredStance` | PreferredStance | `REGULAR` | Foot forward on the board; decides which way a spin is frontside. |
+| `preferredStance` | PreferredStance | `REGULAR` | Foot forward on the board; decides which way a spin is frontside, and the hand that carries the board: left when regular, right when goofy. |
 | `spotCamera` | SpotCameraTuning |  | The camera that films this skater from the nearest spot of each park zone. |
 | `lookPreview` | LookPreviewTuning |  | The shot of the skater and the board behind the pause menu's Customize screen. |
 | `prediction` | PredictionTuning |  | Mass, gravity and ground height of the skater stepped without physics in network play. |
@@ -787,7 +789,7 @@ default shown.
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `schemeId` | String | `""` | Control scheme id for this skater's tricks (flick_it, feet, buttons). Empty uses the scheme picked in the pause menu. |
+| `schemeId` | String | `""` | Control scheme id for this skater's tricks (flick_it, feet, buttons). Empty plays Flick-it, like EA Skate. |
 | `controlsPath` | String | `"engine:Data/skater.character.json"` | Character config whose controls section sets each control scheme's trick and flick thresholds. By default the skater config: edit the project's copy (Assets/Data/skater.character.json) in the Properties window. Read when the game starts. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"SkateTrickInputComponent"` |  |

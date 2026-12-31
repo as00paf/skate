@@ -9,9 +9,9 @@ import com.pafoid.skate.engine.gameplay.skate.skateboard.PreferredStance
 import kotlinx.serialization.Serializable
 import org.joml.Vector3f
 
-enum class SkateState { IDLE, PUSH, RIDE, AIR, GRIND, MANUAL, BAIL }
+enum class SkateState { IDLE, PUSH, RIDE, AIR, GRIND, MANUAL, BAIL, THROW_DOWN }
 
-/** The state requests of configs/skater.controller.json. */
+/** The state requests of configs/skater.controller.json. A trick with its own clip adds its [TrickType] name. */
 val DEFAULT_SKATE_ANIMATIONS: Map<String, String> = mapOf(
     "IDLE" to "ride_idle",
     "PUSH" to "push",
@@ -20,6 +20,7 @@ val DEFAULT_SKATE_ANIMATIONS: Map<String, String> = mapOf(
     "GRIND" to "grind",
     "MANUAL" to "manual",
     "BAIL" to "bail",
+    "THROW_DOWN" to "jump",
 )
 
 /** Plus the controller-only `land`. */
@@ -53,7 +54,7 @@ data class SkateControllerConfig(
     val bail: BailTuning = BailTuning(),
     val tricks: TrickTuning = TrickTuning(),
     val combo: ComboTuning = ComboTuning(),
-    /** Decides which way a body spin is frontside. */
+    /** Decides which way a body spin is frontside, and the hand that carries the board: left when regular. */
     val preferredStance: PreferredStance = PreferredStance.REGULAR,
     val spotCamera: SpotCameraTuning = SpotCameraTuning(),
     val lookPreview: LookPreviewTuning = LookPreviewTuning(),
@@ -131,6 +132,8 @@ data class GrindTuning(
     var minEntrySpeed: Float = 2f,
     var minHoldSpeed: Float = 1f,
     var maxDurationSec: Float = 4f,
+    /** Newton seconds, away from the rail, when the brake drops off a grind. */
+    var dropOffImpulse: Float = 270f,
 )
 
 @Serializable

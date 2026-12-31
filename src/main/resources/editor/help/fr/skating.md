@@ -23,9 +23,11 @@ Pour faire skater un autre personnage, sélectionnez-le dans la [Hiérarchie](hi
 
 Le moteur ne fait skater un objet que s'il a ces trois composants, plus **Contrôleur de joueur**, **État des entrées**, **État au sol** et un **Corps rigide**. S'il en manque un, l'objet ne skate pas et rien ne casse.
 
-## Commandes et menu pause
+## Commandes
 
-Le clavier joue de la même façon avec tous les schémas de commandes : **W** pousse, **S** freine, **A** et **D** tournent, **Espace** fait un ollie et **J** un flip (touches nommées selon le clavier américain : sur AZERTY, **W** et **A** sont les touches **Z** et **Q**). À la manette, le menu pause (**Échap**) propose **Commandes** (Flick-it, Pieds ou Boutons) et **Entrée** (Auto, Clavier ou Manette). Ces deux lignes n'apparaissent que si la scène contient un skateur ; le choix est enregistré et repris à la partie suivante.
+Sur la planche, seule une **manette** joue, avec les commandes de Skate d'EA : **A** et **X** poussent du pied droit et du pied gauche, le stick gauche tourne et **B** freine. Tirez le stick droit vers vous pour vous accroupir, puis lancez-le : en haut pour un ollie, en haut à droite pour un kickflip, en haut à gauche pour un heelflip, le long du bord vers un côté pour un shove-it. À moitié en arrière ou en avant, c'est un manual. Pour un skateur goofy, la gauche et la droite du stick droit sont inversées. À pied, dans les menus et pour la caméra, le clavier et la souris marchent aussi.
+
+Un joueur sans manette peut marcher. Le modèle Skate affiche un message quand il monte sur la planche. Changez les boutons dans **Raccourcis clavier**, catégorie Skate.
 
 ## Réglages
 

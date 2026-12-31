@@ -5,9 +5,11 @@ import com.pafoid.skate.engine.gameplay.CharacterInput
 import com.pafoid.skate.engine.gameplay.CharacterMotion
 import com.pafoid.skate.engine.gameplay.MotionMath
 import com.pafoid.skate.engine.gameplay.StateMachine
+import com.pafoid.skate.engine.gameplay.skate.skateboard.PreferredStance
 import org.joml.Vector3f
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.sign
 
 /**
  * All state is in the components: the [StateMachine] is restored from the component on every call and written back,
@@ -29,7 +31,25 @@ class SkateStep {
         if (before == SkateState.AIR && now == SkateState.AIR) airTrick(s, dt)
         if (now == SkateState.MANUAL) updateManualBalance(s, dt)
         combo.update(dt)
-        return solve(s, input, dt)
+        val motion = popLook(s, solve(s, input, dt))
+        val droppedOff = before == SkateState.GRIND && now == SkateState.AIR && s.intent.brakeAction && !s.ollie
+        return if (droppedOff) motion.copy(impulse = dropOff(s, input)) else motion
+    }
+
+    /** To the side steered to, else in front of the rider. */
+    private fun dropOff(s: SkateStateComponent, input: CharacterInput): Vector3f {
+        val travel = input.velocityYaw.takeIf { it.isFinite() } ?: input.yaw
+        val toes = if ((s.preferredStance == PreferredStance.GOOFY) != s.fakie) -1f else 1f
+        val side = if (abs(s.move.x) > s.input.moveDeadZone) sign(s.move.x) else toes
+        return MotionMath.directionOfYaw(travel - side * (PI / 2).toFloat()).mul(s.grind.dropOffImpulse)
+            .add(0f, s.grind.dropOffImpulse * DROP_OFF_LIFT, 0f)
+    }
+
+    /** A trick with a clip of its own plays it from the pop. One asked later keeps the ollie's. */
+    private fun popLook(s: SkateStateComponent, motion: CharacterMotion): CharacterMotion {
+        if (s.state != SkateState.AIR) return motion
+        val own = s.popTrick?.name?.takeIf { it in s.animations }
+        return motion.copy(state = own ?: SkateState.AIR.name, animation = s.animations[own ?: SkateState.AIR.name])
     }
 
     /** Runs the state's enter hook. */
@@ -62,7 +82,7 @@ class SkateStep {
             SkateState.MANUAL -> combo.add(ComboMove.Manual(s.manualType))
             SkateState.IDLE, SkateState.PUSH, SkateState.RIDE ->
                 if (from == SkateState.AIR || from == SkateState.MANUAL) combo.touchedFlat()
-            SkateState.AIR -> {}
+            SkateState.AIR, SkateState.THROW_DOWN -> {}
         }
     }
 
@@ -86,7 +106,7 @@ class SkateStep {
         manualHeld = intent.manualHeld
         requestedManual = intent.manual
         jumpPressed = intent.olliePressed || intent.trick != null
-        popStrength = if (intent.trick != null) 1f else intent.popStrength
+        popStrength = intent.popStrength
         requestedTrick = intent.trick ?: intent.airTrick
         move.set(intent.move)
         nearGrindable = input.groundTag == PrefabsGenerator.GRINDABLE_TAG
@@ -175,6 +195,20 @@ class SkateStep {
                 if (s.trick != null) s.spinTurn += turn
                 CharacterMotion(state.name, targetYaw = input.yaw + turn, snapYaw = true, impulse = impulse, animation = clip)
             }
+            SkateState.THROW_DOWN -> {
+                val travel = input.velocityYaw.takeIf { it.isFinite() } ?: input.yaw
+                val heading = if (s.throwSpeed >= ride.idleSpeed) travel else input.yaw
+                val throwClip = clip ?: DEFAULT_SKATE_ANIMATIONS[state.name]
+                val hop = HOP_FROM + (HOP_TO - HOP_FROM) * s.throwProgress
+                CharacterMotion(
+                    state.name,
+                    horizontalVelocity = MotionMath.directionOfYaw(heading).mul(s.throwSpeed),
+                    targetYaw = heading,
+                    yawRate = THROW_YAW_RATE,
+                    animation = throwClip,
+                    animationTime = if (throwClip == STAND_IN_CLIP) hop else Float.NaN,
+                )
+            }
             SkateState.BAIL -> rolling(MotionMath.approach(speed, 0f, s.bail.drag * dt), input.yaw)
         }
     }
@@ -191,6 +225,7 @@ class SkateStep {
             onEnter(SkateState.AIR) { c ->
                 c.ollie = c.jumpPressed && (c.grounded || previous == SkateState.GRIND)
                 c.trick = if (c.ollie) c.requestedTrick ?: TrickType.OLLIE else null
+                c.popTrick = c.trick
                 c.trickTime = 0f
                 c.spinTurn = 0f
                 c.spinning = c.ollie && abs(c.move.x) > c.tricks.spinStickThreshold &&
@@ -207,11 +242,13 @@ class SkateStep {
                 transition(from, SkateState.AIR, 20) { it.grounded && it.jumpPressed }
                 transition(from, SkateState.AIR, 10) { !it.grounded && it.airborneTime > it.air.coyoteTime }
             }
-            transition(SkateState.RIDE, SkateState.GRIND, 15) { it.nearGrindable && it.speed >= it.grind.minEntrySpeed }
+            transition(SkateState.RIDE, SkateState.GRIND, 15) {
+                it.nearGrindable && !it.intent.brakeAction && it.speed >= it.grind.minEntrySpeed
+            }
             transition(SkateState.AIR, SkateState.GRIND, 15) { it.canLockGrind }
             transition(SkateState.GRIND, SkateState.BAIL, 20) { it.speed < it.grind.minHoldSpeed }
             transition(SkateState.GRIND, SkateState.AIR, 10) {
-                it.jumpPressed || !it.nearGrindable || timeInState >= it.grind.maxDurationSec
+                it.jumpPressed || it.intent.brakeAction || !it.nearGrindable || timeInState >= it.grind.maxDurationSec
             }
 
             val landed = { c: SkateStateComponent -> c.grounded && timeInState >= c.air.minAirTime }
@@ -234,7 +271,27 @@ class SkateStep {
             transition(SkateState.MANUAL, SkateState.BAIL, 20) { abs(it.manualAngle) >= it.manual.bailAngleDeg }
             transition(SkateState.MANUAL, SkateState.RIDE, 5) { !it.manualHeld }
 
+            transition(SkateState.THROW_DOWN, SkateState.RIDE, 10) {
+                it.throwProgress >= 1f && it.speed >= it.ride.idleSpeed
+            }
+            transition(SkateState.THROW_DOWN, SkateState.IDLE) { it.throwProgress >= 1f }
             transition(SkateState.BAIL, SkateState.IDLE) { timeInState >= it.bail.recoverySec }
         }
+    }
+
+    private companion object {
+        /** Upward share of the impulse that drops off a grind. */
+        const val DROP_OFF_LIFT = 0.7f
+
+        /** 1/s. */
+        const val THROW_YAW_RATE = 12f
+
+        /**
+         * Until there is a throw-down clip: the leap of the jump clip, in seconds, without the crouch before it, which
+         * would bend the head into a first-person view.
+         */
+        const val STAND_IN_CLIP = "jump"
+        const val HOP_FROM = 0.74f
+        const val HOP_TO = 0.81f
     }
 }

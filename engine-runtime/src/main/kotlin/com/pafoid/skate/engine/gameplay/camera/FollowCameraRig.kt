@@ -33,6 +33,8 @@ data class FollowTarget(
     val turnRate: Float = 0f,
     /** The bars he hangs from, metres above [position]: the camera stays under them. Null when he holds none. */
     val barsHeight: Float? = null,
+    /** While he hangs from a ledge or swings, the middle of his body from [position]: the camera aims there. */
+    val bodyMiddle: Vector3f? = null,
 )
 
 /** Null where there is no water. */
@@ -65,6 +67,11 @@ fun wantedHeight(camera: FollowCameraComponent, target: FollowTarget): Float = w
     target.swimming -> camera.swimPivotHeight
     else -> target.preset?.takeIf { camera.usePlayerPresets }?.height ?: camera.pivotHeight
 } + target.settings.heightOffset
+
+private fun wantedAim(camera: FollowCameraComponent, target: FollowTarget): Vector3f {
+    val middle = target.bodyMiddle ?: return Vector3f()
+    return Vector3f(middle).sub(0f, wantedHeight(camera, target) - target.settings.heightOffset, 0f)
+}
 
 object FollowCameraRig {
 
@@ -122,7 +129,8 @@ object FollowCameraRig {
             s.minPitch += (wantMinPitch - s.minPitch) * preset
             s.maxPitch += (wantMaxPitch - s.maxPitch) * preset
             s.pitch = s.pitch.coerceIn(s.minPitch, maxOf(s.minPitch, s.maxPitch))
-            s.pivot.lerp(Vector3f(target.position).add(0f, s.pivotHeight, 0f), ease(camera.followSharpness, step))
+            s.aim.lerp(wantedAim(camera, target), ease(camera.bodyAimSharpness, step))
+            s.pivot.lerp(s.pivotOver(target.position), ease(camera.followSharpness, step))
         }
 
         if (target.look.x != 0f || target.look.y != 0f) look(camera, target) else autoAlign(camera, target, step)
@@ -160,7 +168,8 @@ object FollowCameraRig {
         s.distance = wantedDistance(camera, target)
         s.armLength = s.distance
         s.pivotHeight = wantedHeight(camera, target)
-        s.pivot.set(target.position).add(0f, s.pivotHeight, 0f)
+        s.aim.set(wantedAim(camera, target))
+        s.pivot.set(s.pivotOver(target.position))
         s.idle = 0f
         s.time = 0f
         s.waterLift = 0f
