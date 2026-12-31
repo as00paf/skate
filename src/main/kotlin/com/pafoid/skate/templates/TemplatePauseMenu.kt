@@ -3,7 +3,6 @@ package com.pafoid.skate.templates
 import com.pafoid.skate.engine.gameplay.camera.FirstPersonLook
 import com.pafoid.skate.engine.gameplay.camera.FollowCameraSettings
 import com.pafoid.skate.engine.gameplay.skate.customize.SkateCustomization
-import com.pafoid.skate.engine.gameplay.skate.input.SkateControls
 import com.pafoid.skate.engine.ui.FrameRateOption
 import com.pafoid.skate.engine.ui.PauseMenu
 
@@ -12,9 +11,8 @@ data class TemplatePauseMenu(val entries: Set<String>, val options: Set<String>)
     val hiddenOptions: Set<String> get() = KNOWN_OPTIONS - options
 
     companion object {
-        val KNOWN_OPTIONS = setOf(
-            FrameRateOption.OPTION_ID, SkateControls.OPTION_ID, SkateControls.DEVICE_OPTION_ID,
-        ) + FollowCameraSettings.OPTION_IDS + FirstPersonLook.OPTION_IDS + SkateCustomization.OPTION_IDS
+        val KNOWN_OPTIONS = setOf(FrameRateOption.OPTION_ID) + FollowCameraSettings.OPTION_IDS +
+            FirstPersonLook.OPTION_IDS + SkateCustomization.OPTION_IDS
 
         private val EVERYWHERE = FirstPersonLook.OPTION_IDS + FrameRateOption.OPTION_ID
 

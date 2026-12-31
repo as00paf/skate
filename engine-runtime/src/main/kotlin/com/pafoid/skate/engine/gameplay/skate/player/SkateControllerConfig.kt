@@ -132,6 +132,8 @@ data class GrindTuning(
     var minEntrySpeed: Float = 2f,
     var minHoldSpeed: Float = 1f,
     var maxDurationSec: Float = 4f,
+    /** Newton seconds, away from the rail, when the brake drops off a grind. */
+    var dropOffImpulse: Float = 270f,
 )
 
 @Serializable

@@ -1,5 +1,5 @@
 {
-  "name": "MainScene ollie: skate.ollie pops skater and board into the air",
+  "name": "MainScene ollie: the trick stick back, then up, pops skater and board into the air",
   "scene": "MainScene",
   "frames": 150,
   "input": [
@@ -14,14 +14,14 @@
       "press": true
     },
     {
-      "frame": 130,
-      "action": "skate.ollie",
-      "press": true
+      "frame": 126,
+      "action": "skate.trickY",
+      "value": -1
     },
     {
       "frame": 136,
-      "action": "skate.ollie",
-      "press": false
+      "action": "skate.trickY",
+      "value": 1
     }
   ],
   "expect": {

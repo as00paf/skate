@@ -4,11 +4,22 @@ import com.pafoid.skate.engine.gameplay.CharacterInput
 import com.pafoid.skate.engine.gameplay.skate.player.InputTuning
 import com.pafoid.skate.engine.gameplay.skate.player.ManualType
 import com.pafoid.skate.engine.gameplay.skate.player.TrickType
+import com.pafoid.skate.engine.gameplay.skate.skateboard.PreferredStance
 import org.joml.Vector2f
+
+/** The foot that pushes. */
+enum class PushFoot {
+    LEFT, RIGHT;
+
+    /** With the front foot instead of the back one. */
+    fun isMongo(stance: PreferredStance): Boolean = (this == LEFT) == (stance == PreferredStance.REGULAR)
+}
 
 /** Read from the [SkateActions] rather than the character's sprint/crouch/jump. */
 data class SkateIntent(
     val pushHeld: Boolean = false,
+    /** Null when not pushing, or pushed by the stick. */
+    val pushFoot: PushFoot? = null,
     val brakeHeld: Boolean = false,
     val manualHeld: Boolean = false,
     /** Asked by the trick stick; null lets the lean pick. */
@@ -27,13 +38,11 @@ data class SkateIntent(
         val NONE = SkateIntent()
 
         /**
-         * The keyboard has no lean action: W (push) leans forward and S (brake) back. [generic] is the character's own
-         * move, which riding consumes from the player; it still steers a rider driven without skate actions (AI, tests).
+         * [generic] is the character's own move: it steers a rider driven without skate actions (AI, tests). [stickLean]
+         * is the trick stick's ([SkateTrickInput.stickLean]).
          */
-        fun rideMove(actions: ActionQuery, keyboard: Boolean, generic: Vector2f = Vector2f()): Vector2f {
-            val lean = if (keyboard) {
-                (if (actions.isDown(SkateActions.PUSH)) 1f else 0f) - (if (actions.isDown(SkateActions.BRAKE)) 1f else 0f)
-            } else actions.value(SkateActions.LEAN) + actions.value(SkateActions.FRONT_Y)
+        fun rideMove(actions: ActionQuery, generic: Vector2f = Vector2f(), stickLean: Float = 0f): Vector2f {
+            val lean = actions.value(SkateActions.LEAN) + actions.value(SkateActions.FRONT_Y) + stickLean
             return Vector2f(
                 (actions.value(SkateActions.STEER) + generic.x).coerceIn(-1f, 1f),
                 (lean + generic.y).coerceIn(-1f, 1f),
@@ -55,13 +64,19 @@ data class SkateIntent(
             val stick = if (scheme.stickPushBrake && !input.digitalMove) move else input.move
             val length = stick.length().let { if (it.isNaN()) 0f else it }
             val stickActive = length > tuning.moveDeadZone
+            val foot = when {
+                actions.isDown(SkateActions.PUSH) -> PushFoot.RIGHT
+                actions.isDown(SkateActions.PUSH_LEFT) -> PushFoot.LEFT
+                else -> null
+            }
             return SkateIntent(
-                pushHeld = actions.isDown(SkateActions.PUSH) || (stickActive && stick.y > tuning.pushStickThreshold),
+                pushFoot = foot,
+                pushHeld = foot != null || (stickActive && stick.y > tuning.pushStickThreshold),
                 brakeHeld = actions.isDown(SkateActions.BRAKE) || (stickActive && stick.y < -tuning.pushStickThreshold),
                 manualHeld = actions.isDown(SkateActions.MANUAL) || tricks.manual != null,
                 manual = tricks.manual,
                 olliePressed = tricks.ollie,
-                popStrength = if (tricks.ollie) tricks.popStrength else 1f,
+                popStrength = tricks.popStrength,
                 trick = tricks.trick,
                 airTrick = tricks.airTrick,
                 move = Vector2f(move),

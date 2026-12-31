@@ -1,16 +1,21 @@
 package com.pafoid.skate.engine.gameplay.skate.input
 import com.pafoid.skate.engine.input.ActionDefinition
+import com.pafoid.skate.engine.input.ActionKind
 import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.InputContext
+import com.pafoid.skate.engine.input.InputScheme
 
 /**
- * Their own [CONTEXT] is held above `gameplay` while riding, so W A S D, Space and Ctrl ride the board instead of walking,
- * jumping and crouching. A scheme leaves the actions it does not use unbound.
+ * Their own [CONTEXT] is held above `gameplay` while riding, so the gamepad's sticks and buttons ride the board instead
+ * of walking and jumping. Only a gamepad plays them ([ActionDefinition.device]). A scheme leaves the actions it does
+ * not use unbound; a script or a test can still drive them.
  */
 object SkateActions {
     val CONTEXT = InputContext("skate")
 
+    /** With the right foot. */
     const val PUSH = "skate.push"
+    const val PUSH_LEFT = "skate.pushLeft"
     const val BRAKE = "skate.brake"
     const val MANUAL = "skate.manual"
     const val OLLIE = "skate.ollie"
@@ -29,13 +34,16 @@ object SkateActions {
 
     const val CATEGORY = "Skate"
 
-    val ids: List<String> = listOf(PUSH, BRAKE, MANUAL, OLLIE, FLIP, TRICK_X, TRICK_Y, FRONT_X, FRONT_Y, STEER, LEAN)
+    private val sticks = setOf(TRICK_X, TRICK_Y, FRONT_X, FRONT_Y, STEER, LEAN)
+
+    val ids: List<String> = listOf(PUSH, PUSH_LEFT, BRAKE, MANUAL, OLLIE, FLIP) + sticks
 
     /** Actions already defined that way are left alone; the player's own bindings are kept across schemes. */
     fun register(map: ActionMap, scheme: ControlScheme = SkateControls.scheme): ActionMap {
         for (id in ids) {
             val wanted = ActionDefinition(
                 id, CONTEXT, CATEGORY, defaults = scheme.bindings[id].orEmpty(), gestureKey = scheme.gestures[id],
+                kind = if (id in sticks) ActionKind.AXIS else ActionKind.BUTTON, device = InputScheme.GAMEPAD,
             )
             if (map.definition(id) != wanted) map.define(wanted)
         }

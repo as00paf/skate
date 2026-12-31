@@ -20,7 +20,6 @@ import com.pafoid.skate.engine.gameplay.skate.customize.LookPreviewSystem
 import com.pafoid.skate.engine.gameplay.skate.customize.SkateCustomization
 import com.pafoid.skate.engine.gameplay.skate.customize.SkateCustomizationSystem
 import com.pafoid.skate.engine.gameplay.skate.input.SkateActions
-import com.pafoid.skate.engine.gameplay.skate.input.SkateControls
 import com.pafoid.skate.engine.gameplay.skate.items.SkateItems
 import com.pafoid.skate.engine.gameplay.skate.net.SKATER_PREDICTION_MODEL_ID
 import com.pafoid.skate.engine.gameplay.skate.net.SkaterPredictionModel
@@ -34,8 +33,6 @@ import com.pafoid.skate.engine.ui.PauseMenuSystem
  */
 class SkateFeature : BuiltInFeature {
     override fun install(engine: Engine) {
-        engine.gameOptions.register(SkateControls.option())
-        engine.gameOptions.register(SkateControls.deviceOption(engine.inputSchemes))
         FollowCameraSettings.options().forEach(engine.gameOptions::register)
         SkateCustomization.options().forEach(engine.gameOptions::register)
         val systems = engine.systemManager

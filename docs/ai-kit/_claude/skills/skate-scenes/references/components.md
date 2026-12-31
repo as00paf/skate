@@ -789,7 +789,7 @@ default shown.
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `schemeId` | String | `""` | Control scheme id for this skater's tricks (flick_it, feet, buttons). Empty uses the scheme picked in the pause menu. |
+| `schemeId` | String | `""` | Control scheme id for this skater's tricks (flick_it, feet, buttons). Empty plays Flick-it, like EA Skate. |
 | `controlsPath` | String | `"engine:Data/skater.character.json"` | Character config whose controls section sets each control scheme's trick and flick thresholds. By default the skater config: edit the project's copy (Assets/Data/skater.character.json) in the Properties window. Read when the game starts. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"SkateTrickInputComponent"` |  |

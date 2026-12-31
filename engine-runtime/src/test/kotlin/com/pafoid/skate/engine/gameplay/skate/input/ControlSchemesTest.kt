@@ -1,17 +1,13 @@
 package com.pafoid.skate.engine.gameplay.skate.input
-import com.pafoid.skate.engine.addComponent
-import com.pafoid.skate.engine.ecs.GameObject
-import com.pafoid.skate.engine.ecs.Scene
-import com.pafoid.skate.engine.ecs.components.SkateStateComponent
 import com.pafoid.skate.engine.gameplay.ActionPresets
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionBinding.GamepadAxis
 import com.pafoid.skate.engine.input.ActionBinding.GamepadButton
 import com.pafoid.skate.engine.input.ActionBinding.Key
 import com.pafoid.skate.engine.input.ActionMap
-import com.pafoid.skate.engine.input.InputSchemeTracker
+import com.pafoid.skate.engine.input.BindingProfile
 import com.pafoid.skate.engine.input.Keys
-import com.pafoid.skate.engine.removeComponent
+import com.pafoid.skate.engine.input.RebindResult
 import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -36,37 +32,18 @@ class ControlSchemesTest {
         assertNull(ControlSchemes.byId("unknown"))
     }
 
-    private fun gamepad(scheme: ControlScheme) =
-        scheme.bindings.mapValues { (_, list) -> list.filter { it !is Key } }.filterValues { it.isNotEmpty() }
-
-    private fun keyboard(scheme: ControlScheme) =
-        scheme.bindings.mapValues { (_, list) -> list.filterIsInstance<Key>() }.filterValues { it.isNotEmpty() }
-
     @Test
-    fun keyboard_IsTheSameInEveryScheme() {
-        val expected = mapOf(
-            SkateActions.PUSH to listOf(Key(Keys.W)),
-            SkateActions.BRAKE to listOf(Key(Keys.S)),
-            SkateActions.STEER to listOf(Key(Keys.A, -1f), Key(Keys.D)),
-            SkateActions.OLLIE to listOf(Key(Keys.SPACE)),
-            SkateActions.FLIP to listOf(Key('J'.code)),
-            SkateActions.MANUAL to listOf(Key(Keys.LEFT_CONTROL)),
-        )
-        ControlSchemes.all.forEach { assertEquals(expected, keyboard(it), it.id) }
-    }
-
-    @Test
-    fun flickIt_Gamepad_RightStickPopsAndManuals_APushes_BBrakes() {
+    fun flickIt_RightStickPopsAndManuals_AAndXPush_BBrakes() {
         assertEquals(
             mapOf(
                 SkateActions.PUSH to listOf(GamepadButton(Pad.BUTTON_A)),
+                SkateActions.PUSH_LEFT to listOf(GamepadButton(Pad.BUTTON_X)),
                 SkateActions.BRAKE to listOf(GamepadButton(Pad.BUTTON_B)),
                 SkateActions.STEER to listOf(GamepadAxis(Pad.AXIS_LEFT_X)),
-                SkateActions.LEAN to listOf(GamepadAxis(Pad.AXIS_LEFT_Y, -1f)),
                 SkateActions.TRICK_X to listOf(GamepadAxis(Pad.AXIS_RIGHT_X)),
                 SkateActions.TRICK_Y to listOf(GamepadAxis(Pad.AXIS_RIGHT_Y, -1f)),
             ),
-            gamepad(ControlSchemes.FLICK_IT),
+            ControlSchemes.FLICK_IT.bindings,
         )
         assertFalse(ControlSchemes.FLICK_IT.stickPushBrake)
     }
@@ -84,7 +61,7 @@ class ControlSchemesTest {
                 SkateActions.FRONT_Y to listOf(GamepadAxis(Pad.AXIS_LEFT_Y, -1f)),
                 SkateActions.MANUAL to listOf(GamepadButton(Pad.BUTTON_LB)),
             ),
-            gamepad(ControlSchemes.FEET),
+            ControlSchemes.FEET.bindings,
         )
         assertFalse(ControlSchemes.FEET.stickPushBrake)
     }
@@ -99,7 +76,7 @@ class ControlSchemesTest {
                 SkateActions.FLIP to listOf(GamepadButton(Pad.BUTTON_X)),
                 SkateActions.MANUAL to listOf(GamepadButton(Pad.BUTTON_LB)),
             ),
-            gamepad(ControlSchemes.BUTTONS),
+            ControlSchemes.BUTTONS.bindings,
         )
         assertTrue(ControlSchemes.BUTTONS.stickPushBrake)
     }
@@ -122,43 +99,34 @@ class ControlSchemesTest {
         SkateActions.register(map, ControlSchemes.FLICK_IT)
         assertEquals(revision, map.revision)
 
-        map.rebind(SkateActions.MANUAL, 0, ActionBinding.Key('M'.code))
+        map.addBinding(SkateActions.MANUAL, GamepadButton(Pad.BUTTON_RB))
         SkateActions.register(map, ControlSchemes.BUTTONS)
 
         val flip = map.definition(SkateActions.FLIP).orFail()
         assertEquals(ControlSchemes.BUTTONS.bindings[SkateActions.FLIP], flip.defaults)
         assertEquals(emptyList<ActionBinding>(), map.bindings(SkateActions.TRICK_X), "Buttons has no trick stick")
-        assertEquals(ActionBinding.Key('M'.code), map.bindings(SkateActions.MANUAL).first(), "custom binding kept")
+        assertEquals(GamepadButton(Pad.BUTTON_RB), map.bindings(SkateActions.MANUAL).single(), "custom binding kept")
     }
 
     @Test
-    fun pauseMenuOption_CyclesTheSchemesAndAppliesThem() {
-        val option = SkateControls.option()
-        assertEquals(SkateControls.OPTION_ID, option.id)
-        assertEquals(ControlSchemes.all.map { it.id }, option.values)
-        assertEquals("controls.buttons", option.labelKey("buttons"))
-        assertEquals("flick_it", option.next("buttons"))
-
+    fun select_AnotherScheme_RedefinesTheActions_AnUnknownOneIsTheDefault() {
         val presets = ActionPresets.revision
-        option.apply("feet")
+        SkateControls.select("feet")
         assertEquals(ControlSchemes.FEET, SkateControls.scheme)
         assertNotEquals(presets, ActionPresets.revision, "the skate actions are redefined on the next frame")
-
-        option.apply("unknown")
+        SkateControls.select("unknown")
         assertEquals(ControlSchemes.DEFAULT, SkateControls.scheme)
     }
 
+    /** Older projects saved keys for riding with their bindings; those of another device count for nothing. */
     @Test
-    fun skateOptions_AreShownOnlyOverASceneWithASkater() {
-        val options = listOf(SkateControls.option(), SkateControls.deviceOption(InputSchemeTracker()))
-        val scene = Scene("Level").apply { addChild(GameObject("Ramp")) }
-        assertTrue(options.none { it.shownIn(scene) }, "no skater: no skate options")
-
-        val rider = GameObject("Rider").apply { addComponent(SkateStateComponent()) }
-        scene.children.first().addChild(rider)
-        assertTrue(options.all { it.shownIn(scene) }, "a skater anywhere in the tree shows them")
-
-        rider.removeComponent<SkateStateComponent>()
-        assertFalse(SkateControls.hasSkater(scene))
+    fun aSavedKeyForRiding_IsIgnored_AndAnActionTakesNoNewOne() {
+        val map = SkateActions.register(ActionMap())
+        val pad = GamepadButton(Pad.BUTTON_A)
+        map.loadProfile(BindingProfile(overrides = mapOf(SkateActions.PUSH to listOf(Key(Keys.W), pad))))
+        assertEquals(listOf<ActionBinding>(pad), map.bindings(SkateActions.PUSH))
+        assertTrue(map.addBinding(SkateActions.PUSH, Key(Keys.S)) is RebindResult.Invalid)
+        assertEquals(RebindResult.Success, map.rebind(SkateActions.PUSH, 0, GamepadButton(Pad.BUTTON_LB)))
+        assertEquals(listOf<ActionBinding>(GamepadButton(Pad.BUTTON_LB)), map.bindings(SkateActions.PUSH))
     }
 }

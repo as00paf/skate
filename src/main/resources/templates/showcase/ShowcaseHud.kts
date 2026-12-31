@@ -6,12 +6,31 @@
 //   Items player faces a pickup or the chest, and hides when nothing is in reach.
 // - "trick.completed" {trickName, score, style}: the trick label shows the name of the trick the Surfaces skater
 //   just landed (trickName is its string key, e.g. "trick.kickflip") for a few seconds.
+// Only a gamepad rides a board: while the player's skater stands on one and no gamepad is plugged in, a label says so.
 val normal = Vector4f(0.8f, 0.95f, 1f, 1f)
 val warning = Vector4f(1f, 0.3f, 0.25f, 1f)
 val trickSeconds = 2.5f
 var trickShownFor = -1f
+val skaters = listOf("[Surfaces] Skater", "[Swim] Swimmer")
+/** The skater the player got on a board with; none once the player gives it back (character.take_control). */
+var riding: String? = null
+val mountedBefore = mutableSetOf<String>()
 
 fun label(ctx: ScriptContext, name: String) = ctx.scene.find(name)?.getComponent(ScriptUiText::class)
+
+fun mounted(ctx: ScriptContext, skater: String) =
+    ctx.scene.find(skater)?.getComponent(ScriptMountRider::class)?.mounted == true
+
+/** A plugged in gamepad counts even while the player uses the mouse. */
+fun updateGamepadLabel(ctx: ScriptContext) {
+    skaters.forEach { skater ->
+        if (!mounted(ctx, skater)) mountedBefore -= skater
+        else if (mountedBefore.add(skater)) riding = skater
+    }
+    if (ctx.input.wasActionPressed("character.take_control")) riding = null
+    val rides = riding?.let { mounted(ctx, it) } == true
+    label(ctx, "GamepadLabel")?.visible = rides && !ctx.input.player(0).isConnected
+}
 
 onCreate { ctx ->
     label(ctx, "BreathLabel")?.visible = false
@@ -51,6 +70,7 @@ onCreate { ctx ->
 }
 
 onUpdate { ctx, dt ->
+    updateGamepadLabel(ctx)
     if (trickShownFor < 0f) return@onUpdate
     trickShownFor += dt
     if (trickShownFor >= trickSeconds) {
