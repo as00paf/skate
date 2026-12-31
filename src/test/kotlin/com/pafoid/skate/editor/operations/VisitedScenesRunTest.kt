@@ -108,6 +108,42 @@ class VisitedScenesRunTest {
         assertEquals(START, levelXAfterRunning("Quiet"), "the edit undone")
     }
 
+    @Test
+    fun SceneRun_ScriptSpawnsUnderASavedEntity_EveryVisitFindsTheSavedEntitiesOnly() {
+        project()
+        val rider = script(
+            "Rider",
+            """
+            local frames = 0
+            function onCreate(ctx)
+              local found = {}
+              for _, child in ipairs(ctx.entity.children) do found[#found + 1] = child.name end
+              ctx.log.info("visit finds " .. table.concat(found, ","))
+              ctx.scene.spawnPrimitive("cube", nil, ctx.entity, "none").setName("Rider")
+            end
+            function onUpdate(ctx, dt)
+              frames = frames + 1
+              if frames ~= 2 then return end
+              local visits = (ctx.saves.get("visits") or 0) + 1
+              ctx.saves.set("visits", visits)
+              ctx.scene.load(visits % 2 == 0 and "Quiet" or "Level")
+            end
+            """.trimIndent(),
+        )
+        val sled = GameObject("Sled").addComponent(Transform()).addComponent(rider)
+        sled.addChild(GameObject("Ski").addComponent(Transform()))
+        session.scene("Level").addChild(sled)
+        val back = script("Back", "function onUpdate(ctx, dt) ctx.scene.load('Level') end")
+        session.scene("Quiet").addChild(GameObject("Back").addComponent(Transform()).addComponent(back))
+        listOf("Level", "Quiet").forEach { ok(SaveOps.saveScene, "scene" to it) }
+
+        levelXAfterRunning("Level")
+
+        val visits = session.engine.logger.logs.map { it.message }.filter { "visit finds " in it }
+        assertTrue(visits.size > 3, "$visits")
+        assertEquals(setOf("Ski"), visits.map { it.substringAfter("visit finds ") }.toSet())
+    }
+
     private companion object {
         const val START = 5f
         const val EDITED = 50f

@@ -7,7 +7,7 @@ popup (EDT-26) and the AI kit's `script-api.md`.
 
 | Member | Meaning |
 |---|---|
-| `ctx.entity` (`id`, `name`, `transform.position/rotation/scale/orientation`, `transform.setOrientation(q)`, `getComponent`, `hasComponent`) | The entity the script is attached to. `rotation` is live Euler degrees (`rotation.y += 90 * dt` turns it); `orientation` is the same rotation as a quaternion (`{x, y, z, w}` in Lua and TypeScript), a copy: read it again after a change, and set it with `setOrientation(q)` (or `transform.orientation = q` in Lua) |
+| `ctx.entity` (`id`, `name`, `transform.position/rotation/scale/orientation`, `transform.setOrientation(q)`, `getComponent`, `hasComponent`) | The entity the script is attached to. `rotation` is live Euler degrees (`rotation.y += 90 * dt` turns it); `orientation` is the same rotation as a quaternion (`{x, y, z, w}` in Lua and TypeScript), a copy: read it again after a change, and set it with `setOrientation(q)` (or `transform.orientation = q` in Lua). `position`, `rotation` and `scale` are relative to the parent; `transform.worldPosition` and `transform.worldOrientation` are where the entity is in the world, see [Where a bone or a child is](#where-a-bone-or-a-child-is) |
 | `getComponent("RigidBody")` (`mass`, `linearVelocity`, `angularVelocity`, `gravityScale`, `useCCD`, `teleport(position, rotation?)`) | Rigid body. In Play the physics step owns the transform, so move a body with `teleport`: it moves it (rotation in Euler degrees, optional), stops it and restarts its interpolation; false and no move for NaN or infinite input (SCR-16). `gravityScale` multiplies the world gravity on the body (0 floats, negative rises; NaN is ignored) and `useCCD = true` makes a fast, small body (a snowball) sweep its path instead of passing through thin walls; both apply at once, on a body spawned this frame too (SCR-51). A character body reads `useCCD` false and ignores writes. TypeScript takes `{ x, y, z }` objects for vectors |
 | `ctx.scene.find(name)` / `findAll(name)` / `destroy(entity)` | Look up other entities; `destroy` removes an entity and its children once every script has run this frame (their scripts get `onDestroy` next frame) and returns false for the scene root or an entity no longer in the scene (SCR-14). In a project-script system the entities go once the system's step has run (SCR-38) |
 | `ctx.scene.restart()` | Restarts the running scene exactly as the pause menu's Restart does, once this frame is done: an exported game restores the current scene as it was when it became current (and replays the same random values), editor Play restarts from the pre-play state. Several calls in one frame restart once. False when the game cannot restart (SCR-24) |
@@ -440,6 +440,35 @@ onUpdate { ctx, _ ->
 }
 ```
 
+## Where a bone or a child is
+
+`transform.position` is relative to the parent. `transform.worldPosition` and `transform.worldOrientation` are the place
+in the world of any entity: a wheel under a car, or a hat or a sword that a Bone Attachment holds on a bone. The
+Animator's `bonePosition(bone)` and `boneOrientation(bone)` give a bone itself, with no entity on it:
+
+```kotlin
+onUpdate { ctx, _ ->
+    val hand = ctx.entity.getComponent<ScriptAnimator>()?.bonePosition("RIGHT_HAND") ?: return@onUpdate
+    if (ctx.input.wasActionPressed("throw")) ctx.scene.spawn("Assets/Prefabs/Snowball.prefab", hand)
+}
+```
+
+```lua
+local hand = ctx.entity.getComponent("Animator").bonePosition("RIGHT_HAND") -- nil without that bone
+local tip = ctx.scene.find("SwordTip").transform.worldPosition
+```
+
+```ts
+const hand = ctx.entity.getComponent("Animator").bonePosition("RIGHT_HAND"); // null without that bone
+const tip = ctx.scene.find("SwordTip").transform.worldPosition;
+```
+
+- A bone is called by its name in the model (`mixamorig:RightHand`; `entity.get` lists them under `bones`), or on a
+  humanoid rig by `HIPS`, `CHEST`, `NECK`, `HEAD`, `LEFT_HAND`, `RIGHT_HAND`, `LEFT_FOOT`, `RIGHT_FOOT`...
+- All of these are copies: writing to them moves nothing.
+- Scripts run before the frame's animation, so a bone has the pose of the last frame, at the place its entity has now.
+- Null means the model has no such bone, or its skeleton is not loaded yet: ask again in `onUpdate`.
+
 ## Animator and game UI (SCR-26)
 
 These work the same in Kotlin Script, Lua and TypeScript.
@@ -454,6 +483,8 @@ These work the same in Kotlin Script, Lua and TypeScript.
   - Without a controller the setters return false and the getters read 0 or false. The controller is built on the
     first frame, so a script that sets parameters in `onCreate` should check the result and set them again in
     `onUpdate`. A NaN or infinite float is refused (false).
+  - `bonePosition(bone)` and `boneOrientation(bone)` say where a bone is in the world, see
+    [Where a bone or a child is](#where-a-bone-or-a-child-is).
 - **Audio source (SCR-77):** `getComponent<ScriptAudioSource>()` / `getComponent("AudioSource")` on an entity with an
   Audio Source. `volume` (clamped to 0..1) and `loops` read and write, `isPlaying` reads. `play()` starts the sound or
   resumes a paused one, `pause()` and `stop()` do what they say; they apply at the next audio update.
@@ -1449,6 +1480,8 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 
 | Member | Signature | Description |
 |--------|-----------|-------------|
+| `boneOrientation` | `fun boneOrientation(bone: String): Quaternionfc?` | The rotation of a bone in the world as a quaternion, like bonePosition. |
+| `bonePosition` | `fun bonePosition(bone: String): Vector3f?` | Where a bone is in the world, in the pose of the last frame (a copy): its name in the model, or a humanoid name such as HEAD or LEFT_HAND; null when the model has no such bone or no skeleton yet. |
 | `getBool` | `fun getBool(name: String): Boolean` | Value of a bool parameter; false when unset or without a controller. |
 | `getFloat` | `fun getFloat(name: String): Float` | Value of a float parameter; 0 when unset or without a controller. |
 | `hasController` | `val hasController: Boolean` | True once the Animator runs an animation controller, so parameters have an effect. |
@@ -2073,10 +2106,12 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | Member | Signature | Description |
 |--------|-----------|-------------|
 | `orientation` | `val orientation: Quaternionfc` | The rotation as a quaternion (x, y, z, w): a copy, read it again after a change. |
-| `position` | `val position: Vector3f` | World position, mutable and backed by the entity's transform. |
+| `position` | `val position: Vector3f` | Position relative to the parent (the world without one), mutable and backed by the entity's transform. |
 | `rotation` | `val rotation: Vector3f` | Euler XYZ angles in degrees, live: rotation.y += 90 * dt turns the entity. |
 | `scale` | `val scale: Vector3f` | Scale per axis. |
 | `setOrientation` | `fun setOrientation(orientation: Quaternionfc): Unit` | Sets the rotation from a quaternion (normalized); rotation then shows its Euler angles. |
+| `worldOrientation` | `val worldOrientation: Quaternionfc` | The rotation in the world as a quaternion (x, y, z, w), a copy. |
+| `worldPosition` | `val worldPosition: Vector3f` | Where the entity is in the world, through all its parents (a copy); on a bone, where the bone was in the last frame, moved along with the character since. |
 
 ## `ScriptUiButton`
 
