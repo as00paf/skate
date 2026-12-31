@@ -1,0 +1,37 @@
+// EDT-393: drop a two-clip .glb on the Walker, choose a clip, add it without the bones he lacks, undo, redo. Setup: EDT-393.md
+{"op":"wait","seconds":4}
+{"op":"tab","window":"window.hierarchy"}
+{"op":"type","path":"window.hierarchy/lbl.hierarchy.search","text":"Walker (engine","enter":false}
+{"op":"wait","seconds":1}
+{"op":"click","path":"window.hierarchy/[Gameplay] Walker (engine components only)"}
+{"op":"click","path":"window.properties/Animator"}
+{"op":"tab","window":"window.asset_browser"}
+{"op":"click","path":"window.asset_browser/tab.asset_browser.animations"}
+{"op":"type","path":"window.asset_browser/lbl.search","text":"QuaterniusCrouch","enter":false}
+{"op":"wait","seconds":2}
+{"op":"drag","path":"window.asset_browser/QuaterniusCrouch.glb","dx":1360,"dy":-615,"frames":30}
+{"op":"wait","path":"dialog.add_animation.title/Crouch_Fwd_Loop","timeout":300}
+{"op":"click","path":"dialog.add_animation.title/Crouch_Fwd_Loop"}
+{"op":"wait","frames":20}
+{"op":"shot","name":"choose"}
+{"op":"click","path":"dialog.add_animation.title/dialog.add_animation.add_without"}
+{"op":"wait","frames":20}
+{"op":"tab","window":"window.command_history"}
+{"op":"wait","frames":20}
+{"op":"shot","name":"added"}
+{"op":"key","keys":"ctrl+z"}
+{"op":"wait","frames":20}
+{"op":"shot","name":"undone"}
+{"op":"key","keys":"ctrl+y"}
+{"op":"wait","frames":20}
+{"op":"tab","window":"window.asset_browser"}
+{"op":"wait","frames":20}
+{"op":"drag","path":"window.asset_browser/QuaterniusCrouch.glb","dx":1360,"dy":-615,"frames":30}
+{"op":"wait","path":"dialog.add_animation.title/dialog.add_animation.add_without","timeout":300}
+{"op":"wait","frames":20}
+{"op":"shot","name":"missing_bones"}
+{"op":"click","path":"dialog.add_animation.title/dialog.add_animation.add_without"}
+{"op":"wait","frames":20}
+{"op":"tab","window":"window.command_history"}
+{"op":"wait","frames":20}
+{"op":"shot","name":"both"}

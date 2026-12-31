@@ -45,6 +45,7 @@ class SceneObjects(
     private val session: EditorSession,
     private val clipboard: ClipboardService,
     private val editorCamera: () -> CameraComponent?,
+    private val askAnimation: (GameObject, List<AnimationOps.ClipOffer>) -> Unit = { _, _ -> },
     private val askDelete: (List<GameObject>, Scene) -> Unit =
         { objects, scene -> deleteNowIn(session, objects, scene) },
 ) : ObjectControls {
@@ -244,9 +245,19 @@ class SceneObjects(
     }
 
     override fun applyAnimation(animation: Animation, target: GameObject) {
-        if (run(AnimationOps.apply, AnimationOps.Apply(Ref.live(target), Ref.live(animation))) is OpResult.Ok) {
-            currentScene?.isDirty = true
+        val clips = engine.assetsManager.getAnimations(animation.path).ifEmpty { listOf(animation) }
+        val offers = AnimationOps.offers(target, clips, logger)
+        val only = offers.singleOrNull()
+        when {
+            offers.isEmpty() -> applyClip(animation, target, skipMissingBones = false)
+            only != null && only.missingBones.isEmpty() -> applyClip(only.clip, target, skipMissingBones = false)
+            else -> askAnimation(target, offers)
         }
+    }
+
+    override fun applyClip(clip: Animation, target: GameObject, skipMissingBones: Boolean) {
+        val args = AnimationOps.Apply(Ref.live(target), Ref.live(clip), skipMissingBones)
+        if (run(AnimationOps.apply, args) is OpResult.Ok) currentScene?.isDirty = true
     }
 
     private fun add(scene: Scene, objects: List<GameObject>, parent: GameObject? = null) {
