@@ -14,6 +14,7 @@ import com.pafoid.skate.engine.ecs.random.resolveSeed
 import com.pafoid.skate.engine.ecs.systems.ScriptingSystem
 import com.pafoid.skate.engine.input.ViewRect
 import com.pafoid.skate.engine.launcher.GameLoop
+import com.pafoid.skate.engine.launcher.GameSceneRestart
 import com.pafoid.skate.engine.platform.PlatformRuntime
 import com.pafoid.skate.engine.project.ProjectRuntime
 import com.pafoid.skate.engine.render.MobileQualityTier
@@ -173,7 +174,7 @@ class EngineGame(
     private fun installGameUi(engine: Engine, host: AndroidPlatformHost, settings: GameSettingsStore) {
         if (engine.sceneManager.currentScene == null) return
         engine.gameLocale.attach(settings)
-        val sceneRestart = SceneRestart(engine)
+        val sceneRestart = GameSceneRestart(engine.sceneManager, engine.serializer, engine.eventSystem)
         engine.pauseActions.restart = {
             sceneRestart.restart()
             engine.random.restart()
