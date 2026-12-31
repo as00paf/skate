@@ -26,6 +26,7 @@ policy), `GroundStateComponent` (`GroundProbeSystem`), `LocomotionComponent` (on
 | GRIND | `grind` | procedural slot `grind` |
 | MANUAL | `manual` | procedural slot `manual` |
 | BAIL | `bail` | clip `falling idle` |
+| CROUCH: the trick stick is pulled back while riding | `skate_crouch` | clip `skate_crouch`; does nothing without a `crouch` mark |
 | THROW_DOWN | `jump` until the throw-down clip exists (ANI-91): add its state to the controller and map `THROW_DOWN` to it in `animations` | clip `jump` |
 
 ### Gameplay side (GPL-06)
@@ -51,7 +52,7 @@ a `.skanim` can carry the board as the track `Mount`, and marks in its `events` 
 
 | Mark | Where | What the game does |
 |---|---|---|
-| `crouch`, `snap` | crouch clip | the deepest point, and the last moment before the tail goes down |
+| `crouch`, `snap` | crouch clip | the deepest point, and the last moment before the tail goes down: how far the trick stick is pulled back picks the depth, letting go plays on to `snap` |
 | `pop` | trick clip, at 0 | the board leaves the ground |
 | `flick` | trick clip | a short hop plays faster from here on |
 | `catch` | trick clip | a landing counts from here; before it he bails |

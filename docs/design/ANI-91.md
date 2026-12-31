@@ -102,9 +102,7 @@ Standing up from the crouch took 0.2 s in the first sample. ANI-98 made it 0.12 
 
 **Known limits of the samples:**
 
-- In the test project he pops without a crouch, as nothing plays the crouch clip yet (it waits for INP-44's stick). The video was filmed with the
-  delay still in place, so it shows the whole trick.
-
+- The video was filmed with a delay before the pop; in the game the crouch comes from the stick (ANI-98).
 - A push slides when the board is much slower or faster than 3.75 m/s, so the first push from standing slides.
 - A flip asked after the pop still gets the old look.
 

@@ -121,6 +121,9 @@ class SkateStateComponent(
     /** Of the clip of [popTrick]; empty when it has none of its own. */
     @Transient var popMarks: List<ClipMark> = emptyList()
 
+    /** Seconds into the crouch clip; NaN when he does not crouch. */
+    @Transient var crouchTime: Float = Float.NaN
+
     /** Seconds into the clip of [popTrick]. */
     @Transient var popClipTime: Float = 0f
 
@@ -192,6 +195,7 @@ class SkateStateComponent(
         requestedTrick = null
         popTrick = null
         popMarks = emptyList()
+        crouchTime = Float.NaN
         popClipTime = 0f
         trick = null
         trickTime = 0f

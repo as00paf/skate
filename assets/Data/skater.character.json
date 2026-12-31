@@ -103,8 +103,7 @@
         "spinStickThreshold": 0.5,
         "spinTurnRate": 8.0,
         "leanThreshold": 0.5,
-        "boardslideMinDeg": 45.0,
-        "crouchDepth": 0.25
+        "boardslideMinDeg": 45.0
     },
     "combo": {
         "linkWindowSec": 0.3

@@ -24,6 +24,7 @@ import com.pafoid.skate.engine.ecs.systems.PhysicsFrameSystem
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.ecs.systems.TransformSystem
 import com.pafoid.skate.engine.gameplay.skate.input.SkateIntent
+import com.pafoid.skate.engine.gameplay.skate.input.SkateTrickInput
 import com.pafoid.skate.engine.gameplay.skate.player.DEFAULT_SKATE_ANIMATIONS
 import com.pafoid.skate.engine.gameplay.skate.player.DEFAULT_SKATE_BLEND_TIMES
 import com.pafoid.skate.engine.gameplay.skate.player.SkateCharacter
@@ -69,7 +70,7 @@ class SkateClipStage(stance: PreferredStance, slopeDegrees: Float) : AutoCloseab
     private val parents = IkPass.parentsOf(pose.skeleton)
 
     init {
-        skate.animations = DEFAULT_SKATE_ANIMATIONS + mapOf("KICKFLIP" to "kickflip", "CROUCH" to "skate_crouch")
+        skate.animations = DEFAULT_SKATE_ANIMATIONS + ("KICKFLIP" to "kickflip")
         skate.preferredStance = stance
         skater.requireComponent<CharacterAnimationComponent>().blendTimes =
             DEFAULT_SKATE_BLEND_TIMES + mapOf("kickflip" to 0.08f, "kickflip_land" to 0.02f)
@@ -95,12 +96,14 @@ class SkateClipStage(stance: PreferredStance, slopeDegrees: Float) : AutoCloseab
         repeat(40) { step() }
     }
 
-    fun step(asked: SkateIntent? = null) {
+    fun step(asked: SkateIntent? = null, held: Float = 0f) {
         physics.fixedUpdate(DT)
         probe.fixedUpdate(DT)
         for (system in chain.systems) {
             system.update(DT)
-            if (system === chain.intents) asked?.let { skate.intent = it }
+            if (system !== chain.intents || asked == null) continue
+            skate.intent = asked
+            character.trickInput.frame = SkateTrickInput.Frame(crouch = held)
         }
         afterwards.forEach { it.update(DT) }
     }

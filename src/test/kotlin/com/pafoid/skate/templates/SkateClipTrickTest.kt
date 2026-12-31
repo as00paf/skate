@@ -28,13 +28,14 @@ class SkateClipTrickTest {
             val soles = ShoeSoles(stage.pose.skeleton)
             stage.skate.air.ollieImpulse *= pop
             val frames = (0 until FRAMES).map { i ->
-                stage.step(if (i == ASKED) SkateIntent(trick = TrickType.KICKFLIP) else SkateIntent.NONE)
+                val held = if (i in PULLED until ASKED - FLICK) 1f else 0f
+                stage.step(if (i == ASKED) SkateIntent(trick = TrickType.KICKFLIP) else SkateIntent.NONE, held)
                 Frame(
                     stage.skate.state,
                     stage.animator.stateMachine.orFail().firedEvents.map { it.name },
                     BONES.map(stage::at),
                     Matrix4f(stage.model).invert().mul(stage.board),
-                    if (stage.skate.state == SkateState.RIDE) soles.heights(stage.pose, stage.toBoard()) else null,
+                    if (stage.skate.state != SkateState.AIR) soles.heights(stage.pose, stage.toBoard()) else null,
                 )
             }
             assertEquals(1, stage.character.landedTricks)
@@ -48,13 +49,13 @@ class SkateClipTrickTest {
         val landing = frames.indices.first { it > ASKED + 1 && frames[it].state == SkateState.RIDE }
         val marks = frames.flatMapIndexed { i, frame -> frame.events.map { i to it } }
 
-        assertEquals(listOf("pop", "flick", "catch", "land"), marks.map { it.second })
+        assertEquals(listOf("crouch", "snap", "pop", "flick", "catch", "land"), marks.map { it.second })
         val ended = marks.last().first
         assertTrue(ended in landing - 1..landing + 1, "land mark at $ended, touched at $landing")
-        val flicked = marks[1].first
+        val flicked = marks[3].first
         val steps = frames.zipWithNext { a, b -> a.bones.zip(b.bones).maxOf { (p, q) -> p.distance(q) } }
         assertTrue(steps.drop(flicked).max() < MAX_STEP, "a bone moves ${steps.drop(flicked).max()} m in a frame")
-        val rolling = frames.filterIndexed { i, _ -> i !in ASKED until landing + SETTLED }
+        val rolling = frames.filterIndexed { i, _ -> i !in PULLED until landing + SETTLED }
         val off = rolling.flatMap { it.soles.orFail() }.maxOf { abs(it) }
         assertTrue(off < 0.02f, "a sole is $off m off the deck")
     }
@@ -77,8 +78,10 @@ class SkateClipTrickTest {
     }
 
     private companion object {
-        const val FRAMES = 110
-        const val ASKED = 20
+        const val FRAMES = 130
+        const val PULLED = 10
+        const val ASKED = 40
+        const val FLICK = 4
 
         const val SETTLED = 3
 

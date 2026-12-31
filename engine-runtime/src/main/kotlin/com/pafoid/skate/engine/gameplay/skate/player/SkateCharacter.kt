@@ -110,11 +110,9 @@ class SkateCharacter(
         rotation.mul(flickRotation)
     }
 
-    /** The hips sink before the pop; the feet clear the board turning through the trick, then catch it. */
+    /** The feet clear the board turning through the trick, then catch it. */
     private fun trickFeet() {
         val ik = footIk ?: return
-        val onGround = mounted && skate.state in CROUCHING
-        ik.deckCrouch = if (onGround) trickInput.frame.crouch * skate.tricks.crouchDepth else 0f
         val t = trick
         val progress = t?.let(::trickProgress) ?: 0f
         ik.deckLift = TrickFeet.lift(t, progress, skate.tricks)
@@ -181,17 +179,21 @@ class SkateCharacter(
         rider.sinkDepth = if (mounted) sink else 0f
         footIk?.sinkDepth = if (mounted) 0f else sink
         val motion = if (mounted) steps.get().update(skate, combo, input, dt) else walks.get().update(locomotion, input, dt)
-        if (skate.ollie) popped() else skate.popFlick.advance(dt)
+        if (skate.ollie) skate.popped(marks) else skate.popFlick.advance(dt)
         if (!mounted) skate.popFlick.stop()
         rider.mountSpin = mountSpin
         boardFlick(rider.mountFlickOffset, rider.mountFlickRotation)
         trickFeet()
-        return motion.copy(mount = request)
+        return crouch(motion, dt).copy(mount = request)
     }
 
-    private fun popped() {
-        skate.popMarks = skate.popTrick?.let { skate.animations[it.name] }?.let(marks).orEmpty()
-        skate.popFlick.play(skate.tricks.popFlick)
+    /** As deep into its clip as the trick stick is pulled back. */
+    private fun crouch(motion: CharacterMotion, dt: Float): CharacterMotion {
+        val clip = skate.animations[CROUCH].takeIf { mounted && skate.state in CROUCHING }
+        val held = trickInput.frame.crouch
+        skate.crouchTime = TrickClip.crouching(skate.crouchTime, clip?.let(marks).orEmpty(), held, dt)
+        if (skate.crouchTime.isNaN()) return motion
+        return motion.copy(state = CROUCH, animation = clip, animationTime = skate.crouchTime)
     }
 
     /** A board in the hand is thrown down first; `MountSystem` flies it to the feet. */
@@ -260,4 +262,11 @@ class SkateCharacter(
             ).also { it.marks = { state -> go.getComponent<Animator>()?.marksOf(state).orEmpty() } }
         }
     }
+}
+
+private const val CROUCH = "CROUCH"
+
+private fun SkateStateComponent.popped(marks: (String) -> List<ClipMark>) {
+    popMarks = popTrick?.let { animations[it.name] }?.let(marks).orEmpty()
+    popFlick.play(tricks.popFlick)
 }
