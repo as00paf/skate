@@ -3,7 +3,6 @@ package com.pafoid.skate.engine.gameplay.camera
 import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
 import com.pafoid.skate.engine.ecs.components.FollowCameraState
 import com.pafoid.skate.engine.utils.CameraMotion
-import org.joml.Vector3f
 import kotlin.math.atan
 import kotlin.math.cos
 import kotlin.math.tan
@@ -31,7 +30,7 @@ object ChaseView {
     private fun limitTrail(camera: FollowCameraComponent, target: FollowTarget) {
         if (camera.maxTrail <= 0f) return
         val s = camera.state
-        val place = Vector3f(target.position).add(0f, s.pivotHeight, 0f)
+        val place = s.pivotOver(target.position)
         val trail = s.pivot.distance(place)
         if (trail > camera.maxTrail) s.pivot.sub(place).mul(camera.maxTrail / trail).add(place)
     }

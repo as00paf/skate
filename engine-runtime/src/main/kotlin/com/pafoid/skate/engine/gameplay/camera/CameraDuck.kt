@@ -55,14 +55,15 @@ class CameraDuck {
 
     private fun choosePose(camera: FollowCameraComponent, arm: SphereProbe, overhead: Boolean, underBars: Boolean) {
         val s = camera.state
-        val fullPivotDrop = (s.pivotHeight - lowHeight).coerceAtLeast(0f)
+        val pivotHeight = s.pivotHeight + s.aim.y
+        val fullPivotDrop = (pivotHeight - lowHeight).coerceAtLeast(0f)
         val fullPitchDrop = s.pitch.coerceAtLeast(0f)
         val reaches = FloatArray(POSES + 1) { step ->
             val k = step / POSES.toFloat()
             val pivotDrop = if (overhead) fullPivotDrop else fullPivotDrop * k
             val reach = reach(camera, arm, pivotDrop, fullPitchDrop * k)
             if (underBars) {
-                minOf(reach, reachUnderBars(s.pivotHeight - pivotDrop, s.pitch - fullPitchDrop * k))
+                minOf(reach, reachUnderBars(pivotHeight - pivotDrop, s.pitch - fullPitchDrop * k))
             } else {
                 reach
             }
@@ -99,15 +100,16 @@ class CameraDuck {
     private fun lowestPivot(camera: FollowCameraComponent, target: FollowTarget, probe: SphereProbe): Float? {
         val s = camera.state
         val atTarget = pivotUnder(camera, target.position, probe)
-        val atPivot = pivotUnder(camera, Vector3f(s.pivot).sub(0f, s.pivotHeight, 0f), probe)
+        val atPivot = pivotUnder(camera, Vector3f(s.pivot).sub(s.pivotOver(Vector3f())), probe)
         val underBars = target.barsHeight?.let { it - camera.probeRadius - CONTACT_MARGIN }
         return listOfNotNull(atTarget, atPivot, underBars).minOrNull()
     }
 
     private fun pivotUnder(camera: FollowCameraComponent, feet: Vector3f, probe: SphereProbe): Float? {
         val s = camera.state
-        val overArm = s.pivotHeight + camera.probeRadius - s.distance * freeFlyForward(Vector3f(s.pitch, 0f, 0f)).y
-        return lowest(feet, s.pivotHeight + camera.duckHeadroom, camera.probeRadius, probe::ceiling)
+        val pivotHeight = s.pivotHeight + s.aim.y
+        val overArm = pivotHeight + camera.probeRadius - s.distance * freeFlyForward(Vector3f(s.pitch, 0f, 0f)).y
+        return lowest(feet, pivotHeight + camera.duckHeadroom, camera.probeRadius, probe::ceiling)
             ?: lowest(feet, overArm, camera.probeRadius, probe::monkeyBars)
     }
 
