@@ -68,6 +68,7 @@ import com.pafoid.skate.engine.events.WaterEntered
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.items.ItemSets
 import com.pafoid.skate.engine.gameplay.skate.player.SkateCharacter
+import com.pafoid.skate.engine.gameplay.traversal.TraversalState
 import com.pafoid.skate.engine.getAllChildren
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.net.LoopbackPredictionComponent
@@ -785,9 +786,15 @@ open class FeatureShowcaseSmokeTest {
     @Order(13)
     fun Showcase_Animation_EachTraversalStatePlaysItsOwnClip() {
         val states = MixamoParkourClips.SPECS.filter { it.state != null }
-        assertEquals(TraversalComponent.DEFAULT_ANIMATIONS.keys, states.map { it.state }.toSet(), "every traversal state has a clip")
+        val onTheLadderClip = setOf(TraversalState.POLE.name, TraversalComponent.POLE_SLIDE)
+        assertEquals(
+            TraversalComponent.DEFAULT_ANIMATIONS.keys - onTheLadderClip,
+            states.map { it.state }.toSet(),
+            "every traversal state has a clip",
+        )
         val walker = obj(FeatureShowcase.WALKER)
         val requests = walker.requireComponent<TraversalComponent>().animations
+        onTheLadderClip.forEach { assertEquals(requests[TraversalState.LADDER.name], requests[it], it) }
         val clips = walker.requireComponent<Animator>().animations
         for (spec in states) {
             if (spec.state in FeatureShowcase.PARKOUR_STATE_ROW) {
