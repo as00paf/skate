@@ -47,10 +47,13 @@ class TraversalOverheadTest {
         val cycle = MoveClips.POLE
         assertEquals(cycle.travel.y / cycle.duration, b.position.y, 0.05f, "a second up at the pole clip's pace")
         val top = b.position.y
-        step.update(c, b, input(grounded = false, drop = true), dt)
+        c.climbTuning.poleSlideSpeed = 2f
+        repeat(12) { step.update(c, b, input(grounded = false, drop = true), dt) }
         assertEquals("POLE_SLIDE", c.poseName)
-        assertEquals(top - c.climbTuning.poleSlideSpeed * dt, b.position.y, 1e-4f,
-            "crouch slides down, it does not let go")
+        assertTrue(b.position.y > top - 2f * 12 * dt, "he gathers speed")
+        val fast = b.position.y
+        step.update(c, b, input(grounded = false, drop = true), dt)
+        assertEquals(fast - 2f * dt, b.position.y, 1e-4f, "crouch slides down, it does not let go")
         assertTrue(c.active)
         assertEquals(TraversalEvent.FINISHED, step.update(c, b, input(grounded = false, jump = true), dt))
         assertFalse(b.kinematic)

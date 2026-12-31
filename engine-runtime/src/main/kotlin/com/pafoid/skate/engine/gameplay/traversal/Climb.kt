@@ -63,6 +63,13 @@ class ClimbHold(val kind: ClimbKind, val normal: Vector3f, feet: Vector3f, val o
     /** By goal name ([TraversalGoals]). */
     internal val grips = HashMap<String, LimbGrip>()
 
+    /** On a pole only. */
+    var pole: PoleMotion? = null
+        internal set
+
+    /** Where the body is: [feet], once it is there. */
+    internal val placed: Vector3f get() = pole?.placed(feet) ?: Vector3f(feet)
+
     /** Into the wall. */
     val yaw: Float get() = MotionMath.yawOfDirection(Vector3f(normal).negate())
     val right: Vector3f get() = LedgePlanner.rightOf(Vector3f(normal).negate())
@@ -168,6 +175,26 @@ object ClimbPlanner {
         return ClimbHold(climbable.kind, normal, at, hit.gameObject)
     }
 
+    /** [hold] in front of the middle of its pole, coming from [from]. */
+    fun ontoPole(hold: ClimbHold, from: Vector3f, tuning: ClimbTuning, probe: Probe): ClimbHold {
+        val face = Vector3f(hold.feet).fma(-tuning.wallGap, hold.normal).add(0f, tuning.climbProbeHeight, 0f)
+        fun surface(outside: Vector3f, inside: Vector3f) =
+            probe.ray(outside, inside)?.takeIf { it.gameObject === hold.obstacle }?.point
+        val back = surface(Vector3f(face).fma(-MAX_POLE, hold.normal), face)
+        val depth = back?.let { face.distance(it) / 2f } ?: DEFAULT_POLE
+        val axis = Vector3f(face).fma(-depth, hold.normal)
+        val right = surface(Vector3f(axis).fma(MAX_POLE, hold.right), axis)
+        val left = surface(Vector3f(axis).fma(-MAX_POLE, hold.right), axis)
+        var halfWidth = depth
+        if (right != null && left != null) {
+            axis.set(right).add(left).mul(0.5f)
+            halfWidth = right.distance(left) / 2f
+        }
+        val feet = axis.fma(depth + tuning.wallGap, hold.normal).setComponent(1, hold.feet.y)
+        return ClimbHold(hold.kind, hold.normal, feet, hold.obstacle)
+            .also { it.pole = PoleMotion(PoleSection(depth, halfWidth), Vector3f(from)) }
+    }
+
     fun wallAt(
         hold: ClimbHold, feet: Vector3f, height: Float, tuning: ClimbTuning,
         queries: ScenePhysicsQueries, layerMask: Int, exclude: IPhysicsBody3D?,
@@ -263,6 +290,10 @@ object ClimbPlanner {
     /** Cosine of 60°. */
     private const val MIN_FACING = 0.5f
     private const val WALL_PROBE = 0.3f
+
+    /** Metres: the sides of a thicker pole are not found, and it is held as one of [DEFAULT_POLE]. */
+    private const val MAX_POLE = 0.5f
+    private const val DEFAULT_POLE = 0.05f
     private const val CONTACT_GAP = 0.05f
 
     /** The wall is looked for from this far in front of the hand, which may be behind the face in the clip. */

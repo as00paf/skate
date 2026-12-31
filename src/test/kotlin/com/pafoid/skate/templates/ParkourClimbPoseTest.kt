@@ -115,6 +115,67 @@ class ParkourClimbPoseTest {
     fun OnThePole_FacesIt_LimbsNotCrossed() =
         assertFacesIt(TraversalState.POLE, climb(ParkourTemplate.POLE_Z, TraversalState.POLE))
 
+    private fun handOffThePole(hand: Vector3f): Float {
+        val half = ParkourTemplate.POLE_HALF
+        val x = abs(hand.x) - half
+        val z = abs(hand.z - (ParkourTemplate.POLE_Z - half)) - half
+        return if (x > 0f || z > 0f) hypot(maxOf(x, 0f), maxOf(z, 0f)) else maxOf(x, z)
+    }
+
+    private fun bend(pose: Pose, limb: List<HumanoidBone>, toward: Vector3f): Float {
+        val (upper, middle, end) = limb.map { pose.at.getValue(it) }
+        val line = Vector3f(end).sub(upper)
+        val at = Vector3f(middle).sub(upper)
+        return at.sub(line.mul(at.dot(line) / line.lengthSquared())).dot(toward)
+    }
+
+    private fun assertGripsThePole(what: String, poses: List<Pose>) {
+        assertTrue(poses.size > 10 && poses.all { it.state == TraversalState.POLE }, "$what: ${poses.size} frames")
+        for ((i, pose) in poses.withIndex()) {
+            for (hand in GRIPPING) {
+                val off = handOffThePole(pose.at.getValue(hand))
+                assertTrue(off > 0f && off < MAX_SLIP, "$what: $hand is $off m off the pole, frame $i")
+            }
+            for (arm in ARMS) assertTrue(bend(pose, arm, Vector3f(0f, -1f, 0f)) > 0f, "$what: $arm bends up, frame $i")
+            for (leg in LEGS) {
+                assertTrue(bend(pose, leg, Vector3f(0f, 0f, -1f)) > 0f, "$what: $leg bends back, frame $i")
+            }
+        }
+    }
+
+    @Test
+    fun OnThePole_GripsIt_StepsWithTheDistance_AndSlidesWithoutAJump() {
+        val input = CLIMB_THEN_HOLD + listOf(
+            """{"frame": 180, "action": "moveY", "value": -1}""",
+            """{"frame": 230, "action": "moveY", "value": 0}""",
+            """{"frame": 250, "action": "moveY", "value": 1}""",
+            """{"frame": 400, "action": "crouch", "value": 1}""",
+        )
+        val poses = play(ParkourTemplate.POLE_Z + 0.6f, 460, input)
+        val on = poses.indexOfFirst { it.state == TraversalState.POLE }
+        val off = poses.indexOfLast { it.state == TraversalState.POLE } + 1
+        assertGripsThePole("climbing, holding", poses.subList(on + BLEND_FRAMES, 395))
+        assertGripsThePole("sliding", poses.subList(400, off))
+        assertHoldsStill("on the pole, climbed up", poses.subList(105, 175))
+        assertHoldsStill("on the pole, climbed down", poses.subList(235, 245))
+        assertTrue(poses[230].feet.y < poses[180].feet.y - 0.2f, "climbs down")
+        assertAHandAlwaysHolds(poses.subList(on + BLEND_FRAMES, 95))
+        assertAHandAlwaysHolds(poses.subList(185, 225))
+        for (i in on - 5 until off + AFTER_FRAMES) {
+            val jump = poses[i + 1].hips.distance(poses[i].hips)
+            assertTrue(jump < MAX_JUMP, "the hips jump $jump m, ${i - on} frames after the catch")
+        }
+        val shift = (on - 5 until off).maxOf { i ->
+            poses[i + 1].feet.distance(poses[i].feet)
+        }
+        assertTrue(shift < MAX_JUMP, "the body jumps $shift m")
+    }
+
+    private fun assertAHandAlwaysHolds(poses: List<Pose>) = poses.zipWithNext().forEachIndexed { i, (a, b) ->
+        val slid = GRIPPING.minOf { b.at.getValue(it).distance(a.at.getValue(it)) }
+        assertTrue(slid < HAND_AT_REST, "both hands move on the pole, the slower one by $slid m, frame $i")
+    }
+
     private fun assertHoldsStill(what: String, poses: List<Pose>, bones: List<HumanoidBone> = STILL) {
         assertEquals(1, poses.map { it.state }.distinct().size, what)
         for (bone in bones) {
@@ -263,9 +324,18 @@ class ParkourClimbPoseTest {
         const val HAND_BY_THE_EDGE = 0.25f
         val TURNS = 399..400
         const val AFTER_FRAMES = 18
+        const val HAND_AT_REST = 0.006f
         const val MAX_JUMP = 0.15f
         const val MAX_STEP = 0.25f
         val GRIPPING = listOf(HumanoidBone.LEFT_HAND, HumanoidBone.RIGHT_HAND)
+        val ARMS = listOf(
+            listOf(HumanoidBone.LEFT_UPPER_ARM, HumanoidBone.LEFT_LOWER_ARM, HumanoidBone.LEFT_HAND),
+            listOf(HumanoidBone.RIGHT_UPPER_ARM, HumanoidBone.RIGHT_LOWER_ARM, HumanoidBone.RIGHT_HAND),
+        )
+        val LEGS = listOf(
+            listOf(HumanoidBone.LEFT_UPPER_LEG, HumanoidBone.LEFT_LOWER_LEG, HumanoidBone.LEFT_FOOT),
+            listOf(HumanoidBone.RIGHT_UPPER_LEG, HumanoidBone.RIGHT_LOWER_LEG, HumanoidBone.RIGHT_FOOT),
+        )
         val STILL = GRIPPING + HumanoidBone.HIPS
         val TRUNK = setOf(HumanoidBone.HIPS, HumanoidBone.CHEST, HumanoidBone.HEAD)
         val LIMBS = listOf(
