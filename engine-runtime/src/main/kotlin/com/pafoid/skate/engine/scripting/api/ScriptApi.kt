@@ -167,8 +167,17 @@ object NoScriptGame : ScriptGame {
 }
 
 interface ScriptTransform {
-    /** Mutable, backed by the entity's transform. */
+    /** Mutable, backed by the entity's transform. Relative to the parent; the world for an entity without one. */
     val position: Vector3f
+
+    /**
+     * Where the entity is in the world, through all its parents: a copy of the current value. An entity on a bone
+     * (Bone Attachment) is where its bone was in the last frame, moved along with the character since.
+     */
+    val worldPosition: Vector3f
+
+    /** The rotation in the world, a copy like [worldPosition]. */
+    val worldOrientation: Quaternionfc
 
     /**
      * Euler XYZ angles in degrees, live: `rotation.y += 90f * dt` turns the entity. The same rotation as
@@ -488,6 +497,16 @@ interface ScriptAnimator {
      * controller's transitions go there. Without one, plays the first clip whose name contains [state].
      */
     fun play(state: String)
+
+    /**
+     * Where [bone] is in the world: a copy. [bone] is its name in the model, or a humanoid name (`HEAD`, `LEFT_HAND`)
+     * on a rig with known bone names. Scripts run before the animation, so it is the pose of the last frame, moved
+     * along with the entity since. Null when the model has no such bone, or no skeleton yet.
+     */
+    fun bonePosition(bone: String): Vector3f?
+
+    /** The rotation of [bone] in the world, like [bonePosition]. */
+    fun boneOrientation(bone: String): Quaternionfc?
 }
 
 /** Facade of an entity's render material (name "Material"). Colors are RGBA in [0, 1]; setters copy their argument. */

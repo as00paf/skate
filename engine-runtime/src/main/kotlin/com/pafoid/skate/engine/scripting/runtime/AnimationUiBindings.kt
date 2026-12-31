@@ -2,7 +2,10 @@ package com.pafoid.skate.engine.scripting.runtime
 
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Animator
+import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.events.AnimationEvent
+import com.pafoid.skate.engine.gameplay.appearance.SkeletonConfig
+import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.scripting.api.ScriptAnimationEvent
 import com.pafoid.skate.engine.scripting.api.ScriptAnimationEvents
 import com.pafoid.skate.engine.scripting.api.ScriptAnimator
@@ -12,9 +15,13 @@ import com.pafoid.skate.engine.scripting.api.ScriptUiEvents
 import com.pafoid.skate.engine.scripting.api.ScriptUiFocusChange
 import com.pafoid.skate.engine.scripting.api.ScriptUiSliderChange
 import com.pafoid.skate.engine.scripting.api.ScriptUiTextSubmit
+import org.joml.Matrix4f
+import org.joml.Quaternionf
+import org.joml.Quaternionfc
+import org.joml.Vector3f
 
 /** Reads the controller on every call: the Animator builds (and rebuilds) it after the script may have got the facade. */
-internal class AnimatorFacade(private val animator: Animator) : ScriptAnimator {
+internal class AnimatorFacade(private val animator: Animator, private val go: GameObject) : ScriptAnimator {
     private val params get() = animator.parameters
 
     override val hasController: Boolean get() = animator.stateMachine != null
@@ -44,6 +51,17 @@ internal class AnimatorFacade(private val animator: Animator) : ScriptAnimator {
     }
 
     override fun play(state: String) = animator.play(state)
+
+    override fun bonePosition(bone: String): Vector3f? = boneInWorld(bone)?.getTranslation(Vector3f())
+
+    override fun boneOrientation(bone: String): Quaternionfc? =
+        boneInWorld(bone)?.getUnnormalizedRotation(Quaternionf())?.normalize()
+
+    private fun boneInWorld(bone: String): Matrix4f? {
+        val pose = go.getComponent<SkeletonComponent>()?.pose ?: return null
+        val index = pose.skeleton.getBoneByName(bone)?.index ?: SkeletonConfig.boneIndex(pose.skeleton, bone)
+        return index?.let(pose.globalTransforms::getOrNull)?.let { go.worldMatrix().mul(it) }
+    }
 }
 
 private class AnimationEventPayload(override val entity: ScriptEntity, override val name: String, override val state: String) :
