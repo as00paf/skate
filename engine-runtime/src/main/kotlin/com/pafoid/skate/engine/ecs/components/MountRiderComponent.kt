@@ -1,6 +1,8 @@
 package com.pafoid.skate.engine.ecs.components
 
 import com.pafoid.skate.engine.gameplay.CameraPreset
+import com.pafoid.skate.engine.gameplay.MountFlight
+import com.pafoid.skate.engine.gameplay.MountHandling
 import com.pafoid.skate.engine.gameplay.MountRequest
 import com.pafoid.skate.engine.gameplay.MountTilt
 import com.pafoid.skate.engine.gameplay.SurfaceRide
@@ -10,6 +12,7 @@ import kotlinx.serialization.Transient
 import org.joml.Quaternionf
 import org.joml.Vector3f
 
+@Suppress("LongParameterList") // the saved format: one property per field
 @Serializable
 class MountRiderComponent(
     @GameObjectRef var mountTargetName: String = "",
@@ -28,19 +31,28 @@ class MountRiderComponent(
     var walkCameraHeight: Float = 1.4f,
     @Range(min = 0.0) var rideCameraDistance: Float = 6f,
     var rideCameraHeight: Float = 1.0f,
+    /**
+     * In leftHand or rightHand the mount hangs at that side, held by its edge; a skater uses the hand of its stance
+     * instead. Any other socket holds it as it is.
+     */
     var carrySocket: String = "rightHand",
-    /** Offset of the carried mount from [carrySocket], in meters in the socket's frame. */
+    /** Metres, in the socket's frame; in a hand, in the frame of the held mount (X toward its lower edge). */
     @Contextual var carryOffset: Vector3f = Vector3f(),
     /** Rotation of the carried mount on [carrySocket], Euler XYZ in degrees. */
     @Contextual var carryRotation: Vector3f = Vector3f(),
+    var handling: MountHandling = MountHandling(),
 ) : Component() {
 
     /**
-     * Recalled, not ridden: the mount is kinematic, collides with nothing and follows [carrySocket]; getting on drops
-     * it under the feet, a bail drops it where the rider is.
+     * Recalled, not ridden: the mount is kinematic, collides with nothing and follows [carrySocket]; getting on throws
+     * it down under the feet, a bail drops it where the rider is.
      */
     @Transient
     var carried: Boolean = false
+
+    /** The mount's way to the hand after a recall, or from it to the feet. */
+    @Transient
+    val flight = MountFlight()
 
     @Transient
     var mounted: Boolean = startMounted
@@ -99,6 +111,7 @@ class MountRiderComponent(
         mounted = startMounted
         requested = MountRequest.NONE
         carried = false
+        flight.stop()
         mountDistance = Float.NaN
         mountSpin = null
         mountFlickOffset.zero()

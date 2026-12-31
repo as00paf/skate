@@ -6,10 +6,14 @@ import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
+import com.pafoid.skate.engine.ecs.components.ClimbableComponent
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.components.WaterComponent
+import com.pafoid.skate.engine.ecs.components.WaterMaterials
+import com.pafoid.skate.engine.ecs.components.WaterPreset
 import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.render.text.WorldTextComponent
 import com.pafoid.skate.engine.render.text.WorldTextFacing
@@ -18,8 +22,6 @@ import org.joml.Vector3f
 import org.joml.Vector4f
 
 internal object ParkourLabScene {
-    const val FLOOR = "Lab floor"
-
     data class Rect(val left: Float, val right: Float, val far: Float, val near: Float) {
         fun without(hole: Rect): List<Rect> {
             val l = maxOf(left, hole.left)
@@ -39,32 +41,39 @@ internal object ParkourLabScene {
         ParkourLab.ROWS.forEachIndexed { r, row ->
             val parent = GameObject("${r + 1} ${row.title}").addComponent(Transform())
             parent.addChild(sign(r, row))
-            row.stations.forEachIndexed { s, station -> parent.addChild(station(r, s, station)) }
+            ParkourLab.places(r).forEach { parent.addChild(station(it)) }
             lab.addChild(parent)
         }
+        val lines = GameObject(ParkourLines.NAME).addComponent(Transform())
+        ParkourLines.PLACES.forEach { lines.addChild(station(it)) }
+        lab.addChild(lines)
         if (scriptPath != null) lab.addComponent(ScriptComponent(scriptPath))
         return lab
     }
 
-    private fun holes(): List<Pair<Rect, Float>> = ParkourLab.ROWS.flatMapIndexed { r, row ->
-        row.stations.flatMapIndexed { s, station ->
-            val at = ParkourLab.origin(r, s)
-            station.pits.map {
+    private fun ground(): List<GameObject> {
+        val start = ParkourTemplate.FLOOR_START_Z
+        val far = -ParkourLab.ROWS.size * ParkourLab.ROW_DEPTH
+        val lab = Rect(ParkourLab.LEFT, ParkourLab.RIGHT, far, start)
+        val bridge = Rect(ParkourLab.RIGHT, -ParkourTemplate.HALF_WIDTH, -BRIDGE, start)
+        val toLines = Rect(ParkourLines.RIGHT, ParkourLab.LEFT, -BRIDGE, start)
+        val lines = Rect(ParkourLines.LEFT, ParkourLines.RIGHT, ParkourLines.FAR, start)
+        val yard = Rect(ParkourYard.LEFT, ParkourLines.RIGHT, ParkourYard.FAR, ParkourLines.FAR)
+        val stations = ParkourLab.ROWS.indices.flatMap(ParkourLab::places)
+        return dug("Lab", listOf(lab, bridge, toLines), stations, ParkourLab.PIT) +
+            dug("Lines", listOf(lines, yard), ParkourLines.PLACES, ParkourLines.GROUND)
+    }
+
+    private fun dug(name: String, rects: List<Rect>, places: List<LabPlace>, thick: Float): List<GameObject> {
+        val holes = places.flatMap { place ->
+            val at = place.origin
+            place.station.holes.map {
                 Rect(at.x + it.min.x, at.x + it.max.x, at.z + it.min.z, at.z + it.max.z) to it.min.y
             }
         }
-    }
-
-    private fun ground(): List<GameObject> {
-        val far = -ParkourLab.ROWS.size * ParkourLab.ROW_DEPTH
-        val lab = Rect(ParkourLab.LEFT, ParkourLab.RIGHT, far, ParkourTemplate.FLOOR_START_Z)
-        val holes = holes()
-        val floor = holes.fold(listOf(lab)) { rects, (hole, _) -> rects.flatMap { it.without(hole) } }
-        val bridge = Rect(ParkourLab.RIGHT, -ParkourTemplate.HALF_WIDTH, -BRIDGE, ParkourTemplate.FLOOR_START_Z)
-        return (floor + bridge).mapIndexed { i, rect -> slab("$FLOOR $i", rect, -ParkourLab.PIT, 0f, GROUND) } +
-            holes.mapIndexed { i, (rect, bottom) ->
-                slab("Lab pit $i", rect, -ParkourLab.PIT - 0.5f, bottom, PIT_FLOOR)
-            }
+        val floor = holes.fold(rects) { left, (hole, _) -> left.flatMap { it.without(hole) } }
+        return floor.mapIndexed { i, rect -> slab("$name floor $i", rect, -thick, 0f, GROUND) } +
+            holes.mapIndexed { i, (rect, bottom) -> slab("$name pit $i", rect, -thick - 0.5f, bottom, PIT_FLOOR) }
     }
 
     private fun slab(name: String, rect: Rect, bottom: Float, top: Float, color: Vector4f): GameObject {
@@ -81,25 +90,39 @@ internal object ParkourLabScene {
         .addComponent(RigidBody3D(0f, BodyType.Static).also { it.friction = 1f })
         .addComponent(BoxCollider3D(Vector3f(1f)))
 
-    private fun station(row: Int, index: Int, station: LabStation): GameObject {
-        val name = ParkourLab.name(row, index)
-        val parent = GameObject(name).addComponent(Transform(ParkourLab.origin(row, index)))
+    private fun station(place: LabPlace): GameObject {
+        val (name, station) = place.name to place.station
+        val parent = GameObject(name).addComponent(Transform(place.origin))
         parent.addChild(GameObject("Pad").addComponent(Transform(station.pad))
             .also { it.addChild(paint()) })
-        parent.addChild(GameObject("Goal").addComponent(Transform(station.goal.center, station.goal.half)))
-        fun floorText(name: String, key: String, args: List<String>, size: Float, z: Float) = GameObject(name)
-            .addComponent(Transform(Vector3f(station.pad.x, station.pad.y + TEXT_LIFT, z)))
+        station.goal?.let { parent.addChild(GameObject("Goal").addComponent(Transform(it.center, it.half))) }
+        fun floorText(name: String, key: String, args: List<String>, size: Float, at: Vector3f) = GameObject(name)
+            .addComponent(Transform(Vector3f(at).add(0f, TEXT_LIFT, 0f)))
             .addComponent(WorldTextComponent(
                 "parkour.lab.$key", args, size = size, facing = WorldTextFacing.FLOOR, color = Vector4f(INK),
             ))
-        parent.addChild(floorText("Title", station.title, listOf(name) + station.size, TITLE_SIZE, TITLE_Z))
-        parent.addChild(floorText("Expect", "expect.${station.expect}", emptyList(), EXPECT_SIZE, EXPECT_Z))
+        val title = Vector3f(station.pad).sub(0f, 0f, TITLE_AHEAD)
+        val expect = Vector3f(station.pad).sub(0f, 0f, EXPECT_AHEAD)
+        parent.addChild(floorText("Title", station.title, listOf(name) + station.size, TITLE_SIZE, title))
+        parent.addChild(floorText("Expect", "expect.${station.expect}", emptyList(), EXPECT_SIZE, expect))
+        station.labels.forEach { parent.addChild(floorText("Label", it.title, it.size, TITLE_SIZE, it.at)) }
+        station.pools.forEach { parent.addChild(water(it)) }
         station.blocks.forEachIndexed { i, block ->
             val transform = Transform(block.center, block.half).also { it.rotation.set(block.rotation) }
-            parent.addChild(solid("Block_${i + 1}", transform, colorOf(block.limit)))
+            val color = if (block.climb == null) colorOf(block.limit) else CLIMB
+            val solid = solid("Block_${i + 1}", transform, color)
+            block.climb?.let { solid.addComponent(ClimbableComponent(it)) }
+            parent.addChild(solid)
         }
         return parent
     }
+
+    private fun water(pool: LabPool) = GameObject("Water")
+        .addComponent(Transform(pool.hole.center.setComponent(1, pool.surface)))
+        .addComponent(WaterComponent(
+            sizeX = pool.hole.half.x * 2f, sizeZ = pool.hole.half.z * 2f, depth = pool.surface - pool.hole.min.y,
+            waves = WaterPreset.CALM_POOL.waves(), windDrivenWaves = true, material = WaterMaterials.POOL,
+        ))
 
     private fun paint() = GameObject("Paint")
         .addComponent(Transform(Vector3f(0f, PAD_THICK, 0f), Vector3f(PAD_HALF, PAD_THICK, PAD_HALF)))
@@ -108,10 +131,10 @@ internal object ParkourLabScene {
         ))
 
     private fun sign(row: Int, title: LabRow) = GameObject("Sign")
-        .addComponent(Transform(ParkourLab.origin(row, 0).add(2f, SIGN_HEIGHT, ParkourLab.RUN_UP)))
+        .addComponent(Transform(Vector3f(SIGN_X, SIGN_HEIGHT, ParkourLab.origin(row, 0).z + ParkourLab.RUN_UP)))
         .addComponent(WorldTextComponent(
             "parkour.lab.row.${title.title}", listOf("${row + 1}"), size = 0.6f, facing = WorldTextFacing.CAMERA,
-            outline = 1f,
+            outline = 1f, alignX = 0f,
         ))
 
     private fun colorOf(limit: LabLimit) = when (limit) {
@@ -126,11 +149,12 @@ internal object ParkourLabScene {
     private const val TEXT_LIFT = 0.02f
     private const val TITLE_SIZE = 0.42f
     private const val EXPECT_SIZE = 0.26f
-    private const val TITLE_Z = 4.6f
-    private const val EXPECT_Z = 4f
+    private const val TITLE_AHEAD = 2.9f
+    private const val EXPECT_AHEAD = 3.5f
     private const val PAD_THICK = 0.01f
     private const val PAD_HALF = 0.5f
-    private const val SIGN_HEIGHT = 2.6f
+    private const val SIGN_HEIGHT = 3f
+    private const val SIGN_X = -13.5f
 
     private val GROUND = Vector4f(0.62f, 0.62f, 0.64f, 1f)
     private val PIT_FLOOR = Vector4f(0.4f, 0.41f, 0.44f, 1f)
@@ -138,6 +162,7 @@ internal object ParkourLabScene {
     private val GREEN = Vector4f(0.4f, 0.66f, 0.35f, 1f)
     private val ORANGE = Vector4f(0.92f, 0.55f, 0.18f, 1f)
     private val RED = Vector4f(0.78f, 0.26f, 0.22f, 1f)
+    private val CLIMB = Vector4f(0.85f, 0.65f, 0.15f, 1f)
     private val PAD = Vector4f(0.2f, 0.45f, 0.8f, 1f)
     private val INK = Vector4f(0.08f, 0.09f, 0.12f, 1f)
 }

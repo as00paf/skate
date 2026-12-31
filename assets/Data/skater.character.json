@@ -138,7 +138,8 @@
         "AIR": "ollie",
         "GRIND": "grind",
         "MANUAL": "manual",
-        "BAIL": "bail"
+        "BAIL": "bail",
+        "THROW_DOWN": "jump"
     },
     "blendTimes": {
         "ride_idle": 0.2,

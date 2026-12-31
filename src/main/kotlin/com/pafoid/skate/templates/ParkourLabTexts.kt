@@ -6,6 +6,8 @@ import com.pafoid.skate.engine.input.listeners.GamepadConstants
 internal object ParkourLabTexts {
     const val NEXT = ParkourLabScenarios.NEXT_ACTION
     const val PREVIOUS = "parkour.lab.previous"
+    const val OPEN = "parkour.lab.open"
+    val groups: List<String> get() = ParkourLab.ROWS.indices.map(ParkourLabScenarios::rowAction) + OPEN
     private const val CATEGORY = "Parkour"
 
     private val ROW_KEYS = ('1'..'9').map(Char::code) + listOf('0'.code, '-'.code, '='.code)
@@ -23,7 +25,7 @@ internal object ParkourLabTexts {
             listOf(GamepadConstants.BUTTON_DPAD_UP)),
         buttonAction("parkour.lab.previous_row", "Previous test row", CATEGORY, emptyList(),
             listOf(GamepadConstants.BUTTON_DPAD_DOWN)),
-        buttonAction("parkour.lab.open", "Start of the course", CATEGORY, listOf('L'.code), emptyList()),
+        buttonAction(OPEN, "Test lines, yard, start", CATEGORY, listOf('L'.code), emptyList()),
     )
 
     val strings: Map<String, TemplateText> = mapOf(
@@ -51,6 +53,22 @@ internal object ParkourLabTexts {
         "wall_thin" to TemplateText("%s  Wall %s m thin", "%s  Mur de %s m d'épaisseur"),
         "wall_sloped" to TemplateText("%s  Top sloped %s°", "%s  Sommet incliné de %s°"),
         "wall_roof" to TemplateText("%s  Roof %s m above", "%s  Toit %s m au-dessus"),
+        "line_a" to TemplateText("Line %s, on the ground", "Ligne %s, au sol"),
+        "line_b" to TemplateText("Line %s, height and water", "Ligne %s, hauteur et eau"),
+        "yard" to TemplateText("%s, every move", "%s, tous les mouvements"),
+        "slide" to TemplateText("%s  Slide under %s m", "%s  Glissade sous %s m"),
+        "gap" to TemplateText("%s  Jump a gap of %s m", "%s  Sauter %s m de vide"),
+        "wall_run" to TemplateText("%s  Run up %s m", "%s  Courir au mur, %s m"),
+        "jump_down" to TemplateText("%s  Run off, %s m down, roll", "%s  Courir dans le vide, %s m, roulade"),
+        "side_right" to TemplateText("%s  Along the wall on the right, %s m", "%s  Le long du mur à droite, %s m"),
+        "side_left" to TemplateText("%s  Along the wall on the left, %s m", "%s  Le long du mur à gauche, %s m"),
+        "beam" to TemplateText("%s  Beam %s m wide", "%s  Poutre de %s m"),
+        "swing" to TemplateText("%s  Swing over %s m", "%s  Balançoire, %s m de vide"),
+        "bars" to TemplateText("%s  Monkey bars over %s m", "%s  Barres, %s m de vide"),
+        "dive" to TemplateText("%s  Dive %s m down, swim", "%s  Plonger de %s m, nager"),
+        "climb_out" to TemplateText("%s  Climb out, %s m", "%s  Sortir de l'eau, %s m"),
+        "expect.flows" to TemplateText("every move follows the last at a run", "tout s'enchaîne en courant"),
+        "expect.free" to TemplateText("run about freely", "courez librement"),
         "expect.walks_up" to TemplateText("walks and runs up", "monte en marchant et en courant"),
         "expect.runs_up" to TemplateText("runs up; stops at a walk", "monte en courant ; s'arrête en marchant"),
         "expect.crosses" to TemplateText("walks across", "traverse en marchant"),

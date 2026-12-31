@@ -693,9 +693,10 @@ default shown.
 | `walkCameraHeight` | Float | `1.4` | Height of the follow camera's look-at point while walking, in meters. |
 | `rideCameraDistance` | Float | `6` | Follow camera distance behind the character while mounted, in meters. |
 | `rideCameraHeight` | Float | `1` | Height of the follow camera's look-at point while mounted, in meters. |
-| `carrySocket` | String | `"rightHand"` | Skeleton socket the mount is held at after a recall (R / gamepad Y), such as rightHand. Without a skeleton or that socket, the mount is held at the character's right side. |
-| `carryOffset` | Vector3f | `(0, 0, 0)` | Offset in meters of the carried mount from the carry socket, in the socket's frame. |
+| `carrySocket` | String | `"rightHand"` | Skeleton socket the mount is held at after a recall (R / gamepad Y). In leftHand or rightHand it hangs at that side, held by its edge; a skater uses the left hand when regular and the right hand when goofy, whichever of the two is set here. |
+| `carryOffset` | Vector3f | `(0, 0, 0)` | Offset in meters of the carried mount: in a hand, in the mount's own frame; on another socket, in the socket's frame. |
 | `carryRotation` | Vector3f | `(0, 0, 0)` | Rotation of the carried mount on the carry socket, in degrees (X, Y, Z). |
+| `handling` | MountHandling |  | How the mount is held, called to the hand and thrown down. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"MountRiderComponent"` |  |
 
@@ -774,7 +775,7 @@ default shown.
 | `manual` | ManualTuning |  | Speed to start a manual and how the balance drifts and is corrected. |
 | `bail` | BailTuning |  | Time on the ground after a fall and the drag while falling. |
 | `tricks` | TrickTuning |  | Air time of each board trick, body spins and named grinds. |
-| `preferredStance` | PreferredStance | `REGULAR` | Foot forward on the board; decides which way a spin is frontside. |
+| `preferredStance` | PreferredStance | `REGULAR` | Foot forward on the board; decides which way a spin is frontside, and the hand that carries the board: left when regular, right when goofy. |
 | `spotCamera` | SpotCameraTuning |  | The camera that films this skater from the nearest spot of each park zone. |
 | `lookPreview` | LookPreviewTuning |  | The shot of the skater and the board behind the pause menu's Customize screen. |
 | `prediction` | PredictionTuning |  | Mass, gravity and ground height of the skater stepped without physics in network play. |

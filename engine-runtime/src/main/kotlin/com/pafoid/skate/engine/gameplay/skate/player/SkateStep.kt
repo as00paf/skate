@@ -62,7 +62,7 @@ class SkateStep {
             SkateState.MANUAL -> combo.add(ComboMove.Manual(s.manualType))
             SkateState.IDLE, SkateState.PUSH, SkateState.RIDE ->
                 if (from == SkateState.AIR || from == SkateState.MANUAL) combo.touchedFlat()
-            SkateState.AIR -> {}
+            SkateState.AIR, SkateState.THROW_DOWN -> {}
         }
     }
 
@@ -175,6 +175,20 @@ class SkateStep {
                 if (s.trick != null) s.spinTurn += turn
                 CharacterMotion(state.name, targetYaw = input.yaw + turn, snapYaw = true, impulse = impulse, animation = clip)
             }
+            SkateState.THROW_DOWN -> {
+                val travel = input.velocityYaw.takeIf { it.isFinite() } ?: input.yaw
+                val heading = if (s.throwSpeed >= ride.idleSpeed) travel else input.yaw
+                val throwClip = clip ?: DEFAULT_SKATE_ANIMATIONS[state.name]
+                val hop = HOP_FROM + (HOP_TO - HOP_FROM) * s.throwProgress
+                CharacterMotion(
+                    state.name,
+                    horizontalVelocity = MotionMath.directionOfYaw(heading).mul(s.throwSpeed),
+                    targetYaw = heading,
+                    yawRate = THROW_YAW_RATE,
+                    animation = throwClip,
+                    animationTime = if (throwClip == STAND_IN_CLIP) hop else Float.NaN,
+                )
+            }
             SkateState.BAIL -> rolling(MotionMath.approach(speed, 0f, s.bail.drag * dt), input.yaw)
         }
     }
@@ -234,7 +248,24 @@ class SkateStep {
             transition(SkateState.MANUAL, SkateState.BAIL, 20) { abs(it.manualAngle) >= it.manual.bailAngleDeg }
             transition(SkateState.MANUAL, SkateState.RIDE, 5) { !it.manualHeld }
 
+            transition(SkateState.THROW_DOWN, SkateState.RIDE, 10) {
+                it.throwProgress >= 1f && it.speed >= it.ride.idleSpeed
+            }
+            transition(SkateState.THROW_DOWN, SkateState.IDLE) { it.throwProgress >= 1f }
             transition(SkateState.BAIL, SkateState.IDLE) { timeInState >= it.bail.recoverySec }
         }
+    }
+
+    private companion object {
+        /** 1/s. */
+        const val THROW_YAW_RATE = 12f
+
+        /**
+         * Until there is a throw-down clip: the leap of the jump clip, in seconds, without the crouch before it, which
+         * would bend the head into a first-person view.
+         */
+        const val STAND_IN_CLIP = "jump"
+        const val HOP_FROM = 0.74f
+        const val HOP_TO = 0.81f
     }
 }

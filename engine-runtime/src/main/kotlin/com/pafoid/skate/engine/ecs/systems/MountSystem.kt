@@ -20,13 +20,12 @@ import kotlin.reflect.KClass
 /**
  * A ridden mount is carried at the rider's feet as a kinematic body that collides with nothing, and a free mount is a
  * normal dynamic body. [MountFollowSystem] places the drawn mount again from the final rider pose. Getting on while
- * carrying drops the mount under the feet first.
+ * carrying throws the mount down under the feet, and the rider keeps its speed.
  */
 class MountSystem(
     private val events: EventSystem? = null,
     /** Whether this frame's press reloads the rider's weapon in hand; it is then not a recall too (both are on R). */
     private val takesReloadPress: (GameObject) -> Boolean = { false },
-    private val puff: ((Vector3f) -> Unit)? = null,
 ) : System() {
 
     override val runsAfter: List<KClass<out System>> get() = listOf(CharacterMotionSystem::class)
@@ -50,15 +49,20 @@ class MountSystem(
             val input = go.getComponent<InputStateComponent>()
             val distance = mount.getWorldPosition().distance(character.getWorldPosition())
             if (input != null && recalls(input, rider, distance) && !takesReloadPress(go)) {
-                recall(go, rider, mountObject, mount)
+                recall(go, rider, mountObject, mount, character)
             }
-            if (request == MountRequest.MOUNT) {
-                if (rider.carried) dropUnderFeet(rider, mount, character)
-                snapRiderOnto(rider, mount, character)
-            }
-            if (rider.mounted) rider.carried = false
+            rider.flight.advance(dt)
+            if (request == MountRequest.MOUNT) getOn(rider, mount, character)
+            letGo(rider)
             syncMount(go, rider, mount, character)
         }
+    }
+
+    private fun getOn(rider: MountRiderComponent, mount: RigidBody3D, character: RigidBody3D) =
+        if (rider.carried) throwDown(rider, mount, character) else snapRiderOnto(rider, mount, character)
+
+    private fun letGo(rider: MountRiderComponent) {
+        if (rider.mounted) rider.carried = false else if (!rider.carried) rider.flight.stop()
     }
 
     /**
@@ -77,21 +81,25 @@ class MountSystem(
             input.recallPressed, rider.mounted, rider.carried, input.mountPressed, distance, rider.range,
         )
 
-    private fun recall(go: GameObject, rider: MountRiderComponent, mountObject: GameObject, mount: RigidBody3D) {
+    private fun recall(
+        go: GameObject, rider: MountRiderComponent, mountObject: GameObject, mount: RigidBody3D, character: RigidBody3D,
+    ) {
         val from = mount.getWorldPosition()
         val to = Vector3f()
         val rotation = Quaternionf()
         MountCarry.handPose(go, rider, to, rotation)
         rider.carried = true
-        MountCarry.place(mount, to, rotation)
-        puff?.invoke(Vector3f(from))
-        puff?.invoke(Vector3f(to))
-        events?.publish(MountRecalled(go, mountObject, from, Vector3f(to)))
+        rider.flight.call(from, mount.getRotation(), character.getWorldPosition(), rider.handling.recallSeconds)
+        events?.publish(MountRecalled(go, mountObject, from, to))
     }
 
-    private fun dropUnderFeet(rider: MountRiderComponent, mount: RigidBody3D, character: RigidBody3D) {
+    private fun throwDown(rider: MountRiderComponent, mount: RigidBody3D, character: RigidBody3D) {
         val yaw = MotionMath.yawOfRotation(character.getRotation())
-        MountCarry.place(mount, MountMath.mountPosition(character.getWorldPosition(), yaw, rider.mountOffset), Quaternionf().rotateY(yaw))
+        val handling = rider.handling
+        rider.flight.throwDown(
+            mount.getWorldPosition(), mount.getRotation(), character.getWorldPosition(), yaw,
+            handling.throwSeconds, handling.throwAhead,
+        )
         rider.carried = false
     }
 
@@ -116,13 +124,16 @@ class MountSystem(
             val position = Vector3f()
             val rotation = Quaternionf()
             MountCarry.handPose(go, rider, position, rotation)
+            rider.flight.towardHand(position, rotation)
             MountCarry.place(mount, position, rotation)
             return
         }
         if (!rider.mounted) return
 
         val yaw = MotionMath.yawOfRotation(character.getRotation())
-        val pose = rider.tilt.pose(character.getWorldPosition(), yaw, rider.mountOffset, rider.hoverHeight)
+        val feet = character.getWorldPosition()
+        val pose = rider.tilt.pose(feet, yaw, rider.mountOffset, rider.hoverHeight)
+        rider.flight.underFeet(pose.position, pose.rotation, feet, yaw)
         MountCarry.place(mount, pose.position, pose.rotation)
     }
 }
