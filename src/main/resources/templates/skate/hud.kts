@@ -4,6 +4,7 @@
 // - "trick.completed" {trickName}: the name of the trick just landed (a string key such as "trick.kickflip");
 // - "mount.recalled": the board is in the skater's hand.
 // It also reads the action toggle_mount: pressed out of the board's reach, the message says how to call the board.
+// Only a gamepad rides: a skater on the board with none plugged in gets a message that says so.
 val TRICK_SECONDS = 2.5f
 val MESSAGE_SECONDS = 6f
 /** How near the board the skater can get on: the Range of the skater's Mount Rider component (m). */
@@ -35,6 +36,11 @@ fun boardOutOfReach(ctx: ScriptContext): Boolean {
     return skater.transform.position.distance(board.transform.position) > BOARD_RANGE
 }
 
+/** A plugged in gamepad counts even while the player uses the mouse. */
+fun needsGamepad(ctx: ScriptContext): Boolean =
+    ctx.scene.find("Skater")?.getComponent(ScriptMountRider::class)?.mounted == true &&
+        !ctx.input.player(0).isConnected
+
 onCreate { ctx ->
     listOf("PromptLabel", "MessageLabel", "TrickLabel").forEach { hide(ctx, it) }
 
@@ -61,6 +67,8 @@ onUpdate { ctx, dt ->
     // On a gamepad one button does both, so a press out of reach calls the board already.
     val asksForBoard = ctx.input.wasActionPressed("toggle_mount") && !ctx.input.wasActionPressed("mount.recall")
     if (asksForBoard && boardOutOfReach(ctx)) show(ctx, "MessageLabel", BOARD_FAR, MESSAGE_SECONDS)
+
+    label(ctx, "GamepadLabel")?.visible = needsGamepad(ctx)
 
     left.keys.toList().forEach { name ->
         val seconds = left.getValue(name) - dt

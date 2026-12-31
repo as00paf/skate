@@ -1,6 +1,6 @@
 id: INP-44
 title: Skate controls as in EA Skate by default, without a pop button
-status: doing
+status: done
 priority: P2
 assignee: skate-gameplay
 deps: 
