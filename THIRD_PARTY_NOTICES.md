@@ -163,6 +163,17 @@ https://creativecommons.org/publicdomain/zero/1.0/
   License of 2026-08-28 (https://quaternius.com/license.html) covers only assets released under it, not these. No
   attribution is required; it is given above anyway.
 
+## Neon Arcade Nights (made with Google Flow Music), the bundled song
+
+- **Where:** `assets/Sounds/Music/neon_arcade_nights.ogg`, a 50 s loop cut by `tools/scripts/music_loop.py` from the
+  song (SHA-256 `843397b0d107c1c123dc35ae79cfcd23`
+  `24abf6cd1c347d74d950fbb4261a5b56`). New projects may hold a copy under `Assets/Sounds/Music/`.
+- **Used by:** the engine's default music (`EngineDefaults.Sounds.MUSIC`) and the Feature Showcase's audio area (AST-132).
+- **Author:** made by the engine's owner with Google Flow Music, an AI music generator, on its free plan, in December 2026.
+- **Rights:** Google claims no ownership of what the service makes. The free plan's terms do not clearly say whether
+  others may use such a song in their own games, so we cannot promise it. It is here to show that sound works:
+  **a game that ships should use its own music.**
+
 ## OpenAL Soft 1.25.2 and Oboe 1.11.2 (Android player)
 
 - **Where:** not vendored. `android/src/main/cpp/CMakeLists.txt` downloads both source archives at build time and
