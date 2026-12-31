@@ -1,8 +1,8 @@
 id: AND-47
 title: Pause menu Restart restores the launch scene after a scene switch
-status: todo
+status: doing
 priority: P1
-assignee: 
+assignee: skate-android
 deps: 
 note: 
 created: 2026-12-30
