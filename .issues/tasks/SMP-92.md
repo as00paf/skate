@@ -1,8 +1,8 @@
 id: SMP-92
 title: Racing: a HUD that can be read over anything
-status: todo
+status: doing
 priority: P3
-assignee: 
+assignee: skate-samples
 deps: 
 note: 
 created: 2026-12-31
