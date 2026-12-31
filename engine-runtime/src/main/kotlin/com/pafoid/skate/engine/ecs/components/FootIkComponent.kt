@@ -102,6 +102,14 @@ class FootIkComponent(
     @Transient
     var frontFootFlick: Float = 0f
 
+    /** Meters the hips sink on the board, set by gameplay: a crouch before a pop. The feet stay on the deck. */
+    @Transient
+    var deckCrouch: Float = 0f
+
+    /** [deckCrouch], smoothed. */
+    @Transient
+    var crouch: Float = 0f
+
     /** Negative (the default) takes the cycle time from the animator while it plays [pushState]. */
     @Transient
     var pushPhase: Float = -1f
@@ -165,6 +173,8 @@ class FootIkComponent(
         backFootDeckWeight = 1f
         deckLift = 0f
         frontFootFlick = 0f
+        deckCrouch = 0f
+        crouch = 0f
         pushPhase = -1f
         pushCycle = -1f
         pushStepPhase = PushStride.Phase.DECK
@@ -174,5 +184,6 @@ class FootIkComponent(
 /** Shown read-only by the inspector. */
 val FOOT_IK_RUNTIME_FIELDS = setOf(
     "legStates", "appliedWeight", "pelvisOffset", "resolvedPelvis", "speed", "frozen", "frontFootDeckWeight",
-    "backFootDeckWeight", "deckLift", "frontFootFlick", "pushPhase", "pushCycle", "pushStepPhase", "pushTiming",
+    "backFootDeckWeight", "deckLift", "frontFootFlick", "deckCrouch", "crouch",
+    "pushPhase", "pushCycle", "pushStepPhase", "pushTiming",
 )

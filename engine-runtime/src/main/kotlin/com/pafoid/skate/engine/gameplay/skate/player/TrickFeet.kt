@@ -22,7 +22,9 @@ object TrickFeet {
     fun lift(trick: TrickType?, progress: Float, tuning: TrickTuning): Float {
         val height = when (trick) {
             TrickType.KICKFLIP, TrickType.HEELFLIP -> tuning.flipFootLift
-            TrickType.SHOVE_IT, TrickType.THREE_SIXTY_SHOVE_IT -> tuning.shoveItFootLift
+            TrickType.SHOVE_IT, TrickType.THREE_SIXTY_SHOVE_IT,
+            TrickType.FRONTSIDE_SHOVE_IT, TrickType.FRONTSIDE_THREE_SIXTY_SHOVE_IT,
+            -> tuning.shoveItFootLift
             TrickType.OLLIE, null -> return 0f
         }
         val p = progress.coerceIn(0f, 1f)

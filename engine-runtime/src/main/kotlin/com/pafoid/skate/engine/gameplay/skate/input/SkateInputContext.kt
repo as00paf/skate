@@ -4,8 +4,8 @@ import com.pafoid.skate.engine.gameplay.InputContextRequest
 import com.pafoid.skate.engine.input.ContextBlocking
 
 /**
- * Above `gameplay` and consuming the sources it binds, so Shift/Ctrl/Space push, manual and ollie instead of sprinting,
- * crouching and jumping while riding.
+ * Above `gameplay` and consuming the sources it binds, so the sticks, A and X ride instead of walking, looking around
+ * and jumping.
  */
 object SkateInputContext {
     const val PRIORITY = 10

@@ -11,7 +11,7 @@ import org.joml.Vector3f
 
 enum class SkateState { IDLE, PUSH, RIDE, AIR, GRIND, MANUAL, BAIL, THROW_DOWN }
 
-/** The state requests of configs/skater.controller.json. */
+/** The state requests of configs/skater.controller.json. A trick with its own clip adds its [TrickType] name. */
 val DEFAULT_SKATE_ANIMATIONS: Map<String, String> = mapOf(
     "IDLE" to "ride_idle",
     "PUSH" to "push",
@@ -132,6 +132,8 @@ data class GrindTuning(
     var minEntrySpeed: Float = 2f,
     var minHoldSpeed: Float = 1f,
     var maxDurationSec: Float = 4f,
+    /** Newton seconds, away from the rail, when the brake drops off a grind. */
+    var dropOffImpulse: Float = 270f,
 )
 
 @Serializable

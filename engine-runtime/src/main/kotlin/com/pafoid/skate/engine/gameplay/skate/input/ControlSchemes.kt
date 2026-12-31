@@ -1,22 +1,12 @@
 package com.pafoid.skate.engine.gameplay.skate.input
-import com.pafoid.skate.engine.ecs.GameObject
-import com.pafoid.skate.engine.ecs.Scene
-import com.pafoid.skate.engine.ecs.components.SkateStateComponent
 import com.pafoid.skate.engine.gameplay.ActionPresets
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionBinding.GamepadAxis
 import com.pafoid.skate.engine.input.ActionBinding.GamepadButton
-import com.pafoid.skate.engine.input.ActionBinding.Key
-import com.pafoid.skate.engine.input.InputScheme
-import com.pafoid.skate.engine.input.InputSchemeMode
-import com.pafoid.skate.engine.input.InputSchemeTracker
-import com.pafoid.skate.engine.input.Keys
-import com.pafoid.skate.engine.ui.GameOption
 import com.pafoid.skate.engine.input.listeners.GamepadConstants as Pad
 
 enum class TrickStyle {
-    /** EA Skate: pull the right stick back, then flick it (direction and path pick the trick). */
+    /** EA's Skate: pull the right stick back, then flick it (direction and path pick the trick). */
     FLICK_IT,
     /** Session / Skater XL: pop with the back foot (right stick down), flick with the front foot; scoop = shove-it. */
     FEET,
@@ -25,34 +15,26 @@ enum class TrickStyle {
 }
 
 /**
- * The keyboard plays the same in every scheme ([ControlSchemes.keyboard]); the schemes differ on the gamepad.
+ * What the gamepad does on the board; the keyboard does not ride.
  * @param gestures string key of the stick move that does an action the scheme binds to no gamepad button
- * @param stickPushBrake the left stick forward pushes and back brakes (no push or brake button on the gamepad)
+ * @param stickPushBrake the left stick forward pushes and back brakes (no push or brake button)
+ * @param mirrorGoofy left and right on the trick stick swap for a goofy rider: a kickflip is flicked over the toes
  */
 data class ControlScheme(
     val id: String,
-    /** E.g. "Controls: Flick-it". */
-    val labelKey: String,
     val style: TrickStyle,
     val bindings: Map<String, List<ActionBinding>>,
     val stickPushBrake: Boolean = false,
     val tricks: TrickInputSettings = TrickInputSettings(),
     val gestures: Map<String, String> = emptyMap(),
+    val mirrorGoofy: Boolean = false,
 )
 
 object ControlSchemes {
-    val keyboard: Map<String, List<ActionBinding>> = mapOf(
-        SkateActions.PUSH to listOf(Key(Keys.W)),
-        SkateActions.BRAKE to listOf(Key(Keys.S)),
-        SkateActions.STEER to listOf(Key(Keys.A, -1f), Key(Keys.D)),
-        SkateActions.OLLIE to listOf(Key(Keys.SPACE)),
-        SkateActions.FLIP to listOf(Key('J'.code)),
-        SkateActions.MANUAL to listOf(Key(Keys.LEFT_CONTROL)),
-    )
-
     /** Stick up reads negative raw, so -1. */
-    private val leftStick = mapOf(
-        SkateActions.STEER to listOf(GamepadAxis(Pad.AXIS_LEFT_X)),
+    private val steerStick = mapOf(SkateActions.STEER to listOf(GamepadAxis(Pad.AXIS_LEFT_X)))
+
+    private val leftStick = steerStick + mapOf(
         SkateActions.LEAN to listOf(GamepadAxis(Pad.AXIS_LEFT_Y, -1f)),
     )
 
@@ -66,14 +48,20 @@ object ControlSchemes {
         SkateActions.BRAKE to listOf(GamepadButton(Pad.BUTTON_B)),
     )
 
-    /** Keyboard bindings first, then the gamepad's. */
-    private fun withKeyboard(pad: Map<String, List<ActionBinding>>): Map<String, List<ActionBinding>> =
-        (keyboard.keys + pad.keys).associateWith { keyboard[it].orEmpty() + pad[it].orEmpty() }
+    /** Which button pushes with which foot. */
+    private val pushFeet = mapOf(
+        SkateActions.PUSH to listOf(GamepadButton(Pad.BUTTON_A)),
+        SkateActions.PUSH_LEFT to listOf(GamepadButton(Pad.BUTTON_X)),
+    )
 
-    /** Left stick steers and leans, right stick pops every trick, half pulled it manuals; A pushes, B brakes. */
+    /**
+     * The scheme of the game, EA's Skate: the left stick steers, the right stick crouches, pops every trick, manuals
+     * half pulled and balances; A and X push, B brakes and drops off a grind.
+     */
     val FLICK_IT = ControlScheme(
-        id = "flick_it", labelKey = "controls.flick_it", style = TrickStyle.FLICK_IT,
-        bindings = withKeyboard(pushBrake + leftStick + trickStick),
+        id = "flick_it", style = TrickStyle.FLICK_IT,
+        bindings = pushBrake + pushFeet + trickStick + steerStick,
+        mirrorGoofy = true,
         tricks = TrickInputSettings(flick = FlickSettings(windowSec = 0.45f)),
         gestures = mapOf(
             SkateActions.OLLIE to "gesture.right_down_up",
@@ -82,16 +70,14 @@ object ControlSchemes {
         ),
     )
 
-    /** Left stick = front foot, right = back foot, the triggers turn; A pushes, B brakes. */
+    /** Not offered to the player. Left stick = front foot, right = back foot, the triggers turn; A pushes, B brakes. */
     val FEET = ControlScheme(
-        id = "feet", labelKey = "controls.feet", style = TrickStyle.FEET,
-        bindings = withKeyboard(
-            pushBrake + trickStick + mapOf(
-                SkateActions.STEER to listOf(GamepadAxis(Pad.AXIS_LEFT_TRIGGER, -1f), GamepadAxis(Pad.AXIS_RIGHT_TRIGGER)),
-                SkateActions.FRONT_X to listOf(GamepadAxis(Pad.AXIS_LEFT_X)),
-                SkateActions.FRONT_Y to listOf(GamepadAxis(Pad.AXIS_LEFT_Y, -1f)),
-                SkateActions.MANUAL to listOf(GamepadButton(Pad.BUTTON_LB)),
-            ),
+        id = "feet", style = TrickStyle.FEET,
+        bindings = pushBrake + trickStick + mapOf(
+            SkateActions.STEER to listOf(GamepadAxis(Pad.AXIS_LEFT_TRIGGER, -1f), GamepadAxis(Pad.AXIS_RIGHT_TRIGGER)),
+            SkateActions.FRONT_X to listOf(GamepadAxis(Pad.AXIS_LEFT_X)),
+            SkateActions.FRONT_Y to listOf(GamepadAxis(Pad.AXIS_LEFT_Y, -1f)),
+            SkateActions.MANUAL to listOf(GamepadButton(Pad.BUTTON_LB)),
         ),
         tricks = TrickInputSettings(flick = FlickSettings(windowSec = 0.45f)),
         gestures = mapOf(
@@ -100,15 +86,13 @@ object ControlSchemes {
         ),
     )
 
-    /** A ollies on release, X + left stick flips in the air; the left stick pushes and brakes. */
+    /** Not offered to the player. A ollies on release, X + left stick flips in the air, left stick pushes. */
     val BUTTONS = ControlScheme(
-        id = "buttons", labelKey = "controls.buttons", style = TrickStyle.BUTTONS,
-        bindings = withKeyboard(
-            leftStick + mapOf(
-                SkateActions.OLLIE to listOf(GamepadButton(Pad.BUTTON_A)),
-                SkateActions.FLIP to listOf(GamepadButton(Pad.BUTTON_X)),
-                SkateActions.MANUAL to listOf(GamepadButton(Pad.BUTTON_LB)),
-            ),
+        id = "buttons", style = TrickStyle.BUTTONS,
+        bindings = leftStick + mapOf(
+            SkateActions.OLLIE to listOf(GamepadButton(Pad.BUTTON_A)),
+            SkateActions.FLIP to listOf(GamepadButton(Pad.BUTTON_X)),
+            SkateActions.MANUAL to listOf(GamepadButton(Pad.BUTTON_LB)),
         ),
         stickPushBrake = true,
         gestures = mapOf(
@@ -129,43 +113,11 @@ object ControlSchemes {
     }
 }
 
-/** Chosen and saved through the pause menu, which shows both options only over a scene with a skater. */
+/** The scheme of the riders that name none of their own; the game offers no choice. */
 object SkateControls {
     @Volatile
     var scheme: ControlScheme = ControlSchemes.DEFAULT
         private set
-
-    const val OPTION_ID = "skate.controls"
-
-    /** Each click picks the next scheme and saves it. */
-    fun option(): GameOption = GameOption(
-        id = OPTION_ID,
-        values = ControlSchemes.all.map { it.id },
-        default = ControlSchemes.DEFAULT.id,
-        labelKey = { id -> (ControlSchemes.byId(id) ?: ControlSchemes.DEFAULT).labelKey },
-        apply = ::select,
-    ).also { it.shownIn = ::hasSkater }
-
-    const val DEVICE_OPTION_ID = "skate.inputDevice"
-
-    /** The template reads the keyboard or the gamepad, never both. Auto follows the last used device. */
-    fun deviceOption(tracker: InputSchemeTracker): GameOption = GameOption(
-        id = DEVICE_OPTION_ID,
-        values = InputSchemeMode.entries.map { it.id },
-        default = InputSchemeMode.AUTO.id,
-        labelKey = { id ->
-            val mode = InputSchemeMode.byId(id)
-            if (mode != InputSchemeMode.AUTO) "input.${mode.id}"
-            else if (tracker.active == InputScheme.GAMEPAD) "input.auto.gamepad" else "input.auto.keyboard"
-        },
-        apply = { tracker.mode = InputSchemeMode.byId(it) },
-    ).also { it.shownIn = ::hasSkater }
-
-    /** True when an object of [scene] has a [SkateStateComponent]: a game without skating gets no skate options. */
-    fun hasSkater(scene: Scene): Boolean = hasSkaterIn(scene)
-
-    private fun hasSkaterIn(node: GameObject): Boolean =
-        node.getComponent<SkateStateComponent>() != null || node.children.any(::hasSkaterIn)
 
     /** Unknown ids give the default; the skate actions are redefined on the next frame. */
     fun select(id: String?) {

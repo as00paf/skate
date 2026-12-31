@@ -4,16 +4,20 @@ import com.pafoid.skate.editor.operations.OpResult
 import com.pafoid.skate.editor.operations.ProjectLifecycleOps
 import com.pafoid.skate.editor.operations.ScenePlayer
 import com.pafoid.skate.editor.operations.emptyHeadlessEditorSession
+import com.pafoid.skate.engine.assets.Assets
+import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 import com.pafoid.skate.engine.ecs.components.EquipmentComponent
 import com.pafoid.skate.engine.ecs.components.InventoryComponent
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.systems.InputSystem
 import com.pafoid.skate.engine.events.InventoryRequest
 import com.pafoid.skate.engine.gameplay.skate.items.SkateItems
 import com.pafoid.skate.engine.input.InputTimeline
 import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.engine.ui.ActionPlaceholders
 import com.pafoid.skate.engine.ui.UIElementComponent
 import com.pafoid.skate.engine.ui.UITextComponent
 import kotlinx.serialization.json.buildJsonObject
@@ -25,6 +29,8 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
+import java.io.File
+import java.util.Properties
 import kotlin.io.path.createTempDirectory
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -74,26 +80,73 @@ class SkateNewPlayerTest {
     }
 
     @Test
-    fun GettingOnTheBoard_AndATrick_ShowsItsName_WithKeysAndWithAGamepad() {
-        val keys = listOf(
+    fun ANewPlayer_LandsAKickflipAndAnOllie_DoingOnlyWhatThePanelSays() {
+        val panel = panel(listOf("""{"t": 0.1, "code": "pad.back", "tap": true}"""))
+        fun input(line: String) = panel.getValue(line).substringBefore("   ")
+        fun button(name: String) = "pad.${name.trim().lowercase()}"
+        fun ride(move: String): List<String> {
+            val words = Regex("""Right Stick (\S+), then (\S+)""").matchEntire(move)
+            val (from, to) = requireNotNull(words) { "the panel says '$move'" }.destructured
+            return listOf(
+                """{"t": 0.5, "code": "${button(input("board"))}", "tap": true}""",
+                """{"t": 1.5, "code": "${button(input("push").substringBefore("/"))}", "press": true}""",
+                """{"t": 3, "code": "${button(input("push").substringBefore("/"))}", "press": false}""",
+            ) + stick(3.2f, from) + stick(3.4f, from, held = false) + stick(3.4f, to) + stick(3.6f, to, held = false)
+        }
+        assertEquals(setOf("trick.kickflip"), trickLanded(ride(input("kickflip"))))
+        assertEquals(setOf("trick.ollie"), trickLanded(ride(input("ollie"))))
+    }
+
+    private fun stick(t: Float, direction: String, held: Boolean = true): List<String> = direction.split("-").map {
+        val axis = mapOf(
+            "up" to "axis.right_y.neg", "down" to "axis.right_y.pos",
+            "left" to "axis.right_x.neg", "right" to "axis.right_x.pos",
+        ).getValue(it)
+        """{"t": $t, "code": "$axis", "value": ${if (held) 1 else 0}}"""
+    }
+
+    private fun panel(input: List<String>): Map<String, String> {
+        var lines = emptyMap<String, String>()
+        val projectTexts = dir.walkTopDown().first { it.name == ProjectLayout.STRINGS_FILE }
+        val texts = Properties()
+        listOf(File(Assets.Strings.GAME_STRINGS, "hud.properties"), projectTexts)
+            .forEach { it.reader().use(texts::load) }
+        play(1f, input) { frame, scene ->
+            if (frame != 40) return@play
+            val engine = session.playEngine().engine
+            val placeholders = ActionPlaceholders(
+                { engine.systemManager.getSystem<InputSystem>()?.actionMap }, { engine.inputSchemes.active },
+                texts::getProperty,
+            )
+            lines = SkateGameTemplate.instructions.allLines.associate { line ->
+                val key = scene.named(Instructions.lineName(line.id)).requireComponent<UITextComponent>().key
+                line.id to placeholders.expand(texts.getValue(placeholders.keyFor(key)).toString())
+            }
+        }
+        return lines
+    }
+
+    @Test
+    fun OnTheBoard_ThePlayerIsToldToPlugInAGamepad_UnlessOneIs_EvenWhenTheKeyboardWasUsedLast() {
+        fun told(input: List<String>): Set<Int> {
+            val frames = mutableSetOf<Int>()
+            play(3f, input) { frame, scene ->
+                if (shown(scene, SkateHud.GAMEPAD_LABEL) == SkateHud.GAMEPAD_NEEDED) frames += frame
+            }
+            return frames
+        }
+        val onAndOff = listOf(
             """{"t": 0.5, "code": "key.e", "tap": true}""",
-            """{"t": 1.5, "code": "key.w", "press": true}""",
-            """{"t": 3, "code": "key.w", "press": false}""",
-            """{"t": 3.2, "code": "key.space", "press": true}""",
-            """{"t": 3.6, "code": "key.space", "press": false}""",
-            """{"t": 3.65, "code": "key.j", "tap": true}""",
+            """{"t": 2.5, "code": "key.e", "tap": true}""",
         )
-        assertEquals(setOf("trick.kickflip"), trickLanded(keys))
-        val gamepad = listOf(
+        val shown = told(onAndOff)
+        assertTrue(shown.containsAll((45..140).toList()), "while on the board: $shown")
+        assertTrue(shown.none { it < 28 || it > 165 }, "not on foot: $shown")
+        val keysLast = listOf(
             """{"t": 0.5, "code": "pad.y", "tap": true}""",
-            """{"t": 1.5, "code": "pad.a", "press": true}""",
-            """{"t": 3, "code": "pad.a", "press": false}""",
-            """{"t": 3.2, "code": "axis.right_y.pos", "value": 1}""",
-            """{"t": 3.4, "code": "axis.right_y.pos", "value": 0}""",
-            """{"t": 3.4, "code": "axis.right_y.neg", "value": 1}""",
-            """{"t": 3.6, "code": "axis.right_y.neg", "value": 0}""",
+            """{"t": 1.5, "code": "key.w", "tap": true}""",
         )
-        assertEquals(setOf("trick.ollie"), trickLanded(gamepad))
+        assertEquals(emptySet<Int>(), told(keysLast))
     }
 
     @Test

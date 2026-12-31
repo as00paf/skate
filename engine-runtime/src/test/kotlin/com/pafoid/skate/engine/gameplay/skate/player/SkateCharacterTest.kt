@@ -6,10 +6,13 @@ import com.pafoid.skate.engine.ecs.components.SkateTrickInputComponent
 import com.pafoid.skate.engine.gameplay.CharacterConfigs
 import com.pafoid.skate.engine.gameplay.CharacterInput
 import com.pafoid.skate.engine.gameplay.skate.input.FakeActions
+import com.pafoid.skate.engine.gameplay.skate.input.SkateActions
 import com.pafoid.skate.engine.gameplay.skate.prefabs.Skater
+import com.pafoid.skate.engine.gameplay.skate.skateboard.PreferredStance
 import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.testing.orFail
 import org.joml.Vector2f
+import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -226,6 +229,28 @@ class SkateCharacterTest {
         assertEquals(0f, params.getFloat("airTime"))
         val animation = SkateCharacter.components(cfg).filterIsInstance<com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent>().single()
         assertEquals(cfg.blendTimes, animation.blendTimes)
+    }
+
+    @Test
+    fun Skate_BrakingDropsOffAGrind_ToTheSteeredSide_ElseInFrontOfTheRider_AndDoesNotLockBack() {
+        fun drop(steer: Float, stance: PreferredStance): Vector3f {
+            val b = mounted()
+            b.skate.preferredStance = stance
+            b.step(input(speed = 3f))
+            assertEquals("GRIND", b.step(input(speed = 3f, rail = true)))
+            val brake = FakeActions(down = setOf(SkateActions.BRAKE), values = mapOf(SkateActions.STEER to steer))
+            val onRail = input(speed = 3f, rail = true, velocityYaw = 0f).copy(actions = brake)
+            val motion = b.update(onRail, dt)
+            assertEquals("AIR", motion.state)
+            assertEquals("AIR", b.step(onRail.copy(grounded = false, verticalSpeed = -1f)), "no lock while braking")
+            return motion.impulse ?: error("no push off the rail")
+        }
+        val right = -cfg.grind.dropOffImpulse
+        assertEquals(right, drop(1f, PreferredStance.REGULAR).x, 0.1f)
+        assertEquals(-right, drop(-1f, PreferredStance.REGULAR).x, 0.1f)
+        assertEquals(right, drop(0f, PreferredStance.REGULAR).x, 0.1f)
+        assertEquals(-right, drop(0f, PreferredStance.GOOFY).x, 0.1f)
+        assertTrue(drop(0f, PreferredStance.GOOFY).y > 0f)
     }
 
     @Test

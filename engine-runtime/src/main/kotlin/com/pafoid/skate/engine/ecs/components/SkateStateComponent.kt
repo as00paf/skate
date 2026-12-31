@@ -57,7 +57,7 @@ class SkateStateComponent(
     var surfaceResponse: SurfaceResponseTuning = SurfaceResponseTuning(),
     /** In `Assets/Data/`; blank = built-in humanoid. */
     override var skeletonConfig: String = "",
-    /** Controller state request per [SkateState] name. */
+    /** Controller state request per [SkateState] name, or per [TrickType] name for a trick with its own clip. */
     var animations: Map<String, String> = DEFAULT_SKATE_ANIMATIONS,
 ) : Component(), WritesAnimationParameters, ProvidesSkeletonConfig, CarriesByStance {
 
@@ -112,6 +112,10 @@ class SkateStateComponent(
     @Transient var ollie: Boolean = false
     @Transient val move: Vector2f = Vector2f()
     @Transient var requestedTrick: TrickType? = null
+
+    /** What was asked with the pop: its clip plays through the jump. */
+    @Transient var popTrick: TrickType? = null
+
     /** Null when none, e.g. rolled off a ledge. */
     @Transient var trick: TrickType? = null
     @Transient var trickTime: Float = 0f
@@ -130,8 +134,8 @@ class SkateStateComponent(
     val acrossTravel: Boolean
         get() = landingErrorDeg >= tricks.boardslideMinDeg && landingErrorDeg <= 180f - tricks.boardslideMinDeg
 
-    /** Falling or rolling onto the grindable edge fast enough. */
-    val canLockGrind: Boolean get() = nearGrindable && speed >= grind.minEntrySpeed && verticalSpeed <= 0f
+    /** Falling or rolling onto the grindable edge fast enough; braking keeps off it. */
+    val canLockGrind: Boolean get() = nearGrindable && !brakeHeld && speed >= grind.minEntrySpeed && verticalSpeed <= 0f
 
     val softenedImpact: Float get() = SkateSurfaceResponse.landingImpact(fallSpeed, responseSurface, surfaceResponse)
 
@@ -175,6 +179,7 @@ class SkateStateComponent(
         ollie = false
         move.zero()
         requestedTrick = null
+        popTrick = null
         trick = null
         trickTime = 0f
         popFlick.stop()
