@@ -55,7 +55,7 @@ class CharacterBodyGameplayTest {
         }
     }
 
-    private fun rig(backend: PhysicsBackend): Rig {
+    private fun rig(backend: PhysicsBackend, floorType: BodyType = BodyType.Static): Rig {
         val world = PhysicsBackends.create(backend).also { worlds += it }
         val physics = PhysicsSystem(mockk(relaxed = true), null, world)
         val cameras = mockk<CameraManager>(relaxed = true).also { every { it.camera } returns CameraComponent() }
@@ -77,7 +77,7 @@ class CharacterBodyGameplayTest {
             .addComponent(LocomotionComponent())
         val floor = GameObject("Floor")
             .addComponent(Transform(Vector3f(0f, -0.5f, 0f)))
-            .addComponent(RigidBody3D(0f, BodyType.Static))
+            .addComponent(RigidBody3D(if (floorType == BodyType.Static) 0f else 100f, floorType))
             .addComponent(BoxCollider3D(Vector3f(30f, 0.5f, 30f)))
         val scene = Scene().apply {
             addComponent(ScenePhysicsComponent())
@@ -130,6 +130,35 @@ class CharacterBodyGameplayTest {
         assertEquals(LocomotionComponent().jumpHeight, top, 0.15f, "$backend: a held jump peaks at the jump height (GPL-80)")
         assertEquals(0f, r.feet.y, 0.08f, "$backend: landed")
         assertTrue(r.ground.ground.standing, "$backend: standing again")
+    }
+
+    @ParameterizedTest
+    @EnumSource(PhysicsBackend::class, names = ["SIMPLE"], mode = EnumSource.Mode.EXCLUDE)
+    fun `on a moving platform the walker idles, walks at its own speed and jumps in place`(backend: PhysicsBackend) {
+        val r = rig(backend, BodyType.Kinematic)
+        val floor = r.scene.children.first { it.name == "Floor" }.requireComponent<RigidBody3D>()
+        floor.linearVelocity = Vector3f(3f, 0f, 0f)
+        val place = { Vector3f(r.feet).sub(floor.getWorldPosition()) }
+        val stand = place()
+        r.run(3f) { assertEquals(LocomotionState.IDLE, r.locomotion.state, "$backend: the ride is not a walk") }
+        assertEquals(0f, place().distance(stand), 0.02f, "$backend: idles where it stood")
+
+        var press = true
+        var top = 0f
+        r.run(2f) {
+            r.input.jumpPressed = press
+            r.input.jumpHeld = true
+            press = false
+            top = maxOf(top, r.feet.y)
+        }
+        assertTrue(top > 0.5f, "$backend: jumped $top m")
+        assertEquals(0f, place().distance(stand), 0.06f, "$backend: lands where it left the platform")
+
+        r.input.digitalMove = true
+        r.input.moveDirection.set(0f, 1f)
+        r.run(2f)
+        assertEquals(r.locomotion.walkSpeed, r.speed, 0.35f, "$backend: walks at its own speed on it")
+        assertEquals(stand.x, place().x, 0.1f, "$backend: walks straight across it")
     }
 
     private fun walkSpeedWith(backend: PhysicsBackend, vararg stats: String): Float {

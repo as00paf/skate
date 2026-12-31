@@ -13,6 +13,11 @@ import com.pafoid.skate.engine.events.AiTargetSpotted
 import com.pafoid.skate.engine.events.AttackRequest
 import com.pafoid.skate.engine.events.AttackResolved
 import com.pafoid.skate.engine.events.BreathChanged
+import com.pafoid.skate.engine.events.CharacterGroundedChanged
+import com.pafoid.skate.engine.events.CharacterMoveRefused
+import com.pafoid.skate.engine.events.CharacterPostureChanged
+import com.pafoid.skate.engine.events.CharacterSwimChanged
+import com.pafoid.skate.engine.events.CharacterTraversalChanged
 import com.pafoid.skate.engine.events.ContainerOpened
 import com.pafoid.skate.engine.events.DamagedEvent
 import com.pafoid.skate.engine.events.DiedEvent
@@ -33,6 +38,7 @@ import com.pafoid.skate.engine.events.NoiseEvent
 import com.pafoid.skate.engine.events.SwimDived
 import com.pafoid.skate.engine.events.SwimSurfaced
 import com.pafoid.skate.engine.events.TrickCompleted
+import com.pafoid.skate.engine.gameplay.CharacterPosture
 import com.pafoid.skate.engine.gameplay.achievements.AchievementDefinition
 import com.pafoid.skate.engine.gameplay.achievements.AchievementProgressed
 import com.pafoid.skate.engine.gameplay.achievements.AchievementUnlocked
@@ -50,6 +56,9 @@ import com.pafoid.skate.engine.gameplay.quests.QuestObjectiveCompleted
 import com.pafoid.skate.engine.gameplay.quests.QuestObjectiveProgressed
 import com.pafoid.skate.engine.gameplay.quests.QuestStarted
 import com.pafoid.skate.engine.gameplay.stats.StatChanged
+import com.pafoid.skate.engine.gameplay.swim.SwimState
+import com.pafoid.skate.engine.gameplay.traversal.MoveRefusalReason
+import com.pafoid.skate.engine.gameplay.traversal.TraversalState
 import com.pafoid.skate.engine.gameplay.weapons.AmmoChanged
 import com.pafoid.skate.engine.gameplay.weapons.FlashWentOff
 import com.pafoid.skate.engine.gameplay.weapons.WeaponDryFire
@@ -126,6 +135,11 @@ class GameplayEventHostsTest {
         BreathChanged(hero, fraction = 0.25f, warning = true),
         SwimSurfaced(hero),
         SwimDived(hero, diveIn = true),
+        CharacterTraversalChanged(hero, TraversalState.NONE, TraversalState.VAULT),
+        CharacterPostureChanged(hero, CharacterPosture.STAND, CharacterPosture.CROUCH),
+        CharacterSwimChanged(hero, SwimState.NONE, SwimState.TREAD),
+        CharacterGroundedChanged(hero, grounded = true),
+        CharacterMoveRefused(hero, TraversalState.GRAB, MoveRefusalReason.TOO_HIGH),
         NoiseEvent(a, loudness = 8.5f, source = hero),
         AiStateChanged(rival, AiState.IDLE, AiState.CHASE),
         AiTargetSpotted(rival, hero),

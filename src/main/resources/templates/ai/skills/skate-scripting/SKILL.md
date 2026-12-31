@@ -38,6 +38,8 @@ ctx.reloadCount says how many times it happened. In the `.kts` file, the script 
 | The weather | `ctx.scene.clouds?.transitionTo("CLOUDY", 20f)` eases the clouds to a preset (`CLEAR_DAY`, `CLOUDY`, `FOGGY`, `SUNSET`) in 20 seconds, `applyPreset` at once; null when the scene root has no Cloud Layer |
 | Player input | `ctx.input.action("game.move_x")` (-1 to 1), `ctx.input.isActionDown`, `ctx.input.wasActionPressed`; local multiplayer (one gamepad each, keyboard single-player only): `ctx.input.player(1).action(...)`, `.isConnected`, `ctx.input.playerCount` |
 | A prop that breaks | `ctx.events.on("physics.fractured") { e -> val b = e as ScriptBreak }`, once per prop with a Destructible: `b.target`, `b.attacker` (null when nobody is known), `b.point`, `b.impulse`, `b.surface`. `ScriptDestructible.broken` (Lua, TypeScript: `"Destructible"`) reads one prop at any time. Do not test `visible` for it |
+| What a character is doing | `ScriptCharacter` (Lua, TypeScript: `"Character"`): `traversal` (`NONE`, `VAULT`, `HANG`...), `posture` (`STAND`, `CROUCH`, `CRAWL`, `SLIDE`, `BALANCE`), `swim` (`NONE`, `TREAD`...), `grounded`. Each change is told once: `ctx.events.on("character.traversal") { e -> val c = e as Map<*, *> }` with `c["character"]`, `c["from"]`, `c["to"]`; also `character.posture`, `character.swim`, and `character.grounded` (with `grounded`) |
+| Why a move did not start | `ctx.events.on("character.move_refused")` with `character`, `move` (`GRAB`, `VAULT`...) and `reason`: `TOO_HIGH`, `TOO_FAR`, `TOO_CLOSE`, `ANGLE`, `TOO_DEEP`, `TOO_NARROW`, `TOO_SLOW`, `NO_LANDING`, `NO_HEADROOM`, `BLOCKED`, `OUT_OF_REACH` |
 | Physics queries | `ctx.physics.raycastHit(from, to)`, `ctx.physics.overlapBox(center, halfExtents)` (see `skate-physics`) |
 | Talk to other scripts | `ctx.events.emit("score.changed", 10)`, `ctx.events.on("score.changed") { payload -> }` |
 | Time | `ctx.time.elapsed`, `ctx.time.deltaTime` |
@@ -112,8 +114,8 @@ a string key (`skate-game-ui`). Write the script file directly or with `script.s
 
 - **Find once, use often**: look entities up in `onCreate` when they never change; `ctx.scene.find` walks the
   scene.
-- **Moving things**: set `transform.position` for kinematic or non-physics objects; for a Rigid Body set
-  `linearVelocity` (or `teleport`) in `onFixedUpdate`, never its position, or physics fights you.
+- **Moving things**: set `transform.position` for objects without a Rigid Body; for one with a Rigid Body,
+  `Kinematic` ones too, set `linearVelocity` (or `teleport`) in `onFixedUpdate`: its position is overwritten.
 - **Fixed steps**: a frame can have several `onFixedUpdate` calls or none, so read `wasActionPressed` in
   `onUpdate` and keep the result in a top-level `var` for the next fixed step.
 - **Timers**: count `dt` down in a top-level `var`, or compare against `ctx.time.elapsed`.

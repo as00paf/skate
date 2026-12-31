@@ -14,6 +14,18 @@ internal val GAMEPLAY_FACADE_DOCS = mapOf(
     "ScriptRagdoll.recover" to
         "Back to ANIMATED at the entity's own position (teleport its body first); false when already " +
         "animated.",
+    "ScriptCharacter.traversal" to
+        "The traversal move: NONE, VAULT, GRAB, HANG, SHIMMY, CLIMB_UP, DROP, STEP_UP, WALL_CLIMB, LADDER, WALL_RUN, " +
+        "POLE, BARS, SWING or WALL_RUN_SIDE. The event character.traversal tells when it changes.",
+    "ScriptCharacter.posture" to
+        "STAND, CROUCH, CRAWL, SLIDE or BALANCE on foot, else STAND. The event character.posture tells when it " +
+        "changes.",
+    "ScriptCharacter.swim" to
+        "NONE out of the water, else TREAD, SURFACE_SWIM, DIVE, UNDER_IDLE, UNDER_SWIM, SURFACING or DIVE_IN. The " +
+        "event character.swim tells when it changes.",
+    "ScriptCharacter.grounded" to
+        "True on the ground, on foot or riding; false in the air, in a traversal move and while swimming. The event " +
+        "character.grounded tells when it changes.",
     "ScriptDestructible.broken" to
         "True once the prop broke, in this run or in the save it was loaded from. The event physics.fractured " +
         "tells when.",

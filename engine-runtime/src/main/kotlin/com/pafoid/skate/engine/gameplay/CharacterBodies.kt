@@ -71,6 +71,7 @@ object CharacterBodies {
         }
     }
 
+    /** A kinematic body gets no velocity: it would move on from [position] by it in the next step. */
     fun place(body: IPhysicsBody3D, position: Vector3f, rotation: Quaternionf?, velocity: Vector3f, stop: Boolean = false) {
         when (body) {
             is CharacterBody3D -> {
@@ -81,7 +82,7 @@ object CharacterBodies {
             is RigidBody3D -> {
                 body.rawBody?.setLocation(Vector3f(position))
                 rotation?.let(body::setRotation)
-                body.linearVelocity = Vector3f(velocity)
+                body.linearVelocity = if (body.rawBody?.isKinematic == true) Vector3f() else Vector3f(velocity)
                 if (stop) body.angularVelocity = Vector3f()
             }
             else -> Unit

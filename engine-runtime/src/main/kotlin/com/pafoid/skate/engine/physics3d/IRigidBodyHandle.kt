@@ -39,6 +39,9 @@ interface IRigidBodyHandle {
     /** Enables swept (continuous) collision detection so fast bodies do not tunnel through thin geometry. */
     fun setContinuousCollision(motionThreshold: Float, sweptRadius: Float)
     var isKinematic: Boolean
+
+    /** False for a body that only goes where it is placed: its velocities say nothing about the next step. */
+    val movesByVelocity: Boolean get() = true
     var linearVelocity: Vector3f
     var angularVelocity: Vector3f
     fun setDamping(linear: Float, angular: Float)

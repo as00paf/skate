@@ -85,6 +85,7 @@ class TraversalStep(internal val queries: ScenePhysicsQueries) {
     /** A body moved away from the move (a teleport) ends it. */
     fun update(c: TraversalComponent, body: TraversalBody, input: TraversalInput, dt: Float): TraversalEvent {
         c.regrabIn = (c.regrabIn - dt).coerceAtLeast(0f)
+        c.refusal = null
         val placed = c.placedFeet
         if (c.active && placed != null && placed.distance(body.feet) > TELEPORT_DISTANCE) return finish(c, body, null, null)
         val event = when (c.state) {
@@ -97,6 +98,7 @@ class TraversalStep(internal val queries: ScenePhysicsQueries) {
             TraversalState.BARS, TraversalState.SWING, TraversalState.WALL_RUN_SIDE -> airHold(c, body, input, dt)
             TraversalState.NONE -> idle(c, body, input)
         }
+        if (event == TraversalEvent.STARTED) c.refusal = null
         c.placedFeet = if (c.active) Vector3f(body.feet) else null
         return event
     }
@@ -119,7 +121,7 @@ class TraversalStep(internal val queries: ScenePhysicsQueries) {
         if (c.wallRun && input.jumpPressed && input.speed >= c.climbTuning.wallRunSpeed) {
             wallRunEdge(c, feet, input, sensor.bands)?.let { if (startWallRun(c, body, input, it) == TraversalEvent.STARTED) return TraversalEvent.STARTED }
         }
-        return when {
+        val event = when {
             reading?.move == TraversalMove.VAULT && c.vault && wants(c, input) -> startVault(c, body, input, reading, sensor.bands)
             reading?.move == TraversalMove.LEDGE && c.ledge && input.jumpPressed -> startGrab(c, body, input, reading)
             reading?.move == TraversalMove.STEP && c.stepUp && reading.height >= c.climbTuning.stepUpMinHeight &&
@@ -129,6 +131,10 @@ class TraversalStep(internal val queries: ScenePhysicsQueries) {
                 startClimbUp(c, body, input, c.lastReading, overBox = true)
             else -> TraversalEvent.NONE
         }
+        if (event == TraversalEvent.NONE && input.jumpPressed && c.refusal == null) {
+            refuseAhead(c, feet, input) { wallRunEdge(c, feet, input, sensor.bands) }
+        }
+        return event
     }
 
     /** Not under `regrabDelay` after the last move ended, so letting go does not catch the same edge again. */
@@ -195,13 +201,13 @@ class TraversalStep(internal val queries: ScenePhysicsQueries) {
         val clip = clipOf(c, TraversalState.STEP_UP.name, MoveClips.STEP_UP)
         val plan = ClimbPlanner.stepUp(body.feet, input.forward, input.speed, reading, clip, c.climbTuning, c.ledgeTuning, queries, input.layerMask, input.exclude)
             ?: return TraversalEvent.NONE
-        return startFollowing(c, body, TraversalState.STEP_UP, plan)
+        return startFollowing(c, body, TraversalState.STEP_UP, plan, input)
     }
 
     private fun startWallRun(c: TraversalComponent, body: TraversalBody, input: TraversalInput, reading: TraversalResult): TraversalEvent {
         val clip = clipOf(c, TraversalState.WALL_RUN.name, MoveClips.WALL_RUN)
         val plan = ClimbPlanner.wallRun(body.feet, reading.edge, reading.wallNormal, reading.gameObject, clip, c.climbTuning, c.ledgeTuning, queries, input.layerMask, input.exclude)
-        val event = startFollowing(c, body, TraversalState.WALL_RUN, plan)
+        val event = startFollowing(c, body, TraversalState.WALL_RUN, plan, input)
         if (event == TraversalEvent.STARTED) {
             val normal = Vector3f(reading.wallNormal).setComponent(1, 0f).normalize()
             c.hold = LedgeHold(Vector3f(reading.edge), normal, LedgePlanner.rightOf(Vector3f(normal).negate()), -1f, 1f, 0f, reading.gameObject)
@@ -209,8 +215,12 @@ class TraversalStep(internal val queries: ScenePhysicsQueries) {
         return event
     }
 
-    private fun startFollowing(c: TraversalComponent, body: TraversalBody, state: TraversalState, plan: ClimbPlanner.Plan): TraversalEvent {
+    private fun startFollowing(
+        c: TraversalComponent, body: TraversalBody, state: TraversalState, plan: ClimbPlanner.Plan,
+        input: TraversalInput,
+    ): TraversalEvent {
         c.lastClimbRefusal = plan.refusal
+        c.refuse(state, plan.refusal?.reason, input)
         val move = plan.move ?: return TraversalEvent.REFUSED
         c.move = move
         c.state = state
@@ -251,6 +261,7 @@ class TraversalStep(internal val queries: ScenePhysicsQueries) {
             ?.let { VaultPath.of(it, c.vaultTuning) }?.let(::planned)?.takeIf { it.plan != null }
         val result = onClip ?: planned(VaultPath.builtIn(c.vaultTuning, bands))
         c.lastRefusal = result.refusal
+        c.refuse(TraversalState.VAULT, result.refusal?.reason, input)
         val plan = result.plan ?: return TraversalEvent.REFUSED
         c.plan = plan
         c.state = TraversalState.VAULT
@@ -263,6 +274,7 @@ class TraversalStep(internal val queries: ScenePhysicsQueries) {
     private fun startGrab(c: TraversalComponent, body: TraversalBody, input: TraversalInput, reading: TraversalResult): TraversalEvent {
         val grab = LedgePlanner.grab(body.feet, reading, c.ledgeTuning, queries, input.layerMask, input.exclude)
         c.lastLedgeRefusal = grab.refusal
+        c.refuse(TraversalState.GRAB, grab.refusal?.reason, input)
         val hold = grab.hold ?: return TraversalEvent.REFUSED
         c.hold = hold
         c.path = grab.path
@@ -278,14 +290,16 @@ class TraversalStep(internal val queries: ScenePhysicsQueries) {
      * CLIMB_UP from where the swimmer is (no grab or hang). NONE without an edge, REFUSED when blocked: the caller hops.
      */
     fun climbOut(c: TraversalComponent, body: TraversalBody, input: TraversalInput, minHeight: Float, maxHeight: Float): TraversalEvent {
+        c.refusal = null
         if (!c.climbOut || c.active) return TraversalEvent.NONE
         val bands = c.bands.sanitized().also {
             it.vaultMaxHeight = it.stepMaxHeight
             it.ledgeMaxHeight = maxOf(it.ledgeMaxHeight, maxHeight)
         }
-        val reading = TraversalSensor(probes, bands).sense(body.feet, input.forward, layerMask = input.layerMask, exclude = input.exclude)
-            ?: return TraversalEvent.NONE
-        if (reading.move != TraversalMove.LEDGE) return TraversalEvent.NONE
+        val sensor = TraversalSensor(probes, bands)
+        val reading = sensor.sense(body.feet, input.forward, layerMask = input.layerMask, exclude = input.exclude)
+        refuseClimbOut(c, sensor.lastReading, body.feet, input, maxHeight)
+        if (reading?.move != TraversalMove.LEDGE) return TraversalEvent.NONE
         if (reading.height < minHeight || reading.height > maxHeight) return TraversalEvent.NONE
         return startClimbUp(c, body, input, reading, overBox = false)
     }
@@ -298,6 +312,7 @@ class TraversalStep(internal val queries: ScenePhysicsQueries) {
         val hold = grab.hold
         val path = hold?.let { climbPath(c, it, input, low = overBox) }
         c.lastLedgeRefusal = grab.refusal ?: LedgeRefusal.NO_ROOM.takeIf { path == null }
+        c.refuse(TraversalState.CLIMB_UP, c.lastLedgeRefusal?.reason, input)
         if (hold == null || path == null) return TraversalEvent.REFUSED
         c.hold = hold
         val joined = path.startingAt(body.feet, CLIMB_JOIN, bodyToo = overBox)
@@ -354,6 +369,7 @@ class TraversalStep(internal val queries: ScenePhysicsQueries) {
         if (input.jumpPressed || push >= tuning.stickThreshold) {
             val path = climbPath(c, hold, input)
             c.lastLedgeRefusal = if (path == null) LedgeRefusal.NO_ROOM else null
+            c.refuse(TraversalState.CLIMB_UP, c.lastLedgeRefusal?.reason, input)
             if (path != null) {
                 c.path = path
                 c.state = TraversalState.CLIMB_UP
@@ -441,6 +457,7 @@ class TraversalStep(internal val queries: ScenePhysicsQueries) {
         val ledge = ClimbPlanner.holdAtTop(hold, edge, next, queries, input.layerMask, input.exclude)
         val path = climbPath(c, ledge, input)
         c.lastLedgeRefusal = if (path == null) LedgeRefusal.NO_ROOM else null
+        c.refuse(TraversalState.CLIMB_UP, c.lastLedgeRefusal?.reason, input)
         if (path == null) return
         hold.feet.set(next)
         body.place(Vector3f(next), ZERO)

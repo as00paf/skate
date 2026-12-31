@@ -79,6 +79,7 @@ class EngineSystemOrderTest {
             "UPDATE ecs.systems.SkateSurfaceSystem",
             "UPDATE ecs.systems.SkateStateSystem",
             "UPDATE ecs.systems.LocomotionSystem",
+            "UPDATE ecs.systems.CharacterStatusSystem",
             "UPDATE ecs.systems.CharacterAnimationSystem",
             "UPDATE ecs.systems.CharacterMotionSystem",
             "UPDATE ecs.systems.DeathSystem",
