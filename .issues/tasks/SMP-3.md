@@ -13,3 +13,4 @@ updated: 2026-12-31
 - Lead, 2026-12-31: most samples were overhauled since (GPL-105/SMP-69 FPS, SMP-64/65 Racing, SMP-67 Skate, SMP-41 Marble Run, SMP-42 Big Island, SMP-46..51 Showcase). First a short note of what is still missing, for the lead's approval.
 - Lead, 2026-12-31: note approved. Tasks 2 to 6 are SMP-90, SMP-91, GPL-150, SMP-92, SMP-93. Task 1 (Parkour's place), a Racing opponent and Tetris's name wait for the human (the note's three questions).
 - Human, 2026-12-31: Parkour follows his reference (SMP-94), Racing keeps the time trial and gets opponents (GPL-151, SMP-96), Tetris is renamed (SMP-95).
+- Human, 2026-12-31: the Skate sample's animations and board handling: ANI-91, GPL-152.
