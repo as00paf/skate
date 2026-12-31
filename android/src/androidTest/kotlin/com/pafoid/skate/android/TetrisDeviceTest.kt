@@ -21,6 +21,7 @@ import com.pafoid.skate.engine.ui.UIElementComponent
 import com.pafoid.skate.engine.ui.UITextComponent
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Before
@@ -121,6 +122,25 @@ class TetrisDeviceTest {
         Log.i(TAG, "$REPORT engine errors: ${errors.size} ${errors.take(5)}")
         assertTrue("no engine errors: $errors", errors.isEmpty())
         Log.i(TAG, "$REPORT PASS")
+    }
+
+    @Test
+    fun restart_afterPlaySwitchedScenes_staysInTheGameScene() {
+        launch()
+        awaitScene(MENU)
+        awaitSplash()
+        tap("PlayButton")
+        awaitScene(GAME)
+
+        val played = record.onFrame { it.sceneManager.currentScene }
+        record.onFrame { it.pauseActions.restart() }
+        record.awaitFrames(count = SETTLE_FRAMES)
+
+        val restored = record.onFrame { it.sceneManager.currentScene }
+        assertEquals(GAME, restored?.name)
+        assertNotSame("the scene was restored", played, restored)
+        assertEquals("no engine errors", emptyList<String>(), record.engineErrors())
+        Log.i(TAG, "$REPORT restart PASS")
     }
 
     private fun reportFrameRate() {
