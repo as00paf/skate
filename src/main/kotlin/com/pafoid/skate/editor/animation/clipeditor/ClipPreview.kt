@@ -9,7 +9,7 @@ import org.joml.Matrix4f
 import org.joml.Vector3f
 
 internal class ClipPreview(private val rigFor: (TargetRig) -> Skeleton?) {
-    var target = TargetRig.SKATER
+    var target = TargetRig.JIMBO
         set(value) {
             if (field != value) {
                 field = value

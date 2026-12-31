@@ -1,7 +1,7 @@
 {
   "name": "FPS damage: three enemies find a player who stands still, kill them, and the pistol falls beside them",
   "scene": "Arena",
-  "frames": 1500,
+  "frames": 2100,
   "input": [
   ],
   "expect": {

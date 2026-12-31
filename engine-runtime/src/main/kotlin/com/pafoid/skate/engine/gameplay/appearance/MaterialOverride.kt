@@ -25,9 +25,12 @@ data class MaterialOverride(
     )
 
     companion object {
-        /** Multiplied into the base colour. */
+        /** A material whose name ends so has one plain colour that is there to be changed. */
+        const val ACCENT_SUFFIX = "_accent"
+
+        /** Multiplied into the base colour; the colour of an accent material ([ACCENT_SUFFIX]) is replaced. */
         fun tinted(base: Material, tint: Vector4f): Material = base.copy(
-            baseColor = Vector4f(base.baseColor).mul(tint),
+            baseColor = if (base.name.endsWith(ACCENT_SUFFIX)) Vector4f(tint) else Vector4f(base.baseColor).mul(tint),
             emissiveFactor = org.joml.Vector3f(base.emissiveFactor),
         )
     }
