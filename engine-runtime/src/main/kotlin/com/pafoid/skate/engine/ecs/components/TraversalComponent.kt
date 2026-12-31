@@ -62,7 +62,7 @@ class TraversalComponent(
      * Animation clip (controller state request) per move state name, and per variant (the defaults hold the states with
      * a shipped clip; the [UNCLIPPED] ones keep the current clip until mapped here): SHIMMY_LEFT (shimmying left),
      * WALL_CLIMB_DOWN (climbing a wall down), POLE_SLIDE (sliding down a pole), WALL_RUN_SIDE_LEFT (the wall on the
-     * left).
+     * left). On a pole IK places the hands and feet, and the clip only poses the rest.
      */
     var animations: Map<String, String> = LinkedHashMap(DEFAULT_ANIMATIONS),
 ) : Component() {
@@ -147,6 +147,8 @@ class TraversalComponent(
             TraversalState.WALL_RUN_SIDE.name to "wall_run_right",
             WALL_RUN_SIDE_LEFT to "wall_run_left",
             TraversalState.BARS.name to "monkey_bars",
+            TraversalState.POLE.name to "ladder",
+            POLE_SLIDE to "ladder",
         )
 
         const val SHIMMY_LEFT = "SHIMMY_LEFT"
@@ -155,8 +157,6 @@ class TraversalComponent(
         const val WALL_RUN_SIDE_LEFT = "WALL_RUN_SIDE_LEFT"
 
         /** No engine clip yet. */
-        val UNCLIPPED: Set<String> = setOf(
-            TraversalState.POLE.name, POLE_SLIDE, TraversalState.SWING.name,
-        )
+        val UNCLIPPED: Set<String> = setOf(TraversalState.SWING.name)
     }
 }

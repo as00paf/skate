@@ -118,7 +118,9 @@ class IkSetupBinder {
                 b.limb?.let { c ->
                     c.target.set(position)
                     c.endRotation = if (def.alignRotation) rotation else null
-                    c.pole = def.pole.takeIf { it.isNotBlank() }?.let(targets)?.getTranslation(Vector3f())
+                    c.handShape = goal?.handShape
+                    c.pole = goal?.pole
+                        ?: def.pole.takeIf { it.isNotBlank() }?.let(targets)?.getTranslation(Vector3f())
                 }
                 b.look?.target?.set(position)
                 b.hips?.target?.set(position)

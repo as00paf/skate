@@ -17,7 +17,7 @@ internal fun letGo(c: TraversalComponent, hold: ClimbHold, input: TraversalInput
 
 /**
  * This frame's climb: the up clip's rise sets the pace, a ladder or pole climbs down on its up clip backward, crouch
- * slides down a pole. Null when the stick holds still.
+ * slides down a pole, in one held pose. Null when the stick holds still.
  */
 internal fun TraversalStep.climbRise(c: TraversalComponent, hold: ClimbHold, input: TraversalInput, dt: Float): Float? {
     val push = -input.move.dot(hold.normal)
@@ -37,18 +37,27 @@ internal fun TraversalStep.climbRise(c: TraversalComponent, hold: ClimbHold, inp
         else -> ""
     }
     val rise = when {
-        pose == TraversalComponent.POLE_SLIDE -> -c.climbTuning.poleSlideSpeed * dt
+        pose == TraversalComponent.POLE_SLIDE -> slideRise(c, hold, dt)
         push >= threshold -> upRise
         !pushDown -> null
         down != null -> down.at(c.time + dt).y - down.at(c.time).y
         else -> backRise
     }
-    if (rise != null) c.pose = pose
+    if (rise != null || hold.kind == ClimbKind.POLE) c.pose = pose
     return rise
 }
 
+private fun slideRise(c: TraversalComponent, hold: ClimbHold, dt: Float): Float =
+    -c.climbTuning.poleSlideSpeed * (hold.pole?.slidePace(dt) ?: 1f) * dt
+
 /** A ladder or pole climbed down goes back through its up clip. */
 internal fun climbsBackward(hold: ClimbHold, rise: Float): Boolean = rise < 0f && hold.kind != ClimbKind.WALL
+
+/** Metres the hands and feet go up in one round. */
+internal fun TraversalStep.poleCycle(c: TraversalComponent): Float =
+    upClip(c, ClimbKind.POLE).travel.y.takeIf { it > MIN_CYCLE } ?: MoveClips.POLE.travel.y
+
+private const val MIN_CYCLE = 0.05f
 
 private fun TraversalStep.upClip(c: TraversalComponent, kind: ClimbKind) = when (kind) {
     ClimbKind.LADDER -> clipOf(c, TraversalState.LADDER.name, MoveClips.LADDER)

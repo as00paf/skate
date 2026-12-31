@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.animation.ik
 
+import com.pafoid.skate.engine.animation.hold.HandShape
 import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
@@ -30,6 +31,9 @@ class TwoBoneIkConstraint(
     /** Fraction of the chain's length; 0 locks straight at full reach. */
     var softness: Float = 0f,
 ) {
+    /** An arm: the fingers close around what the hand holds. Null: they stay as in the clip. */
+    var handShape: HandShape? = null
+
     /** Model space, written by `IkPass` on each solve of a [relative] constraint. */
     val sourceEnd = Vector3f()
 
