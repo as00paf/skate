@@ -133,6 +133,24 @@ class GameSceneRestartTest {
     }
 
     @Test
+    fun Restart_BackInASceneThatStayedOpen_RestoresItsFirstState() {
+        val events = EventSystem()
+        val scenes = manager(events)
+        val hub = Scene("Hub").apply { addChild(GameObject("Box").addComponent(Transform(Vector3f(1f, 2f, 3f)))) }
+        scenes.openScene(hub)
+        val restart = GameSceneRestart(scenes, Serializer(), events)
+        hub.children[0].transform().translation.set(9f, 9f, 9f)
+        scenes.openScene(level(restarts = false))
+        scenes.switchScene(hub)
+
+        assertTrue(restart.restart())
+
+        assertEquals("Hub", scenes.current().name)
+        assertEquals(Vector3f(1f, 2f, 3f), scenes.current().children[0].transform().translation)
+        assertEquals(listOf("Hub", "Level"), scenes.openScenes.map { it.name })
+    }
+
+    @Test
     fun Close_UnsubscribesAndDropsTheSnapshots_ASceneOpenedAfterIsNotRemembered() {
         val events = EventSystem()
         val scenes = manager(events)

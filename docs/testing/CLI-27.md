@@ -20,7 +20,7 @@ Now:
   (1.5 without the restart) and the log shows `Restarted scene`.
 - `SceneRun_ScriptSaves_GoToTheRunsOwnFolder`: a script's `ctx.saves.save('cli27')` writes `cli27.sksave` in the run's
   temporary folder.
-- `GameSceneRestartTest` (engine-desktop; the headless run uses the game's `GameSceneRestart` since CLI-55): restart
+- `GameSceneRestartTest` (engine-runtime; the headless run uses the game's `GameSceneRestart` since CLI-55): restart
   after a scene switch restores the switched-to scene; a second restart returns to the same point.
 - `EnginePlayWorldRestartTest`: the engine's own Restart comes back after the run.
 - `PlayOpsTest` / `GameAutomationTest`: `project.play` writes `savesDir` in the automation file and the game reads it.
