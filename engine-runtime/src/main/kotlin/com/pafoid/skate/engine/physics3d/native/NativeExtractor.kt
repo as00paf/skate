@@ -3,14 +3,13 @@ package com.pafoid.skate.engine.physics3d.native
 import com.pafoid.skate.engine.utils.Hashing
 import java.io.File
 import java.io.IOException
-import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 
 /**
  * Installs into `<root>/<name>-<content hash>/` via an atomic move, so concurrent processes never see a half-written
- * file. Nothing is deleted: another process may have it loaded (Windows locks loaded DLLs).
+ * file. A good copy is never replaced or deleted: another process may have it loaded (Windows locks loaded DLLs).
  */
 internal object NativeExtractor {
     private const val HASH_HEX_CHARS = 16
@@ -22,48 +21,60 @@ internal object NativeExtractor {
     fun install(root: File, name: String, fileName: String, bytes: ByteArray): File {
         val dir = versionDir(root, name, bytes)
         val target = File(dir, fileName)
-        if (holds(target, bytes)) return target
+        if (contentOf(target).contentEquals(bytes)) return target
 
         Files.createDirectories(dir.toPath())
         val temp = Files.createTempFile(dir.toPath(), "$fileName.", ".tmp")
         try {
             Files.write(temp, bytes)
-            try {
-                moveIntoPlace(temp, target)
-            } catch (e: Exception) {
-                if (!holds(target, bytes)) throw e
-            }
+            putInPlace(temp, target, bytes)
         } finally {
             Files.deleteIfExists(temp)
         }
-        check(holds(target, bytes)) { "installed native $target does not match the bundled binary" }
         return target
     }
 
-    private fun moveIntoPlace(temp: Path, target: File) {
-        try {
+    /**
+     * Returns once [target] holds [bytes], from [temp] or from another process. On Windows a file that is being
+     * replaced is briefly locked, or reported as missing or empty, so one failed look or move proves nothing: both are
+     * repeated for ~1 s.
+     */
+    private fun putInPlace(temp: Path, target: File, bytes: ByteArray) {
+        var refused: IOException? = null
+        repeat(ATTEMPTS) {
+            val current = contentOf(target)
+            if (current.contentEquals(bytes)) return
+            try {
+                if (Files.exists(temp)) move(temp, target, replace = current != null)
+            } catch (e: IOException) {
+                refused = e
+            }
+            if (contentOf(target).contentEquals(bytes)) return
+            Thread.sleep(RETRY_MS)
+        }
+        throw IllegalStateException("installed native $target does not match the bundled binary", refused)
+    }
+
+    private fun move(temp: Path, target: File, replace: Boolean) {
+        if (replace) {
             Files.move(temp, target.toPath(), StandardCopyOption.ATOMIC_MOVE)
-        } catch (e: AtomicMoveNotSupportedException) {
-            Files.move(temp, target.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        } else {
+            Files.move(temp, target.toPath())
         }
     }
 
     /**
-     * On Windows a file is briefly unreadable while another process moves over it, so I/O errors are retried for ~1 s.
+     * The bytes of [file], or null when it cannot be read now. Reads through one handle: attributes such as the length
+     * can be wrong while the file is being replaced.
      */
-    private fun holds(file: File, bytes: ByteArray): Boolean {
-        repeat(READ_ATTEMPTS) {
-            try {
-                return file.isFile && file.length() == bytes.size.toLong() && file.readBytes().contentEquals(bytes)
-            } catch (e: IOException) {
-                Thread.sleep(READ_RETRY_MS)
-            }
-        }
-        return false
+    private fun contentOf(file: File): ByteArray? = try {
+        Files.readAllBytes(file.toPath())
+    } catch (e: IOException) {
+        null
     }
 
-    private const val READ_ATTEMPTS = 50
-    private const val READ_RETRY_MS = 20L
+    private const val ATTEMPTS = 50
+    private const val RETRY_MS = 20L
 
     private fun hashOf(bytes: ByteArray): String = Hashing.sha256(bytes).take(HASH_HEX_CHARS)
 }

@@ -3,6 +3,8 @@ package com.pafoid.skate.engine.ecs.systems
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.components.FirstPersonCameraComponent
+import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
 import com.pafoid.skate.engine.ecs.components.HealthComponent
 import com.pafoid.skate.engine.ecs.components.InputSource
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
@@ -13,6 +15,9 @@ import com.pafoid.skate.engine.gameplay.CharacterActions
 import com.pafoid.skate.engine.gameplay.InputContextRequest
 import com.pafoid.skate.engine.gameplay.LocomotionConfig
 import com.pafoid.skate.engine.gameplay.LookTuning
+import com.pafoid.skate.engine.gameplay.camera.FirstPersonCameraRig
+import com.pafoid.skate.engine.gameplay.camera.FollowCameraRig
+import com.pafoid.skate.engine.gameplay.camera.FollowTarget
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionInputReader
 import com.pafoid.skate.engine.input.ActionMap
@@ -26,6 +31,8 @@ import com.pafoid.skate.engine.input.ProjectActions
 import com.pafoid.skate.engine.input.ProjectContext
 import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.testing.orFail
+import org.joml.Vector2f
+import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -122,6 +129,39 @@ class InputSampleSystemTest {
         assertEquals(-0.2f, s.cameraLook.y, 1e-4f)
         system.sample(s, LookTuning(mouseSensitivity = 1f))
         assertEquals(4f, s.cameraLook.x, 1e-4f)
+    }
+
+    /** Degrees the follow and the first-person camera turned in half a second of frames. */
+    private fun turned(fps: Int, input: () -> Unit): Pair<Float, Float> {
+        val s = spawn(name = "Player $fps")
+        start()
+        val follow = FollowCameraComponent()
+        val eyes = FirstPersonCameraComponent(pitch = 0f)
+        val out = Transform()
+        FollowCameraRig.update(follow, FollowTarget(Vector3f(), 0f), 0f, null, out)
+        val from = follow.state.yaw
+        input()
+        repeat(fps / 2) {
+            reader.update()
+            system.update(1f / fps)
+            val target = FollowTarget(Vector3f(), 0f, look = Vector2f(s.cameraLook))
+            FollowCameraRig.update(follow, target, 1f / fps, null, out)
+            FirstPersonCameraRig.update(eyes, target, 1f / fps, out, looking = true, steering = true)
+        }
+        return follow.state.yaw - from to -Math.toDegrees(eyes.state.lookYaw.toDouble()).toFloat()
+    }
+
+    @Test
+    fun Look_TurnsTheCamerasTheSameAngleAtEveryFrameRate() {
+        raw.captured = true
+        for (fps in listOf(30, 60, 144)) {
+            val (follow, eyes) = turned(fps) { raw.axes[2] = 1f; raw.mouseDx = 0f }
+            assertEquals(60f, follow, 1e-2f, "stick, follow camera at $fps fps")
+            assertEquals(60f, eyes, 1e-2f, "stick, first person at $fps fps")
+            val (mouseFollow, mouseEyes) = turned(fps) { raw.axes[2] = 0f; raw.mouseDx = 600f / fps }
+            assertEquals(30f, mouseFollow, 1e-2f, "300 units of mouse travel, follow camera at $fps fps")
+            assertEquals(30f, mouseEyes, 1e-2f, "300 units of mouse travel, first person at $fps fps")
+        }
     }
 
     @Test

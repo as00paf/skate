@@ -191,21 +191,17 @@ class SceneObjects(
         logger.logEditor("Added model ${File(path).name}")
     }
 
-    override fun dropTexture(path: String, target: GameObject?, position: Vector3f?) {
+    override fun dropTexture(path: String, targets: List<GameObject>, position: Vector3f?) {
         when {
-            target != null -> applyTexture(target, path)
+            targets.isNotEmpty() -> applyTexture(targets, path)
             position != null -> createTexturedPlane(position, path)
         }
     }
 
-    private fun applyTexture(gameObject: GameObject, texturePath: String) {
-        if (gameObject.getComponent<RenderComponent>() == null) {
-            logger.logEditor("Object has no RenderComponent")
-            return
-        }
-        val args = MaterialOps.TextureDrop(texturePath, gameObject = gameObject, scene = currentScene)
+    private fun applyTexture(targets: List<GameObject>, texturePath: String) {
+        val args = MaterialOps.TextureDrop(texturePath, gameObjects = targets, scene = currentScene)
         if (run(MaterialOps.applyTexture, args) is OpResult.Ok) {
-            logger.logEditor("Applied texture to ${gameObject.name}: $texturePath")
+            logger.logEditor("Applied texture to ${targets.joinToString { it.name }}: $texturePath")
         }
     }
 
@@ -235,13 +231,13 @@ class SceneObjects(
         }
     }
 
-    override fun dropSound(path: String, target: GameObject) {
-        val had = target.getComponent<AudioComponent>()
-        if (had?.soundFilePath == path) return
-        if (run(AudioOps.addComponentOp, AudioOps.AddSource(Ref.live(target), path, bus = null)) !is OpResult.Ok) return
+    override fun dropSound(path: String, targets: List<GameObject>) {
+        val changed = targets.filter { it.getComponent<AudioComponent>()?.soundFilePath != path }
+        if (changed.isEmpty()) return
+        val args = AudioOps.AddSource(Ref.live(changed), path, bus = null)
+        if (run(AudioOps.addComponentOp, args) !is OpResult.Ok) return
         currentScene?.isDirty = true
-        val verb = if (had != null) "Updated sound for" else "Added AudioComponent to"
-        logger.logEditor("$verb ${target.name}: $path")
+        logger.logEditor("Set the sound of ${changed.joinToString { it.name }}: $path")
     }
 
     override fun applyAnimation(animation: Animation, targets: List<GameObject>) {

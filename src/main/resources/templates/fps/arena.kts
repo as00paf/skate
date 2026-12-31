@@ -10,12 +10,15 @@
 //   - the score (KILL_POINTS per enemy, WAVE_BONUS per wave cleared) and the timer;
 //   - the HUD: health, score, wave, enemies left, time (the engine's ammo counter and crosshair show the weapon);
 //   - the end: every wave down wins, the player's death loses;
-//   - fps.restart (R, gamepad Y) restarts the arena at any time, as the pause menu's Restart does.
+//   - fps.restart (Backspace, gamepad Y) restarts the arena at any time, as the pause menu's Restart does;
+//   - fps.range (T, gamepad Back) goes to the target range, the scene Range (range.kts), until wave 1 is sent.
 
 import kotlin.math.abs
 import org.joml.Vector3f
 
 val RESTART = "fps.restart"
+val RANGE = "fps.range"
+val RANGE_SCENE = "Range"
 val PLAYER = "Player"
 val PANEL = "InstructionsPanel"
 val ENEMY_FACTION = "enemy"
@@ -85,7 +88,7 @@ fun release(ctx: ScriptContext, player: ScriptEntity?) {
     sinceRelease = 0f
 }
 
-/** Scores the enemies of the waves sent so far that went down since the last frame. */
+/** Scores the enemies of the waves sent so far that went down since the last frame, and takes them off the map. */
 fun countKills(ctx: ScriptContext) {
     for (w in 1..wave) {
         if (w == wave && !released) continue
@@ -93,6 +96,7 @@ fun countKills(ctx: ScriptContext) {
             val name = enemyName(w, i)
             if (name !in down && isDown(ctx.scene.find(name))) {
                 down += name
+                ctx.scene.find("Map_$name")?.active = false
                 score += KILL_POINTS
             }
         }
@@ -118,6 +122,8 @@ onCreate { ctx ->
 onUpdate { ctx, dt ->
     // Reloads the scene once this frame is done (enemies, health and this script's state start over).
     if (ctx.input.wasActionPressed(RESTART)) ctx.scene.restart()
+    // A scene that is left stays as it is, so only an arena without a fight can be left.
+    if (wave == 1 && !released && ctx.input.wasActionPressed(RANGE)) ctx.scene.load(RANGE_SCENE)
     val player = ctx.scene.find(PLAYER)
     if (moves(ctx) || !panelShown(ctx)) started = true
 

@@ -3,7 +3,6 @@ package com.pafoid.skate.editor.operations
 import com.pafoid.skate.editor.animation.clipeditor.ClipDocument
 import com.pafoid.skate.editor.animation.controllereditor.ControllerDocument
 import com.pafoid.skate.editor.commands.Command
-import com.pafoid.skate.editor.commands.CompositeCommand
 import com.pafoid.skate.editor.commands.animation.ClipEditCommand
 import com.pafoid.skate.editor.commands.animation.ControllerAction
 import com.pafoid.skate.editor.commands.animation.ControllerEditCommand
@@ -11,6 +10,7 @@ import com.pafoid.skate.editor.commands.animation.CreateAnimationClipCommand
 import com.pafoid.skate.editor.commands.animation.CreateControllerCommand
 import com.pafoid.skate.editor.commands.animation.SaveAnimationClipCommand
 import com.pafoid.skate.editor.commands.animation.SaveControllerCommand
+import com.pafoid.skate.editor.commands.asOneStep
 import com.pafoid.skate.editor.commands.objects.ApplyAnimationCommand
 import com.pafoid.skate.editor.commands.objects.CreateIkTargetCommand
 import com.pafoid.skate.editor.commands.objects.SetAnimatorControllerCommand
@@ -20,7 +20,7 @@ import com.pafoid.skate.editor.commands.objects.SetAnimatorRootMotionCommand
 import com.pafoid.skate.editor.operations.OpTargets.ENTITY
 import com.pafoid.skate.editor.operations.OpTargets.SCENE
 import com.pafoid.skate.editor.operations.OpTargets.componentRef
-import com.pafoid.skate.editor.operations.OpTargets.entityRef
+import com.pafoid.skate.editor.operations.OpTargets.oneEntity
 import com.pafoid.skate.editor.operations.OpTargets.projectFile
 import com.pafoid.skate.engine.animation.AnimationLodSettings
 import com.pafoid.skate.engine.animation.RootMotionSettings
@@ -173,17 +173,14 @@ object AnimationOps {
                 (if (name == null) animations.firstOrNull() else animations.firstOrNull { it.name == name })
                     ?: throw OpFailure("No animation${name?.let { " '$it'" }.orEmpty()} in ${file.name} (has: $names)")
             }
-            val entity = entityRef(args)
-            return Apply(Ref { listOf(entity.resolve(it)) }, animation, args.optBool("skipMissingBones") ?: false)
+            return Apply(oneEntity(args), animation, args.optBool("skipMissingBones") ?: false)
         }
         override fun run(session: EditorSession, args: Apply): OpResult {
             val entities = args.entities.resolve(session)
             val animation = args.animation.resolve(session)
             val logger = session.engine.logger
             val commands = entities.map { ApplyAnimationCommand(it, animation, logger, args.skipMissingBones) }
-            val steps = commands.map { command -> { command } }
-            val all = commands.singleOrNull() ?: CompositeCommand("command.CompositeCommand.apply_animation", steps)
-            session.execute(all)
+            session.execute(commands.asOneStep("command.CompositeCommand.apply_animation"))
             val skipped = commands.flatMap { it.missingBones }.distinct()
             return OpResult.Ok(buildJsonObject {
                 put("changed", true)

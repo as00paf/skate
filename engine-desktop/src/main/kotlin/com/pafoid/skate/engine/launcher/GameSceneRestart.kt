@@ -13,7 +13,7 @@ import java.util.IdentityHashMap
  * when it first became current, so a restart after a script switched scenes restores that scene, not the start
  * scene. Each open scene keeps its snapshot until it closes; a scene loaded again from the pack is a new scene
  * and gets a new one. The game's lives as long as its engine; a host that plays many runs on one engine (the
- * editor's `scene.run`) [close]s it after each run, so it keeps no snapshot of an old one.
+ * editor's `scene.run`) calls [stopFollowing] after each run, then [restoreAll] and [close] before the next.
  */
 class GameSceneRestart(
     private val sceneManager: SceneManager,
@@ -37,25 +37,41 @@ class GameSceneRestart(
      */
     fun restart(): Boolean {
         val current = sceneManager.currentScene ?: return false
-        val snapshot = snapshots.remove(current) ?: ScenePlaySnapshot.capture(current, serializer)
+        restore(current, snapshots[current] ?: ScenePlaySnapshot.capture(current, serializer))
+        return true
+    }
+
+    /** Puts the open [scene] back as it was when it first became current; null when it never was. */
+    fun restore(scene: Scene): Scene? = snapshots[scene]?.let { restore(scene, it) }
+
+    /** Puts back every scene that was current and is still open; the current one stays current. */
+    fun restoreAll() = sceneManager.openScenes.toList().forEach(::restore)
+
+    private fun restore(scene: Scene, snapshot: ScenePlaySnapshot): Scene {
         restoring = true
         val fresh = try {
-            snapshot.restore(sceneManager, serializer, current)
+            snapshot.restore(sceneManager, serializer, scene)
         } finally {
             restoring = false
         }
+        snapshots.remove(scene)
         snapshots[fresh] = snapshot
-        return true
+        return fresh
     }
 
     private fun remember(scene: Scene) {
         snapshots.getOrPut(scene) { ScenePlaySnapshot.capture(scene, serializer) }
     }
 
-    /** Stops following scene changes and drops every snapshot; [restart] then captures the current scene anew. */
-    override fun close() {
+    /** Stops following scene changes: the snapshots taken so far stay for [restoreAll]. */
+    fun stopFollowing() {
         events.unsubscribe(SceneAction.Changed::class, onChanged)
         events.unsubscribe(SceneAction.Closed::class, onClosed)
+    }
+
+    /** Stops following scene changes and drops every snapshot; [restart] then captures the current scene anew. */
+    override fun close() {
+        stopFollowing()
         snapshots.clear()
     }
 }

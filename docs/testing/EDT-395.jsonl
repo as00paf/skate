@@ -1,0 +1,93 @@
+// EDT-395: every menu of the Asset Browser that only logged, and what its entries do now. Setup: EDT-395.md
+{"op":"wait","seconds":4}
+{"op":"tab","window":"window.asset_browser"}
+{"op":"click","path":"window.asset_browser/tab.asset_browser.textures"}
+{"op":"type","path":"window.asset_browser/lbl.search","text":"wood_brown","enter":false}
+{"op":"wait","seconds":1.5}
+{"op":"click","path":"window.asset_browser/wood_brown.png","button":"right"}
+{"op":"wait","frames":20}
+{"op":"hover","path":"window.asset_browser/context.asset_browser.apply_texture.no_model"}
+{"op":"wait","seconds":1}
+{"op":"shot","name":"texture_nothing_selected"}
+{"op":"key","keys":"escape"}
+{"op":"wait","frames":20}
+{"op":"tab","window":"window.asset_browser"}
+{"op":"click","path":"window.asset_browser/tab.asset_browser.sounds"}
+{"op":"type","path":"window.asset_browser/lbl.search","text":"aquarela do brasil.mp3","enter":false}
+{"op":"wait","seconds":1.5}
+{"op":"click","path":"window.asset_browser/aquarela do brasil.mp3","button":"right"}
+{"op":"wait","frames":20}
+{"op":"hover","path":"window.asset_browser/context.asset_browser.add_to_gameobject.no_object"}
+{"op":"wait","seconds":1}
+{"op":"shot","name":"sound_nothing_selected"}
+{"op":"key","keys":"escape"}
+{"op":"wait","frames":20}
+{"op":"tab","window":"window.asset_browser"}
+{"op":"click","path":"window.asset_browser/tab.asset_browser.prefabs"}
+{"op":"type","path":"window.asset_browser/lbl.search","text":"Crate","enter":false}
+{"op":"wait","seconds":1.5}
+{"op":"click","path":"window.asset_browser/CRATE","button":"right"}
+{"op":"wait","frames":20}
+{"op":"shot","name":"prefab_menu"}
+{"op":"key","keys":"escape"}
+{"op":"wait","frames":20}
+{"op":"tab","window":"window.asset_browser"}
+{"op":"click","path":"window.asset_browser/tab.asset_browser.animations"}
+{"op":"type","path":"window.asset_browser/lbl.search","text":"skater.controller","enter":false}
+{"op":"wait","seconds":1.5}
+{"op":"click","path":"window.asset_browser/skater.controller.json","button":"right"}
+{"op":"wait","frames":20}
+{"op":"shot","name":"controller_menu"}
+{"op":"key","keys":"escape"}
+{"op":"wait","frames":20}
+{"op":"tab","window":"window.asset_browser"}
+{"op":"click","path":"window.asset_browser/tab.asset_browser.animations"}
+{"op":"type","path":"window.asset_browser/lbl.search","text":"ShowcaseWarp","enter":false}
+{"op":"wait","seconds":1.5}
+{"op":"click","path":"window.asset_browser/ShowcaseWarp.skanim","button":"right"}
+{"op":"wait","frames":20}
+{"op":"shot","name":"animation_menu"}
+{"op":"click","path":"window.asset_browser/context.asset_browser.open_animation"}
+{"op":"wait","seconds":1}
+{"op":"shot","name":"animation_editor"}
+{"op":"tab","window":"window.hierarchy"}
+{"op":"type","path":"window.hierarchy/lbl.hierarchy.search","text":"[Physics] Box_","enter":false}
+{"op":"wait","seconds":1}
+{"op":"click","path":"window.hierarchy/[Physics] Box_0"}
+{"op":"click","path":"window.hierarchy/[Physics] Box_1","mods":"ctrl"}
+{"op":"wait","frames":20}
+{"op":"tab","window":"window.asset_browser"}
+{"op":"click","path":"window.asset_browser/tab.asset_browser.textures"}
+{"op":"type","path":"window.asset_browser/lbl.search","text":"wood_brown","enter":false}
+{"op":"wait","seconds":1.5}
+{"op":"click","path":"window.asset_browser/wood_brown.png","button":"right"}
+{"op":"wait","frames":20}
+{"op":"shot","name":"texture_two_selected"}
+{"op":"click","path":"window.asset_browser/context.asset_browser.apply_texture.tooltip"}
+{"op":"wait","frames":20}
+{"op":"tab","window":"window.asset_browser"}
+{"op":"click","path":"window.asset_browser/tab.asset_browser.sounds"}
+{"op":"type","path":"window.asset_browser/lbl.search","text":"aquarela do brasil.mp3","enter":false}
+{"op":"wait","seconds":1.5}
+{"op":"click","path":"window.asset_browser/aquarela do brasil.mp3","button":"right"}
+{"op":"wait","frames":20}
+{"op":"shot","name":"sound_two_selected"}
+{"op":"click","path":"window.asset_browser/context.asset_browser.add_to_gameobject.tooltip"}
+{"op":"wait","frames":20}
+{"op":"tab","window":"window.command_history"}
+{"op":"wait","frames":20}
+{"op":"shot","name":"two_steps"}
+{"op":"key","keys":"ctrl+z"}
+{"op":"wait","frames":20}
+{"op":"key","keys":"ctrl+z"}
+{"op":"wait","frames":20}
+{"op":"shot","name":"undone"}
+{"op":"tab","window":"window.asset_browser"}
+{"op":"click","path":"window.asset_browser/tab.asset_browser.textures"}
+{"op":"type","path":"window.asset_browser/lbl.search","text":"wood_brown","enter":false}
+{"op":"wait","seconds":1.5}
+{"op":"click","path":"window.asset_browser/wood_brown.png","button":"right"}
+{"op":"wait","frames":20}
+{"op":"click","path":"window.asset_browser/context.asset_browser.properties"}
+{"op":"wait","frames":20}
+{"op":"shot","name":"texture_properties"}

@@ -338,7 +338,10 @@ interface ScriptScene {
     /** The scene's clouds; null when its root has no Cloud Layer. */
     val clouds: ScriptClouds? get() = null
 
-    /** Asks the engine to switch to the open scene called [sceneName]; applied after the current update. False when unknown. */
+    /**
+     * Enters the scene called [sceneName] as saved once this frame is done, even when it is the running scene or was
+     * entered before; false when there is none. Values that must survive go in `ctx.saves.data`.
+     */
     fun load(sceneName: String): Boolean
 
     /**

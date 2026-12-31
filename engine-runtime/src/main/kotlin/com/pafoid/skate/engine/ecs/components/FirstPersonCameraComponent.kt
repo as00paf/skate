@@ -25,7 +25,7 @@ class FirstPersonCameraComponent(
     var pitch: Float = 10f,
     var followSharpness: Float = 25f,
     var look: Boolean = true,
-    /** Multiplier of the look input (degrees per frame from the input's own mouse/stick tuning). */
+    /** Multiplier of the look input (this frame's degrees, from the input's own mouse/stick tuning). */
     @Range(min = 0.0, max = 10.0, step = 0.05) var lookSensitivity: Float = 1f,
     var invertY: Boolean = false,
     /** Highest look up, as a pitch in degrees (negative looks up). */

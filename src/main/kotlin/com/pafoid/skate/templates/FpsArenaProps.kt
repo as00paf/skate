@@ -3,8 +3,9 @@ package com.pafoid.skate.templates
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
+import com.pafoid.skate.engine.assets.data.models.AlphaMode
 import com.pafoid.skate.engine.assets.data.models.Material
-import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
@@ -16,6 +17,7 @@ import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
 import com.pafoid.skate.engine.ui.UIElementComponent
 import com.pafoid.skate.engine.ui.UIImageComponent
@@ -28,28 +30,30 @@ import org.joml.Vector4f
 internal class FpsArenaProps(private val assetsPrefix: String) {
     fun breakables(): List<GameObject> =
         CRATES.mapIndexed { i, at -> crate(crateName(i), at) } +
-            BARRELS.mapIndexed { i, at -> barrel(barrelName(i), at) }
+            BARRELS.mapIndexed { i, at -> barrel(barrelName(i), at) } +
+            GLASSES.mapIndexed { i, at -> glass("Glass_${i + 1}", at) } +
+            STONES.mapIndexed { i, at -> stone("Stone_${i + 1}", at) }
 
-    private fun crate(name: String, at: Vector3f): GameObject {
-        val texture = texture(FpsArenaModels.CRATE_TEXTURE)
+    fun crate(name: String, at: Vector3f): GameObject {
+        val texture = Texture(filePath = path(AssetFolder.TEXTURES, FpsArenaModels.CRATE_TEXTURE))
         val wood = Material(baseColorTexture = texture, roughnessFactor = 0.85f, surface = SurfaceTypes.WOOD.id)
         return GameObject(name)
             .addComponent(Transform(Vector3f(at).add(0f, CRATE_HALF, 0f), Vector3f(CRATE_HALF)))
-            .addComponent(RenderComponent(model(FpsArenaModels.CRATE), wood))
+            .addComponent(RenderComponent(`3dModel`(path(AssetFolder.MODELS, FpsArenaModels.CRATE)), wood))
             .addComponent(RigidBody3D(CRATE_MASS))
             .addComponent(BoxCollider3D(Vector3f(1f)))
             .addComponent(shatter(CRATE_INTEGRITY, "crate"))
     }
 
-    private fun barrel(name: String, at: Vector3f): GameObject {
+    fun barrel(name: String, at: Vector3f): GameObject {
         val height = FpsArenaModels.BARREL_HEIGHT
         val metal = Material(
-            baseColorTexture = texture(FpsArenaModels.BARREL_TEXTURE),
+            baseColorTexture = Texture(filePath = path(AssetFolder.TEXTURES, FpsArenaModels.BARREL_TEXTURE)),
             roughnessFactor = 0.45f, metallicFactor = 0.2f, surface = SurfaceTypes.METAL.id,
         )
         return GameObject(name)
             .addComponent(Transform(Vector3f(at).add(0f, height / 2f, 0f)))
-            .addComponent(RenderComponent(model(FpsArenaModels.BARREL), metal))
+            .addComponent(RenderComponent(`3dModel`(path(AssetFolder.MODELS, FpsArenaModels.BARREL)), metal))
             .addComponent(RigidBody3D(BARREL_MASS))
             .addComponent(CylinderCollider3D(radius = FpsArenaModels.BARREL_RADIUS, height = height))
             .addComponent(
@@ -61,16 +65,50 @@ internal class FpsArenaProps(private val assetsPrefix: String) {
             )
     }
 
+    fun glass(name: String, at: Vector3f): GameObject = pane(
+        name, Vector3f(at).add(0f, GLASS_HALF.y, 0f), GLASS_HALF, shatter(GLASS_INTEGRITY, "glass"),
+        Material(
+            name = "glass", baseColor = Vector4f(0.65f, 0.85f, 1f, 0.35f), roughnessFactor = 0.05f,
+            alphaMode = AlphaMode.BLEND,
+        ),
+    )
+
+    fun target(name: String, at: Vector3f): GameObject = pane(
+        name, Vector3f(at).add(0f, TARGET_HEIGHT, 0f), TARGET_HALF, shatter(TARGET_INTEGRITY, "wood"),
+        Material(
+            baseColorTexture = Texture(filePath = path(AssetFolder.TEXTURES, FpsArenaModels.TARGET_TEXTURE)),
+            roughnessFactor = 0.8f,
+            surface = SurfaceTypes.WOOD.id,
+        ),
+    )
+
+    private fun pane(name: String, center: Vector3f, half: Vector3f, breaks: DestructibleComponent, look: Material) =
+        GameObject(name)
+            .addComponent(Transform(center, Vector3f(half)))
+            .addComponent(RenderComponent(`3dModel`(path(AssetFolder.MODELS, FpsArenaModels.CRATE)), look))
+            .addComponent(RigidBody3D(0f, BodyType.Static))
+            .addComponent(BoxCollider3D(Vector3f(1f)))
+            .addComponent(breaks)
+
+    fun stone(name: String, at: Vector3f): GameObject {
+        val concrete = Material(
+            baseColorTexture = Texture(filePath = EngineDefaults.Textures.CONCRETE_SIMPLE), roughnessFactor = 0.9f,
+            surface = SurfaceTypes.CONCRETE.id,
+        )
+        return GameObject(name)
+            .addComponent(Transform(Vector3f(at).add(0f, STONE_HALF.y, 0f), Vector3f(STONE_HALF)))
+            .addComponent(RenderComponent(`3dModel`(path(AssetFolder.MODELS, FpsArenaModels.CRATE)), concrete))
+            .addComponent(RigidBody3D(STONE_MASS))
+            .addComponent(BoxCollider3D(Vector3f(1f)))
+            .addComponent(shatter(STONE_INTEGRITY, "stone"))
+    }
+
     private fun shatter(strength: Float, material: String) = DestructibleComponent(
         mode = DestructionMode.SHATTER, fractureSource = FractureSource.RUNTIME, integrity = strength,
         maxRuntimePieces = PIECES, breakImpulse = 1.5f, surface = material,
     )
 
-    private fun texture(file: String) = Texture(filePath = assetsPrefix + AssetFolder.TEXTURES.dirName + "/" + file)
-
-    private fun model(file: String) = `3dModel`(assetsPrefix + AssetFolder.MODELS.dirName + "/" + file)
-
-    fun arms(prefabs: PrefabsGenerator): GameObject = WeaponSamples.firstPersonArms(prefabs, assetsPrefix)
+    private fun path(folder: AssetFolder, file: String) = assetsPrefix + folder.dirName + "/" + file
 
     fun pickup(spec: FpsArenaTemplate.PickupSpec): GameObject {
         val pickup = WeaponSamples.pickup(spec.name, spec.at, spec.offer)
@@ -93,14 +131,22 @@ internal class FpsArenaProps(private val assetsPrefix: String) {
         const val BARREL_INTEGRITY = 30f
         const val BLAST_RADIUS = 4f
         const val BLAST_DAMAGE = 70f
+        const val GLASS_INTEGRITY = 10f
+        const val STONE_INTEGRITY = 90f
+        const val TARGET_INTEGRITY = 50f
+        const val TARGET_HEIGHT = 1.5f
+        private const val STONE_MASS = 200f
+        private val GLASS_HALF = Vector3f(0.8f, 1f, 0.03f)
+        private val STONE_HALF = Vector3f(0.35f, 0.9f, 0.35f)
+        private val TARGET_HALF = Vector3f(0.45f, 0.45f, 0.04f)
         private const val BLAST_IMPULSE = 160f
         private const val CRATE_MASS = 25f
         private const val BARREL_MASS = 30f
         private const val PIECES = 10
         private const val PICKUP_LIFT = 0.4f
         private const val PICKUP_SCALE = 1.4f
-        private const val MAP_SIZE = 280f
-        private const val MAP_VIEW = 26f
+        private const val MAP_SIZE = 330f
+        private const val MAP_VIEW = 60f
 
         val CRATES: List<Vector3f> = listOf(
             Vector3f(-5.6f, 0f, -4f), Vector3f(-5.6f, 1f, -4f), Vector3f(-6.7f, 0f, -4.2f),
@@ -113,6 +159,9 @@ internal class FpsArenaProps(private val assetsPrefix: String) {
             Vector3f(5.6f, 0f, -4f), Vector3f(-9f, 0f, 4f), Vector3f(9f, 0f, 4.2f), Vector3f(2.9f, 0f, 5.2f),
             Vector3f(-3.2f, PLATFORM_HEIGHT, 13.8f), Vector3f(-8f, 0f, 0f), Vector3f(8f, 0f, 0f),
         )
+
+        private val GLASSES: List<Vector3f> = listOf(Vector3f(-14.2f, 0f, -9f), Vector3f(14.2f, 0f, -9f))
+        private val STONES: List<Vector3f> = listOf(Vector3f(-13.2f, 0f, -4f), Vector3f(13.2f, 0f, -4f))
 
         fun crateName(index: Int) = "Crate_${index + 1}"
 
@@ -137,7 +186,13 @@ internal class FpsArenaProps(private val assetsPrefix: String) {
                 map.addChild(marker("Map_${it.name}", 0f, MAP_SOLID, area))
             }
             FpsArenaTemplate.PICKUPS.forEach {
-                map.addChild(marker("Map_${it.name}", 10f, MAP_PICKUP, UIMapMarkerComponent(it.at.x, it.at.z)))
+                map.addChild(marker("Map_${it.name}", 8f, MAP_PICKUP, UIMapMarkerComponent(it.at.x, it.at.z)))
+            }
+            FpsArenaTemplate.WAVES.forEachIndexed { wave, kinds ->
+                kinds.forEachIndexed { i, kind ->
+                    val enemy = FpsArenaTemplate.enemyName(wave + 1, i)
+                    map.addChild(marker("Map_$enemy", 14f, kind.color, UIMapMarkerComponent(follows = enemy)))
+                }
             }
             val you = UIMapMarkerComponent(tracksTarget = true).apply { showsFacing = true }
             map.addChild(marker("Map_Player", 24f, MAP_PLAYER, you))

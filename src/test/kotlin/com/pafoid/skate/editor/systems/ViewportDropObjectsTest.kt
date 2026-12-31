@@ -2,15 +2,20 @@ package com.pafoid.skate.editor.systems
 
 import com.pafoid.skate.editor.imgui.EditorToast
 import com.pafoid.skate.editor.operations.EditorSession
+import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
+import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.JobSystem
+import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.SceneManager
+import com.pafoid.skate.engine.ecs.components.AudioComponent
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.systems.GameObjectManager
+import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.requireComponent
 import io.mockk.every
 import io.mockk.mockk
@@ -55,7 +60,7 @@ class ViewportDropObjectsTest {
 
     @Test
     fun TextureDrop_OnTheGround_CreatesItsTextureOnTheMainThread() {
-        objects.dropTexture("Assets/Textures/new.png", null, Vector3f(1f, 0f, 2f))
+        objects.dropTexture("Assets/Textures/new.png", emptyList(), Vector3f(1f, 0f, 2f))
         val deadline = System.nanoTime() + WAIT_NANOS
         while (scene.children.isEmpty() && System.nanoTime() < deadline) {
             jobs.update()
@@ -67,6 +72,33 @@ class ViewportDropObjectsTest {
         assertEquals(setOf(Thread.currentThread()), uploadThreads.toSet())
         undo.undo()
         assertEquals(0, scene.children.size)
+    }
+
+    @Test
+    fun TextureOnSeveralObjects_IsOneUndoStep() {
+        val boxes = listOf("A", "B").map { GameObject(it).addComponent(RenderComponent(`3dModel`("box.obj"))) }
+        objects.dropTexture("Assets/Textures/new.png", boxes)
+        fun shown() = boxes.map { it.requireComponent<RenderComponent>().material?.baseColorTexture?.filePath }
+
+        assertEquals(List(2) { "Assets/Textures/new.png" }, shown())
+        undo.undo()
+        assertEquals(listOf(null, null), shown())
+        assertEquals(0, undo.getUndoCount())
+    }
+
+    @Test
+    fun SoundOnSeveralObjects_IsOneUndoStep_AndLeavesTheOneThatHasIt() {
+        every { assets.paths } returns AssetPaths()
+        val bare = GameObject("Bare")
+        val other = GameObject("Other").addComponent(AudioComponent(soundFilePath = "old.wav"))
+        val same = GameObject("Same").addComponent(AudioComponent(soundFilePath = "new.wav"))
+        fun sounds() = listOf(bare, other, same).map { it.getComponent<AudioComponent>()?.soundFilePath }
+
+        objects.dropSound("new.wav", listOf(bare, other, same))
+        assertEquals(List(3) { "new.wav" }, sounds())
+        undo.undo()
+        assertEquals(listOf(null, "old.wav", "new.wav"), sounds())
+        assertEquals(0, undo.getUndoCount())
     }
 
     @Test

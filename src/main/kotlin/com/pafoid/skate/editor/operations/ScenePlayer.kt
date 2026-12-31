@@ -66,6 +66,7 @@ class EnginePlayWorld(val engine: Engine, loaded: Scene) : PlayWorld {
         private set
 
     private var restart: GameSceneRestart? = null
+    private var visited: GameSceneRestart? = null
     private var previousRestart: (() -> Unit)? = null
 
     fun settle() {
@@ -90,6 +91,7 @@ class EnginePlayWorld(val engine: Engine, loaded: Scene) : PlayWorld {
     private fun installRestart() {
         val sceneRestart = GameSceneRestart(engine.sceneManager, engine.serializer, engine.eventSystem)
         restart = sceneRestart
+        engine.sceneManager.restoreForPlay = sceneRestart::restore
         previousRestart = engine.pauseActions.restart
         engine.pauseActions.restart = {
             val name = engine.sceneManager.currentScene?.name
@@ -101,8 +103,12 @@ class EnginePlayWorld(val engine: Engine, loaded: Scene) : PlayWorld {
     }
 
     private fun removeRestart() {
-        restart?.close()
+        restart?.let {
+            it.stopFollowing()
+            visited = it
+        }
         restart = null
+        engine.sceneManager.restoreForPlay = null
         previousRestart?.let { engine.pauseActions.restart = it }
         previousRestart = null
     }
@@ -115,6 +121,12 @@ class EnginePlayWorld(val engine: Engine, loaded: Scene) : PlayWorld {
             Thread.sleep(SCRIPT_POLL_MILLIS)
             scripting.update(0f)
         }
+    }
+
+    fun restoreScenes() {
+        visited?.restoreAll()
+        visited?.close()
+        visited = null
     }
 
     override fun step(dt: Float) = engine.update(dt)
@@ -266,7 +278,7 @@ class HeadlessPlayEngine(
         try {
             RunSaves.startEmpty(engine)
             restartOnline()
-            val world = EnginePlayWorld(engine, EnginePlayWorld.load(engine, sceneName, snapshot))
+            val world = opened.playWorld(EnginePlayWorld.load(engine, sceneName, snapshot))
             world.settle()
             world.waitForScripts()
             if (joinPlay) module?.joinPlay(engine) else module?.startPlay(engine)

@@ -65,6 +65,12 @@ class ScriptRuntime(
     private val compileExecutor: Executor = Executor(Runnable::run),
     private val clock: () -> Long = System::nanoTime,
     private val onReload: (path: String, remaining: List<ScriptError>) -> Unit = { _, _ -> },
+    /** Changes when the source of a path does, and costs less than reading it; the source itself by default. */
+    sourceStamp: (String) -> Any? = readSource,
+    /** Where the hot reload compares stamps and reads what changed. */
+    checkExecutor: Executor = Executor(Runnable::run),
+    /** False when sources cannot change (an exported game): the hot reload then never looks at them. */
+    private val watchesSources: () -> Boolean = { true },
 ) {
     private class Compiled(val instance: Instance, val generation: Int, val reload: Boolean, val result: ScriptLoadResult)
 
@@ -103,6 +109,7 @@ class ScriptRuntime(
     private val eventBus = ScriptEventBus()
     private val time = ScriptTimeImpl(fixedStep = fixedDeltaTime)
     private var sinceReloadCheck = 0f
+    private val watch = ScriptSourceWatch(sourceStamp, readSource, checkExecutor)
     private val compiled = ConcurrentLinkedQueue<Compiled>()
     private val precompiling = AtomicInteger()
 
@@ -188,11 +195,7 @@ class ScriptRuntime(
 
         val active = createMissing(components)
 
-        sinceReloadCheck += dt
-        if (sinceReloadCheck >= reloadCheckInterval) {
-            sinceReloadCheck = 0f
-            checkForChanges(active)
-        }
+        if (watchesSources()) checkForChanges(active, dt)
 
         applyCompiled()
         flushCreateEvents()
@@ -298,6 +301,7 @@ class ScriptRuntime(
         createEvents.clear()
         eventBus.clear()
         pendingOnline.forget()
+        watch.clear()
         time.elapsed = 0f
     }
 
@@ -310,7 +314,7 @@ class ScriptRuntime(
 
     private fun create(instance: Instance) {
         val path = instance.component.path
-        val text = readSource(path)
+        val text = readNow(path)
             ?: return fail(instance, ScriptError(path, null, null, "Script file not found"))
         instance.sourceHash = text.hashCode()
         instance.parameters = ScriptParameters.parse(text)
@@ -406,7 +410,7 @@ class ScriptRuntime(
         instances.values.toList().forEach { instance ->
             val path = instance.component.path
             if (!filter(path)) return@forEach
-            val text = readSource(path) ?: return@forEach
+            val text = readNow(path) ?: return@forEach
             when {
                 instance.script != null || instance.failed -> {
                     instance.sourceHash = text.hashCode()
@@ -418,12 +422,26 @@ class ScriptRuntime(
         }
     }
 
+    private fun readNow(path: String): String? = if (watchesSources()) watch.read(path) else readSource(path)
+
+    private fun checkForChanges(active: List<ScriptComponent>, dt: Float) {
+        sinceReloadCheck += dt
+        val due = sinceReloadCheck >= reloadCheckInterval
+        var changed = watch.collect()
+        if (due) {
+            sinceReloadCheck = 0f
+            watch.check(active.mapTo(HashSet()) { it.path })
+            changed = watch.collect() || changed
+        }
+        if (changed || due) reloadChanged(active)
+    }
+
     /** Hot reload: swap in the recompiled script; on any error the running script is kept. */
-    private fun checkForChanges(active: List<ScriptComponent>) {
+    private fun reloadChanged(active: List<ScriptComponent>) {
         active.forEach { component ->
             val instance = instances[component] ?: return@forEach
             if (instance.script == null && !instance.failed) return@forEach
-            val text = readSource(component.path) ?: return@forEach
+            val text = watch.textOf(component.path) ?: return@forEach
             if (text.hashCode() == instance.sourceHash) return@forEach
             instance.sourceHash = text.hashCode()
             instance.parameters = ScriptParameters.parse(text)

@@ -1,0 +1,20 @@
+{
+  "name": "FPS ragdoll: the shot shooter goes limp and its gun lies on the platform with it",
+  "scene": "Arena",
+  "frames": 160,
+  "input": [
+    {"frame": 3, "action": "fps.next", "tap": true},
+    {"frame": 20, "action": "lookY", "value": -0.12},
+    {"frame": 40, "action": "lookY", "value": 0},
+    {"frame": 45, "action": "fps.aim", "press": true},
+    {"frame": 70, "action": "fps.fire", "press": true},
+    {"frame": 125, "action": "fps.fire", "press": false},
+    {"frame": 130, "action": "fps.aim", "press": false}
+  ],
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "Enemy_1_2/Gun_smg": {"min": [-2.5, 2.4, 10], "max": [2.5, 2.9, 15]}
+    }
+  }
+}

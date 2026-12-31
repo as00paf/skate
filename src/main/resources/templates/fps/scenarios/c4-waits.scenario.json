@@ -1,0 +1,30 @@
+{
+  "name": "FPS C4: without the aim button the charge still lies there 5 seconds later",
+  "scene": "Range",
+  "frames": 400,
+  "input": [
+    {"frame": 3, "action": "fps.next", "tap": true},
+    {"frame": 5, "action": "moveX", "value": -1},
+    {"frame": 5, "action": "sprint", "press": true},
+    {"frame": 7, "action": "fps.next", "tap": true},
+    {"frame": 11, "action": "fps.next", "tap": true},
+    {"frame": 15, "action": "fps.next", "tap": true},
+    {"frame": 19, "action": "fps.next", "tap": true},
+    {"frame": 23, "action": "fps.next", "tap": true},
+    {"frame": 27, "action": "fps.next", "tap": true},
+    {"frame": 31, "action": "fps.next", "tap": true},
+    {"frame": 35, "action": "fps.next", "tap": true},
+    {"frame": 39, "action": "fps.next", "tap": true},
+    {"frame": 43, "action": "fps.next", "tap": true},
+    {"frame": 64, "action": "moveX", "value": 0},
+    {"frame": 64, "action": "sprint", "press": false},
+    {"frame": 100, "action": "fps.fire", "tap": true}
+  ],
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "C4": {"at": [8, 0, 5.9], "within": 0.6},
+      "Range_Crate": {"at": [8, 0.5, 8], "within": 0.1}
+    }
+  }
+}

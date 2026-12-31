@@ -2,7 +2,10 @@ package com.pafoid.skate.engine.gameplay.traversal
 
 import com.pafoid.skate.engine.ecs.components.Range
 import com.pafoid.skate.engine.gameplay.MotionMath
+import com.pafoid.skate.engine.physics3d.ColliderShape
+import com.pafoid.skate.engine.physics3d.PhysicsHit
 import kotlinx.serialization.Serializable
+import org.joml.Quaternionf
 import org.joml.Vector3f
 import kotlin.math.abs
 
@@ -27,6 +30,9 @@ data class SideWallRunTuning(
 /** [normal] points from the wall to the character; [along] is the run's horizontal direction on the wall. */
 class SideRun(val normal: Vector3f, val along: Vector3f, var speed: Float, val tuning: SideWallRunTuning) {
     var rise = tuning.lift
+
+    /** Half the runner's width, height and depth: the run ends where this does not fit. */
+    val body = Vector3f(0.25f, 0.85f, 0.25f)
     var time = 0f
 
     /** The wall is on the character's left. */
@@ -52,12 +58,16 @@ object SideWallRunPlanner {
         if (!t.enabled || speed < t.minSpeed || dir.lengthSquared() < 1e-8f) return null
         dir.normalize()
         val right = LedgePlanner.rightOf(dir)
-        val normal = SIDES.asSequence().mapNotNull { wallNormal(feet, Vector3f(right).mul(it), t.reach, probe) }
+        val normal = SIDES.asSequence().mapNotNull { wallAt(feet, Vector3f(right).mul(it), t.reach, probe) }
+            .map { Vector3f(it.normal).setComponent(1, 0f).normalize() }
             .firstOrNull { abs(it.dot(dir)) <= MAX_FACING }
         return normal?.let { SideRun(it, Vector3f(dir).fma(-dir.dot(it), it).normalize(), speed, t) }
     }
 
-    /** Ends at the run's max time, where the wall ends, on the ground, on crouch (falls) or jump (kicks off). */
+    /**
+     * Ends at the run's max time, where the wall ends or something is in the way, on the ground, on crouch (falls) or
+     * jump (kicks off).
+     */
     fun advance(run: SideRun, feet: Vector3f, input: TraversalInput, dt: Float, probe: Probe): Step {
         val t = run.tuning
         run.time += dt
@@ -80,18 +90,29 @@ object SideWallRunPlanner {
         } else {
             null
         }
+        val wall = wallAt(next, Vector3f(run.normal).negate(), run.tuning.reach, probe)
         return when {
-            wallNormal(next, Vector3f(run.normal).negate(), run.tuning.reach, probe) == null ->
-                Step.End(Vector3f(feet), velocity)
+            wall == null -> Step.End(Vector3f(feet), velocity)
             ground != null -> Step.End(Vector3f(feet.x, ground.y, feet.z), Vector3f(run.along).mul(run.speed))
+            blocked(run, next, wall, probe) -> Step.End(Vector3f(feet), velocity)
             else -> Step.Run(next)
         }
     }
 
-    private fun wallNormal(feet: Vector3f, toward: Vector3f, reach: Float, probe: Probe): Vector3f? {
+    /** The body's side is kept clear of [wall] itself, which may be one object with what is ahead. */
+    private fun blocked(run: SideRun, feet: Vector3f, wall: PhysicsHit, probe: Probe): Boolean {
+        val gap = Vector3f(feet).sub(wall.point).dot(run.normal)
+        val half = Vector3f(run.body)
+        half.x = minOf(half.x, gap - WALL_CLEARANCE).coerceAtLeast(WALL_CLEARANCE)
+        val center = Vector3f(feet).add(0f, half.y + VaultTuning.CHECK_LIFT, 0f)
+        val rotation = Quaternionf().rotateY(run.yaw)
+        val shape = ColliderShape.Box(half)
+        return probe.queries.overlap(shape, center, rotation, probe.layerMask, probe.exclude).isNotEmpty()
+    }
+
+    private fun wallAt(feet: Vector3f, toward: Vector3f, reach: Float, probe: Probe): PhysicsHit? {
         val from = Vector3f(feet).add(0f, PROBE_HEIGHT, 0f)
-        val hit = probe.ray(from, Vector3f(from).fma(reach, toward))?.takeIf { abs(it.normal.y) < WALL_MAX_UP }
-        return hit?.let { Vector3f(it.normal).setComponent(1, 0f).normalize() }
+        return probe.ray(from, Vector3f(from).fma(reach, toward))?.takeIf { abs(it.normal.y) < WALL_MAX_UP }
     }
 
     private val SIDES = listOf(1f, -1f)
@@ -103,4 +124,5 @@ object SideWallRunPlanner {
     private const val MAX_FACING = 0.5f
     private const val WALL_MAX_UP = 0.3f
     private const val GROUND_REACH = 0.05f
+    private const val WALL_CLEARANCE = 0.05f
 }

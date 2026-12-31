@@ -24,8 +24,9 @@ A **prefab** is a saved object, with all its components, that you can place agai
 3. Drag a texture, sound or animation onto an object, with any tool active, or onto a field in [Properties](properties.md) to use it there. An animation needs an object with a skeleton.
 4. Right-click an asset for more actions:
    - **Spawn in Scene** places a prefab in the current scene.
-   - **Apply to Selected** uses the asset on the selected object.
-   - **Add to Favorites** keeps it at hand.
+   - **Apply to Selected** (on a texture or an animation) uses it on every selected object that has a model or a skeleton, and **Add to Selected** does it for a sound.
+   - **Open in Animation Editor** plays a `.skanim` clip, and **Open in Animator** shows a controller. A double-click does the same.
+   - **Properties** (on a texture or a sound of the project) shows its import settings in [Properties](properties.md).
    - **Show in Folder** opens its folder in your file explorer.
    - **Create Fracture Data** (on a model in the Models tab) saves the pieces of a model already cut into parts, such as one from Blender's Cell Fracture, as `<model>.skfracture` beside it. Parts named "anchor" stay fixed. The [Console](console.md) lists parts it left out or measured from their bounding box.
    - **Open in City Dialog** and **Regenerate City** (on a generated city in the Data tab, see below).

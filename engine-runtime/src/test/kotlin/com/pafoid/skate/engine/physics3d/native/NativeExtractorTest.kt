@@ -63,7 +63,30 @@ class NativeExtractorTest {
     }
 
     @Test
-    fun NativeExtractor_ConcurrentInstalls_AllGetTheCompleteFile() {
+    fun NativeExtractor_TargetBrieflyNotAReadableFile_WaitsInsteadOfFailing() {
+        val target = File(NativeExtractor.versionDir(root, "lib", v1), "lib.dll")
+        assertTrue(target.mkdirs())
+        val pool = Executors.newSingleThreadScheduledExecutor()
+        try {
+            pool.schedule({ target.delete() }, 200, TimeUnit.MILLISECONDS)
+
+            assertArrayEquals(v1, NativeExtractor.install(root, "lib", "lib.dll", v1).readBytes())
+        } finally {
+            pool.shutdownNow()
+        }
+    }
+
+    @Test
+    fun NativeExtractor_ConcurrentInstalls_AllGetTheCompleteFile() = installConcurrently()
+
+    @Test
+    fun NativeExtractor_ConcurrentInstallsOverACorruptedCopy_AllGetTheCompleteFile() {
+        NativeExtractor.install(root, "lib", "lib.dll", v1).writeBytes(v1.copyOf(100))
+
+        installConcurrently()
+    }
+
+    private fun installConcurrently() {
         val threads = 8
         val barrier = CyclicBarrier(threads)
         val pool = Executors.newFixedThreadPool(threads)
