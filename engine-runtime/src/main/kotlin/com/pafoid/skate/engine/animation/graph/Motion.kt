@@ -22,6 +22,9 @@ interface Motion {
 
     val ikCurveChains: Set<String> get() = emptySet()
 
+    /** False when this motion does not move the mount; [out] is then unchanged. */
+    fun mountPose(params: AnimParameters, normalizedTime: Float, out: MountPose): Boolean = false
+
     /** Normalized times, unrolled when [loop]: 1.5 is half way through the second cycle. */
     fun rootMotion(params: AnimParameters, from: Float, to: Float, loop: Boolean, root: RootBone, settings: RootMotionSettings, out: RootDelta): RootDelta =
         out.clear()
@@ -66,6 +69,7 @@ fun interface ClipSource {
     fun sample(time: Float, out: Pose)
 }
 
+@Suppress("LongParameterList")
 class ClipMotion(
     val name: String,
     private val clipDuration: Float,
@@ -73,6 +77,8 @@ class ClipMotion(
     private val ikWeights: Map<String, AnimationSampler> = emptyMap(),
     private val rootTracks: ((String) -> RootTrack?)? = null,
     override val warpWindows: List<WarpWindow> = emptyList(),
+    /** Sampled at clip time in seconds. */
+    private val mountTrack: ((Float, MountPose) -> Unit)? = null,
     private val source: ClipSource,
 ) : Motion {
     private val tracks = HashMap<String, RootTrack?>()
@@ -87,6 +93,12 @@ class ClipMotion(
         source.sample(normalizedTime.coerceIn(0f, 1f) * clipDuration, out)
     }
 
+    override fun mountPose(params: AnimParameters, normalizedTime: Float, out: MountPose): Boolean {
+        val track = mountTrack ?: return false
+        track(normalizedTime.coerceIn(0f, 1f) * clipDuration, out)
+        return true
+    }
+
     override val ikCurveChains: Set<String> get() = ikWeights.keys
 
     override fun ikWeight(chain: String, params: AnimParameters, normalizedTime: Float): Float? {
@@ -98,7 +110,10 @@ class ClipMotion(
 
     companion object {
         /** Held at its end it shows its last pose: the clip itself starts over when asked for its full length. */
-        fun of(animation: Animation, skeleton: Skeleton) = ClipMotion(animation.name, animation.duration, animation.ikWeights, { RootTrack.of(animation, it) }, animation.warpWindows) { time, out ->
+        fun of(animation: Animation, skeleton: Skeleton) = ClipMotion(
+            animation.name, animation.duration, animation.ikWeights, { RootTrack.of(animation, it) },
+            animation.warpWindows, mountTrackOf(animation),
+        ) { time, out ->
             animation.update(if (time < animation.duration) time else animation.duration.nextDown(), skeleton)
             out.setBones(skeleton)
         }

@@ -55,7 +55,7 @@ class SkateStateComponent(
     var surfaceResponse: SurfaceResponseTuning = SurfaceResponseTuning(),
     /** In `Assets/Data/`; blank = built-in humanoid. */
     override var skeletonConfig: String = "",
-    /** Controller state request per [SkateState] name. */
+    /** Controller state request per [SkateState] name, or per [TrickType] name for a trick with its own clip. */
     var animations: Map<String, String> = DEFAULT_SKATE_ANIMATIONS,
 ) : Component(), WritesAnimationParameters, ProvidesSkeletonConfig {
 
@@ -103,6 +103,15 @@ class SkateStateComponent(
     @Transient var ollie: Boolean = false
     @Transient val move: Vector2f = Vector2f()
     @Transient var requestedTrick: TrickType? = null
+
+    /** Seconds until the asked ollie pops; 0 when none is on its way. */
+    @Transient var windUp: Float = 0f
+
+    @Transient var windUpStrength: Float = 1f
+
+    /** Chosen before the pop, so its clip can play from the start. */
+    @Transient var popTrick: TrickType? = null
+
     /** Null when none, e.g. rolled off a ledge. */
     @Transient var trick: TrickType? = null
     @Transient var trickTime: Float = 0f
@@ -161,6 +170,9 @@ class SkateStateComponent(
         ollie = false
         move.zero()
         requestedTrick = null
+        windUp = 0f
+        windUpStrength = 1f
+        popTrick = null
         trick = null
         trickTime = 0f
         popFlick.stop()

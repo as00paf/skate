@@ -20,6 +20,7 @@ class SkateStep {
     fun update(s: SkateStateComponent, combo: ComboTracker, input: CharacterInput, dt: Float): CharacterMotion {
         fill(s, input, dt)
         s.ollie = false
+        windUp(s, dt)
         restore(s)
         val before = machine.current
         machine.update(s, dt)
@@ -29,7 +30,36 @@ class SkateStep {
         if (before == SkateState.AIR && now == SkateState.AIR) airTrick(s, dt)
         if (now == SkateState.MANUAL) updateManualBalance(s, dt)
         combo.update(dt)
-        return solve(s, input, dt)
+        return popLook(s, solve(s, input, dt))
+    }
+
+    /** The press starts the wind-up and the pop comes at its end, with the trick asked by then. */
+    private fun windUp(s: SkateStateComponent, dt: Float) = with(s) {
+        val rolling = grounded && state in ROLLING
+        if (!rolling || air.popDelaySec <= 0f) {
+            windUp = 0f
+            return@with
+        }
+        if (windUp > 0f) {
+            windUp = (windUp - dt).takeIf { it > ROUNDING_SEC } ?: 0f
+            requestedTrick?.let { popTrick = it }
+        } else if (jumpPressed) {
+            windUp = air.popDelaySec
+            windUpStrength = popStrength
+            popTrick = requestedTrick
+        } else {
+            return@with
+        }
+        requestedTrick = popTrick
+        popStrength = windUpStrength
+        jumpPressed = windUp <= 0f
+    }
+
+    /** The air state's clip starts with the wind-up. A trick asked after the pop has no wind-up left to play. */
+    private fun popLook(s: SkateStateComponent, motion: CharacterMotion): CharacterMotion {
+        if (s.windUp <= 0f && s.state != SkateState.AIR) return motion
+        val own = s.popTrick?.name?.takeIf { it in s.animations }
+        return motion.copy(state = own ?: SkateState.AIR.name, animation = s.animations[own ?: SkateState.AIR.name])
     }
 
     /** Runs the state's enter hook. */
@@ -185,12 +215,11 @@ class SkateStep {
      * there is no push.
      */
     private fun buildMachine(): StateMachine<SkateState, SkateStateComponent> {
-        val onGround = listOf(SkateState.IDLE, SkateState.PUSH, SkateState.RIDE)
-
         return StateMachine<SkateState, SkateStateComponent>(SkateState.IDLE).apply {
             onEnter(SkateState.AIR) { c ->
                 c.ollie = c.jumpPressed && (c.grounded || previous == SkateState.GRIND)
                 c.trick = if (c.ollie) c.requestedTrick ?: TrickType.OLLIE else null
+                c.popTrick = c.trick
                 c.trickTime = 0f
                 c.spinTurn = 0f
                 c.spinning = c.ollie && abs(c.move.x) > c.tricks.spinStickThreshold &&
@@ -203,7 +232,7 @@ class SkateStep {
             }
             onEnter(SkateState.GRIND) { it.grindType = GrindType.of(it.move.y, it.landingErrorDeg, it.tricks) }
 
-            (onGround + SkateState.MANUAL).forEach { from ->
+            ROLLING.forEach { from ->
                 transition(from, SkateState.AIR, 20) { it.grounded && it.jumpPressed }
                 transition(from, SkateState.AIR, 10) { !it.grounded && it.airborneTime > it.air.coyoteTime }
             }
@@ -236,5 +265,10 @@ class SkateStep {
 
             transition(SkateState.BAIL, SkateState.IDLE) { timeInState >= it.bail.recoverySec }
         }
+    }
+
+    private companion object {
+        const val ROUNDING_SEC = 1e-4f
+        val ROLLING = setOf(SkateState.IDLE, SkateState.PUSH, SkateState.RIDE, SkateState.MANUAL)
     }
 }

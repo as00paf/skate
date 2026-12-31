@@ -11,7 +11,7 @@ import org.joml.Vector3f
 
 enum class SkateState { IDLE, PUSH, RIDE, AIR, GRIND, MANUAL, BAIL }
 
-/** The state requests of configs/skater.controller.json. */
+/** The state requests of configs/skater.controller.json. A trick with its own clip adds its [TrickType] name. */
 val DEFAULT_SKATE_ANIMATIONS: Map<String, String> = mapOf(
     "IDLE" to "ride_idle",
     "PUSH" to "push",
@@ -116,6 +116,8 @@ data class RideTuning(
 data class AirTuning(
     /** N·s; with the 180 kg skater about 0.76 m, enough to get onto a 0.5 m ledge at ride height. */
     var ollieImpulse: Float = 700f,
+    /** Seconds from the press to the pop, for a clip that winds up first. */
+    var popDelaySec: Float = 0f,
     /** The ground probe lags behind the take-off. */
     var minAirTime: Float = 0.15f,
     var coyoteTime: Float = 0.1f,
