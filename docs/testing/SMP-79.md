@@ -7,10 +7,10 @@ Create a new project from the **Skate** template (an older project keeps its old
 1. Read the **How to play** panel.
    - Expected: it names E (get on or off the board), R (call it), W (push), the ollie, the flip trick, the manual, F (pick
      up) and B (inventory). The skater wears no hat and no glasses.
-2. Walk to the small box in front, on the right.
+2. Walk to the cap on the stand in front, on the left (two boxes before SMP-90).
    - Expected: at the top of the screen, "F   pick up the hat".
 3. Press **F**.
-   - Expected: the box is gone, and the text reads "You have the hat.  B to wear it".
+   - Expected: the cap is gone, and the text reads "You have the hat.  B to wear it".
 4. Press **B**.
    - Expected: the inventory opens and the How to play panel is hidden.
 5. Choose the **Hat**, then **Head**, and close the inventory.
