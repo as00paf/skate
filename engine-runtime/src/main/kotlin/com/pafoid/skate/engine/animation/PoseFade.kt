@@ -1,0 +1,219 @@
+package com.pafoid.skate.engine.animation
+
+import org.joml.Matrix4f
+import org.joml.Quaternionf
+import org.joml.Vector3f
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.math.sqrt
+
+/**
+ * Fades one character's single clip in from the pose on screen, even in the middle of another fade. Only the new clip
+ * plays: how far each bone stands off it, and how fast it moves against it, fades to nothing, so the last frame is
+ * the clip's own.
+ *
+ * It sees the pose before IK, which would otherwise be applied twice. Nothing is allocated after construction.
+ */
+class PoseFade(val boneCount: Int) {
+    private var shown = Array(boneCount) { Matrix4f() }
+    private var before = Array(boneCount) { Matrix4f() }
+
+    /** How many of [shown] and [before] hold a pose that one movement connects. */
+    private var known = 0
+
+    /** Seconds from [before] to [shown]. */
+    private var step = 0f
+
+    private var clip: Any? = null
+    private var starting = false
+    private var phase = Phase.NONE
+    private var length = 0f
+
+    /** Nine values per bone: move, turn (axis times radians, in the parent's frame) and scale. */
+    private val off = FloatArray(boneCount * STRIDE)
+    private val speed = FloatArray(boneCount * STRIDE)
+
+    private class Trs {
+        val move = Vector3f()
+        val turn = Quaternionf()
+        val scale = Vector3f()
+
+        fun read(m: Matrix4f) = also {
+            m.getTranslation(move)
+            m.getNormalizedRotation(turn)
+            m.getScale(scale)
+        }
+    }
+
+    private enum class Phase { NONE, FIRST, FADING }
+
+    private val now = Trs()
+    private val last = Trs()
+    private val goal = Trs()
+    private val spin = Quaternionf()
+    private val vector = Vector3f()
+    private val near = Vector3f()
+
+    /** The next [show] starts a fade. */
+    fun start() {
+        starting = true
+    }
+
+    /** The next fade starts from the pose on screen at rest: the clip was paused. */
+    fun hold() {
+        known = minOf(known, 1)
+    }
+
+    /** Something else posed the character: there is nothing to fade from. */
+    fun forget() {
+        known = 0
+        phase = Phase.NONE
+    }
+
+    /** [pose] holds [clip]'s bones and gets those to show; [dt] and [left] (of the fade) are seconds. */
+    fun show(pose: Array<Matrix4f>, clip: Any, dt: Float, left: Float) {
+        val cut = starting || clip !== this.clip
+        when {
+            left <= 0f -> {
+                phase = Phase.NONE
+                if (cut) known = 0
+            }
+            starting && known > 0 -> begin(pose, dt, left)
+            cut -> forget()
+            phase == Phase.FIRST && dt > 0f -> {
+                measureSpeed(pose, dt)
+                phase = Phase.FADING
+            }
+        }
+        starting = false
+        this.clip = clip
+        if (phase != Phase.NONE) addOffset(pose, length - left)
+        remember(pose, dt)
+    }
+
+    /** The first frame carries the shown movement on; how fast the new clip moves is known only from its second. */
+    private fun begin(pose: Array<Matrix4f>, dt: Float, left: Float) {
+        length = left
+        phase = Phase.FIRST
+        speed.fill(0f)
+        for (bone in 0 until boneCount) {
+            readOffset(bone, pose[bone], dt)
+            turnOf(spin, near.zero(), vector)
+            val o = bone * STRIDE
+            off[o] = now.move.x - goal.move.x
+            off[o + 1] = now.move.y - goal.move.y
+            off[o + 2] = now.move.z - goal.move.z
+            off[o + TURN] = vector.x
+            off[o + TURN + 1] = vector.y
+            off[o + TURN + 2] = vector.z
+            off[o + SCALE] = now.scale.x - goal.scale.x
+            off[o + SCALE + 1] = now.scale.y - goal.scale.y
+            off[o + SCALE + 2] = now.scale.z - goal.scale.z
+        }
+    }
+
+    private fun measureSpeed(pose: Array<Matrix4f>, dt: Float) {
+        for (bone in 0 until boneCount) {
+            readOffset(bone, pose[bone], dt)
+            val o = bone * STRIDE
+            speed[o] = (now.move.x - goal.move.x - off[o]) / dt
+            speed[o + 1] = (now.move.y - goal.move.y - off[o + 1]) / dt
+            speed[o + 2] = (now.move.z - goal.move.z - off[o + 2]) / dt
+            near.set(off[o + TURN], off[o + TURN + 1], off[o + TURN + 2])
+            turnOf(spin, near, vector).sub(near).div(dt)
+            limit(vector, MAX_TURN_SPEED)
+            speed[o + TURN] = vector.x
+            speed[o + TURN + 1] = vector.y
+            speed[o + TURN + 2] = vector.z
+        }
+    }
+
+    /** Into [now] the shown bone moved on by [dt], into [goal] the clip's, into [spin] the turn between them. */
+    private fun readOffset(bone: Int, target: Matrix4f, dt: Float) {
+        now.read(shown[bone])
+        if (known > 1 && step > 0f) {
+            last.read(before[bone])
+            val ahead = minOf(dt, MAX_AHEAD_SECONDS) / step
+            now.turn.mul(last.turn.conjugate(), spin)
+            limit(turnOf(spin, near.zero(), vector).div(step), MAX_TURN_SPEED).mul(ahead * step)
+            now.turn.premul(rotationOf(vector, spin))
+            last.move.sub(now.move).mul(-ahead)
+            now.move.add(last.move)
+        }
+        goal.read(target)
+        now.turn.mul(last.turn.set(goal.turn).conjugate(), spin)
+    }
+
+    private fun addOffset(pose: Array<Matrix4f>, time: Float) {
+        val stay = fadeOut((time / length).coerceIn(0f, 1f))
+        val carried = minOf(length, CARRY_SECONDS)
+        val go = carried * slowDown((time / carried).coerceIn(0f, 1f))
+        for (bone in 0 until boneCount) {
+            val o = bone * STRIDE
+            goal.read(pose[bone])
+            vector.set(at(o + TURN, stay, go), at(o + TURN + 1, stay, go), at(o + TURN + 2, stay, go))
+            goal.turn.premul(rotationOf(vector, spin))
+            goal.move.add(at(o, stay, go), at(o + 1, stay, go), at(o + 2, stay, go))
+            goal.scale.add(off[o + SCALE] * stay, off[o + SCALE + 1] * stay, off[o + SCALE + 2] * stay)
+            pose[bone].translationRotateScale(goal.move, goal.turn, goal.scale)
+        }
+    }
+
+    private fun at(i: Int, stay: Float, go: Float) = off[i] * stay + speed[i] * go
+
+    private fun remember(pose: Array<Matrix4f>, dt: Float) {
+        if (dt > 0f || known == 0) {
+            val oldest = before
+            before = shown
+            shown = oldest
+            step = dt
+            known = minOf(known + 1, 2)
+        }
+        for (bone in 0 until boneCount) shown[bone].set(pose[bone])
+    }
+
+    private companion object {
+        const val STRIDE = 9
+        const val TURN = 3
+        const val SCALE = 6
+
+        /** How long the speed of the old movement lasts at most, so a slow fade does not swing a limb far on. */
+        const val CARRY_SECONDS = 0.2f
+
+        /** For characters updated less than every frame. */
+        const val MAX_AHEAD_SECONDS = 0.05f
+
+        /** Radians per second. */
+        const val MAX_TURN_SPEED = 30f
+
+        const val TWO_PI = (2.0 * Math.PI).toFloat()
+        const val TINY = 1e-6f
+
+        /** 1 to 0, starting and ending without speed. */
+        fun fadeOut(t: Float) = 1f - t * t * (3f - 2f * t)
+
+        /** 0 to 0, starting at speed 1 and ending without speed. */
+        fun slowDown(t: Float) = t * (1f - t) * (1f - t)
+
+        fun limit(v: Vector3f, most: Float): Vector3f = if (v.length() > most) v.normalize(most) else v
+
+        /** Axis times angle of [q]; of the two ways round, the one closer to [near]. */
+        fun turnOf(q: Quaternionf, near: Vector3f, out: Vector3f): Vector3f {
+            val sign = if (q.w < 0f) -1f else 1f
+            val length = sqrt(q.x * q.x + q.y * q.y + q.z * q.z)
+            if (length < TINY) return out.zero()
+            val angle = 2f * atan2(length, q.w * sign)
+            out.set(q.x, q.y, q.z).mul(sign / length)
+            val along = out.dot(near)
+            return out.mul(if (along < angle - TWO_PI / 2f) angle - TWO_PI else angle)
+        }
+
+        fun rotationOf(turn: Vector3f, out: Quaternionf): Quaternionf {
+            val angle = turn.length()
+            if (angle < TINY) return out.identity()
+            val s = sin(angle / 2f) / angle
+            return out.set(turn.x * s, turn.y * s, turn.z * s, cos(angle / 2f))
+        }
+    }
+}

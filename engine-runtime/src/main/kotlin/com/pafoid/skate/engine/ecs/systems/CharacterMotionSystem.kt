@@ -17,8 +17,9 @@ import kotlin.reflect.KClass
 /**
  * On a native `CharacterBody3D` the ground following is the character's own (it walks steps, holds slopes and sticks
  * to the floor), so only the horizontal velocity, heading and jump are applied; its jump impulse is a velocity change
- * of impulse / mass. An intent with a vertical velocity (swimming) sets it in place of the ground following, on any
- * body. The intent's mount request is left for [MountSystem], which consumes it.
+ * of impulse / mass. Only a step it runs over ([GroundStateComponent.climb]) sets its vertical velocity. An intent
+ * with a vertical velocity (swimming) sets it in place of the ground following, on any body. The intent's mount
+ * request is left for [MountSystem], which consumes it.
  */
 class CharacterMotionSystem : System() {
 
@@ -57,6 +58,9 @@ class CharacterMotionSystem : System() {
             ground.climb.cancel()
         } else if (!CharacterBodies.isNative(body)) {
             applyGround(intent, body, ground, rider, dt)
+        } else if (ground.climb.active) {
+            val velocity = CharacterBodies.velocity(body)
+            walk(intent, ground, velocity, dt)?.let { body.linearVelocity = velocity.setComponent(1, it) }
         }
 
         if (!intent.targetYaw.isNaN()) {

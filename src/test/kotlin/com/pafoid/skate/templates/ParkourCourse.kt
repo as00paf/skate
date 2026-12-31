@@ -17,6 +17,7 @@ import com.pafoid.skate.engine.ecs.systems.InputSystem
 import com.pafoid.skate.engine.gameplay.traversal.TraversalState
 import com.pafoid.skate.engine.input.InputTimeline
 import com.pafoid.skate.engine.input.ScriptedActions
+import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.requireComponent
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -26,7 +27,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import java.io.File
 import kotlin.io.path.createTempDirectory
 
-class ParkourCourse : AutoCloseable {
+class ParkourCourse(backend: PhysicsBackend = PhysicsBackend.BULLET) : AutoCloseable {
     private val dir = createTempDirectory("skate-parkour-course").toFile()
     private val session = emptyHeadlessEditorSession { _, _ -> }
 
@@ -47,6 +48,7 @@ class ParkourCourse : AutoCloseable {
             put("folder", dir.path)
             put("template", ParkourTemplate.ID)
             put("copyEngineDefaults", false)
+            put("physicsBackend", backend.name)
         })
         assertTrue(created is OpResult.Ok, "$created")
     }

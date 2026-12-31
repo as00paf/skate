@@ -97,9 +97,6 @@ data class RootAxes(
         return copy(place = null).offBy(local.y, local.z)
     }
 
-    /** Only [lift] and [ahead], for the clip this one fades from: the character stands in one place during the fade. */
-    fun offsetOnly(): RootAxes = NONE.copy().offBy(lift, ahead)
-
     private fun offBy(up: Float, forward: Float) = also {
         it.lift = up
         it.ahead = forward
