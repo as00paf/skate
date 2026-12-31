@@ -1,6 +1,6 @@
 id: ANI-89
 title: Replay: cheaper pose capture on the mobile tier
-status: doing
+status: done
 priority: P3
 assignee: skate-animation
 deps: 
