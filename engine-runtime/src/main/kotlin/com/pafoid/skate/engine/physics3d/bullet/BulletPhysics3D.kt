@@ -761,7 +761,6 @@ class BulletPhysics3D(
         motor.setSpringEnabled(on)
     }
 
-    /** Advances the simulation by one fixed step; the caller owns the time accumulation. */
     internal var steps = 0L
         private set
 
@@ -772,6 +771,7 @@ class BulletPhysics3D(
         if (moving) driven += handle else driven -= handle
     }
 
+    /** Advances the simulation by one fixed step; the caller owns the time accumulation. */
     override fun step(fixedDt: Float) {
         if (!fixedDt.isFinite() || fixedDt <= 0f) return
 
