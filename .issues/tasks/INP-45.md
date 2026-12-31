@@ -1,8 +1,8 @@
 id: INP-45
 title: Skate push buttons as in the new skate.: A left foot, X right foot
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-input
 deps: INP-44
 note: 
 created: 2026-12-31
