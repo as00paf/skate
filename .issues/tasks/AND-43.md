@@ -12,3 +12,4 @@ updated: 2026-12-30
 - Done when: the figures are in docs/testing with the device named; if the shadow pass costs more than 0.5 ms extra or world text is over budget on a release build, a fix or a task with the cause.
 - TLG-180: the device runs of 2026-12-23 (20261223-182238-android-8712, 20261223-185400-android-8377) passed with every test skipped, so WorldTextCostDeviceTest and ShadowCostDeviceTest have no figures from them: run both here.
 - 2026-12-30: the human connected a phone for AND-43 and AND-46; skate-android prepares, the runs start when the lead says the phone is authorized, on wireless adb and unplugged.
+- 2026-12-30: rehearsal on the emulator first; the human uses the phone until about 19:55 and says when it is free: no phone run before that.
