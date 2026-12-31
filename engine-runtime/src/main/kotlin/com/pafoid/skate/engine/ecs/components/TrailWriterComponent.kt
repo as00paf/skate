@@ -9,13 +9,17 @@ import org.joml.Vector3f
  * Lengths in metres; strengths are the share (0..1) of each surface's sink depth. Feet print on each `footstep`
  * animation marker, or every [strideLength] walked when the clips have none, and not while riding a mount.
  */
+@Suppress("LongParameterList")
 @Serializable
 class TrailWriterComponent(
     var wheels: Boolean = false,
     @Range(min = 0.0) var wheelHalfTrack: Float = 0.08f,
     /** Half the distance between the front and back wheels (0: one axle). */
     @Range(min = 0.0) var wheelHalfBase: Float = 0.23f,
-    /** Local height of the wheels' ground contact below the object's origin (negative: below). */
+    /**
+     * Local height of the wheels' ground contact relative to the object's origin (negative: below). Put it where the
+     * wheels touch flat ground: bumps may take it up to [contactDistance] under the surface.
+     */
     @Range(min = -5.0, max = 5.0) var wheelHeight: Float = 0f,
     @Range(min = 0.01) var wheelRadius: Float = 0.035f,
     @Range(min = 0.0, max = 1.0) var wheelStrength: Float = 0.5f,
@@ -35,6 +39,7 @@ class TrailWriterComponent(
     @Range(min = 0.0, max = 1.0) var bodyStrength: Float = 1f,
     /** Bail speed (m/s) that presses a crater to [bodyStrength]; slower bails press less (down to 40 %). */
     @Range(min = 0.1) var bodyFullSpeed: Float = 6f,
+    /** How far above or under the ground a wheel, foot or body still leaves its trail. */
     @Range(min = 0.0) var contactDistance: Float = 0.12f,
 ) : Component() {
 
@@ -45,6 +50,19 @@ class TrailWriterComponent(
     @Transient var strideTravel = 0f
     @Transient var nextLeft = true
     @Transient var lastMarkerTime = Float.NEGATIVE_INFINITY
+
+    @Transient internal var lastTeleportTime = Float.NEGATIVE_INFINITY
+
+    @Transient internal var lastStep = 0L
+
+    @Transient internal var lastSwitchOff = 0L
+
+    /** The next contact starts a new line and a new stride, as after a jump. */
+    fun endLines() {
+        lastWheels = emptyArray()
+        lastFeet = null
+        strideTravel = 0f
+    }
 
     fun wheelPoints(): List<Vector3f> {
         val out = ArrayList<Vector3f>(4)
@@ -57,10 +75,9 @@ class TrailWriterComponent(
 
     override fun reset() {
         pending.clear()
-        lastWheels = emptyArray()
-        lastFeet = null
-        strideTravel = 0f
+        endLines()
         nextLeft = true
         lastMarkerTime = Float.NEGATIVE_INFINITY
+        lastTeleportTime = Float.NEGATIVE_INFINITY
     }
 }

@@ -126,6 +126,18 @@ the character the player controls. `entity.createUi --kind SKILL_TREE` and `--ki
 - Characters that walk on their own (AI, nav agents) need a baked floor: add a `NavigationComponent` to an entity,
   then `navigation.bake --scene MainScene`. Bake again after you move level geometry.
 
+## Trails in sand and snow
+
+- The ground: a terrain layer whose surface is sand, snow or mud, or a mesh with `receiveTrails` on its
+  `RenderComponent` and such a surface in its material. Dirt and gravel take footprints only, no wheel lines.
+- The writer: a `TrailWriterComponent` with `wheels` on (skis, runners, wheels) or `feet` on. Set `wheelHeight` to where
+  the wheels touch flat ground. On bumps they may dip under the surface or leave it by up to `contactDistance`; raise
+  that if a line has gaps. One writer has one or two axles; put more on child entities.
+- A line ends when the wheels leave the ground, when the entity is switched off (`active = false`, also for one frame)
+  and at a `teleport`, so a respawn draws no line to the new place. An entity that is teleported all the time, such as
+  an online player, keeps its line. A script that writes `transform.position` to put an object elsewhere switches it
+  off and on again.
+
 ## Common mistakes
 
 - Using a path that is not unique (two children called `Cube`): rename first (`entity.rename`).
