@@ -240,6 +240,10 @@ globalThis.__skateHandler = function (name) {
         };
     }
 
+    function destructible(d) {
+        return { get broken() { return d.getBroken(); } };
+    }
+
     // Particle emitter: burst(count) spawns at once without (re)starting emission.
     function particleEmitter(p) {
         return {
@@ -384,6 +388,11 @@ globalThis.__skateHandler = function (name) {
             case 'physics.trigger_entered':
             case 'physics.trigger_exited':
                 return has('getSelf', 'getOther') ? { self: entity(p.getSelf()), other: entity(p.getOther()) } : p;
+            case 'physics.fractured':
+                return has('getTarget', 'getAttacker', 'getPoint', 'getImpulse', 'getSurface') ? {
+                    target: entity(p.getTarget()), attacker: optional(p.getAttacker()), point: p.getPoint(),
+                    impulse: p.getImpulse(), surface: p.getSurface(),
+                } : p;
             case 'stats.changed':
                 return has('getOwner', 'getStat', 'getOld', 'getNew') ? { owner: p.getOwner(), stat: p.getStat(), old: p.getOld(), new: p.getNew() } : p;
             default:
@@ -449,6 +458,7 @@ globalThis.__skateHandler = function (name) {
                     case 'UiButton': return uiButton(comp);
                     case 'UiSlider': return uiSlider(comp);
                     case 'Ragdoll': return ragdoll(comp);
+                    case 'Destructible': return destructible(comp);
                     case 'ParticleEmitter': return particleEmitter(comp);
                     case 'FollowCamera': return followCamera(comp);
                     case 'MountRider': return mountRider(comp);

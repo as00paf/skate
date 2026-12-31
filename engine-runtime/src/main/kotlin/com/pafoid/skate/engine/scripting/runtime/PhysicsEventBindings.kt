@@ -1,12 +1,16 @@
 package com.pafoid.skate.engine.scripting.runtime
 
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.components.DestructibleComponent
 import com.pafoid.skate.engine.events.Collision
 import com.pafoid.skate.engine.events.CollisionEnded
+import com.pafoid.skate.engine.events.Fractured
 import com.pafoid.skate.engine.events.PhysicsEvent
 import com.pafoid.skate.engine.events.TriggerEntered
 import com.pafoid.skate.engine.events.TriggerExited
+import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.scripting.api.Script
+import com.pafoid.skate.engine.scripting.api.ScriptBreak
 import com.pafoid.skate.engine.scripting.api.ScriptCollision
 import com.pafoid.skate.engine.scripting.api.ScriptContact
 import com.pafoid.skate.engine.scripting.api.ScriptContext
@@ -26,7 +30,9 @@ internal class ScriptPhysicsEvent(val name: String, val payload: Any, val calls:
 /** The [PhysicsEvent]s scripts receive ([ScriptPhysicsEvents]); the backends' pooled vectors are copied. */
 object PhysicsEventBindings {
     val types: List<KClass<out PhysicsEvent>> =
-        listOf(Collision::class, CollisionEnded::class, TriggerEntered::class, TriggerExited::class)
+        listOf(
+            Collision::class, CollisionEnded::class, TriggerEntered::class, TriggerExited::class, Fractured::class,
+        )
 
     /** The script event name and payload of [event]; null for a physics event scripts do not receive. */
     fun scriptEventOf(event: PhysicsEvent, env: ScriptFacadeEnv): Pair<String, Any>? =
@@ -53,9 +59,21 @@ object PhysicsEventBindings {
                 trigger(TRIGGER_ENTERED, entity(event.trigger), entity(event.other), Script::onTriggerEnter)
             is TriggerExited ->
                 trigger(TRIGGER_EXITED, entity(event.trigger), entity(event.other), Script::onTriggerExit)
+            is Fractured -> if (isDebris(event.target)) {
+                null
+            } else {
+                ScriptPhysicsEvent(ScriptPhysicsEvents.BROKEN, breakOf(event, env), emptyList())
+            }
             else -> null
         }
     }
+
+    private fun isDebris(target: GameObject) = (target.getComponent<DestructibleComponent>()?.fractureDepth ?: 0) > 0
+
+    private fun breakOf(event: Fractured, env: ScriptFacadeEnv) = BreakPayload(
+        ScriptEntityImpl(event.target, env), event.attacker?.let { ScriptEntityImpl(it, env) },
+        Vector3f(event.point), event.impulse, event.surface,
+    )
 
     /** The trigger's scripts hear about the body, and the body's scripts about the trigger. */
     private fun trigger(
@@ -81,6 +99,16 @@ private class CollisionPayload(
 ) : ScriptCollision {
     override val point: Vector3f get() = Vector3f(contactPoint)
     override val normal: Vector3f get() = Vector3f(contactNormal)
+}
+
+private class BreakPayload(
+    override val target: ScriptEntity,
+    override val attacker: ScriptEntity?,
+    private val breakPoint: Vector3f,
+    override val impulse: Float,
+    override val surface: String,
+) : ScriptBreak {
+    override val point: Vector3f get() = Vector3f(breakPoint)
 }
 
 private class ContactPayload(override val self: ScriptEntity, override val other: ScriptEntity) : ScriptContact

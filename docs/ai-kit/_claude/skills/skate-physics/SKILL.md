@@ -186,6 +186,8 @@ onFixedUpdate { ctx, dt ->
 
 `mode` is `REMOVE`, `SWAP` (with `brokenPrefab`) or `SHATTER`; with no `fracture` asset, Shatter cuts pieces at runtime.
 
+A script hears each break once, with who broke it: `ctx.events.on("physics.fractured")` (see `skate-scripting`).
+
 ## Common mistakes
 
 - Objects tunnel through thin walls: turn on `useCCD`, thicken the wall, or raise `project.setPhysicsRate`.

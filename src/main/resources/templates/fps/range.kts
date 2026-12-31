@@ -47,6 +47,13 @@ onCreate { ctx ->
     broken = 0
     for (name in PROPS.keys) ctx.scene.find(name)?.let { spots[name] = Vector3f(it.transform.position) }
     ctx.events.on("weapon.fired") { shots++ }
+    ctx.events.on("physics.fractured") { e ->
+        val name = (e as ScriptBreak).target.name
+        if (name in spots) {
+            broken++
+            gone[name] = 0f
+        }
+    }
 }
 
 onUpdate { ctx, dt ->
@@ -55,21 +62,13 @@ onUpdate { ctx, dt ->
         ctx.scene.load(ARENA)
         return@onUpdate
     }
-    for (name in PROPS.keys) {
-        if (name !in spots) continue
+    for ((name, waited) in gone.toList()) {
+        gone[name] = waited + dt
+        if (waited + dt < RESPAWN) continue
+        gone.remove(name)
         // A broken prop with remains stays in the scene, hidden; destroying it takes the remains away.
-        val prop = ctx.scene.find(name)
-        if (prop?.visible == true) {
-            gone.remove(name)
-            continue
-        }
-        if (name !in gone) broken++
-        val waited = (gone[name] ?: 0f) + dt
-        gone[name] = waited
-        if (waited < RESPAWN) continue
-        if (prop != null) ctx.scene.destroy(prop)
+        ctx.scene.find(name)?.let { ctx.scene.destroy(it) }
         putBack(ctx, name)
-        gone[name] = 0f
     }
     text(ctx, "RangeShots")?.args = listOf("$shots")
     text(ctx, "RangeDown")?.args = listOf("$broken")

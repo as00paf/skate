@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.scripting.host
 
 import com.pafoid.skate.engine.scripting.api.ScriptAudioSource
 import com.pafoid.skate.engine.scripting.api.ScriptClouds
+import com.pafoid.skate.engine.scripting.api.ScriptDestructible
 import com.pafoid.skate.engine.scripting.api.ScriptEntity
 import com.pafoid.skate.engine.scripting.api.ScriptFollowCamera
 import com.pafoid.skate.engine.scripting.api.ScriptMountRider
@@ -15,9 +16,9 @@ import org.luaj.vm2.Varargs
 import org.luaj.vm2.lib.VarArgFunction
 
 /**
- * Lua tables of the ragdoll, particle emitter, clouds, audio source, follow camera and mount rider facades. Functions
- * are called with a dot (`ragdoll.goLimp()`); [toLua] and [fromLua] turn entities into the host's entity tables and
- * back.
+ * Lua tables of the ragdoll, destructible, particle emitter, clouds, audio source, follow camera and mount rider
+ * facades. Functions are called with a dot (`ragdoll.goLimp()`); [toLua] and [fromLua] turn entities into the host's
+ * entity tables and back.
  */
 internal class LuaGameplayFacades(
     private val toLua: (ScriptEntity) -> LuaValue,
@@ -25,6 +26,7 @@ internal class LuaGameplayFacades(
 ) {
     fun wrap(component: Any?): LuaValue? = when (component) {
         is ScriptRagdoll -> ragdoll(component)
+        is ScriptDestructible -> destructible(component)
         is ScriptParticleEmitter -> particles(component)
         is ScriptClouds -> clouds(component)
         is ScriptAudioSource -> audioSource(component)
@@ -201,4 +203,9 @@ internal class LuaGameplayFacades(
 
     private fun bool(b: Boolean): LuaValue = LuaBoolean.valueOf(b)
     private fun num(f: Float): LuaValue = LuaDouble.valueOf(f.toDouble())
+}
+
+private fun destructible(d: ScriptDestructible): LuaTable = object : LuaTable() {
+    override fun get(key: LuaValue): LuaValue =
+        if (key.tojstring() == "broken") LuaBoolean.valueOf(d.broken) else super.get(key)
 }

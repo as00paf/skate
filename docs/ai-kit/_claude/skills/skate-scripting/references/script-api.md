@@ -138,6 +138,16 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `name` | `val name: String` | Its name for the player, in the current language. |
 | `scale` | `val scale: Float` | What it gives the action: 1, or -1 for the opposite direction. |
 
+## `ScriptBreak`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `attacker` | `val attacker: ScriptEntity?` | Who fired the shot or set off the blast, or the object the prop hit; null when nobody is known. |
+| `impulse` | `val impulse: Float` | Strength of the impact that broke it, in newton-seconds; 0 for damage. |
+| `point` | `val point: Vector3f` | World-space point of the hit that broke it. |
+| `surface` | `val surface: String` | The surface of its Destructible (wood, glass, ...). |
+| `target` | `val target: ScriptEntity` | The prop that broke (event physics.fractured); it may have left the scene, or stay hidden with its remains. |
+
 ## `ScriptClouds`
 
 | Member | Signature | Description |
@@ -203,6 +213,12 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `canAfford` | `fun canAfford(cost: Map<String, Number>): Boolean` | Whether the wallet holds every amount of the cost (currency id to amount). |
 | `onChanged` | `fun onChanged(handler: (currency: String, old: Long, new: Long) -> Unit): Unit` | Calls the handler with the currency, its old and new balance, before a script update; removed with the script. |
 | `spend` | `fun spend(id: String, amount: Long): Boolean` | Takes an amount of a currency; false, with no change, when the balance is short. |
+
+## `ScriptDestructible`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `broken` | `val broken: Boolean` | True once the prop broke, in this run or in the save it was loaded from. The event physics.fractured tells when. |
 
 ## `ScriptEntity`
 
