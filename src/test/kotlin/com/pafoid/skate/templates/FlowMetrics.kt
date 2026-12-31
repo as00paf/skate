@@ -1,6 +1,8 @@
 package com.pafoid.skate.templates
 
 import com.pafoid.skate.engine.animation.retarget.HumanoidBone
+import com.pafoid.skate.engine.gameplay.LocomotionState
+import com.pafoid.skate.engine.gameplay.PostureMath
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import kotlin.math.abs
@@ -15,6 +17,7 @@ object FlowMetrics {
     private const val RUN_SPEED = 8f
     private const val FPS = 60f
     private const val SETTLED = 40
+    private const val STEADY = 6
     private const val HEAD_RADIUS = 0.2f
     private const val FOOT_LENGTH = 0.2f
     private val FEET = listOf(
@@ -92,6 +95,16 @@ object FlowMetrics {
         val depth = arm.dot(ahead)
         if (depth <= margin) return Float.POSITIVE_INFINITY
         return (abs(arm.dot(up)) + margin) / (depth * tan(Math.toRadians(f.fov / 2.0)).toFloat())
+    }
+
+    fun wrongPoses(frames: List<FlowFrame>): List<String> {
+        val falling = frames.filter { it.shown == LocomotionState.AIR.name && it.grounded }
+            .map { "falls on the ground in frame ${it.index}" }
+        val spells = frames.indices.filter { it == 0 || frames[it].shown != frames[it - 1].shown }
+        val flickers = spells.zipWithNext().filter { (from, to) ->
+            frames[from].shown == PostureMath.BALANCE && to - from < STEADY
+        }
+        return falling + flickers.map { (from, _) -> "balances for a moment in frame ${frames[from].index}" }
     }
 
     fun offPicture(f: FlowFrame): Float = maxOf(

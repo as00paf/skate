@@ -45,6 +45,8 @@ data class CharacterInput(
     val faceYaw: Float = Float.NaN,
     /** Multiplies the walk and run speed (an aimed weapon). */
     val moveScale: Float = 1f,
+    /** Which knee is in front, or on its way there, as he jumps. */
+    val leftKneeLeads: Boolean = true,
     val actions: ActionQuery = ActionQuery.NONE,
 )
 
@@ -71,6 +73,8 @@ data class CharacterMotion(
     val animationTime: Float = Float.NaN,
     /** The part of [animation]'s root movement the body makes itself. */
     val bodyMoves: RootAxes = RootAxes.NONE,
+    /** Seconds to fade to [animation] when the character's own blend times have none for it; NaN: the default. */
+    val blendTime: Float = Float.NaN,
 )
 
 const val STANDARD_GRAVITY = 9.81f
