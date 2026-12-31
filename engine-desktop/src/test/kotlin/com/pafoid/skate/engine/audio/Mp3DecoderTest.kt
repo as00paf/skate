@@ -34,13 +34,17 @@ class Mp3DecoderTest {
     }
 
     @Test
-    fun Mp3_BundledMusicTrackDecodesAsStereo44kWithAudibleContent() {
-        Mp3Decoder(File(AssetPaths().localPath(EngineDefaults.Sounds.MUSIC))).use { mp3 ->
-            assertEquals(2, mp3.channels)
-            assertEquals(44100, mp3.sampleRate)
-            val chunk = ShortArray(44100 * 2 * 5)
-            assertEquals(chunk.size, mp3.read(chunk))
-            assertTrue(peak(chunk, 0, 2) > 1000 && peak(chunk, 1, 2) > 1000)
+    fun TheBundledSong_StartsOverWithoutAGapOrAClick() {
+        PcmDecoders.open(AssetPaths().localPath(EngineDefaults.Sounds.MUSIC)).use { song ->
+            assertEquals(2, song.channels)
+            val pcm = ShortArray(song.sampleRate * 2 * 60)
+            val samples = song.read(pcm)
+            assertTrue(samples < pcm.size, "read to its end")
+            val around = pcm.copyOfRange(samples - WINDOW, samples) + pcm.copyOf(WINDOW)
+            val loudest = around.asList().chunked(WINDOW / 10) { part -> part.maxOf { abs(it.toInt()) } }
+            assertTrue(loudest.all { it > 100 }, "no silence: $loudest")
+            val step = (0..1).maxOf { abs(pcm[it] - pcm[samples - 2 + it]) }
+            assertTrue(step < 500, "a step of $step")
         }
     }
 
@@ -113,5 +117,9 @@ class Mp3DecoderTest {
         assertEquals(3, al.sources.getValue(source.sourceId).queued.size)
         player.close()
         source.close()
+    }
+
+    private companion object {
+        const val WINDOW = 4800
     }
 }

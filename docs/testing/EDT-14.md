@@ -2,7 +2,7 @@
 
 From a **new project** (File > New Project); the default scene doesn't matter.
 
-1. Open the **FeatureShowcase** scene, select **[Audio] Emitter3D** and open **View > Windows > Audio > Audio Inspector**. Under *Selected object* you see the source fields: sound file (the bundled MP3), random clips, Bus = MUSIC, volume 0.6, Loop and Play on awake checked, Streaming = AUTO, Priority, 3D with attenuation, min/max distance, rolloff and Doppler 0. The Properties window shows the same inspector. Switch the editor language to French and back: labels change and nothing collapses or jumps.
+1. Open the **FeatureShowcase** scene, select **[Audio] Emitter3D** and open **View > Windows > Audio > Audio Inspector**. Under *Selected object* you see the source fields: sound file (the bundled song), random clips, Bus = MUSIC, volume 0.6, Loop and Play on awake checked, Streaming = AUTO, Priority, 3D with attenuation, min/max distance, rolloff and Doppler 0. The Properties window shows the same inspector. Switch the editor language to French and back: labels change and nothing collapses or jumps.
 2. Press **Play** and walk the camera to the sphere: the song plays.
 3. Open the **Mixer** header in the Audio Inspector and drag **Music > Volume** down slowly. The song gets quieter *while you drag*. Release, then press Ctrl+Z: the volume returns to its previous value, audibly. Ctrl+Y redoes it.
 4. Tick **Music > Mute**: the song goes silent immediately and keeps its place; untick it and it continues from there. Mute **Master** too: everything is silent. Untick it.
