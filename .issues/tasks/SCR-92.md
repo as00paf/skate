@@ -1,6 +1,6 @@
 id: SCR-92
 title: Scripts can tell that a destructible prop broke
-status: doing
+status: done
 priority: P2
 assignee: skate-scripting
 deps: 
