@@ -40,7 +40,7 @@ internal object ParkourLabGround {
         step(0.5f, LabLimit.PAST),
         stairs(0.15f, LabLimit.WITHIN),
         stairs(0.25f, LabLimit.AT),
-        stairs(0.3f, LabLimit.PAST),
+        stairs(0.3f, LabLimit.AT, walks = false),
         angledStairs(),
         turningStairs(),
     )
@@ -85,12 +85,12 @@ internal object ParkourLabGround {
         labBox(i * TREAD, far, 0f, (i + 1) * riser, limit, left, right)
     }
 
-    private fun stairs(riser: Float, limit: LabLimit): LabStation {
-        val past = limit == LabLimit.PAST
+    private fun stairs(riser: Float, limit: LabLimit, walks: Boolean = true): LabStation {
+        val running = LabDrive(150) { run(88) }
         return LabStation(
-            "stairs", listOf(metres(riser)), if (past) "stops_high" else "walks_up", flight(riser, limit),
-            if (past) STOPPED else labGoal(STAIRS * TREAD, STAIRS * TREAD + STEP_DEPTH, STAIRS * riser - 0.05f),
-            if (past) REFUSED_STEP else listOf(LabDrive(330) { walk(270) }, LabDrive(150) { run(88) }),
+            "stairs", listOf(metres(riser)), if (walks) "walks_up" else "runs_up", flight(riser, limit),
+            labGoal(STAIRS * TREAD, STAIRS * TREAD + STEP_DEPTH, STAIRS * riser - 0.05f),
+            if (walks) listOf(LabDrive(330) { walk(270) }, running) else listOf(running),
         )
     }
 

@@ -52,6 +52,7 @@ internal object ParkourLabTexts {
         "wall_sloped" to TemplateText("%s  Top sloped %s°", "%s  Sommet incliné de %s°"),
         "wall_roof" to TemplateText("%s  Roof %s m above", "%s  Toit %s m au-dessus"),
         "expect.walks_up" to TemplateText("walks and runs up", "monte en marchant et en courant"),
+        "expect.runs_up" to TemplateText("runs up; stops at a walk", "monte en courant ; s'arrête en marchant"),
         "expect.crosses" to TemplateText("walks across", "traverse en marchant"),
         "expect.slides_off" to TemplateText("too steep: slides back", "trop raide : glisse en arrière"),
         "expect.foot_reaches" to TemplateText("both feet stand", "les deux pieds se posent"),
