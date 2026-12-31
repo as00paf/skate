@@ -85,6 +85,12 @@ class IkSetupBinder {
     private var builtFor: Pair<List<IkChainDef>, Skeleton>? = null
     private val bound = ArrayList<Bound>()
 
+    /** Whether a chain has any weight on the pose. */
+    val isActive: Boolean
+        get() = bound.any { b ->
+            maxOf(b.limb?.weight ?: 0f, b.look?.weight ?: 0f, maxOf(b.hips?.weight ?: 0f, b.chain?.weight ?: 0f)) > 0f
+        }
+
     /**
      * [targets] gives an object's world matrix by name. [stateWeight] (state weight times clip curve) multiplies after
      * this chain's own ramp.

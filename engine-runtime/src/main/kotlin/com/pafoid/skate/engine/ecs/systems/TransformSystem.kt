@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.ecs.EcsChanges
+import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
 import org.joml.Matrix4f
@@ -59,4 +60,14 @@ class TransformSystem : System() {
             return localMatrix.translationRotateScale(translation, orientation, scale)
         }
     }
+}
+
+/** For an object moved after [TransformSystem] ran: its world matrix and those of everything under it. */
+internal fun GameObject.updateWorldMatrices() {
+    getComponent<Transform>()?.let { own ->
+        own.localMatrix.translationRotateScale(own.translation, own.orientation, own.scale)
+        val above = parent?.getComponent<Transform>()?.worldMatrix
+        if (above != null) above.mul(own.localMatrix, own.worldMatrix) else own.worldMatrix.set(own.localMatrix)
+    }
+    children.forEach { it.updateWorldMatrices() }
 }

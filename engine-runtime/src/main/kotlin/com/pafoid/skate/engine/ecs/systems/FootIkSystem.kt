@@ -190,11 +190,6 @@ class FootIkSystem(private val queries: GroundQueries) : System() {
         skeletonComponent.markPaletteDirty()
     }
 
-    private fun keepsItsPose(go: GameObject, animator: Animator): Boolean {
-        val ragdoll = go.getComponent<RagdollComponent>()?.state ?: RagdollState.ANIMATED
-        return animator.inspectorClip != null || ragdoll != RagdollState.ANIMATED
-    }
-
     /** The floor is the model origin (the animation's ground). */
     private fun probe(go: GameObject, ik: FootIkComponent, skeletonComponent: SkeletonComponent, world: Matrix4f, dt: Float) {
         val body = CharacterBodies.of(go)
@@ -220,4 +215,10 @@ class FootIkSystem(private val queries: GroundQueries) : System() {
             }
         }
     }
+}
+
+/** An inspected clip and a ragdoll show their own pose, which IK leaves alone. */
+internal fun keepsItsPose(go: GameObject, animator: Animator): Boolean {
+    val ragdoll = go.getComponent<RagdollComponent>()?.state ?: RagdollState.ANIMATED
+    return animator.inspectorClip != null || ragdoll != RagdollState.ANIMATED
 }
