@@ -67,15 +67,19 @@ class StepClimb {
         remaining = topY - feet.y
     }
 
-    private companion object {
-        const val MIN_HEADING = 1e-3f
+    companion object {
+        private const val MIN_HEADING = 1e-3f
 
         /** Metres before the face where a round body would otherwise catch the edge. */
-        const val CLEARANCE = 0.1f
-        const val MIN_RUN = 0.01f
-        const val MIN_SPEED = 1.5f
+        private const val CLEARANCE = 0.1f
+        private const val MIN_RUN = 0.01f
+        private const val MIN_SPEED = 1.5f
 
         /** A frame can be shorter than the physics step its velocity is held for. */
-        const val PHYSICS_STEP = 1f / 60f
+        private const val PHYSICS_STEP = 1f / 60f
+
+        /** Metres before a face of [height] where a climb at [speed] starts, to be up in time at [maxRise] m/s. */
+        fun runUp(height: Float, speed: Float, maxRise: Float): Float =
+            CLEARANCE + speed * (height / maxRise.coerceAtLeast(MIN_SPEED) + PHYSICS_STEP)
     }
 }

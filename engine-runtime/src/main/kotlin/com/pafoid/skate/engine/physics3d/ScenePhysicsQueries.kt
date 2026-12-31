@@ -24,6 +24,15 @@ interface ScenePhysicsQueries {
         excludeBody: IPhysicsBody3D? = null,
     ): PhysicsHit?
 
+    /** Everything a [shapeCast] meets on its way, nearest first. */
+    fun shapeCastAll(
+        shape: ColliderShape,
+        from: Vector3f,
+        to: Vector3f,
+        layerMask: Int = ALL_LAYERS,
+        excludeBody: IPhysicsBody3D? = null,
+    ): List<PhysicsHit> = listOfNotNull(shapeCast(shape, from, to, layerMask, excludeBody))
+
     /**
      * Scene objects inside or touching [shape] at [position]/[rotation], nearest first, each once however many of its
      * parts ([IPhysics3D.attachPart]) touch; skips object-less bodies. Not for meshes or heightfields.
@@ -49,6 +58,9 @@ interface ScenePhysicsQueries {
 
             override fun shapeCast(shape: ColliderShape, from: Vector3f, to: Vector3f, layerMask: Int, excludeBody: IPhysicsBody3D?) =
                 physics().shapeCast(shape, from, to, layerMask, excludeBody)
+
+            override fun shapeCastAll(shape: ColliderShape, from: Vector3f, to: Vector3f, layerMask: Int, excludeBody: IPhysicsBody3D?) =
+                physics().shapeCastAll(shape, from, to, layerMask, excludeBody)
 
             override fun overlap(shape: ColliderShape, position: Vector3f, rotation: Quaternionf, layerMask: Int, excludeBody: IPhysicsBody3D?) =
                 physics().overlap(shape, position, rotation, layerMask, excludeBody)

@@ -70,6 +70,7 @@ internal object ParkourLabTexts {
         "expect.flows" to TemplateText("every move follows the last at a run", "tout s'enchaîne en courant"),
         "expect.free" to TemplateText("run about freely", "courez librement"),
         "expect.walks_up" to TemplateText("walks and runs up", "monte en marchant et en courant"),
+        "expect.runs_up" to TemplateText("runs up; stops at a walk", "monte en courant ; s'arrête en marchant"),
         "expect.crosses" to TemplateText("walks across", "traverse en marchant"),
         "expect.slides_off" to TemplateText("too steep: slides back", "trop raide : glisse en arrière"),
         "expect.foot_reaches" to TemplateText("both feet stand", "les deux pieds se posent"),

@@ -156,6 +156,7 @@ class TraversalSensor(private val probes: IkProbes, bands: TraversalBands = Trav
         f.normalize()
 
         val ledge = probes.findLedge(origin, f, u, bands.ledgeSearch(), layerMask, exclude)
+            ?.takeIf { !isStep(it.height) }
         if (ledge == null) return step(origin, f, u, layerMask, exclude)
 
         val inward = Vector3f(ledge.wallNormal).negate()
@@ -184,6 +185,8 @@ class TraversalSensor(private val probes: IkProbes, bands: TraversalBands = Trav
         return if (tooNear) vault.copy(move = TraversalMove.NONE, refusal = TraversalRefusal.TOO_NEAR) else vault
     }
 
+    private fun isStep(height: Float): Boolean = height <= bands.stepMaxHeight + STEP_SLACK
+
     private fun step(origin: Vector3f, f: Vector3f, u: Vector3f, layerMask: Int, exclude: IPhysicsBody3D?): TraversalResult {
         val ahead = Vector3f(origin).fma(bands.stepReach, f)
         val ground = probes.groundNormal(ahead, u, above = bands.stepMaxHeight + STEP_TOP_GAP, below = bands.stepMinHeight, maxSlopeDegrees = STEP_MAX_SLOPE, layerMask = layerMask, exclude = exclude)
@@ -191,7 +194,7 @@ class TraversalSensor(private val probes: IkProbes, bands: TraversalBands = Trav
         val rise = -ground.depth
         if (rise < bands.stepMinHeight) return TraversalResult.NOTHING
         val result = TraversalResult(TraversalMove.STEP, Vector3f(ground.point), Vector3f(ground.normal), rise, bands.stepReach, gameObject = ground.gameObject)
-        return if (rise <= bands.stepMaxHeight) result else result.copy(move = TraversalMove.NONE, refusal = TraversalRefusal.HEIGHT)
+        return if (isStep(rise)) result else result.copy(move = TraversalMove.NONE, refusal = TraversalRefusal.HEIGHT)
     }
 
     /** Downward rays stepping over the top find where it ends; null past [TraversalBands.vaultMaxDepth]. */
@@ -215,6 +218,10 @@ class TraversalSensor(private val probes: IkProbes, bands: TraversalBands = Trav
         const val DEPTH_PROBE = 0.1f
         /** So a tread at the step limit is still hit. */
         const val STEP_TOP_GAP = 0.05f
+
+        /** Feet rest a little off the ground, which must not turn the highest step into a vault. */
+        const val STEP_SLACK = 0.01f
+
         /** Starts under the obstacle's top, clear of it. */
         const val LAND_TOP_GAP = 0.05f
         /** Degrees. */

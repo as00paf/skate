@@ -25,7 +25,7 @@ ones past it.
 
 On a gamepad the D-pad does the same: left and right for stations, up and down for rows.
 
-Known, and filed: a run is braked to a stand by a step of 0.3 to 0.45 m (GPL-155). The HUD text has no dark panel yet (the look is the
+The HUD text has no dark panel yet (the look is the
 last step of the plan).
 
 ## All stations without playing
