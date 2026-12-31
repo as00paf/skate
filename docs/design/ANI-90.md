@@ -43,7 +43,7 @@ and the kick after a vault from 48 to 28.
 ## Proposed tasks, in the order a player feels them
 
 1. **ANI:** fades start from the pose shown, keep its speed and end exactly (1, 2). Only characters without an animation
-   controller need it.
+   controller need it. **Done (ANI-94)**: numbers and what is left in `docs/testing/ANI-94.md`.
 2. **GPL:** remember jump and crouch for 0.3 s, leave climbs early, keep the speed (3, 4). Depends on question 1.
 3. **GPL:** the camera ignores thin bars and never enters the head (6).
 4. **GPL:** run over low steps without stopping (5).
