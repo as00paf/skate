@@ -8,6 +8,7 @@ import kotlinx.serialization.Serializable
 import org.joml.Vector2f
 import kotlin.math.abs
 import kotlin.math.atan2
+import kotlin.math.sign
 
 @Serializable
 data class TrickInputSettings(
@@ -31,8 +32,14 @@ data class TrickInputSettings(
     val manualHoldSec: Float = 0.12f,
     /** Holding the ollie button this long before the release pops at full height. */
     val ollieChargeSec: Float = 0.35f,
-    /** Share of the full pop for a tap of the ollie button. */
+    /** Share of the full pop for a tap of the ollie button or a slow flick. */
     val ollieMinPop: Float = 0.75f,
+    /** Flick-it: a stick this far from the centre (0..1) at a side turned along the rim, which is a shove-it. */
+    val sideRadius: Float = 0.75f,
+    /** Flick-it: a flick this slow, in stick units per second, pops at [ollieMinPop]. */
+    val popSlowSpeed: Float = 3.5f,
+    /** Flick-it: a flick this fast, in stick units per second, pops at full height. */
+    val popFullSpeed: Float = 10f,
 )
 
 /**
@@ -44,7 +51,9 @@ class SkateTrickInput {
     /**
      * @param trick pops when grounded
      * @param airTrick only turns an ollie in the air into a flip; on the ground it does nothing
-     * @param ollie the ollie button was released this frame, with [popStrength] (0..1) of the full pop
+     * @param ollie the ollie button was released this frame
+     * @param popStrength share (0..1) of the full pop for [trick] or [ollie]
+     * @param crouch how far (0..1) the trick stick is pulled back to pop
      */
     data class Frame(
         val trick: TrickType? = null,
@@ -52,10 +61,12 @@ class SkateTrickInput {
         val ollie: Boolean = false,
         val popStrength: Float = 1f,
         val manual: ManualType? = null,
+        val crouch: Float = 0f,
     )
 
     private val history = InputHistory(capacity = 64)
     private val recognizer = FlickRecognizer()
+    private val flickIt = FlickItReader()
     private val trickStick = Vector2f()
     private val frontStick = Vector2f()
     private var time = 0f
@@ -76,12 +87,16 @@ class SkateTrickInput {
     /**
      * [move] is the ride's steer (x) and lean (y), which picks a button flip's direction. The flip and ollie actions
      * are read every frame, whatever the scheme: the reader tracks press edges from the first query on.
+     * [goofy] swaps left and right on the trick stick where the scheme says so ([ControlScheme.mirrorGoofy]).
      */
-    fun update(actions: ActionQuery, move: Vector2f, scheme: ControlScheme, dt: Float): Frame {
+    fun update(
+        actions: ActionQuery, move: Vector2f, scheme: ControlScheme, dt: Float, goofy: Boolean = false,
+    ): Frame {
         val s = scheme.tricks
         recognizer.settings = s.flick
         time += dt.coerceAtLeast(0f)
-        trickStick.set(actions.value(SkateActions.TRICK_X), actions.value(SkateActions.TRICK_Y))
+        val side = if (goofy && scheme.mirrorGoofy) -1f else 1f
+        trickStick.set(side * actions.value(SkateActions.TRICK_X), actions.value(SkateActions.TRICK_Y))
         frontStick.set(actions.value(SkateActions.FRONT_X), actions.value(SkateActions.FRONT_Y))
         history.sample(time)
         trackTurning(s)
@@ -94,11 +109,12 @@ class SkateTrickInput {
             TrickStyle.FEET -> feet(s)
             TrickStyle.BUTTONS -> null
         }
-        val manual = if (scheme.style == TrickStyle.FLICK_IT) halfStickManual(s) else null
+        val onStick = scheme.style == TrickStyle.FLICK_IT
+        val manual = if (onStick) halfStickManual(s) else null
 
         if (olliePressed) ollieSince = time
         var ollie = false
-        var popStrength = 1f
+        var popStrength = if (onStick && trick != null) flickPop(s) else 1f
         if (!ollieDown && !ollieSince.isNaN()) {
             ollie = true
             val charge = if (s.ollieChargeSec > 0f) ((time - ollieSince) / s.ollieChargeSec).coerceIn(0f, 1f) else 1f
@@ -106,7 +122,41 @@ class SkateTrickInput {
             ollieSince = Float.NaN
         }
         val airTrick = if (flipPressed) buttonFlip(move, s) else null
-        return Frame(trick, airTrick, ollie, popStrength, manual)
+        return Frame(trick, airTrick, ollie, popStrength, manual, if (onStick) crouch(s) else 0f)
+    }
+
+    /**
+     * Flick-it's lean: the half pulled trick stick picks 5-0 or nosegrind; [balancing] a manual, moving it inside the
+     * half band leans. 0 outside the band and in the other schemes.
+     */
+    fun stickLean(scheme: ControlScheme, balancing: Boolean): Float {
+        val s = scheme.tricks
+        val y = trickStick.y
+        val halfWidth = (s.preload - s.manualMin) / 2f
+        if (scheme.style != TrickStyle.FLICK_IT || abs(y) < s.manualMin || abs(y) >= s.preload) return 0f
+        return if (balancing) (y - sign(y) * (s.manualMin + halfWidth)) / halfWidth else sign(y)
+    }
+
+    private fun crouch(s: TrickInputSettings): Float {
+        if (latched || trickStick.y > -s.preload) return 0f
+        val depth = s.flick.endRadius - s.preload
+        return if (depth > 0f) ((-trickStick.y - s.preload) / depth).coerceIn(0f, 1f) else 1f
+    }
+
+    /** From the stick's speed over the last [POP_SPEED_SEC]. */
+    private fun flickPop(s: TrickInputSettings): Float {
+        var travel = 0f
+        var from = Float.NaN
+        var lastX = 0f
+        var lastY = 0f
+        history.forEachSample(TRICK, POP_SPEED_SEC) { t, x, y ->
+            if (from.isNaN()) from = t else travel += Vector2f.distance(lastX, lastY, x, y)
+            lastX = x
+            lastY = y
+        }
+        val seconds = time - from
+        val speed = if (seconds > 0f) travel / seconds else s.popFullSpeed
+        return MotionMath.lerpClamped(speed, s.popSlowSpeed, s.popFullSpeed, s.ollieMinPop, 1f)
     }
 
     /** Held in the half band for [TrickInputSettings.manualHoldSec], then kept while the stick stays on that side. */
@@ -131,15 +181,7 @@ class SkateTrickInput {
 
     private fun flickIt(s: TrickInputSettings): TrickType? {
         if (rearm(s, trickStick)) return null
-        pendingShove(s)?.let { return fire(it) }
-        if (shoveUntil >= 0f) return null
-        val flick = recognizer.recognize(history, TRICK) ?: return null
-        if (!preloaded(s)) return null
-        return when (flick.shape) {
-            FlickShape.LINE -> upFlick(flick.sector)?.let(::fire)
-            FlickShape.QUARTER_CIRCLE -> null
-            FlickShape.HALF_CIRCLE -> shove(flick, s)
-        }
+        return flickIt.read(trickStick, time, s)?.let(::fire)
     }
 
     private fun feet(s: TrickInputSettings): TrickType? {
@@ -202,12 +244,6 @@ class SkateTrickInput {
         lastAngle = angle
     }
 
-    private fun preloaded(s: TrickInputSettings): Boolean {
-        var pulled = false
-        history.forEachSample(TRICK, s.flick.windowSec) { _, _, y -> if (y <= -s.preload) pulled = true }
-        return pulled
-    }
-
     /** True (keep waiting) until every stick is back in the centre. */
     private fun rearm(s: TrickInputSettings, vararg sticks: Vector2f): Boolean {
         if (!latched) return false
@@ -222,9 +258,11 @@ class SkateTrickInput {
         latched = true
         shoveUntil = -1f
         popTime = Float.NEGATIVE_INFINITY
+        flickIt.reset()
         return trick
     }
 }
 
 private const val TRICK = "trick"
+private const val POP_SPEED_SEC = 0.1f
 

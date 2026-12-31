@@ -44,7 +44,6 @@ import java.io.File
 object SkateGameTemplate : ProjectTemplate {
     const val ID = "skate-game"
     const val SCENE_NAME = "MainScene"
-    private const val FLIP_INPUT = "{action:${SkateActions.FLIP}}"
     const val SKATER_NAME = "Skater"
     const val JACKET_SLOT = "TORSO"
     private const val HAT_X = 2.9f
@@ -77,15 +76,24 @@ object SkateGameTemplate : ProjectTemplate {
                 "recall", listOf(CharacterActions.RECALL_MOUNT),
                 "call the board when it is far", "rappeler la planche quand elle est loin",
             ),
-            InstructionLine("push", listOf(SkateActions.PUSH), "push (on the board)", "pousser (sur la planche)"),
-            InstructionLine("steer", listOf(SkateActions.STEER), "steer", "tourner"),
-            InstructionLine("brake", listOf(SkateActions.BRAKE), "brake", "freiner"),
-            InstructionLine("ollie", listOf(SkateActions.OLLIE), "ollie", "ollie"),
             InstructionLine(
-                "flip", listOf(SkateActions.FLIP), "flip trick (during an ollie)", "flip (pendant un ollie)",
-                gamepad = InstructionLine.GamepadText("$FLIP_INPUT   flip trick", "$FLIP_INPUT   flip"),
+                "gamepad", emptyList(), "with a gamepad:", "à la manette :", "On the board", "Sur la planche",
             ),
-            InstructionLine("manual", listOf(SkateActions.MANUAL), "manual (hold)", "manual (maintenir)"),
+            InstructionLine(
+                "push", listOf(SkateActions.PUSH, SkateActions.PUSH_LEFT),
+                "push with the right / left foot (hold)", "pousser du pied droit / gauche (maintenir)",
+            ),
+            InstructionLine("steer", listOf(SkateActions.STEER), "steer", "tourner"),
+            InstructionLine("brake", listOf(SkateActions.BRAKE), "brake, leave a grind", "freiner, quitter un grind"),
+            InstructionLine("ollie", listOf(SkateActions.OLLIE), "ollie", "ollie"),
+            stickLine("kickflip", "down, then up-right", "kickflip", "en bas, puis en haut à droite", "kickflip"),
+            stickLine("heelflip", "down, then up-left", "heelflip", "en bas, puis en haut à gauche", "heelflip"),
+            stickLine(
+                "shoveit", "down, then around to a side", "shove-it", "en bas, puis en rond vers un côté", "shove-it",
+            ),
+            InstructionLine(
+                "manual", listOf(SkateActions.MANUAL), "manual (hold and balance)", "manual (maintenir en équilibre)",
+            ),
             InstructionLine(
                 "pickup", listOf(Interaction.ACTION),
                 "pick up the hat or glasses (on the stand at the start)",
@@ -99,6 +107,9 @@ object SkateGameTemplate : ProjectTemplate {
         ),
         scale = 0.8f,
     )
+
+    private fun stickLine(id: String, moveEn: String, en: String, moveFr: String, fr: String) =
+        InstructionLine(id, emptyList(), en, fr, "Right Stick $moveEn", "Stick droit $moveFr")
 
     const val SCENARIOS = "skate"
 

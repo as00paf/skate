@@ -1,6 +1,6 @@
 # INP-44: EA Skate controls, gamepad only on the board
 
-**Status: waiting for approval. Nothing is built.** One scheme for riding. Walking, menus and camera keep keyboard and mouse.
+**Status: approved and built.** The controls as they are: [../controls.md](../controls.md). One scheme for riding. Walking, menus and camera keep keyboard and mouse.
 
 **In short:** our Flick-it is close. Four things differ from EA's: the kickflip is flicked to the wrong side, the shove-its use
 too large a circle, there is one push button instead of two, and he does not crouch while the stick is back. EA made the same

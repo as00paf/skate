@@ -12,7 +12,7 @@ import com.pafoid.skate.engine.input.scheme
  * string tables ([BindingNames], `binding.*` keys) in the current locale; several bindings of the scheme are joined
  * with " / ". A stick is named with its direction, except on an action that reads the whole stick. An action
  * with no binding in the active scheme shows the gamepad move that does it ([ActionDefinition.gestureKey]) on a
- * gamepad, else its bindings of the other scheme; an unknown action is left as written so a typo stays visible.
+ * gamepad, else its bindings of the other scheme; an action of one device ([ActionDefinition.device]) shows that one's; an unknown action is left as written so a typo stays visible.
  * Placeholders joined by " / " name an input they share once: the two axes of a stick read "Left Stick".
  *
  * Results are cached per action and dropped when the action map, its [ActionMap.revision], the active scheme or the
@@ -67,7 +67,7 @@ class ActionPlaceholders(
     private fun names(map: ActionMap, id: String): List<String>? {
         val definition = map.definition(id) ?: return null
         val all = map.bindings(id)
-        val active = scheme()
+        val active = definition.device ?: scheme()
         val ofScheme = all.filter { it.scheme() == active }
         val noButton = ofScheme.isEmpty() && active == InputScheme.GAMEPAD
         val gesture = definition.gestureKey?.takeIf { noButton }?.let(lookup)
