@@ -1,8 +1,8 @@
 id: ANI-99
 title: Skate push, ride, carve and brake clips, regular and mongo
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-animation
 deps: ANI-98
 note: 
 created: 2026-12-31
