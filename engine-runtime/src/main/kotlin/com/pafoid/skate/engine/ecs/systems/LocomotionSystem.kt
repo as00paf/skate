@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.animation.CombatAnimation
+import com.pafoid.skate.engine.animation.retarget.HumanoidBone
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Nesting
@@ -12,6 +13,7 @@ import com.pafoid.skate.engine.ecs.components.MotionIntent
 import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.ScenePhysicsComponent
+import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.ecs.components.characterAnimationOf
 import com.pafoid.skate.engine.events.NoiseEvent
@@ -19,12 +21,14 @@ import com.pafoid.skate.engine.gameplay.CharacterBodies
 import com.pafoid.skate.engine.gameplay.CharacterInput
 import com.pafoid.skate.engine.gameplay.LocomotionState
 import com.pafoid.skate.engine.gameplay.LocomotionStep
+import com.pafoid.skate.engine.gameplay.PushOff
 import com.pafoid.skate.engine.gameplay.STANDARD_GRAVITY
 import com.pafoid.skate.engine.gameplay.combat.isCorpse
 import com.pafoid.skate.engine.gameplay.weapons.AimDownSights
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import org.joml.Vector2f
+import org.joml.Vector3f
 
 /** A player whose `MotionIntent` a game system already wrote this frame is skipped. */
 class LocomotionSystem(
@@ -43,16 +47,20 @@ class LocomotionSystem(
         walkers.forEach { go ->
             val controller = go.getComponent<PlayerController>() ?: return@forEach
             if (!controller.enabled) return@forEach
-            if (go.getComponent<MotionIntent>()?.pending == true) return@forEach
-            if (go.getComponent<TraversalComponent>()?.active == true) return@forEach
             val locomotion = go.getComponent<LocomotionComponent>()?.takeIf { it.enabled } ?: return@forEach
+            if (movedByAnother(go)) {
+                step.interrupt(locomotion)
+                return@forEach
+            }
             val ground = go.getComponent<GroundStateComponent>() ?: return@forEach
             val input = go.getComponent<InputStateComponent>() ?: return@forEach
             val body = CharacterBodies.of(go) ?: return@forEach
 
             val character = CharacterInputs.build(
-                input, ground, body, cameraManager.camera, inputSample, faceYaw = controller.aimYaw, gravity = gravityOn(body),
+                input, ground, body, cameraManager.camera, inputSample, faceYaw = controller.aimYaw,
+                gravity = gravityOn(body),
             ).let { surroundings(go, it) }.let { aimed(it, controller.sights, locomotion) }
+                .let { striding(go, it, locomotion) }
             val before = locomotion.state
             val motion = step.update(locomotion, character, dt)
             (body as? CharacterBody3D)?.crouching = motion.crouch
@@ -78,6 +86,22 @@ class LocomotionSystem(
     private fun surroundings(go: GameObject, input: CharacterInput): CharacterInput {
         val around = go.getComponent<TraversalComponent>() ?: return input
         return input.copy(overheadClearance = around.overhead, groundWidth = around.groundWidth)
+    }
+
+    private fun movedByAnother(go: GameObject) =
+        go.getComponent<MotionIntent>()?.pending == true || go.getComponent<TraversalComponent>()?.active == true
+
+    /** The leg in front as he jumps; read from the pose only then. */
+    private fun striding(go: GameObject, input: CharacterInput, locomotion: LocomotionComponent): CharacterInput {
+        val jumps = input.jumpPressed || locomotion.jumpBuffer > 0f
+        val pose = go.getComponent<SkeletonComponent>()?.pose?.takeIf { jumps } ?: return input
+        fun foot(bone: HumanoidBone): Vector3f? = pose.skeleton.getAllBones()
+            .firstOrNull { HumanoidBone.fromName(it.name) == bone }
+            ?.let { pose.globalTransforms[it.index].getTranslation(Vector3f()) }
+        val left = foot(HumanoidBone.LEFT_FOOT)
+        val right = foot(HumanoidBone.RIGHT_FOOT)
+        val leftLeads = left == null || right == null || PushOff.leftKneeLeads(left, right)
+        return input.copy(leftKneeLeads = leftLeads)
     }
 
     /** The scene's gravity strength times [body]'s own gravity scale. */

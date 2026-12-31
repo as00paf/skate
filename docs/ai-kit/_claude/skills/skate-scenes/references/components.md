@@ -668,6 +668,7 @@ default shown.
 | `lookMouseSensitivity` | Float | `0.1` | Degrees the camera turns per unit of mouse motion while the cursor is captured. |
 | `postureTuning` | PostureTuning |  | Crouch held crouches; crouch pressed while running slides; crouched under a low ceiling crawls. |
 | `landingTuning` | LandingTuning |  | How a high fall lands: a roll that keeps the momentum when moving, a hard landing when standing still. |
+| `pushOffTuning` | PushOffTuning |  | How a jump looks as it leaves the ground. The body leaves at once whatever the values. |
 | `animations` | Map<String, String> |  | Animation clip or controller request for each state (Idle, Walk, Run, Take-off, Air). |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"LocomotionComponent"` |  |

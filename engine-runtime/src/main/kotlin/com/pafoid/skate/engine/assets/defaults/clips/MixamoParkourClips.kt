@@ -19,7 +19,10 @@ object MixamoParkourClips {
 
     fun reference(spec: Spec) = spec.dir + spec.file
 
-    /** [state] null: a move no state uses yet. Warp window ends and IK weight key times are fractions of the clip. */
+    /**
+     * [source]: a download, else one of the engine's own clips. [state] null: a move no state uses yet. Warp window
+     * ends and IK weight key times are fractions of the clip.
+     */
     data class Spec(
         val source: String,
         val file: String,
@@ -114,6 +117,14 @@ object MixamoParkourClips {
         Spec(
             "Quick Roll To Run.fbx", "parkour_roll_to_run.skanim", rootMotion = false,
             keep = 0.2f..0.95f, duration = 0.6f,
+        ),
+        Spec(
+            "running.fbx", "parkour_push_off_left.skanim", rootMotion = false, groundFeet = true,
+            keep = 0.12f..0.34f, duration = 0.55f,
+        ),
+        Spec(
+            "running.fbx", "parkour_push_off_right.skanim", rootMotion = false, groundFeet = true,
+            keep = 0.62f..0.84f, duration = 0.55f,
         ),
         Spec("Rope Swinging.fbx", "parkour_rope_swing.skanim", loop = true, curves = mapOf(LEFT_HAND to HOLDING, RIGHT_HAND to HOLDING)),
         Spec("Run And Swing.fbx", "parkour_run_and_swing.skanim"),

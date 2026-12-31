@@ -13,12 +13,20 @@ object Surroundings {
 
     /**
      * The ground's width across [heading] through the feet, probed every [STEP] out to half of [maxWidth] each side.
-     * NaN when it is wider than that, or when there is no ground under the feet.
+     * NaN when it is wider than that, when there is no ground under the feet, or when the ground just behind them is
+     * not narrow too: at an edge and at the seam of two steps the rays beside the feet miss for a frame.
      */
     fun groundWidth(feet: Vector3f, heading: Vector3f, maxWidth: Float, probe: Probe): Float {
         val side = Vector3f(heading.z, 0f, -heading.x)
-        if (side.lengthSquared() < 1e-8f || maxWidth <= 0f || !groundAt(feet, side, 0f, probe)) return Float.NaN
+        if (side.lengthSquared() < 1e-8f || maxWidth <= 0f) return Float.NaN
         side.normalize()
+        val here = widthAt(feet, side, maxWidth, probe)
+        val behind = Vector3f(feet).fma(-BEHIND, Vector3f(-side.z, 0f, side.x))
+        return if (here.isNaN() || widthAt(behind, side, maxWidth, probe).isNaN()) Float.NaN else here
+    }
+
+    private fun widthAt(feet: Vector3f, side: Vector3f, maxWidth: Float, probe: Probe): Float {
+        if (!groundAt(feet, side, 0f, probe)) return Float.NaN
         val right = edge(feet, side, maxWidth / 2f, probe)
         val left = edge(feet, Vector3f(side).negate(), maxWidth / 2f, probe)
         return if (right == null || left == null) Float.NaN else right + left
@@ -42,5 +50,6 @@ object Surroundings {
     /** Deeper than this beside the feet is off the beam. */
     private const val DROP = 0.3f
     const val STEP = 0.05f
+    private const val BEHIND = 0.1f
     private const val MIN_GROUND_UP = 0.7f
 }
