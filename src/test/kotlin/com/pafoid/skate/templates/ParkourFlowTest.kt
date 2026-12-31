@@ -1,10 +1,14 @@
 package com.pafoid.skate.templates
 
+import com.pafoid.skate.engine.gameplay.traversal.TraversalState
+import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.EnumSource
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ParkourFlowTest {
@@ -51,6 +55,21 @@ class ParkourFlowTest {
         }
     }
 
+    @ParameterizedTest
+    @EnumSource(PhysicsBackend::class, names = ["BULLET", "JOLT"])
+    fun LowSteps_AreRunOver_AndSteppedOntoAtAWalk(backend: PhysicsBackend) = ParkourCourse(backend).use { world ->
+        val steps = ParkourFlow(world)
+        for (height in listOf(0.35f, 0.45f)) {
+            val run = steps.record(ParkourFlowCourses.step(height))
+            assertEquals(setOf(TraversalState.NONE), run.map { it.move }.toSet(), "a run over $height m")
+            assertEquals(height, run.maxOf { it.feet.y }, 0.05f, "his feet on $height m")
+            val lost = FlowMetrics.secondsLost(run, -6f, -11f)
+            assertTrue(lost <= 0.1f, "a run over $height m loses $lost s")
+            val walk = steps.record(ParkourFlowCourses.step(height, walks = true))
+            assertTrue(walk.any { it.move == TraversalState.STEP_UP }, "a walk onto $height m")
+        }
+    }
+
     private companion object {
         val CEILINGS = listOf(
             Ceiling("jump-run", 41f, 10f, 0.01f, 0.01f),
@@ -60,6 +79,7 @@ class ParkourFlowTest {
             Ceiling("wallrun-0", 30f, 118f, 0.1f, 1.57f),
             Ceiling("ladder-run", 292f, 88f, 0.15f, 2.96f),
             Ceiling("swing", 66f, 25f, 0.06f, 1.07f),
+            Ceiling("step-run", 26f, 73f, 0.02f, 0.01f),
         )
     }
 }

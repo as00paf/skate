@@ -435,7 +435,7 @@ The course is 20 m wide and runs along -Z, one station per move (`ParkourTemplat
 |---|---|---|
 | `Vault box` | -10 | 1 m high, 0.4 m deep: run into it, or jump close to it |
 | `Stairs` | -22 | 0.15 m risers up to a landing and down again: the feet stay on the treads |
-| `Step up` | -34 | 0.35 m high: walk into it |
+| `Step up` | -34 | 0.35 m high: walk into it, or run over it |
 | `Wall run` | -46 | 2 m brick wall: run at it and press Space 1.2 to 3 m before it |
 | `Ledge` | -58 | 2 m wall: Space to grab, W or Space to climb |
 | `Drop` | -70 | 1.8 m wall: grab it, Ctrl to let go, then climb |
