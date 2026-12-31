@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.animation.FrustumVisibility
 import com.pafoid.skate.engine.animation.cutscene.CutsceneActions
 import com.pafoid.skate.engine.animation.ik.IkDebugSink
 import com.pafoid.skate.engine.assets.AssetsManager
+import com.pafoid.skate.engine.assets.loading.LookLoader
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.save.GameSaves
 import com.pafoid.skate.engine.assets.save.SaveGameStore
@@ -206,6 +207,9 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
     private val characterReader: (String) -> String? = { assetsManager.readText(it) }
     private val violationHandler: (String) -> Unit = { logger.log(it, LogLevel.ERROR) }
     init { CharacterConfigs.reader = characterReader }
+
+    /** Models and materials that scripts swap in while the game runs. */
+    val looks = LookLoader(assetsManager, jobSystem) { logger.log(it, LogLevel.ERROR) }
     val audioEngine = AudioEngine(logger, audioDevice)
     private val inputBackend = InputBackends.create()
     val inputProvider = InputProvider(logger, inputBackend)
@@ -481,7 +485,8 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
 
     internal fun scriptServices(inputSystem: InputSystem, physicsSystem: PhysicsSystem, navigationSystem: NavigationSystem): ScriptServices {
         val teleport: (GameObject) -> Unit = physicsSystem::teleport
-        val physics = SceneScriptPhysics(physicsSystem.queries, ScriptFacadeEnv(teleport)) { physicsSystem.gravity }
+        val facades = ScriptFacadeEnv(looks, teleport)
+        val physics = SceneScriptPhysics(physicsSystem.queries, facades) { physicsSystem.gravity }
         val input = ReaderScriptInput(inputSystem.reader, inputSystem.players)
         val navigation = SceneScriptNavigation(navigationSystem::navigationAt)
         return scriptServices(input, physics, teleport, inputSystem, navigation)
@@ -525,6 +530,7 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
         skills = ScriptSkillServices(skills) { systemManager.getSystem<SkillsSystem>() },
         publish = eventSystem::publish,
         spawner = scriptSpawner,
+        looks = looks,
         net = { netSession() },
         replay = { systemManager.getSystem<ReplayRequestSystem>() },
     )
@@ -810,6 +816,7 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
         }
 
         jobSystem.update()
+        looks.update()
         assetsManager.pollHotReload()
         if (!headless) assetsManager.pollShaderChanges()
     }

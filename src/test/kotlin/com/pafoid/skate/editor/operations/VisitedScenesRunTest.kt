@@ -94,7 +94,22 @@ class VisitedScenesRunTest {
         assertTrue(levelXAfterRunning("Hub") in START..START + 3f)
     }
 
+    @Test
+    fun SceneRun_LevelEditedSinceTheLastRun_EntersTheEditedLevel() {
+        project()
+        levelXAfterRunning("Hub")
+
+        ok(EntityOps.transform, "scene" to "Level", "entity" to "Player", "position" to "$EDITED,0,0")
+        assertTrue(levelXAfterRunning("Hub") in EDITED..EDITED + 3f, "an unsaved edit")
+        ok(SaveOps.saveScene, "scene" to "Level")
+        assertTrue(levelXAfterRunning("Hub") in EDITED..EDITED + 3f, "a saved edit")
+
+        session.undo()
+        assertEquals(START, levelXAfterRunning("Quiet"), "the edit undone")
+    }
+
     private companion object {
         const val START = 5f
+        const val EDITED = 50f
     }
 }

@@ -2,8 +2,8 @@
 // back. This script
 //   - counts the shots and what they break;
 //   - puts each target, crate, glass, stone and barrel back RESPAWN seconds after it broke, from its prefab;
-//   - goes back to the arena on fps.range (T, gamepad Back) and starts the range over on fps.restart (Backspace,
-//     gamepad Y).
+//   - goes back to the arena, which starts over, on fps.range (T, gamepad Back), and starts the range over on
+//     fps.restart (Backspace, gamepad Y).
 
 import org.joml.Vector3f
 
@@ -47,28 +47,28 @@ onCreate { ctx ->
     broken = 0
     for (name in PROPS.keys) ctx.scene.find(name)?.let { spots[name] = Vector3f(it.transform.position) }
     ctx.events.on("weapon.fired") { shots++ }
+    ctx.events.on("physics.fractured") { e ->
+        val name = (e as ScriptBreak).target.name
+        if (name in spots) {
+            broken++
+            gone[name] = 0f
+        }
+    }
 }
 
 onUpdate { ctx, dt ->
     if (ctx.input.wasActionPressed(RESTART)) ctx.scene.restart()
     if (ctx.input.wasActionPressed(RANGE)) {
-        // A scene that is left stays as it is: whole again for the next visit.
-        for (name in PROPS.keys) if (ctx.scene.find(name) == null) putBack(ctx, name)
         ctx.scene.load(ARENA)
         return@onUpdate
     }
-    for (name in PROPS.keys) {
-        if (name !in spots) continue
-        if (ctx.scene.find(name) != null) {
-            gone.remove(name)
-            continue
-        }
-        if (name !in gone) broken++
-        val waited = (gone[name] ?: 0f) + dt
-        gone[name] = waited
-        if (waited < RESPAWN) continue
+    for ((name, waited) in gone.toList()) {
+        gone[name] = waited + dt
+        if (waited + dt < RESPAWN) continue
+        gone.remove(name)
+        // A broken prop with remains stays in the scene, hidden; destroying it takes the remains away.
+        ctx.scene.find(name)?.let { ctx.scene.destroy(it) }
         putBack(ctx, name)
-        gone[name] = 0f
     }
     text(ctx, "RangeShots")?.args = listOf("$shots")
     text(ctx, "RangeDown")?.args = listOf("$broken")

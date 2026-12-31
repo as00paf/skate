@@ -288,7 +288,8 @@ class AssetPaths {
         return target
     }
 
-    private fun extract(path: String): File = extracted.getOrPut(path) {
+    /** Atomic: a worker and the main thread may ask for one file at once, and neither may read half of it. */
+    private fun extract(path: String): File = extracted.computeIfAbsent(path) {
         val target = targetOf(path)
         target.parentFile.mkdirs()
         target.writeBytes(pack?.resolveBytes(path) ?: ByteArray(0))

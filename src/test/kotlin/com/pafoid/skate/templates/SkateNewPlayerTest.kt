@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 import com.pafoid.skate.engine.ecs.components.EquipmentComponent
 import com.pafoid.skate.engine.ecs.components.InventoryComponent
+import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.events.InventoryRequest
 import com.pafoid.skate.engine.gameplay.skate.items.SkateItems
@@ -100,7 +101,8 @@ class SkateNewPlayerTest {
         for (button in listOf("key.f", "pad.dpad_up")) {
             var prompt: String? = null
             var message: String? = null
-            play(3f, listOf("""{"t": 1, "code": "$button", "tap": true}"""), Vector3f(-2f, 0.15f, 1f)) { frame, scene ->
+            val press = listOf("""{"t": 1, "code": "$button", "tap": true}""")
+            play(3f, press, Vector3f(3.2f, 0.15f, 1f)) { frame, scene ->
                 val skater = scene.named(SkateGameTemplate.SKATER_NAME)
                 val worn = skater.requireComponent<EquipmentComponent>().equipped
                 when (frame) {
@@ -122,6 +124,53 @@ class SkateNewPlayerTest {
             assertEquals(SkateHud.HAT_PROMPT, prompt, button)
             assertEquals("skate.picked.hat", message, button)
         }
+    }
+
+    @Test
+    fun TheGlasses_BesideTheHat_AreOfferedAndPickedUp() {
+        var prompt: String? = null
+        var message: String? = null
+        play(2f, listOf("""{"t": 1, "code": "key.f", "tap": true}"""), Vector3f(1.7f, 0.15f, 1f)) { frame, scene ->
+            if (frame == 55) prompt = shown(scene, SkateHud.PROMPT_LABEL)
+            if (frame == 90) message = shown(scene, SkateHud.MESSAGE_LABEL)
+        }
+        assertEquals(SkateHud.GLASSES_PROMPT to "skate.picked.glasses", prompt to message)
+    }
+
+    @Test
+    fun ABoardOutOfReach_IsExplained_UntilItIsCalled_AndThenRidden() {
+        val shownAt = mutableMapOf<Int, String?>()
+        val keys = listOf(
+            """{"t": 0.2, "code": "key.w", "press": true}""",
+            """{"t": 2.2, "code": "key.w", "press": false}""",
+            """{"t": 3, "code": "key.e", "tap": true}""",
+            """{"t": 4, "code": "key.r", "tap": true}""",
+            """{"t": 5, "code": "key.e", "tap": true}""",
+        )
+        var riding = false
+        play(6f, keys) { frame, scene ->
+            if (frame in listOf(170, 220, 280, 340)) shownAt[frame] = shown(scene, SkateHud.MESSAGE_LABEL)
+            riding = scene.named(SkateGameTemplate.SKATER_NAME).requireComponent<MountRiderComponent>().mounted
+        }
+        assertEquals(mapOf(170 to null, 220 to SkateHud.BOARD_FAR, 280 to null, 340 to null), shownAt)
+        assertTrue(riding, "on the board after calling it")
+    }
+
+    @Test
+    fun ABoardOutOfReach_IsCalledByTheGamepadsOneButton_WithoutTheHint() {
+        val messages = mutableSetOf<String>()
+        var carried = false
+        val pad = listOf(
+            """{"t": 0.2, "code": "axis.left_y.neg", "value": 1}""",
+            """{"t": 2.2, "code": "axis.left_y.neg", "value": 0}""",
+            """{"t": 3, "code": "pad.y", "tap": true}""",
+        )
+        play(4f, pad) { _, scene ->
+            shown(scene, SkateHud.MESSAGE_LABEL)?.let(messages::add)
+            carried = scene.named(SkateGameTemplate.SKATER_NAME).requireComponent<MountRiderComponent>().carried
+        }
+        assertTrue(carried, "the board is in the skater's hand")
+        assertEquals(emptySet<String>(), messages)
     }
 
     private companion object {

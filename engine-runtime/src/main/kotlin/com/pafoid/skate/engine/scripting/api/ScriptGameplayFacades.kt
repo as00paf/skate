@@ -35,6 +35,15 @@ interface ScriptRagdoll {
     fun recover(): Boolean
 }
 
+/** Facade of an entity's Destructible (name "Destructible"). */
+interface ScriptDestructible {
+    /**
+     * True once the prop broke, in this run or in the save it was loaded from; the event `physics.fractured`
+     * ([ScriptPhysicsEvents.BROKEN]) follows a few steps later at most, when its pieces appear.
+     */
+    val broken: Boolean
+}
+
 /**
  * Facade of a particle emitter (name "ParticleEmitter"). Particles are simulated only while the scene runs (Play, an
  * exported game); they live in world space.

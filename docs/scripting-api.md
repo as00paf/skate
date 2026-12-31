@@ -207,6 +207,46 @@ export function onCreate(ctx: any) {
 }
 ```
 
+## Swapping models and materials (SCR-91)
+
+One entity can show any model and material, so a game needs no hidden entity per look:
+
+```kotlin
+onCreate { ctx ->
+    val sled = ctx.entity.getComponent<ScriptRenderer>() ?: return@onCreate
+    sled.setModel("Assets/Models/SledGold.glb")
+    sled.setMaterial("Assets/Materials/Gold.skmat")
+}
+```
+
+```lua
+function onCreate(ctx)
+  local sled = ctx.entity.getComponent("Renderer")
+  sled.setModel("Assets/Models/SledGold.glb")
+  sled.setMaterial(nil) -- the materials of the model itself
+end
+```
+
+```typescript
+export function onUpdate(ctx: any, dt: number) {
+  const sled = ctx.entity.getComponent("Renderer");
+  if (ctx.input.wasActionPressed("game.next") && !sled.loading) sled.setModel("Assets/Models/SledGold.glb");
+}
+```
+
+- The files are read in the background, so the game keeps running: the entity keeps its old look for a few frames,
+  longer for a large file, then its model and material change in the same frame. `loading` is true meanwhile; `model`
+  and `material` are the paths of what it shows now. The last path asked for wins, and asking for it again does nothing.
+- A file that is missing or cannot be read logs one error with the entity and the path, and the entity keeps its look.
+  A material whose image is missing shows the default image, as in a scene.
+- A model read once stays in memory, so showing it again takes a frame or two. Each entity gets its own copy of a
+  material: `ScriptMaterial.color` changes that entity only, until its next `setMaterial`.
+- A material that the entity already has covers the new model too: call `setMaterial(null)` to see the model's own.
+- Only the look changes. Colliders, transform and scale stay, and other players in an online game do not see it unless
+  their own script does the same. An animated entity takes the skeleton of its new model, so its clips must fit it.
+- An export packs the files a script names between quotes, as for prefabs. A path put together at run time
+  (`"Assets/Models/" + name`) is not found: write the full paths in a list instead.
+
 ## Collisions and triggers (SCR-45)
 
 An entity's script gets four contact callbacks: `onCollisionEnter(ctx, hit)` when its body starts touching another
@@ -238,6 +278,47 @@ end
 ```typescript
 export function onCreate(ctx: any) {
   ctx.events.on("physics.trigger_entered", (c: any) => ctx.log.info(c.other.name + " passed " + c.self.name));
+}
+```
+
+## Breaking props (SCR-92)
+
+A prop with a **Destructible** component tells scripts when it breaks, whatever broke it: a shot, a blast, a hard
+collision or another script's damage. Listen for `"physics.fractured"`; the payload (`ScriptBreak`) is:
+
+- `target`: the prop. It may have left the scene already, but its name, transform and components still read. A prop that
+  leaves remains stays in the scene, hidden; destroy it to take the remains away.
+- `attacker`: who fired the shot or set off the blast, or the object the prop collided with. Null when nobody is known: an
+  exploding barrel's blast, or a break that a server sent to this player.
+- `point`: where it was hit, in world space. `impulse`: how hard it collided, in newton-seconds (0 for damage).
+  `surface`: the surface of its Destructible (`wood`, `glass`, ...).
+
+The event is sent once per prop, before the scripts' next update. Its debris breaking into smaller pieces sends none, nor
+does a prop that a loaded save shows already broken. To ask about one prop at any time, read `broken` on
+`getComponent<ScriptDestructible>()` / `getComponent("Destructible")`: it is also true after such a load. Do not test
+`visible`: a script can hide a whole prop.
+
+```kotlin
+onCreate { ctx ->
+    ctx.events.on("physics.fractured") { e ->
+        val b = e as ScriptBreak
+        ctx.log.info("${b.target.name} was broken by ${b.attacker?.name ?: "nobody"}")
+    }
+}
+```
+
+```lua
+function onCreate(ctx)
+  ctx.events.on("physics.fractured", function(b)
+    if b.attacker and b.attacker.name == "Player" then ctx.events.emit("score.changed", 10) end
+  end)
+end
+```
+
+```typescript
+export function onUpdate(ctx: any, dt: number) {
+  const vase = ctx.scene.find("Vase");
+  if (!vase || vase.getComponent("Destructible").broken) ctx.log.info("The vase is gone");
 }
 ```
 
@@ -310,6 +391,11 @@ These work the same in Kotlin Script, Lua and TypeScript.
   component has its own material (null when it draws the model's materials). `color` is an RGBA `{ x, y, z, w }` and
   `emissive` an RGB `{ x, y, z }`. In Lua and TypeScript a field write such as `color.w = 0.5` stores it, and a colour
   without `w` is opaque. In Kotlin both read a copy: assign it back to change the material.
+- **Model and material files (SCR-91):** `getComponent<ScriptRenderer>()` / `getComponent("Renderer")` on an entity
+  with a Render component. `setModel(path)` shows another model and `setMaterial(path)` a material file (`.skmat`) on
+  all its parts; `setMaterial(null)` (Lua `nil`) goes back to the model's own materials. A path is relative to the
+  project (`Assets/Models/sled.glb`), a file's GUID, or an engine file (`engine:Models/cube.obj`). See
+  [Swapping models and materials](#swapping-models-and-materials-scr-91).
 - **World text (SCR-68):** `getComponent<ScriptWorldText>()` / `getComponent("WorldText")` on an entity with a World
   Text, the text that stands in the 3D scene. `key` is the string-table key and `args` the strings that fill its
   placeholders (a 1-based table in Lua, an array in TypeScript); an arg written `@some.key` is that key's text. `text`
@@ -1322,6 +1408,16 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `name` | `val name: String` | Its name for the player, in the current language. |
 | `scale` | `val scale: Float` | What it gives the action: 1, or -1 for the opposite direction. |
 
+## `ScriptBreak`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `attacker` | `val attacker: ScriptEntity?` | Who fired the shot or set off the blast, or the object the prop hit; null when nobody is known. |
+| `impulse` | `val impulse: Float` | Strength of the impact that broke it, in newton-seconds; 0 for damage. |
+| `point` | `val point: Vector3f` | World-space point of the hit that broke it. |
+| `surface` | `val surface: String` | The surface of its Destructible (wood, glass, ...). |
+| `target` | `val target: ScriptEntity` | The prop that broke (event physics.fractured); it may have left the scene, or stay hidden with its remains. |
+
 ## `ScriptClouds`
 
 | Member | Signature | Description |
@@ -1387,6 +1483,12 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `canAfford` | `fun canAfford(cost: Map<String, Number>): Boolean` | Whether the wallet holds every amount of the cost (currency id to amount). |
 | `onChanged` | `fun onChanged(handler: (currency: String, old: Long, new: Long) -> Unit): Unit` | Calls the handler with the currency, its old and new balance, before a script update; removed with the script. |
 | `spend` | `fun spend(id: String, amount: Long): Boolean` | Takes an amount of a currency; false, with no change, when the balance is short. |
+
+## `ScriptDestructible`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `broken` | `val broken: Boolean` | True once the prop broke, in this run or in the save it was loaded from. The event physics.fractured tells when. |
 
 ## `ScriptEntity`
 
@@ -1730,6 +1832,16 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `entity` | `val entity: ScriptEntity?` | The entity that was hit; null for colliders without one (terrain). |
 | `normal` | `val normal: Vector3f` | World-space surface normal at the hit. |
 | `point` | `val point: Vector3f` | World-space hit position. |
+
+## `ScriptRenderer`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `loading` | `val loading: Boolean` | True until what was asked for is shown or has failed. |
+| `material` | `val material: String?` | Asset path of the .skmat shown now; null when the material comes from no file. |
+| `model` | `val model: String?` | Asset path of the model shown now; null without one. |
+| `setMaterial` | `fun setMaterial(path: String?): Unit` | Shows a .skmat on every part, read as for setModel; null shows the model's own materials. Changes together with a model asked for meanwhile. |
+| `setModel` | `fun setModel(path: String): Unit` | Shows another model (asset path, GUID or engine: reference), read in the background; the old look stays until it is ready, and for good when the file cannot be used (logged). |
 
 ## `ScriptReplay`
 
