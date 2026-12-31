@@ -1720,6 +1720,11 @@ object FeatureShowcase {
                 .addComponent(RigidBody3D(10f)).addComponent(BoxCollider3D(Vector3f(1f)))
                 .addComponent(DestructibleComponent(mode = DestructionMode.SHATTER, integrity = integrity, impactThreshold = 100f,
                     maxRuntimePieces = 8, breakImpulse = 1.5f, surface = "wood"))
+                .breaksAlikeInEveryProject()
+
+        private fun GameObject.breaksAlikeInEveryProject() = apply {
+            guid = UUID.nameUUIDFromBytes("showcase:$name".toByteArray()).toString().replace("-", "")
+        }
 
         private fun takeControl() {
             add(GameObject(WALKER_CAMERA)
@@ -2828,8 +2833,7 @@ object FeatureShowcase {
 
         private fun destructionArea() {
             fun add(go: GameObject): GameObject {
-                go.guid = UUID.nameUUIDFromBytes("showcase:${go.name}".toByteArray()).toString().replace("-", "")
-                return this.add(go)
+                return this.add(go.breaksAlikeInEveryProject())
             }
             val block = assets + DESTRUCTION_BLOCK_FILE
             fun shatter(integrity: Float, threshold: Float, surface: String, pieces: Int = 12) = DestructibleComponent(

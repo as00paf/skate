@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.ecs.components
 
 import com.pafoid.skate.engine.animation.AnimationLodSettings
 import com.pafoid.skate.engine.animation.MotionWarp
+import com.pafoid.skate.engine.animation.PoseFade
 import com.pafoid.skate.engine.animation.RootAxes
 import com.pafoid.skate.engine.animation.RootBone
 import com.pafoid.skate.engine.animation.RootDelta
@@ -85,7 +86,12 @@ data class Animator(
         started = true
         blendTime = 0f
         previousAnimation = null
+        fade?.forget()
     }
+
+    /** Null until a clip played without a controller is shown. */
+    @Transient
+    private var fade: PoseFade? = null
 
     /** Rate of the single clip played without a controller. */
     @Transient
@@ -100,15 +106,13 @@ data class Animator(
     var bodyMoves: RootAxes = RootAxes.NONE
 
     @Transient
-    private var previousBodyMoves: RootAxes = RootAxes.NONE
-
-    @Transient
     private var previousHeld: Boolean = false
 
     /** Advances the single clip and the one it fades from, which stays on its last frame if gameplay timed it. */
     fun advanceClips(dt: Float) {
         if (clipTime.isNaN()) currentTime += dt * playbackSpeed else currentTime = clipTime
         if (blendTime > 0f && previousAnimation != null && !previousHeld) previousTime += dt
+        blendTime = maxOf(0f, blendTime - dt)
     }
 
     /** Fixes where the timed clip stands off the body, which is drawn at [world] this frame. */
@@ -117,20 +121,25 @@ data class Animator(
         stateMachine?.bodyMoves?.replaceAll { _, moves -> moves.drawnAt(world) }
     }
 
-    /** Before the blend: each clip leaves out only what the body did while it played. */
-    fun poseCurrent(skeleton: Skeleton) = poseClip(currentAnimation, currentTime, bodyMoves, skeleton)
-
-    fun posePrevious(skeleton: Skeleton) {
-        val moves = if (previousBodyMoves.any) previousBodyMoves else bodyMoves.offsetOnly()
-        poseClip(previousAnimation, previousTime, moves, skeleton)
+    /** The clip's own pose, without what the body does while it plays. */
+    fun poseCurrent(skeleton: Skeleton) {
+        val clip = currentAnimation ?: return
+        clip.update(currentTime, skeleton)
+        val root = if (bodyMoves.any) rootBone(skeleton) else null
+        val bone = root?.let { skeleton.bones.getOrNull(it.index) } ?: return
+        RootMotion.pin(bone.localTransform, root, bodyMoves)
     }
 
-    private fun poseClip(clip: Animation?, time: Float, moves: RootAxes, skeleton: Skeleton) {
-        clip ?: return
-        clip.update(time, skeleton)
-        val root = if (moves.any) rootBone(skeleton) else null
-        val bone = root?.let { skeleton.bones.getOrNull(it.index) } ?: return
-        RootMotion.pin(bone.localTransform, root, moves)
+    /** [pose] holds the clip's own bones; during a fade, gets what to show instead. IK comes after. */
+    fun fadeClip(pose: Array<Matrix4f>, dt: Float) {
+        val clip = currentAnimation ?: return
+        val fading = fade?.takeIf { it.boneCount == pose.size } ?: PoseFade(pose.size).also { fade = it }
+        fading.show(pose, clip, dt, blendTime)
+    }
+
+    /** The clip is paused and its pose stays. */
+    fun holdPose() {
+        fade?.hold()
     }
 
     /** Saved with the scene; the state machine is rebuilt from it on load. */
@@ -334,16 +343,29 @@ data class Animator(
 
     /**
      * Multiplied into the chain's `IkSetup` weight. Whatever [applyPose] shows decides: the inspector clip, else the
-     * controller, else the selected clip. 1 when nothing has a say.
+     * controller, else the selected clip, faded in with its pose. 1 when nothing has a say.
      */
     fun ikWeight(chain: String): Float {
         inspectorClip?.let { return it.ikWeight(chain, inspectorTime) ?: 1f }
         stateMachine?.let { return it.ikWeight(chain) }
-        return currentAnimation?.ikWeight(chain, currentTime) ?: 1f
+        val own = currentAnimation?.ikWeight(chain, currentTime) ?: 1f
+        if (!started || blendTime <= 0f || blendDuration <= 0f) return own
+        val from = fadedIkWeights[chain] ?: 1f
+        return own + (from - own) * (blendTime / blendDuration).coerceIn(0f, 1f)
+    }
+
+    /** What [ikWeight] gave when the running fade started; a chain that is missing had 1. */
+    @Transient
+    private val fadedIkWeights = HashMap<String, Float>()
+
+    private fun keepIkWeights() {
+        currentAnimation?.ikWeights?.keys?.forEach { fadedIkWeights.putIfAbsent(it, 1f) }
+        fadedIkWeights.entries.forEach { it.setValue(ikWeight(it.key)) }
     }
 
     /** Rebuilds the skin matrices too, so the view updates at once (scrub, reset). */
     fun applyPose(skeleton: SkeletonComponent) {
+        fade?.forget()
         val pose = skeleton.pose
         val machine = stateMachine
         val override = inspectorClip
@@ -497,6 +519,7 @@ data class Animator(
     fun clearController() {
         controllerPath = null
         stateMachine = null
+        fade = null
         controllerClips = emptyList()
     }
 
@@ -570,14 +593,15 @@ data class Animator(
     fun play(animation: Animation, blend: Float = 0.2f) {
         if (currentAnimation == animation) return
 
+        keepIkWeights()
         previousAnimation = currentAnimation
         previousTime = currentTime
-        previousBodyMoves = bodyMoves
         previousHeld = !clipTime.isNaN()
         bodyMoves = RootAxes.NONE
         clipTime = Float.NaN
         blendTime = blend
         blendDuration = blend
+        fade?.start()
 
         currentAnimation = animation
         currentTime = 0f

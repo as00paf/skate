@@ -210,15 +210,20 @@ class RuntimeBreakTest {
     fun UnsuitableMesh_RemovedWithAWarning() {
         val crate = crate(model = "open.glb")
         val missing = crate(name = "Ghost", at = Vector3f(3f, 5f, 0f), model = "missing.glb")
+        val other = crate(name = "Other", at = Vector3f(6f, 5f, 0f), model = "open.glb")
         start()
 
         destruction.breakNow(crate, Vector3f())
+        destruction.breakNow(other, Vector3f())
         destruction.breakNow(missing, Vector3f())
         repeat(2) { manager.update(dt) }
 
-        assertEquals(listOf(DestructionMode.REMOVE, DestructionMode.REMOVE), fractured.map { it.mode })
-        assertTrue(crate.isDead && missing.isDead)
-        assertEquals(2, warnings.size, "$warnings")
+        assertEquals(List(3) { DestructionMode.REMOVE }, fractured.map { it.mode })
+        assertTrue(crate.isDead && missing.isDead && other.isDead)
+        listOf("'Crate'", "'Ghost'", "'Other'").forEach { name ->
+            assertEquals(1, warnings.count { name in it }, "$name: $warnings")
+        }
+        assertTrue(warnings.any { "missing.glb" in it }, "the model that could not be read is named: $warnings")
     }
 
     @ParameterizedTest

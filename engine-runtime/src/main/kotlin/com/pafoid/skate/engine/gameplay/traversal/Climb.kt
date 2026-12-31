@@ -20,7 +20,7 @@ import kotlin.math.abs
 data class ClimbTuning(
     /** Lower ones it walks over. */
     @field:Range(min = 0.0) var stepUpMinHeight: Float = 0.25f,
-    /** Running, the character keeps its pace and the controller climbs the step. */
+    /** Faster, it runs over the step without a STEP_UP. */
     @field:Range(min = 0.0) var stepUpMaxSpeed: Float = 3f,
     @field:Range(min = 0.05) var stepInset: Float = 0.3f,
     /** From this speed a jump at a ledge runs up the wall instead of grabbing it. */

@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptAnimator
 import com.pafoid.skate.engine.scripting.api.ScriptAudioSource
 import com.pafoid.skate.engine.scripting.api.ScriptBinding
 import com.pafoid.skate.engine.scripting.api.ScriptBreak
+import com.pafoid.skate.engine.scripting.api.ScriptCharacter
 import com.pafoid.skate.engine.scripting.api.ScriptClouds
 import com.pafoid.skate.engine.scripting.api.ScriptCollision
 import com.pafoid.skate.engine.scripting.api.ScriptContact
@@ -118,6 +119,7 @@ private val API: List<KClass<*>> = listOf(
     ScriptUiSlider::class, ScriptUiSliderChange::class,
     ScriptUiTextInput::class, ScriptUiTextSubmit::class, ScriptAudioSource::class, ScriptWorldText::class,
     ScriptCollision::class, ScriptContact::class, ScriptBreak::class, ScriptDestructible::class,
+    ScriptCharacter::class,
     ScriptRagdoll::class, ScriptParticleEmitter::class, ScriptClouds::class, ScriptFollowCamera::class,
     ScriptMountRider::class,
     ScriptLeaderboards::class, ScriptLeaderboardResult::class, ScriptLeaderboardEntry::class,

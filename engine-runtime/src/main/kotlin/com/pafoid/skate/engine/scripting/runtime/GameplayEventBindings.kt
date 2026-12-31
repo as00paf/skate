@@ -6,6 +6,11 @@ import com.pafoid.skate.engine.events.AiTargetSpotted
 import com.pafoid.skate.engine.events.AttackRequest
 import com.pafoid.skate.engine.events.AttackResolved
 import com.pafoid.skate.engine.events.BreathChanged
+import com.pafoid.skate.engine.events.CharacterGroundedChanged
+import com.pafoid.skate.engine.events.CharacterMoveRefused
+import com.pafoid.skate.engine.events.CharacterPostureChanged
+import com.pafoid.skate.engine.events.CharacterSwimChanged
+import com.pafoid.skate.engine.events.CharacterTraversalChanged
 import com.pafoid.skate.engine.events.ContainerOpened
 import com.pafoid.skate.engine.events.DamagedEvent
 import com.pafoid.skate.engine.events.DiedEvent
@@ -97,6 +102,9 @@ object GameplayEventBindings {
         "direction" to copy(a.direction), "damage" to a.damage, "type" to a.type, "range" to a.range,
         "radius" to a.radius, "layerMask" to a.layerMask,
     )
+
+    private fun change(character: GameObject, from: Enum<*>, to: Enum<*>, env: ScriptFacadeEnv): Map<String, Any> =
+        mapOf("character" to env.entity(character), "from" to from.name, "to" to to.name)
 
     /** A request's payload, with its own event name under `event`. */
     private fun inventoryRequest(r: InventoryRequest, env: ScriptFacadeEnv): Map<String, Any?> =
@@ -200,6 +208,15 @@ object GameplayEventBindings {
         bind(BreathChanged::class) { e, env -> mapOf("body" to env.entity(e.body), "fraction" to e.fraction, "warning" to e.warning) },
         bind(SwimSurfaced::class) { e, env -> mapOf("body" to env.entity(e.body)) },
         bind(SwimDived::class) { e, env -> mapOf("body" to env.entity(e.body), "diveIn" to e.diveIn) },
+        bind(CharacterTraversalChanged::class) { e, env -> change(e.character, e.from, e.to, env) },
+        bind(CharacterPostureChanged::class) { e, env -> change(e.character, e.from, e.to, env) },
+        bind(CharacterSwimChanged::class) { e, env -> change(e.character, e.from, e.to, env) },
+        bind(CharacterGroundedChanged::class) { e, env ->
+            mapOf("character" to env.entity(e.character), "grounded" to e.grounded)
+        },
+        bind(CharacterMoveRefused::class) { e, env ->
+            mapOf("character" to env.entity(e.character), "move" to e.move.name, "reason" to e.reason.name)
+        },
         bind(NoiseEvent::class) { e, env ->
             mapOf("position" to copy(e.position), "loudness" to e.loudness, "source" to env.entityOrNull(e.source))
         },

@@ -1,6 +1,8 @@
 package com.pafoid.skate.templates
 
 import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.animation.ik.IkPass
+import com.pafoid.skate.engine.animation.ik.IkSolvers
 import com.pafoid.skate.engine.animation.retarget.HumanoidBone
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.Material
@@ -29,6 +31,9 @@ import org.joml.Quaternionf
 import org.joml.Vector3f
 import java.io.File
 
+private typealias Places = Map<HumanoidBone, Vector3f>
+private typealias Spins = Map<HumanoidBone, Quaternionf>
+
 class FlowFrame(val index: Int, scene: Scene) {
     private val runner = requireNotNull(scene.findFirstByName(ParkourTemplate.RUNNER))
     private val camera = requireNotNull(scene.findFirstByName(ParkourTemplate.CAMERA)).requireComponent<Transform>()
@@ -50,6 +55,13 @@ class FlowFrame(val index: Int, scene: Scene) {
     val bones = joints.mapValues { (_, i) ->
         world.transformPosition(pose.globalTransforms[i].getTranslation(Vector3f()))
     }
+
+    private val posed = animator.ik.basePose ?: pose.localTransforms
+    private val parents = IkPass.parentsOf(pose.skeleton)
+    val clipBones = joints.mapValues { (_, i) ->
+        world.transformPosition(IkSolvers.globalOf(parents, posed, i).getTranslation(Vector3f()))
+    }
+    val clipTurns = joints.mapValues { (_, i) -> Matrix4f(posed[i]).getNormalizedRotation(Quaternionf()) }
     val turns = joints.mapValues { (_, i) -> Matrix4f(pose.localTransforms[i]).getNormalizedRotation(Quaternionf()) }
 }
 
@@ -148,11 +160,12 @@ class ParkourFlow(private val course: ParkourCourse) {
             run.drive(at)
         }
         out?.resolve("${run.name}.input.jsonl")?.writeText(log.joinToString("\n"))
-        out?.resolve("${run.name}.csv")?.writeText(csv(seen))
+        out?.resolve("${run.name}.csv")?.writeText(csv(seen, FlowFrame::bones, FlowFrame::turns))
+        out?.resolve("${run.name}.clips.csv")?.writeText(csv(seen, FlowFrame::clipBones, FlowFrame::clipTurns))
         return seen
     }
 
-    private fun csv(frames: List<FlowFrame>) = buildString {
+    private fun csv(frames: List<FlowFrame>, places: (FlowFrame) -> Places, spins: (FlowFrame) -> Spins) = buildString {
         val bones = HumanoidBone.entries
         append("i,move,shown,clip,clipTime,fade,ground,x,y,z,ex,ey,ez,pitch,yaw")
         bones.forEach { append(",$it.x,$it.y,$it.z,$it.qx,$it.qy,$it.qz,$it.qw") }
@@ -161,8 +174,8 @@ class ParkourFlow(private val course: ParkourCourse) {
             append(",${f.feet.x},${f.feet.y},${f.feet.z}")
             append(",${f.eye.x},${f.eye.y},${f.eye.z},${f.view.x},${f.view.y}")
             bones.forEach { b ->
-                val p = f.bones[b] ?: Vector3f()
-                val q = f.turns[b] ?: Quaternionf()
+                val p = places(f)[b] ?: Vector3f()
+                val q = spins(f)[b] ?: Quaternionf()
                 append(",${p.x},${p.y},${p.z},${q.x},${q.y},${q.z},${q.w}")
             }
         }

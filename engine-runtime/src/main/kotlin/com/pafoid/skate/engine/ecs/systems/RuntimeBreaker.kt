@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.assets.cpumesh.CpuMesh
+import com.pafoid.skate.engine.assets.cpumesh.ModelCpuMeshes
 import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
@@ -133,7 +134,7 @@ internal class RuntimeBreaker(
         val count = RuntimeBreakMath.pieceCount(excess, maxIntegrity, destructible.maxRuntimePieces)
         val propSeed = seed ?: RuntimeBreakMath.packSeed(host.seed(RuntimeBreakMath.seedStream(target.guid, 0)), count)
         val support = supportOf(parent, body, frame, rebuild = false, extent = { dir -> extentOfModel(target, dir, frame) })
-        submit(target, parent, destructible, point, impulse, "model:$ref", { cpuMeshes(ref)?.let(::toFractureMesh) }, ref, null, depth, propSeed,
+        submit(target, parent, destructible, point, impulse, "model:$ref", { fractureMeshOf(ref) }, ref, null, depth, propSeed,
             maxIntegrity, frame, support, body, rebuild = false)
     }
 
@@ -185,7 +186,11 @@ internal class RuntimeBreaker(
                 }
                 is RuntimeFractureService.Outcome.Failed -> {
                     iterator.remove()
-                    host.warnOnce("runtime:${w.modelRef ?: w.piece?.source}", "'${w.target.name}' can't be cut at runtime (${outcome.reason}): it was removed instead of shattering")
+                    host.warnOnce(
+                        "runtime:${w.modelRef ?: w.piece?.source}:${w.target.name}",
+                        "'${w.target.name}' can't be cut at runtime (${outcome.reason}): " +
+                            "it was removed instead of shattering",
+                    )
                     if (!w.rebuild) remove(w.target, w.destructible, w.point, w.impulse, w.seed)
                 }
                 is RuntimeFractureService.Outcome.Pieces -> {
@@ -288,7 +293,7 @@ internal class RuntimeBreaker(
             return
         }
         makeMarker(target)
-        submit(target, parent, d, frame.position, 0f, "model:$ref", { cpuMeshes(ref)?.let(::toFractureMesh) }, ref, null, 0, d.fractureSeed,
+        submit(target, parent, d, frame.position, 0f, "model:$ref", { fractureMeshOf(ref) }, ref, null, 0, d.fractureSeed,
             d.integrity.coerceAtLeast(1f), frame, support, body?.takeIf { kinematic }, rebuild = true, localImpact = Vector3f(d.fracturePoint))
     }
 
@@ -361,6 +366,10 @@ internal class RuntimeBreaker(
             override ?: names.getOrNull(slot)?.let { name -> parts.firstOrNull { it.material.name == name }?.material } ?: parts.firstOrNull()?.material
         }
     }
+
+    private fun fractureMeshOf(ref: String): FractureMesh =
+        cpuMeshes(ref)?.let(::toFractureMesh)
+            ?: error("its model '$ref' could not be read: ${ModelCpuMeshes.failure(ref) ?: "no mesh"}")
 
     private fun modelRefOf(go: GameObject): String = go.getComponent<RenderComponent>()?.model?.path.orEmpty()
 

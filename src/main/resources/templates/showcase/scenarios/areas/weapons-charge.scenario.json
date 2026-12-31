@@ -27,7 +27,7 @@
   "expect": {
     "noErrors": true,
     "positions": {
-      "[Weapons] Crate 1 piece 1": {"min": [-68, -0.2, -36], "max": [-44, 8, -18]}
+      "[Weapons] Crate 1 piece 3": {"min": [-68, -0.2, -36], "max": [-44, 8, -18]}
     }
   }
 }
