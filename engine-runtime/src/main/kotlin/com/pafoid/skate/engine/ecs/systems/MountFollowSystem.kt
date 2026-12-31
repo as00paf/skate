@@ -1,6 +1,8 @@
 package com.pafoid.skate.engine.ecs.systems
 
+import com.pafoid.skate.engine.animation.graph.MountPose
 import com.pafoid.skate.engine.ecs.Nesting
+import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.gameplay.MotionMath
@@ -11,7 +13,8 @@ import org.joml.Vector3f
 
 /**
  * Runs after physics has written the rider's interpolated pose for this frame, so the drawn board never trails the
- * rider by a physics step. The board leans with the ground it rolls on.
+ * rider by a physics step. The board leans with the ground it rolls on. A clip that moves the board itself wins over
+ * the board's own flick and spin.
  */
 class MountFollowSystem : System() {
     override val phase: SystemPhase get() = SystemPhase.LATE_UPDATE
@@ -23,6 +26,9 @@ class MountFollowSystem : System() {
     private val rotation = Quaternionf()
     private val riderRotation = Quaternionf()
     private val position = Vector3f()
+    private val clip = MountPose()
+    private val clipPosition = Vector3f()
+    private val clipRotation = Quaternionf()
 
     override fun update(dt: Float) {
         riders.forEach { go ->
@@ -39,7 +45,14 @@ class MountFollowSystem : System() {
                 position.set(pose.position)
                 rotation.set(pose.rotation)
                 mountRider.flight.underFeet(position, rotation, go.worldPosition, yaw)
+                val byClip = go.getComponent<Animator>()?.mountPose(clip) ?: 0f
+                rotation.transform(clip.position, clipPosition).add(position)
+                rotation.mul(clip.rotation, clipRotation)
                 flick(mountRider.mountSpin, mountRider.mountFlickOffset, mountRider.mountFlickRotation)
+                if (byClip > 0f) {
+                    position.lerp(clipPosition, byClip)
+                    rotation.slerp(clipRotation, byClip)
+                }
             }
             mount.setWorldPose(position, rotation)
         }

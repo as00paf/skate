@@ -31,6 +31,8 @@ class FittedMotion(val inner: Motion, private val hips: Int, private val localSh
     override fun duration(params: AnimParameters) = inner.duration(params)
     override val ikCurveChains: Set<String> get() = inner.ikCurveChains
     override fun ikWeight(chain: String, params: AnimParameters, normalizedTime: Float) = inner.ikWeight(chain, params, normalizedTime)
+    override fun mountPose(params: AnimParameters, normalizedTime: Float, out: MountPose) =
+        inner.mountPose(params, normalizedTime, out)
     override fun rootMotion(params: AnimParameters, from: Float, to: Float, loop: Boolean, root: RootBone, settings: RootMotionSettings, out: RootDelta) =
         inner.rootMotion(params, from, to, loop, root, settings, out)
     override val warpWindows get() = inner.warpWindows

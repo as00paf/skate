@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.ecs.systems
 
+import com.pafoid.skate.engine.animation.graph.MountPose
 import com.pafoid.skate.engine.animation.ik.TwoBoneIkConstraint
 import com.pafoid.skate.engine.animation.retarget.HumanoidBone
 import com.pafoid.skate.engine.ecs.GameObject
@@ -23,11 +24,12 @@ import org.joml.Vector3f
 internal class DeckLock(private val queries: GroundQueries, private val scene: () -> GameObject) {
     private val boardFrame = Quaternionf()
     private val worldToModel = Matrix4f()
+    private val clipMount = MountPose()
 
     /**
      * Deck goals are absolute, so the clip's own foot motion cannot lift a foot off the board. They go to the
      * constraints in model space, which keeps them on the board when the next frame's animation solves them first.
-     * False when the feet are not on a board.
+     * A clip that moves the board places the feet on it too, and keeps them. False when the feet are not on a board.
      */
     fun lock(
         go: GameObject, ik: FootIkComponent, legs: List<TwoBoneIkConstraint?>, world: Matrix4f, dt: Float,
@@ -36,13 +38,14 @@ internal class DeckLock(private val queries: GroundQueries, private val scene: (
         ik.pushCycle = if (deck != null && ik.pushStep) pushCycle(ik, go.getComponent<Animator>()) else -1f
         ik.pushStepPhase = PushStride.phase(ik.pushCycle, ik.pushTiming)
         worldToModel.set(world).invert()
+        val byClip = go.getComponent<Animator>()?.mountPose(clipMount) ?: 0f
         ik.legStates.forEachIndexed { i, leg ->
             val constraint = legs.getOrNull(i) ?: return@forEachIndexed
             val gameplay = if (isFrontFoot(ik, leg, i)) ik.frontFootDeckWeight else ik.backFootDeckWeight
             val goal = if (deck != null) ik.deckLockWeight.coerceIn(0f, 1f) * gameplay.coerceIn(0f, 1f) else 0f
             leg.deckWeight = FootPlacement.weightStep(leg.deckWeight, goal, dt, ik.rampSeconds)
             if (deck != null) placeOnDeck(deck, ik, i, constraint) else leg.pushHeld = false
-            constraint.weight = leg.deckWeight
+            constraint.weight = leg.deckWeight * (1f - byClip)
         }
         return deck != null
     }

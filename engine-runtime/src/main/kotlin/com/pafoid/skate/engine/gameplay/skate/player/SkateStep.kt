@@ -29,7 +29,14 @@ class SkateStep {
         if (before == SkateState.AIR && now == SkateState.AIR) airTrick(s, dt)
         if (now == SkateState.MANUAL) updateManualBalance(s, dt)
         combo.update(dt)
-        return solve(s, input, dt)
+        return popLook(s, solve(s, input, dt))
+    }
+
+    /** A trick with a clip of its own plays it from the pop. One asked later keeps the ollie's. */
+    private fun popLook(s: SkateStateComponent, motion: CharacterMotion): CharacterMotion {
+        if (s.state != SkateState.AIR) return motion
+        val own = s.popTrick?.name?.takeIf { it in s.animations }
+        return motion.copy(state = own ?: SkateState.AIR.name, animation = s.animations[own ?: SkateState.AIR.name])
     }
 
     /** Runs the state's enter hook. */
@@ -205,6 +212,7 @@ class SkateStep {
             onEnter(SkateState.AIR) { c ->
                 c.ollie = c.jumpPressed && (c.grounded || previous == SkateState.GRIND)
                 c.trick = if (c.ollie) c.requestedTrick ?: TrickType.OLLIE else null
+                c.popTrick = c.trick
                 c.trickTime = 0f
                 c.spinTurn = 0f
                 c.spinning = c.ollie && abs(c.move.x) > c.tricks.spinStickThreshold &&
