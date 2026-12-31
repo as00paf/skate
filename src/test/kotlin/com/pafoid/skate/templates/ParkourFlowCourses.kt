@@ -1,0 +1,165 @@
+package com.pafoid.skate.templates
+
+import com.pafoid.skate.engine.gameplay.CharacterActions
+import com.pafoid.skate.engine.gameplay.traversal.TraversalState
+import org.joml.Vector3f
+
+private typealias Boxes = List<ParkourTemplate.CourseBox>
+
+object ParkourFlowCourses {
+    private fun at(z: Float, stationZ: Float, vararg names: String): Boxes =
+        ParkourTemplate.COURSE.filter { it.name in names }.map {
+            it.copy(name = "${it.name} $z").moved(0f, z - stationZ)
+        }
+
+    private fun ParkourTemplate.CourseBox.moved(x: Float, z: Float) =
+        copy(min = Vector3f(min).add(x, 0f, z), max = Vector3f(max).add(x, 0f, z))
+
+    private fun vault(z: Float) = at(z, ParkourTemplate.VAULT_Z, ParkourTemplate.VAULT)
+    private fun stepUp(z: Float) = at(z, ParkourTemplate.STEP_UP_Z, ParkourTemplate.STEP_UP)
+    private fun wall(z: Float) = at(z, ParkourTemplate.WALL_RUN_Z, ParkourTemplate.WALL_RUN)
+    private fun rock(z: Float) = at(z, ParkourTemplate.CLIMB_WALL_Z, ParkourTemplate.CLIMB_WALL)
+    private fun ladder(z: Float) =
+        at(z, ParkourTemplate.LADDER_Z, ParkourTemplate.LADDER, ParkourTemplate.LADDER_PLATFORM)
+    private fun slide(z: Float) = at(z, ParkourTemplate.SLIDE_Z, ParkourTemplate.SLIDE)
+    private fun crawl(z: Float) = at(z, ParkourTemplate.CRAWL_Z, ParkourTemplate.CRAWL)
+    private fun pole(z: Float) = at(z, ParkourTemplate.POLE_Z, ParkourTemplate.POLE)
+    private fun bars(z: Float) = at(z, ParkourTemplate.BARS_Z, ParkourTemplate.BARS)
+    private fun swing(z: Float) = at(z, ParkourTemplate.SWING_Z, ParkourTemplate.SWING)
+    private fun side(z: Float) = at(z, ParkourTemplate.SIDE_WALL_Z, ParkourTemplate.SIDE_WALL)
+
+    private val jump = CharacterActions.JUMP
+    private val crouch = CharacterActions.CROUCH
+
+    val singles = listOf(
+        FlowRun("run", emptyList(), 260) { run(now.index in 20..200) },
+        FlowRun("walk", emptyList(), 260) { if (now.index in 20..200) walk() else run(false) },
+        FlowRun("turnback", emptyList(), 200) {
+            run()
+            if (now.index > 90) hold(CharacterActions.MOVE_Y, -1f)
+        },
+        FlowRun("turnside", emptyList(), 200) {
+            hold(CharacterActions.SPRINT, 1f)
+            hold(CharacterActions.MOVE_Y, if (now.index < 90) 1f else 0f)
+            hold(CharacterActions.MOVE_X, if (now.index < 90) 0f else 1f)
+        },
+        FlowRun("jump-run", emptyList(), 200) {
+            run()
+            tapOnce(jump, whenever = z < -8f)
+        },
+        FlowRun("jump-stand", emptyList(), 160) { tapOnce(jump, whenever = now.index > 30) },
+        FlowRun("vault-walk", vault(-6f), 260) {
+            walk()
+            tapOnce(jump, whenever = z < -5.2f)
+        },
+        FlowRun("step-walk", stepUp(-5f), 260) { walk() },
+        FlowRun("step-run", stepUp(-8f), 160) { run() },
+        FlowRun("ledge-walk", wall(-5f), 420) {
+            walk()
+            tapOnce(jump, whenever = z < -4.4f)
+        },
+        FlowRun("ledge-run", wall(-8f), 300) {
+            run()
+            tapOnce(jump, whenever = z < -7f)
+        },
+        FlowRun("rock-run", rock(-8f), 460) {
+            run()
+            tapOnce(jump, whenever = z < -7.3f)
+        },
+        FlowRun("ladder-run", ladder(-8f), 500) { run() },
+        FlowRun("slide", slide(-10f), 240) {
+            run()
+            tapOnce(crouch, whenever = z < -8.5f)
+        },
+        FlowRun("crawl", crawl(-5f), 420) {
+            walk()
+            hold(crouch, if (z < -4f && z > -11f) 1f else 0f)
+        },
+        FlowRun("pole", pole(-8f), 300) {
+            run()
+            tapOnce(jump, whenever = z < -7f)
+            tapOnce(jump, "off", framesIn(TraversalState.POLE) > 60)
+        },
+        FlowRun("bars", bars(-8f), 360) {
+            run()
+            tapOnce(jump, whenever = z < -7f)
+            tapOnce(jump, "off", framesIn(TraversalState.BARS) > 90)
+        },
+        FlowRun("swing", swing(-8f), 300) {
+            run()
+            tapOnce(jump, whenever = z < -7f)
+            tapOnce(jump, "off", framesIn(TraversalState.SWING) > 45)
+        },
+        FlowRun("side", side(-8f), 260, Vector3f(0.7f, 0.05f, 0f)) {
+            run()
+            tapOnce(jump, whenever = z < -7f)
+        },
+        FlowRun("side-kick", side(-8f), 260, Vector3f(0.7f, 0.05f, 0f)) {
+            run()
+            tapOnce(jump, whenever = z < -7f)
+            tapOnce(jump, "off", framesIn(TraversalState.WALL_RUN_SIDE) > 25)
+        },
+        FlowRun("drop", wall(-5f), 300) {
+            hold(CharacterActions.MOVE_Y, if (z > -4.4f) 1f else 0f)
+            tapOnce(jump, whenever = z < -4.4f)
+            tapOnce(crouch, whenever = framesIn(TraversalState.HANG) > 40)
+        },
+    ) + (0..7).map { p ->
+        FlowRun("vault-run-$p", vault(-8f - 0.7f * p), 200) { run() }
+    } + (0..3).map { p ->
+        val z = -8f - 1.4f * p
+        FlowRun("wallrun-$p", wall(z), 330) {
+            run()
+            tapOnce(jump, whenever = this.z < z + 2f)
+        }
+    }
+
+    val underBars = FlowRun("bars-under", bars(-8f), 300) { run() }
+
+    fun step(height: Float, walks: Boolean = false): FlowRun {
+        val tread = stepUp(-8f).map { it.copy(max = Vector3f(it.max).setComponent(1, height)) }
+        return FlowRun("step-$height", tread, if (walks) 300 else 160) { if (walks) walk() else run() }
+    }
+
+    private class Piece(val boxes: (Float) -> Boxes, val action: String? = null, val before: Float = 0f)
+
+    private val second = mapOf(
+        "vault" to Piece(::vault), "slide" to Piece(::slide, crouch, 1.5f),
+        "jump" to Piece({ emptyList() }, jump),
+        "wallrun" to Piece(::wall, jump, 2f), "ladder" to Piece(::ladder), "pole" to Piece(::pole, jump, 1f),
+        "bars" to Piece(::bars, jump, 1f), "swing" to Piece(::swing, jump, 1f), "side" to Piece(::side, jump, 1f),
+    )
+
+    private class First(val boxes: Boxes, val lands: Float, val y: Float = 0f, val drive: FlowPilot.() -> Unit = {})
+
+    private val ledgeOff = at(2f, ParkourTemplate.LADDER_Z, ParkourTemplate.LADDER_PLATFORM)
+        .map { it.copy(min = Vector3f(-10f, 0f, -6f), max = Vector3f(10f, 3f, 4f)) }
+
+    private val first = mapOf(
+        "vault" to First(vault(-8f), -9.6f),
+        "slide" to First(slide(-9f), -15.5f) { tapOnce(crouch, "first", z < -7.5f) },
+        "jump" to First(emptyList(), -11.2f) { tapOnce(jump, "first", z < -7f) },
+        "wallrun" to First(wall(-8f), -15f) { tapOnce(jump, "first", z < -6f) },
+        "roll" to First(ledgeOff, -15f, 3f),
+        "side" to First(side(-8f), -16f) { tapOnce(jump, "first", z < -7f) },
+    )
+
+    fun pair(x: String, y: String, gap: Float): FlowRun {
+        val a = first.getValue(x)
+        val b = second.getValue(y)
+        val z = a.lands - gap
+        val lane = if (x == "side" || y == "side") 0.7f else 0f
+        val later = b.boxes(z).map { if (y == "side") it else it.moved(lane, 0f) }
+        return FlowRun("$x-$y-$gap", a.boxes + later, 300, Vector3f(lane, a.y + 0.05f, 0f)) {
+            run()
+            a.drive(this)
+            b.action?.let { tapOnce(it, "second", this.z < z + b.before) }
+        }
+    }
+
+    fun early(base: FlowRun, action: String, pressFrame: Int) =
+        FlowRun("${base.name}-$action-$pressFrame", base.boxes, base.frames, base.from) {
+            base.drive(this)
+            tapOnce(action, "early", now.index >= pressFrame)
+        }
+}

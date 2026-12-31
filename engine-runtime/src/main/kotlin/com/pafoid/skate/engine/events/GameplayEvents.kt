@@ -1,10 +1,14 @@
 package com.pafoid.skate.engine.events
 
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.gameplay.CharacterPosture
 import com.pafoid.skate.engine.gameplay.ai.AiState
 import com.pafoid.skate.engine.gameplay.combat.AttackKind
 import com.pafoid.skate.engine.gameplay.combat.DamageTypes
 import com.pafoid.skate.engine.gameplay.items.ItemStack
+import com.pafoid.skate.engine.gameplay.swim.SwimState
+import com.pafoid.skate.engine.gameplay.traversal.MoveRefusalReason
+import com.pafoid.skate.engine.gameplay.traversal.TraversalState
 import com.pafoid.skate.engine.physics3d.ALL_LAYERS
 import org.joml.Vector3f
 
@@ -132,6 +136,24 @@ data class SwimSurfaced(val body: GameObject) : GameplayEvent("swim.surfaced")
 
 /** A dive from the surface, or a running jump that dives into deep water ([diveIn]). */
 data class SwimDived(val body: GameObject, val diveIn: Boolean = false) : GameplayEvent("swim.dived")
+
+/** The traversal move [character] is in changed; NONE is back to walking, falling or swimming. */
+data class CharacterTraversalChanged(val character: GameObject, val from: TraversalState, val to: TraversalState) :
+    GameplayEvent("character.traversal")
+
+data class CharacterPostureChanged(val character: GameObject, val from: CharacterPosture, val to: CharacterPosture) :
+    GameplayEvent("character.posture")
+
+data class CharacterSwimChanged(val character: GameObject, val from: SwimState, val to: SwimState) :
+    GameplayEvent("character.swim")
+
+/** [character] touched the ground or left it. */
+data class CharacterGroundedChanged(val character: GameObject, val grounded: Boolean) :
+    GameplayEvent("character.grounded")
+
+/** [character] wanted [move] and could not: once per jump press, and once for a move that is tried every frame. */
+data class CharacterMoveRefused(val character: GameObject, val move: TraversalState, val reason: MoveRefusalReason) :
+    GameplayEvent("character.move_refused")
 
 /**
  * A noise AIs may hear: heard within [loudness] metres of [position], scaled by each listener's hearing.

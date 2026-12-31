@@ -15,14 +15,15 @@ moves). Every physics component and field is in `references/components.md`.
 |---|---|---|
 | `Static` | never moves | floors, walls, ramps, level geometry |
 | `Dynamic` (default) | forces, gravity and collisions | crates, balls, debris, a rolling player |
-| `Kinematic` | a script setting its transform | moving platforms, doors driven by code |
+| `Kinematic` | a script setting its `linearVelocity` and `angularVelocity` | moving platforms, lifts, doors |
 
 - `entity.createPrimitive` (skate-scenes) already makes a primitive solid: a collider that fits its mesh and a
   `Static` Rigid Body (`--body DYNAMIC`, `KINEMATIC` or `NONE` for collider only). Tune those; do not add more.
 - Colliders: `BoxCollider3D`, `CapsuleCollider3D`, `CylinderCollider3D` for simple shapes (fast, stable);
   `MeshCollider3D` for static level meshes; `CompoundHullCollider3D` or `CustomCollider3D` for convex props.
   A collider's size is in the entity's local space and **scales with the Transform**.
-- Walking characters use a `CharacterBody3D` (a capsule with slopes and steps) instead of a Rigid Body.
+- Walking characters use a `CharacterBody3D` (a capsule with slopes and steps) instead of a Rigid Body. A platform
+  that moves or turns takes them along, and a jump keeps its speed: their `linearVelocity` is relative to it.
 - Tune a body with `mass` (kg), `friction`, `restitution` (bounce), `linearDamping`, `angularDamping`,
   `gravityScale`, and `useCCD` for small fast bodies that would pass through thin walls.
 

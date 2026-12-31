@@ -11,6 +11,7 @@ import com.pafoid.skate.engine.animation.graph.ClipMotion
 import com.pafoid.skate.engine.animation.graph.StateDef
 import com.pafoid.skate.engine.animation.procedural.TestHumanoid
 import com.pafoid.skate.engine.animation.retarget.HumanoidBone
+import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.data.models.animations.SkeletonPose
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
@@ -45,6 +46,22 @@ class IkClipCurveWeightTest {
         assertEquals(0.5f, animator.ikWeight("Left hand"), 1e-5f, "the inspector's clip wins while it plays")
         animator.inspectorTime = 1f
         assertEquals(1f, animator.ikWeight("Left hand"), 1e-5f)
+    }
+
+    @Test
+    fun SingleClip_TheCurveFadesWithTheClip_AlsoWhenTheFadeIsInterrupted() {
+        val plain = Animation("plain", emptyList(), 1f, "plain.glb")
+        val animator = Animator(animations = mutableListOf(clip, plain), isPlaying = true)
+        animator.currentAnimation = clip
+        animator.beginUpdate()
+        animator.play(plain, blend = 0.2f)
+        assertEquals(0f, animator.ikWeight("Left hand"), 1e-5f, "the weight of the clip on screen")
+        animator.advanceClips(0.1f)
+        assertEquals(0.5f, animator.ikWeight("Left hand"), 1e-5f)
+        animator.play(clip, blend = 0.2f)
+        assertEquals(0.5f, animator.ikWeight("Left hand"), 1e-5f, "interrupted half way")
+        animator.advanceClips(0.2f)
+        assertEquals(0.2f, animator.ikWeight("Left hand"), 1e-5f, "the clip's own at the end")
     }
 
     @Test

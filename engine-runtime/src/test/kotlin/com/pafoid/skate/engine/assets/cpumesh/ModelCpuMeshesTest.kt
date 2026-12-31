@@ -1,9 +1,11 @@
 package com.pafoid.skate.engine.assets.cpumesh
 
 import com.pafoid.skate.engine.assets.AssetRegistry
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.meta.AssetId
 import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.meta.ModelImportSettings
+import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertArrayEquals
@@ -88,7 +90,7 @@ class ModelCpuMeshesTest {
     fun Cache_ReadsOnce_ByGuidInTheEditor_AndRemembersFailures() {
         val registry = AssetRegistry(dir)
         val guid = registry.register(cube()).value
-        ModelCpuMeshes.source = CpuMeshSource.forRegistry(registry)
+        ModelCpuMeshes.source = CpuMeshSource.forRegistry(registry, projectPaths())
 
         val mesh = ModelCpuMeshes.get(guid).orFail()
         assertSame(mesh, ModelCpuMeshes.get(guid))
@@ -104,7 +106,7 @@ class ModelCpuMeshesTest {
         val registry = AssetRegistry(dir)
         val model = cube()
         registry.register(model)
-        ModelCpuMeshes.source = CpuMeshSource.forRegistry(registry)
+        ModelCpuMeshes.source = CpuMeshSource.forRegistry(registry, projectPaths())
 
         assertTrue(
             ModelCpuMeshes.get(model.absolutePath).orFail().watertight,
@@ -113,6 +115,17 @@ class ModelCpuMeshesTest {
         val outside = File(dir.parentFile, "outside-${dir.name}.obj").apply { writeText("v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n"); deleteOnExit() }
         assertNull(ModelCpuMeshes.get(outside.absolutePath), "only models inside the project")
     }
+
+    @Test
+    fun Editor_ReadsAnEngineDefaultAProjectReferences_ByReferenceAndByTheFileALoadedSceneHolds() {
+        val paths = projectPaths()
+        ModelCpuMeshes.source = CpuMeshSource.forRegistry(AssetRegistry(dir), paths)
+        val references = listOf(EngineDefaults.Models.CUBE, paths.absolute(EngineDefaults.Models.CUBE))
+
+        references.forEach { assertNotNull(ModelCpuMeshes.get(it), "$it: ${ModelCpuMeshes.failure(it)}") }
+    }
+
+    private fun projectPaths() = AssetPaths().apply { projectRoot = dir }
 
     @Test
     fun Cache_DropsTheLeastRecentlyUsed_PastTheBudget() {

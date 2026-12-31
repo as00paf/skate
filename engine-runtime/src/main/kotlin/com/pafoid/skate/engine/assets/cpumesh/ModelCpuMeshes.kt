@@ -3,7 +3,6 @@ package com.pafoid.skate.engine.assets.cpumesh
 import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.assets.pack.PackedGuids
 import com.pafoid.skate.engine.assets.project.AssetPaths
-import java.io.File
 
 fun interface CpuMeshSource {
     fun load(reference: String): CpuMesh?
@@ -15,13 +14,16 @@ fun interface CpuMeshSource {
         fun of(resolve: (String) -> String?, localPath: (String) -> String = { it }, read: (String) -> CpuMesh = CpuMeshReader::read) =
             CpuMeshSource { reference -> read(localPath(resolve(reference) ?: error("unknown asset reference"))) }
 
-        /** References may be GUIDs, project-relative paths, or absolute paths inside the project, as loaded scenes hold them. */
-        fun forRegistry(registry: AssetRegistry): CpuMeshSource = of(
+        /**
+         * References may be GUIDs, project-relative paths, `engine:` references, or the absolute path of a project file
+         * or engine default, as loaded scenes hold them.
+         */
+        fun forRegistry(registry: AssetRegistry, paths: AssetPaths): CpuMeshSource = of(
             resolve = { reference ->
-                val key = AssetPaths.relativize(reference, registry.root)
+                val key = paths.relativize(reference)
                 registry.resolve(key) ?: registry.scan().let { registry.resolve(key) }
             },
-            localPath = { File(registry.root, it).path },
+            localPath = paths::localPath,
         )
 
         fun forPack(paths: AssetPaths): CpuMeshSource {

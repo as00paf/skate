@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.animation.retarget.HumanoidBone
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.Transform
@@ -16,6 +17,7 @@ import com.pafoid.skate.engine.ecs.systems.InputSystem
 import com.pafoid.skate.engine.gameplay.traversal.TraversalState
 import com.pafoid.skate.engine.input.InputTimeline
 import com.pafoid.skate.engine.input.ScriptedActions
+import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.requireComponent
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -25,12 +27,16 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import java.io.File
 import kotlin.io.path.createTempDirectory
 
-class ParkourCourse : AutoCloseable {
+class ParkourCourse(backend: PhysicsBackend = PhysicsBackend.BULLET) : AutoCloseable {
     private val dir = createTempDirectory("skate-parkour-course").toFile()
     private val session = emptyHeadlessEditorSession { _, _ -> }
 
     lateinit var engine: Engine
         private set
+
+    var prepare: (Scene) -> Unit = {}
+
+    val serializer get() = session.engine.serializer
 
     val strings: File get() = dir.walkTopDown().first { it.name == ProjectLayout.STRINGS_FILE }
 
@@ -42,6 +48,7 @@ class ParkourCourse : AutoCloseable {
             put("folder", dir.path)
             put("template", ParkourTemplate.ID)
             put("copyEngineDefaults", false)
+            put("physicsBackend", backend.name)
         })
         assertTrue(created is OpResult.Ok, "$created")
     }
@@ -68,6 +75,7 @@ class ParkourCourse : AutoCloseable {
         val scene = ScenePlaySnapshot.capture(source, serializer).decode(serializer)
         val placed = requireNotNull(scene.findFirstByName(ParkourTemplate.RUNNER))
         placed.requireComponent<Transform>().translation.set(from)
+        prepare(scene)
         val timeline = InputTimeline.parse(input.joinToString("\n"))
         val host = session.playEngine()
         engine = host.engine

@@ -289,44 +289,15 @@ class AnimationSystem(
             val animation = animator.currentAnimation
             if (animation != null) {
                 animator.advanceClips(dt)
-                var blendAlpha = 1f
-
-                if (animator.blendTime > 0f) {
-                    animator.blendTime -= dt
-                    val alpha = 1f - (animator.blendTime / animator.blendDuration)
-
-                    animator.previousAnimation?.let {
-                        blendAlpha = alpha.coerceIn(0f, 1f)
-                        animator.posePrevious(skeleton)
-                        val prevPose = skeleton.getAllBones().map { bone ->
-                            if (bone.index < pose.localTransforms.size) Matrix4f(bone.localTransform)
-                            else Matrix4f()
-                        }
-
-                        animator.poseCurrent(skeleton)
-                        val newPose = skeleton.getAllBones().map { bone ->
-                            if (bone.index < pose.localTransforms.size) Matrix4f(bone.localTransform)
-                            else Matrix4f()
-                        }
-
-                        skeleton.getAllBones().forEach { bone ->
-                            if (bone.index in 0 until pose.localTransforms.size) {
-                                val idx = bone.index
-                                blendTransforms(bone.localTransform, prevPose[idx], newPose[idx], alpha)
-                            }
-                        }
-                    } ?: animator.poseCurrent(skeleton)
-                } else {
-                    animator.poseCurrent(skeleton)
+                val fading = animator.blendTime > 0f && animator.previousAnimation != null
+                val blendAlpha = if (fading) 1f - animator.blendTime / animator.blendDuration else 1f
+                animator.poseCurrent(skeleton)
+                for (i in pose.localTransforms.indices) {
+                    skeleton.bones[i]?.let { pose.localTransforms[i].set(it.localTransform) }
                 }
-
-                skeleton.getAllBones().forEach { bone ->
-                    if (bone.index in 0 until pose.localTransforms.size) {
-                        pose.localTransforms[bone.index].set(bone.localTransform)
-                    }
-                }
+                if (root != null) RootMotion.pin(pose.localTransforms[root.index], root, animator.rootMotion)
+                animator.fadeClip(pose.localTransforms, dt)
                 if (root != null) {
-                    RootMotion.pin(pose.localTransforms[root.index], root, animator.rootMotion)
                     if (!editMode) {
                         useSceneWarpTargets(ago)
                         val (position, yaw, scale) = objectPose(ago)
@@ -336,6 +307,8 @@ class AnimationSystem(
                 }
                 sourceFresh = true
             }
+        } else {
+            animator.holdPose()
         }
 
         if (sourceFresh && !editMode) applyHolds(ago, dt)
@@ -405,33 +378,6 @@ class AnimationSystem(
         } else {
             owner.setWorldPose(owner.worldPosition.add(move), Quaternionf().rotateY(yaw + delta.yaw))
         }
-    }
-
-    private fun blendTransforms(
-        out: Matrix4f,
-        from: Matrix4f,
-        to: Matrix4f,
-        alpha: Float
-    ) {
-        val t1 = Vector3f()
-        val r1 = Quaternionf()
-        val s1 = Vector3f()
-        from.getTranslation(t1)
-        from.getUnnormalizedRotation(r1)
-        from.getScale(s1)
-
-        val t2 = Vector3f()
-        val r2 = Quaternionf()
-        val s2 = Vector3f()
-        to.getTranslation(t2)
-        to.getUnnormalizedRotation(r2)
-        to.getScale(s2)
-
-        t1.lerp(t2, alpha)
-        r1.slerp(r2, alpha)
-        s1.lerp(s2, alpha)
-
-        out.translationRotateScale(t1, r1, s1)
     }
 
     data class AnimatedGameObject(val animator: Animator, val skeleton: SkeletonComponent)

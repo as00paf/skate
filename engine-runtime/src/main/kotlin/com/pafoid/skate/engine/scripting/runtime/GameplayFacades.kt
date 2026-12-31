@@ -11,13 +11,18 @@ import com.pafoid.skate.engine.ecs.components.RagdollState
 import com.pafoid.skate.engine.ecs.config.EnvironmentPreset
 import com.pafoid.skate.engine.ecs.systems.changeSmoothly
 import com.pafoid.skate.engine.ecs.systems.findMountObject
+import com.pafoid.skate.engine.gameplay.CharacterPosture
+import com.pafoid.skate.engine.gameplay.CharacterStatus
 import com.pafoid.skate.engine.gameplay.MountRequest
 import com.pafoid.skate.engine.gameplay.camera.ChaseView
+import com.pafoid.skate.engine.gameplay.swim.SwimState
+import com.pafoid.skate.engine.gameplay.traversal.TraversalState
 import com.pafoid.skate.engine.getAllChildren
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.clouds.CloudLayerComponent
 import com.pafoid.skate.engine.render.particles.ParticleSimulator
 import com.pafoid.skate.engine.render.text.WorldTextComponent
+import com.pafoid.skate.engine.scripting.api.ScriptCharacter
 import com.pafoid.skate.engine.scripting.api.ScriptClouds
 import com.pafoid.skate.engine.scripting.api.ScriptDestructible
 import com.pafoid.skate.engine.scripting.api.ScriptEntity
@@ -28,6 +33,14 @@ import com.pafoid.skate.engine.scripting.api.ScriptRagdoll
 import com.pafoid.skate.engine.scripting.api.ScriptWorldText
 import org.joml.Vector3f
 import org.joml.Vector4f
+
+internal class CharacterFacade(private val go: GameObject) : ScriptCharacter {
+    private val now: CharacterStatus? get() = CharacterStatus.of(go)
+    override val traversal: String get() = (now?.traversal ?: TraversalState.NONE).name
+    override val posture: String get() = (now?.posture ?: CharacterPosture.STAND).name
+    override val swim: String get() = (now?.swim ?: SwimState.NONE).name
+    override val grounded: Boolean get() = now?.grounded == true
+}
 
 internal class DestructibleFacade(private val destructible: DestructibleComponent) : ScriptDestructible {
     override val broken: Boolean get() = destructible.broken
