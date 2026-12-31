@@ -26,6 +26,7 @@ class WorldTextCostDeviceTest {
     fun thirtyLabelsOfFifteenCharacters_costPerFrame_withTheDeviceStateBesideEachBlock() {
         bench.requireFreeDevice()
         bench.launchShowcase()
+        bench.holdDaylight()
         record.onFrame(::addLabels)
         record.awaitFrames(PassCostBench.SETTLE_FRAMES)
         assertEquals("30 labels of one font draw at once", 1, draws())

@@ -9,6 +9,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.pafoid.skate.android.game.EngineGame
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.components.DayNightCycleComponent
+import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.graph.PassTimings
 import com.pafoid.skate.engine.ui.PauseMenuSystem
 import org.junit.Assert.assertFalse
@@ -29,6 +31,7 @@ class PassCostBench(private val reportTag: String, private val shotTag: String, 
     }
 
     fun requireFreeDevice() {
+        DeviceState.awaitSilence()
         val reason = DeviceState.asleepOrLocked() ?: DeviceState.notFree()
         report("device before: ${state()}, ${reason ?: "free"}")
         assumeTrue("the device is not free: $reason", reason == null)
@@ -50,6 +53,12 @@ class PassCostBench(private val reportTag: String, private val shotTag: String, 
             record.frames > 0 && record.onFrame { !it.renderer.renderResources.renderers.splash.isShowing }
         }
         report("running at ${record.size} on ${record.backend}, debuggable ${DeviceState.debuggable}")
+    }
+
+    fun holdDaylight() = record.onFrame { engine ->
+        val clock = checkNotNull(engine.sceneManager.currentScene?.getComponent<DayNightCycleComponent>())
+        clock.timeOfDay = MORNING
+        clock.timeScale = 0f
     }
 
     fun coolDown() {
@@ -245,6 +254,8 @@ class PassCostBench(private val reportTag: String, private val shotTag: String, 
         private const val FRAME = "frame ms"
         private const val UPDATE = "update ms"
         private const val GPU = "gpu passes ms"
+
+        private const val MORNING = 9f
 
         private const val BLOCKS = 8
         private const val BLOCK_MS = 2_500L

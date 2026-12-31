@@ -1,7 +1,34 @@
 # AND-46: trails on meshes on a phone
 
-**Not measured on a phone yet.** Slice 158h of docs/design/REN-158.md. The question: are the mobile settings (1024 window,
-3 reads a pixel) right, or should the phone use other ones?
+Slice 158h of docs/design/REN-158.md. The question: are the mobile settings (1024 window, 3 reads a pixel) right, or
+should the phone use other ones?
+
+**Confirmed: the mobile settings stay.** Trails on a mesh that fills the screen cost a Pixel 8 Pro at most 0.6 ms of GPU
+time, half of what REN-158 estimated.
+
+## Measured
+
+Pixel 8 Pro, 2244 × 1008, GL ES 3.2, not debuggable, 2026-12-30, job `20261230-195632-android-f395`: wireless adb, not
+charging, thermal 0, headroom 0.63 to 0.78, 24 of 24 pairs valid. Two values are the two rounds.
+
+| Compared | Geometry pass, GPU timer | One pass between `glFinish` | Geometry pass, CPU |
+|---|---|---|---|
+| Trails on (3 reads) against off | +0.08, +0.08 ms on 6.0 | +0.58, +0.51, +0.60, +0.60 ms on 4.2 to 4.5 | +0.02, +0.01 ms |
+| 5 reads and the 2048 window against the mobile settings | +0.10, +0.08 ms | +0.09, +0.09, +0.11, +0.07 ms | +0.01 ms |
+| Riding at 25 m/s, trails on against off | +0.31, +0.28 ms on 5.8 | not measured | +0.26, +0.27 ms |
+
+- The two methods disagree on what trails cost. The timer gives 0.1 ms, the pass alone 0.5 to 0.6 ms in four of four runs.
+  Take the higher one. They agree on the reads: about 0.1 ms for two more.
+- Riding costs 0.3 ms of CPU for the uploads. `TrailStampSystem` comes on top and was not measured.
+- The frame time moved by 0 to 0.3 ms with the still camera and by 0.3 to 0.6 ms riding, on 12 ms.
+
+![Off, mobile settings, five reads: the screen and its middle at full size](AND-46/phone.jpg)
+
+From top to bottom: off, mobile settings, 5 reads. On the right, the middle of the screen at full size.
+
+The grooves read well with 3 reads: one wall lit, one in shade. With 5 reads they are a little softer, with less contrast,
+and lie a fraction of a texel further to one side. In play nobody would tell. 5 reads would fit the time budget too, but
+as the engine works today they bring the 2048 window: 4 MiB instead of 1 on the GPU, and the same again on the CPU.
 
 ## The run
 
@@ -34,15 +61,7 @@ tools/herdr/build.sh android device --serial <wireless serial> \
 - `[trail-cost]`: `GeometryPass gpu ms` per round, and `one geometry pass` between `glFinish` calls for each setting.
 - `[trail-shot]`: each setting, the whole screen at a third of its size and its middle (`-close`) at full size.
 
-## What decides
+## Rehearsed without the phone
 
-REN-158 estimated about 1.2 ms for 3 reads and 2 ms for 5.
-
-- `MOBILE` near its estimate or below: the settings stay.
-- `FIVE_READS` costs less than 0.3 ms more and looks better in the close shots: use 5 reads on phones too.
-- `MOBILE` clearly over 1.2 ms, or `RIDE` far over `TRAILS`: a task for REN with the figures.
-
-## Checked without a phone
-
-The same scene on the desktop's GL ES 3.2 backend, at 1600 × 720: the snow fills the view, both settings show the grooves,
-`OFF` shows none, and riding presses new ones, with no GL error. That says nothing about time.
+On the emulator first (`20261230-191446-android-d72b`, `20261230-193920-android-a718`). It showed that the shots came at
+night and under the showcase's menus; the test now holds the clock at 9:00 and hides the menus.

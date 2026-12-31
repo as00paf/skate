@@ -28,6 +28,7 @@ class MeshTrailCostDeviceTest {
     fun trailsOnAMesh_costPerFrame_withTheMobileSettingsAgainstNoneAndAgainstFiveReads() {
         bench.requireFreeDevice()
         bench.launchShowcase()
+        bench.holdDaylight()
         assertEquals("the mobile tier's window", Mode.MOBILE.texels, record.onFrame { MeshTrailSettings.windowTexels })
         val stage = record.onFrame { TrailStage(it) }
         checkModes(stage)

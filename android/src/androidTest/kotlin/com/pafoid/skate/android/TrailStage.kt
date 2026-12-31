@@ -13,6 +13,7 @@ import com.pafoid.skate.engine.render.terrain.deform.DeformationField
 import com.pafoid.skate.engine.render.terrain.deform.MeshTrailSettings
 import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
 import com.pafoid.skate.engine.terrain.surface.TrailStampKind
+import com.pafoid.skate.engine.ui.UICanvasComponent
 import org.joml.Vector3f
 import org.joml.Vector4f
 import kotlin.math.sin
@@ -47,6 +48,7 @@ class TrailStage(private val engine: Engine) {
 
     init {
         scene.getAllComponents<RenderComponent>().forEach { it.receiveTrails = false }
+        scene.getAllComponents<UICanvasComponent>().forEach { it.visible = false }
         scene.children.forEach { it.isVisible = false }
         scene.addChild(slab)
         still(Mode.MOBILE)

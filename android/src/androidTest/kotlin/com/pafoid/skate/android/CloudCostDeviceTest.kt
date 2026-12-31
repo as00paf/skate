@@ -44,6 +44,7 @@ class CloudCostDeviceTest {
 
     private fun launch() {
         bench.launchShowcase()
+        bench.holdDaylight()
         record.onFrame { engine ->
             checkNotNull(engine.sceneManager.currentScene).addComponent(clouds)
             sceneCamera = engine.cameraManager.transform

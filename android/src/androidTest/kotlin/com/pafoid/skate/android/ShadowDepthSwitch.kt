@@ -26,6 +26,7 @@ class ShadowDepthSwitch {
             if (programs.none { it.shader === shader }) programs += Program(shader, shader.field("desc") as ShaderDesc)
         }
         check(programs.isNotEmpty()) { "no shader clamps its depth: the driver has EXT_depth_clamp" }
+        check(names.any { "terrain" !in it }) { "no mesh cast a shadow yet: only $names clamp their depth" }
     }
 
     fun perPixel(on: Boolean) {
