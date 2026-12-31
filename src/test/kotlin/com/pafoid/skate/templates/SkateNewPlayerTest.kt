@@ -85,8 +85,8 @@ class SkateNewPlayerTest {
         fun input(line: String) = panel.getValue(line).substringBefore("   ")
         fun button(name: String) = "pad.${name.trim().lowercase()}"
         fun ride(move: String): List<String> {
-            val words = requireNotNull(Regex("""Right Stick (\S+), then (\S+)""").matchEntire(move)) { move }.destructured
-            val (from, to) = words
+            val words = Regex("""Right Stick (\S+), then (\S+)""").matchEntire(move)
+            val (from, to) = requireNotNull(words) { "the panel says '$move'" }.destructured
             return listOf(
                 """{"t": 0.5, "code": "${button(input("board"))}", "tap": true}""",
                 """{"t": 1.5, "code": "${button(input("push").substringBefore("/"))}", "press": true}""",

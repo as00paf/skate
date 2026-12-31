@@ -79,14 +79,17 @@ class FlickItPathsTest {
         }
     }
 
+    private fun misread(path: Path, seconds: Float, fps: Int, goofy: Boolean): String? {
+        val tricks = play(path, seconds, fps, goofy).mapNotNull { it.trick }
+        if (tricks == listOf(path.trick)) return null
+        return "${path.trick} ${path.name} in $seconds s at $fps fps, goofy $goofy: $tricks"
+    }
+
     @Test
     fun everyPath_IsItsOwnTrick_SlowAndFast_RegularAndGoofy() {
-        val wrong = ArrayList<String>()
-        for (path in paths) for (seconds in path.seconds) for (fps in listOf(30, 60, 144)) for (goofy in listOf(false, true)) {
-            val tricks = play(path, seconds, fps, goofy).mapNotNull { it.trick }
-            if (tricks != listOf(path.trick)) {
-                wrong += "${path.trick} ${path.name} in $seconds s at $fps fps, goofy $goofy: $tricks"
-            }
+        val riders = listOf(30, 60, 144).flatMap { fps -> listOf(fps to false, fps to true) }
+        val wrong = paths.flatMap { path ->
+            path.seconds.flatMap { seconds -> riders.mapNotNull { (fps, goofy) -> misread(path, seconds, fps, goofy) } }
         }
         assertTrue(wrong.isEmpty(), wrong.joinToString("\n"))
     }

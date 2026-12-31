@@ -242,7 +242,9 @@ class SkateStep {
                 transition(from, SkateState.AIR, 20) { it.grounded && it.jumpPressed }
                 transition(from, SkateState.AIR, 10) { !it.grounded && it.airborneTime > it.air.coyoteTime }
             }
-            transition(SkateState.RIDE, SkateState.GRIND, 15) { it.nearGrindable && !it.brakeHeld && it.speed >= it.grind.minEntrySpeed }
+            transition(SkateState.RIDE, SkateState.GRIND, 15) {
+                it.nearGrindable && !it.brakeHeld && it.speed >= it.grind.minEntrySpeed
+            }
             transition(SkateState.AIR, SkateState.GRIND, 15) { it.canLockGrind }
             transition(SkateState.GRIND, SkateState.BAIL, 20) { it.speed < it.grind.minHoldSpeed }
             transition(SkateState.GRIND, SkateState.AIR, 10) {

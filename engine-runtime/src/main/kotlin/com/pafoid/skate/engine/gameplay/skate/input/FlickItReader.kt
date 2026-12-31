@@ -52,10 +52,10 @@ internal class FlickItReader {
 
     private fun flick(stick: Vector2f, time: Float, s: TrickInputSettings): TrickType? {
         val crossing = crossing(stick)
-        if (abs(crossing) >= s.sideRadius) return shoveIt(right = crossing > 0f, time, s)
-        if (stick.length() < s.flick.endRadius) return null
         val elevation = Math.toDegrees(atan2(stick.y, abs(stick.x)).toDouble()).toFloat()
         return when {
+            abs(crossing) >= s.sideRadius -> shoveIt(right = crossing > 0f, time, s)
+            stick.length() < s.flick.endRadius -> null
             elevation < SIDE_FROM_DEG -> null
             elevation < SIDE_TO_DEG -> shoveIt(right = stick.x > 0f, time, s)
             elevation >= UP_FROM_DEG -> TrickType.OLLIE

@@ -261,8 +261,8 @@ class ActionMap {
     fun bindings(id: String, layer: BindingLayer): List<ActionBinding> {
         val definition = definitions[id] ?: return emptyList()
         val all = playerOverrides[id]?.takeIf { layer == BindingLayer.PLAYER } ?: overrides[id] ?: definition.defaults
-        val device = definition.device ?: return all
-        return if (all.all { it.scheme() == device }) all else all.filter { it.scheme() == device }
+        val device = definition.device
+        return if (device == null || all.all { it.scheme() == device }) all else all.filter { it.scheme() == device }
     }
 
     /** True when [id] reads both directions: a stick axis bound to it is then a whole stick, not one direction. */

@@ -102,7 +102,7 @@ class SkateCharacter(
         rotation.mul(flickRotation)
     }
 
-    /** The hips sink before the pop; the feet clear the board turning through the trick and come back down to catch it. */
+    /** The hips sink before the pop; the feet clear the board turning through the trick, then catch it. */
     private fun trickFeet() {
         val ik = footIk ?: return
         val onGround = mounted && skate.state in CROUCHING
@@ -143,7 +143,8 @@ class SkateCharacter(
         trickInput.frame = tricks
         skate.spinWithTrick = scheme.style != TrickStyle.BUTTONS
         val ridden = input.copy(move = generic)
-        skate.intent = SkateIntent.read(ridden, skate.input, scheme, move, if (riding) tricks else SkateTrickInput.Frame())
+        val asked = if (riding) tricks else SkateTrickInput.Frame()
+        skate.intent = SkateIntent.read(ridden, skate.input, scheme, move, asked)
         skate.mountRequest = request
     }
 

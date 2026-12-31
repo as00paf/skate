@@ -269,10 +269,12 @@ class ActionBindingsPanel(
             ImGui.sameLine()
             renderSharedHint(id, binding)
         }
-        if (row.bindings.isEmpty()) row.definition.gestureKey?.let(::translated)?.let { move ->
-            ImGui.textDisabled(move)
-            tip("tip.keybindings.gesture")
-            ImGui.sameLine()
+        if (row.bindings.isEmpty()) {
+            row.definition.gestureKey?.let(::translated)?.let { move ->
+                ImGui.textDisabled(move)
+                tip("tip.keybindings.gesture")
+                ImGui.sameLine()
+            }
         }
         val addActive = capturing?.let { it.actionId == id && it.index == null } == true
         if (addActive) {

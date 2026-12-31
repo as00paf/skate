@@ -101,9 +101,7 @@ class SkateTrickInput {
         history.sample(time)
         trackTurning(s)
         val flipPressed = actions.wasPressed(SkateActions.FLIP)
-        val olliePressed = actions.wasPressed(SkateActions.OLLIE)
-        val ollieDown = actions.isDown(SkateActions.OLLIE)
-
+        val ollie = ollieButton(actions, s)
         val trick = when (scheme.style) {
             TrickStyle.FLICK_IT -> flickIt(s)
             TrickStyle.FEET -> feet(s)
@@ -111,18 +109,20 @@ class SkateTrickInput {
         }
         val onStick = scheme.style == TrickStyle.FLICK_IT
         val manual = if (onStick) halfStickManual(s) else null
-
-        if (olliePressed) ollieSince = time
-        var ollie = false
-        var popStrength = if (onStick && trick != null) flickPop(s) else 1f
-        if (!ollieDown && !ollieSince.isNaN()) {
-            ollie = true
-            val charge = if (s.ollieChargeSec > 0f) ((time - ollieSince) / s.ollieChargeSec).coerceIn(0f, 1f) else 1f
-            popStrength = s.ollieMinPop + (1f - s.ollieMinPop) * charge
-            ollieSince = Float.NaN
-        }
+        val popStrength = if (trick != null) flickPop(scheme) else ollie ?: 1f
         val airTrick = if (flipPressed) buttonFlip(move, s) else null
-        return Frame(trick, airTrick, ollie, popStrength, manual, if (onStick) crouch(s) else 0f)
+        return Frame(trick, airTrick, ollie != null, popStrength, manual, if (onStick) crouch(s) else 0f)
+    }
+
+    /** The pop's strength on the frame the ollie button is released, else null. */
+    private fun ollieButton(actions: ActionQuery, s: TrickInputSettings): Float? {
+        val pressed = actions.wasPressed(SkateActions.OLLIE)
+        val down = actions.isDown(SkateActions.OLLIE)
+        if (pressed) ollieSince = time
+        if (down || ollieSince.isNaN()) return null
+        val charge = if (s.ollieChargeSec > 0f) ((time - ollieSince) / s.ollieChargeSec).coerceIn(0f, 1f) else 1f
+        ollieSince = Float.NaN
+        return s.ollieMinPop + (1f - s.ollieMinPop) * charge
     }
 
     /**
@@ -143,8 +143,10 @@ class SkateTrickInput {
         return if (depth > 0f) ((-trickStick.y - s.preload) / depth).coerceIn(0f, 1f) else 1f
     }
 
-    /** From the stick's speed over the last [POP_SPEED_SEC]. */
-    private fun flickPop(s: TrickInputSettings): Float {
+    /** From the stick's speed over the last [POP_SPEED_SEC]; Feet always pops at full height. */
+    private fun flickPop(scheme: ControlScheme): Float {
+        if (scheme.style != TrickStyle.FLICK_IT) return 1f
+        val s = scheme.tricks
         var travel = 0f
         var from = Float.NaN
         var lastX = 0f

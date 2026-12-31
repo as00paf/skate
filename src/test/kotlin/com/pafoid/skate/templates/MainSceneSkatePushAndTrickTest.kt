@@ -212,7 +212,8 @@ class MainSceneSkatePushAndTrickTest {
     }
 
     private fun value(input: InputStateComponent, id: String, value: Float) {
-        ActionValue::class.java.getDeclaredField("value").apply { isAccessible = true }.setFloat(input.action(id), value)
+        val field = ActionValue::class.java.getDeclaredField("value").apply { isAccessible = true }
+        field.setFloat(input.action(id), value)
     }
 
     private companion object {

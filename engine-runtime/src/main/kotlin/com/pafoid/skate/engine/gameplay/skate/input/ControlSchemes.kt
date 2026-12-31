@@ -32,8 +32,9 @@ data class ControlScheme(
 
 object ControlSchemes {
     /** Stick up reads negative raw, so -1. */
-    private val leftStick = mapOf(
-        SkateActions.STEER to listOf(GamepadAxis(Pad.AXIS_LEFT_X)),
+    private val steerStick = mapOf(SkateActions.STEER to listOf(GamepadAxis(Pad.AXIS_LEFT_X)))
+
+    private val leftStick = steerStick + mapOf(
         SkateActions.LEAN to listOf(GamepadAxis(Pad.AXIS_LEFT_Y, -1f)),
     )
 
@@ -59,7 +60,7 @@ object ControlSchemes {
      */
     val FLICK_IT = ControlScheme(
         id = "flick_it", style = TrickStyle.FLICK_IT,
-        bindings = pushBrake + pushFeet + trickStick + mapOf(SkateActions.STEER to listOf(GamepadAxis(Pad.AXIS_LEFT_X))),
+        bindings = pushBrake + pushFeet + trickStick + steerStick,
         mirrorGoofy = true,
         tricks = TrickInputSettings(flick = FlickSettings(windowSec = 0.45f)),
         gestures = mapOf(
@@ -85,7 +86,7 @@ object ControlSchemes {
         ),
     )
 
-    /** Not offered to the player. A ollies on release, X + left stick flips in the air; the left stick pushes and brakes. */
+    /** Not offered to the player. A ollies on release, X + left stick flips in the air, left stick pushes. */
     val BUTTONS = ControlScheme(
         id = "buttons", style = TrickStyle.BUTTONS,
         bindings = leftStick + mapOf(
