@@ -72,7 +72,8 @@ class ParkourRunningFeetTest {
         val base = if (riser < 0f) -riser * STEPS else 0f
         fun top(i: Int) = base + riser * (i + 1)
         val boxes = (0 until STEPS).map { i ->
-            box(Vector3f(-4f, top(i) - 1f, START - (i + 1) * TREAD), Vector3f(4f, top(i), START - i * TREAD))
+            val end = if (i == STEPS - 1) LANDING_END else START - (i + 1) * TREAD
+            box(Vector3f(-4f, top(i) - 1f, end), Vector3f(4f, top(i), START - i * TREAD))
         } + box(Vector3f(-4f, base - 1f, START), Vector3f(4f, base, 10f))
         return Ground(base, boxes) { z ->
             if (z > START) base else top(((START - z) / TREAD).toInt().coerceAtMost(STEPS - 1))
@@ -188,6 +189,7 @@ class ParkourRunningFeetTest {
         const val LENGTH = 9f
         const val TREAD = 0.3f
         const val STEPS = 20
+        const val LANDING_END = -60f
         const val SOLE_REST_HEIGHT = 0.03f
         val SHOE = setOf(
             HumanoidBone.LEFT_FOOT, HumanoidBone.LEFT_TOES, HumanoidBone.RIGHT_FOOT, HumanoidBone.RIGHT_TOES,

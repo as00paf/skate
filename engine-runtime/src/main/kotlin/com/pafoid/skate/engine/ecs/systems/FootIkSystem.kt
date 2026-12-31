@@ -21,6 +21,7 @@ import com.pafoid.skate.engine.gameplay.ground.GroundQueries
 import com.pafoid.skate.engine.gameplay.ik.FootIkBinder
 import com.pafoid.skate.engine.gameplay.ik.FootIkDebugDraw
 import com.pafoid.skate.engine.gameplay.ik.FootPlacement
+import com.pafoid.skate.engine.gameplay.ik.LOWEST_STEP
 import com.pafoid.skate.engine.gameplay.ik.LiftConfig
 import com.pafoid.skate.engine.gameplay.ik.LiftSetting
 import com.pafoid.skate.engine.getComponent
@@ -157,12 +158,23 @@ class FootIkSystem(private val queries: GroundQueries) : System() {
         val body = CharacterBodies.of(go)
         val mask = body?.let(CharacterBodies::collisionMask) ?: -1
         val pitch = Math.toRadians((ik.maxRollDegrees * ik.footRoll.coerceIn(0f, 1f)).toDouble()).toFloat()
+        val state = go.getComponent<GroundStateComponent>()
         return LiftSetting(
             world.getTranslation(Vector3f()),
-            go.getComponent<GroundStateComponent>()?.ground?.normal ?: WORLD_UP,
+            state?.ground?.normal ?: WORLD_UP,
             (body as? CharacterBody3D)?.groundVelocity ?: Vector3f(),
-            LiftConfig(ik.maxReach, ik.maxLookahead, pitch, ik.swingSpeed),
+            LiftConfig(liftReach(ik, state), ik.maxLookahead, pitch, ik.swingSpeed),
         ) { from, to -> queries.raycast(from, to, mask, body) }
+    }
+
+    /**
+     * The whole body is raised onto a step higher than its ground probe takes. Until it is up there, that step is no
+     * ground for the feet: a leading foot would jump by the height the body rises anyway.
+     */
+    private fun liftReach(ik: FootIkComponent, state: GroundStateComponent?): Float {
+        if (state == null) return ik.maxReach
+        val stride = state.config.stepHeight + LOWEST_STEP
+        return if (state.climb.height > stride) LOWEST_STEP else minOf(ik.maxReach, stride)
     }
 
     /** The feet stand on the ground in the first frame already instead of moving there in the next ones. */
