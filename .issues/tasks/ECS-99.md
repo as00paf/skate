@@ -1,6 +1,6 @@
 id: ECS-99
 title: One scene restart for desktop and Android
-status: doing
+status: done
 priority: P2
 assignee: skate-ecs
 deps: ECS-98, AND-47
