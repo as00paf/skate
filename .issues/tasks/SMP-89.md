@@ -1,6 +1,6 @@
 id: SMP-89
 title: FPS arena: drop the kept-scene workarounds
-status: doing
+status: done
 priority: P3
 assignee: skate-samples
 deps: ECS-98, SMP-69
