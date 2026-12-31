@@ -64,7 +64,7 @@ class ProjectInputActionsTest {
 
     @Test
     fun aTemplateWithInputActions_WritesThem_AndTheProjectPointsAtThem() {
-        for (template in listOf(MarbleRunTemplate, TetrisTemplate, RacingTemplate)) {
+        for (template in listOf(MarbleRunTemplate, FallingBlocksTemplate, RacingTemplate)) {
             val (projectDir, project) = create(template.id)
             assertEquals(ProjectActionSet.DEFAULT_PATH, project.gameplaySettings.inputMappings.actionsPath, template.id)
             val expected = template.instructions.orFail().withToggle(template.inputActions.orFail())

@@ -33,9 +33,9 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
 @RunWith(AndroidJUnit4::class)
-class TetrisDeviceTest {
+class FallingBlocksDeviceTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
-    private val probe = FrameRateProbe("Tetris")
+    private val probe = FrameRateProbe("Falling Blocks")
     private val record = Record(probe)
     private var activity: ActivityScenario<PlayerActivity>? = null
     private val errors = mutableListOf<String>()
@@ -54,7 +54,7 @@ class TetrisDeviceTest {
     }
 
     @Test
-    fun tetris_menuTouchPadAndBestScore_workOnTheDevice() {
+    fun fallingBlocks_menuTouchPadAndBestScore_workOnTheDevice() {
         shell("logcat -G 16M")
         clearSaves()
         val launchedAt = SystemClock.elapsedRealtime()
@@ -325,12 +325,12 @@ class TetrisDeviceTest {
 
     private companion object {
         const val TAG = PlayerActivity.TAG
-        const val REPORT = "[tetris-device]"
-        const val SHOT = "[tetris-shot]"
-        const val DIR = "tetris"
-        const val PACK = "tetris.bin"
-        const val SLOT = "tetris"
-        const val ON = "@tetris.on"
+        const val REPORT = "[falling-blocks-device]"
+        const val SHOT = "[falling-blocks-shot]"
+        const val DIR = "falling-blocks"
+        const val PACK = "falling-blocks.bin"
+        const val SLOT = "falling-blocks"
+        const val ON = "@blocks.on"
 
         const val MENU = "Menu"
         const val GAME = "Game"

@@ -1,14 +1,14 @@
-// Game over screen: shows the result the game left in ctx.saves.data["tetris.last"] (score, lines, level, 1 for a new
-// best) and the saved best score. Play again (or the tetris.restart action) returns to the open scene "Game", which
+// Game over screen: shows the result the game left in ctx.saves.data["blocks.last"] (score, lines, level, 1 for a new
+// best) and the saved best score. Play again (or the blocks.restart action) returns to the open scene "Game", which
 // restarts the game script; Main menu opens the scene "Menu".
 
 import org.joml.Vector4f
 
-val RESTART = "tetris.restart"
-val SLOT = "tetris"
-val BEST_KEY = "tetris.best"
-val LAST_KEY = "tetris.last"
-val TOUCH_KEY = "tetris.touch"
+val RESTART = "blocks.restart"
+val SLOT = "falling-blocks"
+val BEST_KEY = "blocks.best"
+val LAST_KEY = "blocks.last"
+val TOUCH_KEY = "blocks.touch"
 
 var newBest = false
 var time = 0f
@@ -38,7 +38,7 @@ onCreate { ctx ->
     text(ctx, "BestText")?.args = listOf("$best")
     text(ctx, "NewBestText")?.visible = newBest
     val touchOn = ctx.saves.data[TOUCH_KEY] == true
-    text(ctx, "Hint")?.key = if (touchOn) "tetris.gameover.hint.touch" else "tetris.gameover.hint"
+    text(ctx, "Hint")?.key = if (touchOn) "blocks.gameover.hint.touch" else "blocks.gameover.hint"
     ctx.events.on("ui.clicked") { payload ->
         when ((payload as? ScriptUiClick)?.entity?.name) {
             "AgainButton" -> leave(ctx, "Game")

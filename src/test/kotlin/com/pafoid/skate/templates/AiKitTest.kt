@@ -23,8 +23,8 @@ class AiKitTest {
 
     @Test
     fun AiKit_WritesEveryFileAndRecordsTheirHashes() {
-        val written = AiKit.write(dir, "Demo", TetrisTemplate.ID)
-        val rendered = AiKit.render("Demo", TetrisTemplate.ID)
+        val written = AiKit.write(dir, "Demo", FallingBlocksTemplate.ID)
+        val rendered = AiKit.render("Demo", FallingBlocksTemplate.ID)
         assertEquals(rendered.keys, written.map { it.relativeTo(dir).invariantSeparatorsPath }.toSet())
         val manifest = Json.parseToJsonElement(File(dir, AiKit.MANIFEST).readText()).jsonObject
         assertEquals(BuildConfig.ENGINE_VERSION, manifest.getValue("engineVersion").jsonPrimitive.content)
@@ -58,7 +58,7 @@ class AiKitTest {
 
     @Test
     fun AiKit_GitIgnore_KeepsANewProjectCleanAfterPlay() {
-        AiKit.write(dir, "Demo", TetrisTemplate.ID)
+        AiKit.write(dir, "Demo", FallingBlocksTemplate.ID)
         Git.init().setDirectory(dir).call().use { git ->
             git.add().addFilepattern(".").call()
             git.commit().setMessage("new project").setAuthor("t", "t@t").setCommitter("t", "t@t").setSign(false).call()
@@ -71,8 +71,9 @@ class AiKitTest {
 
     @Test
     fun AiKit_RendersProjectNameAndRejectsUnknownPlaceholders() {
-        val text = AiKit.expand("{{projectName}} from {{template}}", mapOf("projectName" to "Demo", "template" to "tetris"))
-        assertEquals("Demo from tetris", text)
+        val values = mapOf("projectName" to "Demo", "template" to "falling-blocks")
+        val text = AiKit.expand("{{projectName}} from {{template}}", values)
+        assertEquals("Demo from falling-blocks", text)
         assertFailsWith<IllegalArgumentException> { AiKit.expand("{{nope}}", emptyMap()) }
         assertFailsWith<IllegalStateException> { AiKit.expand("{{ops:nope}}", emptyMap()) }
     }

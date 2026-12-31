@@ -9,24 +9,24 @@ import com.pafoid.skate.engine.ui.UIImageComponent
 import com.pafoid.skate.engine.ui.UITextComponent
 import org.joml.Vector4f
 
-internal val TETRIS_CYAN = Vector4f(0.10f, 0.90f, 1.00f, 1f)
-internal val TETRIS_MAGENTA = Vector4f(1.00f, 0.25f, 0.75f, 1f)
-internal val TETRIS_YELLOW = Vector4f(1.00f, 0.88f, 0.10f, 1f)
-internal val TETRIS_WHITE = Vector4f(1f)
-internal val TETRIS_MUTED = Vector4f(0.62f, 0.68f, 0.86f, 1f)
+internal val BLOCKS_CYAN = Vector4f(0.10f, 0.90f, 1.00f, 1f)
+internal val BLOCKS_MAGENTA = Vector4f(1.00f, 0.25f, 0.75f, 1f)
+internal val BLOCKS_YELLOW = Vector4f(1.00f, 0.88f, 0.10f, 1f)
+internal val BLOCKS_WHITE = Vector4f(1f)
+internal val BLOCKS_MUTED = Vector4f(0.62f, 0.68f, 0.86f, 1f)
 
 private const val LINE = 1.4f
 
 internal class Label(
     val key: String,
     val size: Float,
-    val color: Vector4f = TETRIS_WHITE,
+    val color: Vector4f = BLOCKS_WHITE,
     val args: List<String> = emptyList(),
     val visible: Boolean = true,
     val anchorX: Float = 0.5f,
 )
 
-internal object TetrisUi {
+internal object FallingBlocksUi {
     private val PANEL = Vector4f(0.04f, 0.05f, 0.13f, 0.86f)
     private val PAD = Vector4f(0.08f, 0.1f, 0.24f, 0.7f)
 
@@ -76,7 +76,7 @@ internal object TetrisUi {
         normalColor = Vector4f(0.07f, 0.08f, 0.2f, 0.9f)
         hoverColor = Vector4f(0.16f, 0.36f, 0.62f, 0.95f)
         pressedColor = Vector4f(0.5f, 0.12f, 0.4f, 1f)
-        focusColor = Vector4f(TETRIS_YELLOW)
-        labelColor = Vector4f(TETRIS_WHITE)
+        focusColor = Vector4f(BLOCKS_YELLOW)
+        labelColor = Vector4f(BLOCKS_WHITE)
     }
 }

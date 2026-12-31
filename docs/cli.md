@@ -29,7 +29,7 @@ Commands:
                                             Create a new project (default folder: current directory,
                                             default template: empty), with its AI files (AGENTS.md,
                                             skills, agents, MCP config) unless --no-ai-files.
-                                            Templates: empty, skate-game, feature-showcase, tetris, marble-run, big-island, parkour, racing, fps
+                                            Templates: empty, skate-game, feature-showcase, falling-blocks, marble-run, big-island, parkour, racing, fps
   validate <project>                        Validate a project file and the assets it references
   pack <project> [--stats]                  Pack project assets into Builds/game.bin; --stats prints the
                                             pack index's size, entries and decode time (AST-32)
@@ -57,7 +57,7 @@ Commands:
                                             exits 1 on any failure; windowed scenarios are skipped unless
                                             --windowed; --update-baselines rewrites the image baselines
                                             (expect.images) from this run's shots
-  sample [feature-showcase|marble-run|tetris|big-island|parkour|racing|fps] [--dir <folder>]
+  sample [feature-showcase|marble-run|falling-blocks|big-island|parkour|racing|fps] [--dir <folder>]
                                             Generate a sample project (see docs/samples.md)
   ops [--area <area>] [--grep <words>...]   List the editor operations and their options; --grep lists
                                             only those whose id, description or options contain every word

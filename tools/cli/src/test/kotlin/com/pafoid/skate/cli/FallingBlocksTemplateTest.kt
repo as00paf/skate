@@ -15,8 +15,8 @@ import com.pafoid.skate.engine.scripting.runtime.ScriptSceneSwitcher
 import com.pafoid.skate.engine.scripting.runtime.ScriptServices
 import com.pafoid.skate.engine.ui.UIElementComponent
 import com.pafoid.skate.engine.ui.UITextComponent
+import com.pafoid.skate.templates.FallingBlocksTemplate
 import com.pafoid.skate.templates.Instructions
-import com.pafoid.skate.templates.TetrisTemplate
 import java.io.File
 import java.nio.file.Files
 import kotlin.math.roundToInt
@@ -33,10 +33,10 @@ private const val UP = 265
 private const val SPACE = 32
 private const val R = 82
 private const val H = 72
-private const val COLS = TetrisTemplate.COLS
-private const val ROWS = TetrisTemplate.ROWS
+private const val COLS = FallingBlocksTemplate.COLS
+private const val ROWS = FallingBlocksTemplate.ROWS
 
-class TetrisTemplateTest {
+class FallingBlocksTemplateTest {
 
     private class FakeSwitcher : ScriptSceneSwitcher {
         val requested = mutableListOf<String>()
@@ -44,7 +44,7 @@ class TetrisTemplateTest {
         override fun request(name: String) = requested.add(name)
     }
 
-    private val input = TemplateInput(TetrisTemplate.instructions.withToggle(TetrisTemplate.inputActions))
+    private val input = TemplateInput(FallingBlocksTemplate.instructions.withToggle(FallingBlocksTemplate.inputActions))
     private val held = mutableSetOf<Int>()
     private val switcher = FakeSwitcher()
     private val logs = mutableListOf<String>()
@@ -58,10 +58,10 @@ class TetrisTemplateTest {
 
     @BeforeTest
     fun setUp() {
-        dir = Files.createTempDirectory("skate-tetris").toFile()
-        project = TestProjects.sample("tetris", dir)
+        dir = Files.createTempDirectory("skate-falling-blocks").toFile()
+        project = TestProjects.sample("falling-blocks", dir)
         scene = TestProjects.scenes(project).first { it.name == "Game" }
-        component = scene.children.first { it.name == "TetrisController" }.requireComponent<ScriptComponent>()
+        component = scene.children.first { it.name == "BlocksController" }.requireComponent<ScriptComponent>()
         component.properties["seed"] = "7"
         scripts = scene.children.mapNotNull { it.getComponent<ScriptComponent>() }
         val registry = ScriptHostRegistry().apply { register(KotlinScriptHost()) }
@@ -163,7 +163,7 @@ class TetrisTemplateTest {
     }
 
     @Test
-    fun Tetris_AFullGameIsPlayableWithTheKeyboard() {
+    fun FallingBlocks_AFullGameIsPlayableWithTheKeyboard() {
         frame()
         assertEquals(4, piece().size)
         var pieces = 0
@@ -189,7 +189,9 @@ class TetrisTemplateTest {
         var drops = 0
         while (!logs.any { "gameover" in it } && drops < 100) { frame(SPACE); frame(); drops++ }
         assertTrue(logs.any { "gameover" in it }, logs.takeLast(5).toString())
-        listOf("GameOverText", "FinalScoreText", "RestartText").forEach { assertTrue(visible(it), "$it hidden at game over") }
+        listOf("GameOverText", "FinalScoreText", "RestartText").forEach {
+            assertTrue(visible(it), "$it hidden at game over")
+        }
         assertEquals(text("ScoreText").args.first(), text("FinalScoreText").args.first())
         assertEquals(number("ScoreText"), number("BestText"))
         assertTrue(scene.children.first { it.name == "SfxOver" }.requireComponent<AudioComponent>().playRequested)
@@ -205,13 +207,13 @@ class TetrisTemplateTest {
         frame(R)
         assertEquals(4, shownCells().size)
         assertEquals(0, number("ScoreText"))
-        TetrisTemplate.OVERLAY_TEXTS.forEach { assertFalse(visible(it), "$it still shown after restart") }
+        FallingBlocksTemplate.OVERLAY_TEXTS.forEach { assertFalse(visible(it), "$it still shown after restart") }
         assertEquals(best, number("BestText"))
         assertTrue(errors.isEmpty(), errors.toString())
     }
 
     @Test
-    fun Tetris_TheInstructionsKeyWorksDuringAGame() {
+    fun FallingBlocks_TheInstructionsKeyWorksDuringAGame() {
         frame()
         assertTrue(visible(Instructions.PANEL))
         frame(H)

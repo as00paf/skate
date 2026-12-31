@@ -249,20 +249,20 @@ val showcasePack = tasks.register<SamplePack>("showcasePack") {
 android.sourceSets.getByName("androidTest").assets.srcDir(layout.buildDirectory.dir("generated/showcasePack"))
 tasks.matching { it.name.startsWith("merge") && it.name.endsWith("AndroidTestAssets") }.configureEach { dependsOn(showcasePack) }
 
-val tetrisPack = tasks.register<SamplePack>("tetrisPack") {
-    sample.set("tetris")
-    packName.set("tetris.bin")
+val fallingBlocksPack = tasks.register<SamplePack>("fallingBlocksPack") {
+    sample.set("falling-blocks")
+    packName.set("falling-blocks.bin")
     cli.from(skateCli)
     engineAssets.set(rootProject.layout.projectDirectory.dir("assets"))
     repository.set(rootProject.layout.projectDirectory)
-    work.set(layout.buildDirectory.dir("tetris/project"))
+    work.set(layout.buildDirectory.dir("falling-blocks/project"))
     scriptCache.set(rootProject.layout.buildDirectory.dir("kts-cache"))
     launcher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(17)) })
     sdk.set(androidComponents.sdkComponents.sdkDirectory)
-    output.set(layout.buildDirectory.dir("generated/tetrisPack/tetris"))
+    output.set(layout.buildDirectory.dir("generated/fallingBlocksPack/falling-blocks"))
 }
-android.sourceSets.getByName("androidTest").assets.srcDir(layout.buildDirectory.dir("generated/tetrisPack"))
-tasks.matching { it.name.startsWith("merge") && it.name.endsWith("AndroidTestAssets") }.configureEach { dependsOn(tetrisPack) }
+android.sourceSets.getByName("androidTest").assets.srcDir(layout.buildDirectory.dir("generated/fallingBlocksPack"))
+tasks.matching { it.name.startsWith("merge") && it.name.endsWith("AndroidTestAssets") }.configureEach { dependsOn(fallingBlocksPack) }
 
 abstract class ShowcaseApk @Inject constructor(private val exec: ExecOperations) : DefaultTask() {
     @get:Classpath

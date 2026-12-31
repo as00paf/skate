@@ -11,8 +11,8 @@ import java.util.Properties
 
 /**
  * A project's own game text: `Assets/strings.properties` and its `strings_<locale>.properties` translations, written
- * by the templates (HUD and menu text of Marble Run, Tetris, ...). The editor layers them over the engine's game
- * tables in `Engine.gameStrings` while the project is open; an export packs them with the engine tables under
+ * by the templates (HUD and menu text of Marble Run, Falling Blocks, ...). The editor layers them over the engine's
+ * game tables in `Engine.gameStrings` while the project is open; an export packs them with the engine tables under
  * [PackedStrings.PACK_DIR], where the game already reads its text.
  */
 object ProjectStrings {

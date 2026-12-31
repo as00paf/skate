@@ -34,7 +34,7 @@ class SampleExportTest {
     private class Sample(val name: String, val build: (File) -> File)
 
     private val samples = listOf(
-        Sample("tetris") { TestProjects.sample("tetris", it) },
+        Sample("falling-blocks") { TestProjects.sample("falling-blocks", it) },
         Sample("marble-run") { TestProjects.sample("marble-run", it) },
         Sample("parkour") { TestProjects.sample("parkour", it) },
         Sample("racing") { TestProjects.sample("racing", it) },

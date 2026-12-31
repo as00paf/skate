@@ -424,7 +424,6 @@
     <ID>LongParameterList:TerrainBrush.kt$TerrainBrush$(field: HeightField, layout: TerrainLayout, origin: Vector3f, dir: Vector3f, maxDistance: Float = 4000f, out: Vector3f = Vector3f())</ID>
     <ID>LongParameterList:TerrainBrush.kt$TerrainBrush$(layout: TerrainLayout, ax: Float, az: Float, bx: Float, bz: Float, radius: Float)</ID>
     <ID>LongParameterList:TerrainBrush.kt$TerrainBrush$(runtime: TerrainRuntime, x: Float, z: Float, radius: Float, biome: Int, recorder: TerrainEditRecorder)</ID>
-    <ID>LongParameterList:TetrisTemplate.kt$TetrisTemplate$( name: String, key: String, y: Float, size: Float, args: List&lt;String&gt; = emptyList(), x: Float = 0f, color: Vector4f = Vector4f(1f), visible: Boolean = true, )</ID>
     <ID>LongParameterList:TextureRefRow.kt$( engine: Engine, id: String, labelKey: String, current: Texture?, load: (String) -&gt; Texture?, onPick: (Texture?) -&gt; Unit, )</ID>
     <ID>LongParameterList:TextureThumbnails.kt$ThumbnailScaler$(src: ByteBuffer, sw: Int, sh: Int, dst: ByteBuffer, dw: Int, dh: Int)</ID>
     <ID>LongParameterList:ToolWindowBarView.kt$ToolWindowBarView$(id: String, x: Float, y: Float, width: Float, height: Float, section: BarSection, index: Int)</ID>
@@ -525,7 +524,6 @@
     <ID>MaxLineLength:AddableComponents.kt$AddableComponents$type.instantiate()?.let { sample -&gt; AddableComponent(sample::class, ComponentCategory.of(type)) { type.instantiate()!! } }</ID>
     <ID>MaxLineLength:AiFilesActionHandler.kt$AiFilesActionHandler$if (kept.isNotEmpty()) logger.logEditor(strings.getString("msg.ai_files.kept", kept.joinToString()), LogLevel.WARN)</ID>
     <ID>MaxLineLength:AiFilesActionHandler.kt$AiFilesActionHandler$is OpResult.Failed -&gt; logger.logEditor(strings.getString("msg.ai_files.failed", result.message), LogLevel.ERROR)</ID>
-    <ID>MaxLineLength:AiFilesActionHandlerTest.kt$AiFilesActionHandlerTest$assertEquals(listOf(strings.getString("msg.ai_files.updated", 0, AiKit.render("Demo", TetrisTemplate.ID).size, 0) to LogLevel.INFO), printed)</ID>
     <ID>MaxLineLength:AiFilesActionHandlerTest.kt$AiFilesActionHandlerTest$private val strings = StringManager(mockk(relaxed = true), "en").apply { loadStrings(Assets.Strings.EDITOR_STRINGS) }</ID>
     <ID>MaxLineLength:AiFilesActionHandlerTest.kt$AiFilesActionHandlerTest$return AiFilesActionHandler(events, EditorSession(mockk(relaxed = true), projects, UndoRedoManager(events, logger)), logger, strings)</ID>
     <ID>MaxLineLength:AiInspector.kt$AiProfiles.failure(tuningAsset, paths)?.let { ImGui.pushTextWrapPos(0f); MImGui.warningText(strings.getString("$AI.profile.invalid", it)); ImGui.popTextWrapPos() }</ID>
@@ -596,7 +594,6 @@
     <ID>MaxLineLength:AiKitTest.kt$AiKitTest$assertTrue("## fracture" in text &amp;&amp; "### `fracture.create` (edit)" in text &amp;&amp; "### `entity.createUi` (edit)" in text)</ID>
     <ID>MaxLineLength:AiKitTest.kt$AiKitTest$assertTrue("'execute'" in copilotTools &amp;&amp; "'skate/${query.toolName}'" in copilotTools &amp;&amp; "'edit'" !in copilotTools)</ID>
     <ID>MaxLineLength:AiKitTest.kt$AiKitTest$assertTrue(File(dir, ".claude/skills/skate-physics/references/operations.md").readText().contains("`physics.editJoint`"))</ID>
-    <ID>MaxLineLength:AiKitTest.kt$AiKitTest$val text = AiKit.expand("{{projectName}} from {{template}}", mapOf("projectName" to "Demo", "template" to "tetris"))</ID>
     <ID>MaxLineLength:AiKitUpdate.kt$AiKitManifestFile$data</ID>
     <ID>MaxLineLength:AiKitUpdate.kt$AiKitUpdater$?:</ID>
     <ID>MaxLineLength:AiKitUpdate.kt$AiKitUpdater$fun</ID>
@@ -4200,7 +4197,6 @@
     <ID>MaxLineLength:ProjectWindow.kt$ProjectWindow$val folderIcon = if (CodeTemplates.isCodeFile(item.file, projectManager.getProjectDirectory())) Icons.FILE_CODE else Icons.FOLDER</ID>
     <ID>MaxLineLength:ProjectWizard.kt$ProjectWizard$val template: ProjectTemplate get() = TemplateRegistry.get(templateId) ?: TemplateRegistry.require(TemplateRegistry.DEFAULT_ID)</ID>
     <ID>MaxLineLength:ProjectWizard.kt$ProjectWizard.Companion$return generateSequence(1) { it + 1 }.map { if (it == 1) base else "$base$it" }.first { !File(folder, it).exists() }</ID>
-    <ID>MaxLineLength:ProjectWizardTest.kt$ProjectWizardTest$templateId = "tetris"</ID>
     <ID>MaxLineLength:ProjectWizardWindow.kt$ProjectWizardWindow$MImGui.errorText("${Icons.WINDOW_CLOSE} ${stringManager.getString("wizard.project.exists", wizard.projectName)}")</ID>
     <ID>MaxLineLength:ProjectWizardWindow.kt$ProjectWizardWindow$fileChooser.fileFilter = FileNameExtensionFilter("PNG, JPG", *NewProjectSettings.SPLASH_EXTENSIONS.toTypedArray())</ID>
     <ID>MaxLineLength:ProjectWizardWindow.kt$ProjectWizardWindow$if</ID>
@@ -5040,23 +5036,6 @@
     <ID>MaxLineLength:TerrainStreamingGpuTest.kt$TerrainStreamingGpuTest$harness.compare("REN-37 streamed island off (gl) vs on (vulkan)", without, a, b) { FrameDiff.Tolerance(255.0, 255, 0.0) }</ID>
     <ID>MaxLineLength:TerrainStreamingGpuTest.kt$TerrainStreamingGpuTest$sceneManager.currentScene!!</ID>
     <ID>MaxLineLength:TerrainStreamingGpuTest.kt$TerrainStreamingGpuTest$val</ID>
-    <ID>MaxLineLength:TetrisTemplate.kt$TetrisTemplate$.</ID>
-    <ID>MaxLineLength:TetrisTemplate.kt$TetrisTemplate$GameObject("Camera").addComponent(CameraComponent(isDefault = true)).addComponent(Transform(Vector3f(0f, 0f, 10f)))</ID>
-    <ID>MaxLineLength:TetrisTemplate.kt$TetrisTemplate$SFX.forEach { (name, tone) -&gt; writeTone(File(ctx.assetsDir, "Sounds/$name.wav").also { it.parentFile.mkdirs() }, tone) }</ID>
-    <ID>MaxLineLength:TetrisTemplate.kt$TetrisTemplate$buttonAction(HARD_DROP_ACTION, "Hard drop", "Tetris", listOf(Keys.SPACE), listOf(GamepadConstants.BUTTON_DPAD_UP))</ID>
-    <ID>MaxLineLength:TetrisTemplate.kt$TetrisTemplate$buttonAction(LEFT_ACTION, "Move left", "Tetris", listOf(Keys.LEFT), listOf(GamepadConstants.BUTTON_DPAD_LEFT))</ID>
-    <ID>MaxLineLength:TetrisTemplate.kt$TetrisTemplate$buttonAction(RIGHT_ACTION, "Move right", "Tetris", listOf(Keys.RIGHT), listOf(GamepadConstants.BUTTON_DPAD_RIGHT))</ID>
-    <ID>MaxLineLength:TetrisTemplate.kt$TetrisTemplate$buttonAction(ROTATE_ACTION, "Rotate", "Tetris", listOf(Keys.UP, 'X'.code), listOf(GamepadConstants.BUTTON_A))</ID>
-    <ID>MaxLineLength:TetrisTemplate.kt$TetrisTemplate$buttonAction(ROTATE_BACK_ACTION, "Rotate back", "Tetris", listOf('Z'.code), listOf(GamepadConstants.BUTTON_B))</ID>
-    <ID>MaxLineLength:TetrisTemplate.kt$TetrisTemplate$buttonAction(SOFT_DROP_ACTION, "Soft drop", "Tetris", listOf(Keys.DOWN), listOf(GamepadConstants.BUTTON_DPAD_DOWN))</ID>
-    <ID>MaxLineLength:TetrisTemplate.kt$TetrisTemplate$it.addChild(text("FinalScoreText", "tetris.over.score", 500f, 52f, listOf("0", "0"), color = YELLOW, visible = false))</ID>
-    <ID>MaxLineLength:TetrisTemplate.kt$TetrisTemplate$override</ID>
-    <ID>MaxLineLength:TetrisTemplate.kt$TetrisTemplate$repeat(POOL_SIZE) { scene.children.add(cube("Cell_$it", Vector3f(0f, -1000f, 0f), Vector3f(0.46f), block, 0.3f)) }</ID>
-    <ID>MaxLineLength:TetrisTemplate.kt$TetrisTemplate$scene.children.add(cube("Backdrop", Vector3f(0f, 0f, -4f), Vector3f(20f, 12f, 0.2f), Vector4f(0.12f, 0.04f, 0.22f, 1f), 1f))</ID>
-    <ID>MaxLineLength:TetrisTemplate.kt$TetrisTemplate$scene.children.add(cube("Backdrop_$i", Vector3f(0f, 9.5f + 15f - (i + 0.5f) * 5f, -4f), Vector3f(32f, 2.5f, 0.2f), color, 1f))</ID>
-    <ID>MaxLineLength:TetrisTemplate.kt$TetrisTemplate$scene.children.add(cube("NextPanel", Vector3f(9.5f, 13.5f, -0.8f), Vector3f(3f, 2.5f, 0.1f), Vector4f(0.03f, 0.03f, 0.08f, 1f)))</ID>
-    <ID>MaxLineLength:TetrisTemplate.kt$TetrisTemplate$scene.children.add(cube("Shade", Vector3f(0f, -1000f, 0.8f), Vector3f(COLS / 2f, ROWS / 2f, 0.05f), Vector4f(0.02f, 0.01f, 0.05f, 1f)))</ID>
-    <ID>MaxLineLength:TetrisTemplate.kt$TetrisTemplate$scene.children.add(cube("Well", Vector3f(0f, 9.5f, -0.8f), Vector3f(COLS / 2f, ROWS / 2f, 0.1f), Vector4f(0.03f, 0.03f, 0.08f, 1f)))</ID>
     <ID>MaxLineLength:TextureImportPanel.kt$TextureImportPanel$v = enumRow("lbl.texture_import.compression", TextureCompression.entries, v.compression) { v.copy(compression = it) } ?: v</ID>
     <ID>MaxLineLength:TextureImportPanelTest.kt$TextureImportPanelTest$executed(history::executeCommand, SaveTextureImportSettingsCommand(file, value, null) { reimported = true; true })</ID>
     <ID>MaxLineLength:TextureImportPanelTest.kt$TextureImportPanelTest$executed(history::executeCommand, SaveTextureImportSettingsCommand(file, value, registry, assets::reimportTexture))</ID>
@@ -6280,8 +6259,6 @@
     <ID>SpacingBetweenDeclarationsWithComments:TerrainBrush.kt$TerrainToolState$/** Noise brush: size in metres of the bumps it adds. */</ID>
     <ID>SpacingBetweenDeclarationsWithComments:TerrainBrush.kt$TerrainToolState$/** Raise/Lower: metres per second at the centre. Smooth/Flatten: blend rate per second (1 = most of the way). */</ID>
     <ID>SpacingBetweenDeclarationsWithComments:TerrainBrushTool.kt$TerrainBrushTool$/** Where the stroke started (terrain-local, with its ground height): the top or foot of a Ramp. */</ID>
-    <ID>SpacingBetweenDeclarationsWithComments:TetrisTemplate.kt$TetrisTemplate$// Fixed-step block game: a frame-rate cap changes nothing a player would notice.</ID>
-    <ID>SpacingBetweenDeclarationsWithComments:TetrisTemplate.kt$TetrisTemplate$// Not under /samples/tetris/: stale tools/cli/build/resources still hold old copies there and shadow these on the</ID>
     <ID>SpacingBetweenDeclarationsWithComments:ToolWindowBars.kt$ToolWindowState.FOCUSED$/** Open, in front (its tab selected, or floating) and focused. */</ID>
     <ID>SpacingBetweenDeclarationsWithComments:ToolWindowBars.kt$ToolWindowState.OPEN$/** Open, but behind another tab, or not focused. */</ID>
     <ID>SpacingBetweenDeclarationsWithComments:Tooltips.kt$Tooltips.Kind.ALWAYS$/** A field explanation or data (a full path, an error message): shown whatever the setting. */</ID>
@@ -6513,7 +6490,6 @@
     <ID>TooManyFunctions:TerrainBrushTool.kt$TerrainBrushTool : Gizmo</ID>
     <ID>TooManyFunctions:TerrainInspectorEdits.kt$TerrainInspectorEdits</ID>
     <ID>TooManyFunctions:TerrainSettingsInspector.kt$TerrainSettingsInspector</ID>
-    <ID>TooManyFunctions:TetrisTemplate.kt$TetrisTemplate : ProjectTemplate</ID>
     <ID>TooManyFunctions:UndoRedoManager.kt$UndoRedoManager</ID>
     <ID>TooManyFunctions:VcsService.kt$VcsService</ID>
     <ID>TooManyFunctions:VcsSession.kt$VcsSession</ID>
@@ -6547,6 +6523,5 @@
     <ID>VariableNaming:MaterialActionHandler.kt$TinyMaterialFileDialogs$private val FILTER = "*.${MaterialAsset.EXTENSION}"</ID>
     <ID>VariableNaming:ShowcaseClipsGoldenTest.kt$ShowcaseClipsGoldenTest$private val SOURCE_FILE = File(EngineDefaults.REPO_ASSETS_DIR, EngineDefaults.logicalPath(ParkourClips.SOURCE)!!).path</ID>
     <ID>WildcardImport:ExportWizardTest.kt$import org.junit.jupiter.api.Assertions.*</ID>
-    <ID>WildcardImport:TetrisTemplate.kt$import com.pafoid.skate.engine.ecs.components.*</ID>
   </CurrentIssues>
 </SmellBaseline>
