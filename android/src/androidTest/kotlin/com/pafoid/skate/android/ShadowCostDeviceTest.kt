@@ -34,9 +34,14 @@ class ShadowCostDeviceTest {
         bench.launchShowcase()
         record.onFrame(::addStage)
         record.awaitFrames(PassCostBench.SETTLE_FRAMES)
+        look(View.FLOOR)
+        record.awaitFrames(PassCostBench.SETTLE_FRAMES)
         record.onFrame { depth.findPrograms() }
         bench.report("programs: ${depth.names}")
+        look(View.SCENE)
+        record.awaitFrames(PassCostBench.SETTLE_FRAMES)
         reportNaturalRedraws()
+        bench.holdDaylight()
         record.everyFrame = depth::forceRedraw
         val rounds = ROUNDS.mapIndexed { i, view ->
             bench.coolDown()

@@ -513,7 +513,8 @@ tools/herdr/build.sh android device --serial <serial> --tests com.pafoid.skate.a
 `WorldTextCostDeviceTest` measures `WorldTextPass` in the showcase with 30 labels of 15 characters (0.5 m, one font, 12 m
 from the camera, one draw). It shares `PassCostBench` with the cloud test (blocks off, on, on, off; pauses; device
 state), and also skips when the phone charges. Lines: `[text-cost]`, screenshots `[text-shot]`.
-Both, and `ShadowCostDeviceTest` (docs/testing/AND-43.md), skip a phone that is asleep or locked: they do not wake it.
+These two, `ShadowCostDeviceTest` (docs/testing/AND-43.md) and `MeshTrailCostDeviceTest` (docs/testing/AND-46.md) skip a
+phone that is asleep or locked: they do not wake it.
 
 Pixel 8 Pro, 2244x1008, GL ES 3.2, debuggable build, 2026-12-23, job `20261223-124659-android-2fa3` (wireless adb, not
 charging, battery saver off, thermal 0, headroom 0.53 to 0.74), 16 of 16 pairs valid:
@@ -526,7 +527,9 @@ charging, battery saver off, thermal 0, headroom 0.53 to 0.74), 16 of 16 pairs v
 | 3 | 0.28 ms | 0.30 ms | 0.30 ms | +0.57 ms on 20.8 |
 
 **The GPU cost is within its budget, the CPU cost is over it by about 0.1 ms (0.29 to 0.32 ms once warm).** The build
-is debuggable, which slows Kotlin code on ART; a release build was not measured.
+is debuggable, which slows Kotlin code on ART. **Without the debuggable flag it is 0.15 to 0.16 ms once warm, within the
+budget** (AND-43, 2026-12-30). The same session measured the per-pixel shadow depth and the clouds again
+(docs/testing/AND-43.md), and trails on meshes (docs/testing/AND-46.md).
 
 ### Device scenario runs (AND-30)
 
