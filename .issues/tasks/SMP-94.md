@@ -14,3 +14,5 @@ updated: 2026-12-31
 - Lead, 2026-12-31: plan docs/design/SMP-94.md approved. Build order: step 1, then step 3 (lines, yard), then 2, then 4; ANI-90's follow-ups need the lines. Section 5's gaps: PHY-110 (platforms carry), GPL-153 (holds follow, steps at a run), ANI-92 (missing moves), ANI-93 (foot IK speed), SCR-93 (states for scripts).
 - From PHY-110: drive platforms and the lift with a Kinematic body's linearVelocity / angularVelocity, not its transform; row 12 is PHY-110's demo and human test (it was not seen in a window).
 - 2026-12-31: rows 5 to 12 (a452c97e8) reviewed and accepted: 158 stations. Lands when landings reopen. Lead's decision on the test time: CI plays every station, ParkourLabTest split into classes by rows so that shards share them. Faults: GPL-162, ANI-108. Then the look, with Jimbo.
+- Lead, 2026-12-31: step 4, the look (1b61b3757), accepted; lands after the rows (a2e294220) and Jimbo. Then only the last run of the rows with Jimbo is left.
+- Lead: GPL-153 (holds follow moving objects) lands first; then stations 12.6 (ledge) and 12.8 (bars) expect him to go along (text EN, FR and goal), 12.5 (vault) is checked.

@@ -101,6 +101,7 @@ class SkateStateSystem(
             characterAnimationOf(go).let { animation ->
                 animation.request(motion)
                 skater.writeAnimationParameters(animation::setFloat)
+                animation.setBool(SkateStateComponent.P_GOOFY, skater.goofy)
             }
         }
     }

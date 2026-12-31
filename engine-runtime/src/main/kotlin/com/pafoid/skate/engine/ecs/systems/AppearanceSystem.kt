@@ -262,22 +262,27 @@ class AppearanceSystem(
         w.stale = false
         (w.bodyKey.keys - wanted.keys).forEach(rc.materialOverrides::remove)
         (w.composites.keys - wanted.filterValues { it.tattoos.isNotEmpty() }.keys).forEach { w.composites.remove(it)?.release() }
-        wanted.forEach { (name, look) ->
-            val base = materialNamed(rc, name)
-            val material = MaterialOverride.tinted(base, look.tint)
-            val layers = Tattoos.layers(look.tattoos, loadTexture)
-            val texture = base.baseColorTexture
-            if (layers.isNotEmpty() && texture == null) logger.warning("'${go.name}': material '$name' has no base colour texture to tattoo")
-            if (layers.isNotEmpty() && texture != null) {
-                val composite = w.composites.getOrPut(name) { TextureComposite() }
-                composite.set(texture, layers)
-                material.baseColorTexture = composite.texture
-            } else w.composites.remove(name)?.release()
-            rc.materialOverrides[name] = material
-        }
+        wanted.forEach { (name, look) -> applyLook(go, rc, w, name, look) }
         w.bodyKey.clear()
         w.bodyKey += wanted
         modelOf[go] = rc.model
+    }
+
+    private fun applyLook(go: GameObject, rc: RenderComponent, w: Wearer, name: String, look: BodyLook) {
+        val base = materialNamed(rc, name)
+        val material = MaterialOverride.tinted(base, look.tint)
+        val layers = Tattoos.layers(look.tattoos, loadTexture)
+        val texture = base.baseColorTexture
+        if (layers.isNotEmpty() && texture == null) logger.warning("'${go.name}': material '$name' has no base colour texture to tattoo")
+        if (layers.isNotEmpty() && texture != null) {
+            val composite = w.composites.getOrPut(name) { TextureComposite() }
+            composite.set(texture, layers)
+            material.baseColorTexture = composite.texture
+        } else {
+            w.composites.remove(name)?.release()
+        }
+        val unchanged = layers.isEmpty() && rc.material == null && material.baseColor.equals(base.baseColor, SAME_COLOR)
+        if (unchanged) rc.materialOverrides.remove(name) else rc.materialOverrides[name] = material
     }
 
     private fun looksOf(appearance: AppearanceComponent): Map<String, BodyLook> {
@@ -304,3 +309,6 @@ class AppearanceSystem(
 }
 
 const val APPEARANCE_PREFIX = "Equip:"
+
+/** A model file rounds its colours. */
+private const val SAME_COLOR = 0.005f

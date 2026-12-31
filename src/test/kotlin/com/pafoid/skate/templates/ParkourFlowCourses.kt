@@ -125,6 +125,24 @@ object ParkourFlowCourses {
         }
     }
 
+    private fun held(name: String, from: Float, drive: FlowPilot.() -> Unit) = FlowRun(name, emptyList(), 200) {
+        drive()
+        hold(jump, if (z <= from && now.index > 30) 1f else 0f)
+    }
+
+    val jumps = listOf(held("held-stand", 0.1f) { }, held("held-walk", -3f) { walk() }) +
+        (0..3).map { held("held-run-$it", -6f - 0.6f * it) { run() } }
+
+    val stairs = (0..5).flatMap { p ->
+        val steps = ParkourTemplate.COURSE.filter { it.name.startsWith(ParkourTemplate.STAIRS) }
+            .map { it.moved(0f, -3f - ParkourTemplate.STAIRS_Z) }
+        val start = Vector3f(0f, 0.05f, p * 0.07f)
+        listOf(
+            FlowRun("stairs-walk-$p", steps, 200, start) { walk() },
+            FlowRun("stairs-run-$p", steps, 90, start) { run() },
+        )
+    }
+
     val underBars = FlowRun("bars-under", bars(-8f), 300) { run() }
 
     fun step(height: Float, walks: Boolean = false, from: Vector3f = Vector3f(0f, 0.05f, 0f)): FlowRun {

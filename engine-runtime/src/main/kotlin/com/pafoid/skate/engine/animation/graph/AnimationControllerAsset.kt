@@ -78,6 +78,10 @@ data class StateDef(
      * gives the body. Pitch and roll stay.
      */
     val pinRoot: Boolean = false,
+    /**
+     * A bool parameter: while it is on, the state plays with left and right swapped, the mount included. Empty: never.
+     */
+    val mirrorBy: String = "",
 ) {
     fun ikWeight(chain: String): Float = ik[chain]?.coerceIn(0f, 1f) ?: 1f
 }

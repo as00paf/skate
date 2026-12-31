@@ -41,14 +41,15 @@ USAGE = """usage: tools/herdr/train.sh run [--now] [--round NAME]   wait until a
 options: --now sends what is there without waiting; --round NAME (default: the next number)
          --wait-max SECONDS (default: until there is a verdict; then exit 75, and run waits again)
 run and fix take as long as CI does: run them in the background; the lead hears the verdict when they end.
-exit: 0 green, the lead may merge; 1 red, landings are stopped; 2 refused; 3 stopped; 70 git or GitHub failed;
-      75 no verdict yet"""
+exit: 0 green, the lead may merge; 1 red, landings are stopped; 2 refused; 3 stopped; 70 git or GitHub failed, or
+      the only CI run was cancelled; 75 no verdict yet"""
 
 BATCH_TASKS, BATCH_HOURS = 8, 2
 GH_TRIES = 10  # looks in a row that may fail before the wait gives up
 BODY_MAX = 60000  # GitHub refuses a body over 65,536 characters
 NO_RUN_S = 900  # a pull request without any CI run for this long gets none (it conflicts, or Actions is down)
 GOOD, NO_VERDICT = {"SUCCESS"}, {"SKIPPED", "NEUTRAL"}
+CI_RUN = ("CI", "pull_request")  # the run without which nothing is green
 
 
 class GitHubFailed(Exception):
@@ -72,12 +73,74 @@ def gh_json(repo: Repo, *args: str):
         raise GitHubFailed(f"gh {' '.join(args[:2])}: {e}")
 
 
+def check_state(check: dict) -> str:
+    verdict = (check.get("conclusion") or check.get("state") or "").upper()
+    if check.get("status", "COMPLETED") != "COMPLETED" or verdict in ("", "PENDING", "EXPECTED"):
+        return "pending"
+    return "good" if verdict in GOOD | NO_VERDICT else "cancelled" if verdict == "CANCELLED" else "failed"
+
+
+def judge(rollup: list[dict], runs: list[dict]) -> dict:
+    """What CI says of one commit, from the checks of its pull request and its runs.
+
+    GitHub may start two runs for one push and cancel one, whose checks stay on the pull request (TLG-202). So of each
+    workflow and event only the newest run counts, and a cancelled one only when there is no other. A cancelled run in
+    which a check failed counts as any run does. A check of no run, or that failed in a run GitHub does not list yet, counts.
+
+      failed     [(check, link)]
+      cancelled  the runs that were cancelled with no other to take their place
+      leftover   [(check, link)] that `gh pr checks` still shows as failed, from runs that do not count
+      started    CI has a run
+      done       every run that counts has ended, CI's among them, and its checks are there
+    """
+    checks = []
+    for c in rollup:
+        url = c.get("detailsUrl") or c.get("targetUrl") or ""
+        run = re.search(r"/actions/runs/(\d+)", url)
+        checks.append({"name": c.get("name") or c.get("context") or "?", "url": url, "state": check_state(c),
+                       "run": int(run[1]) if run else 0})
+    ended = {r["databaseId"]: r["status"] == "completed" for r in runs}
+    broken = {c["run"] for c in checks if c["state"] == "failed"}
+    void = {r["databaseId"] for r in runs if ended[r["databaseId"]] and r["conclusion"] == "cancelled"} - broken
+    counted: dict[tuple[str, str], dict] = {}
+    for r in sorted(runs, key=lambda r: (r["databaseId"] not in void, r["databaseId"])):
+        counted[r["workflowName"], r["event"]] = r
+
+    failed, pending = [], CI_RUN not in counted
+    for c in checks:
+        if c["run"] not in ended:
+            if c["state"] == "failed" or (c["state"] == "cancelled" and not c["run"]):
+                failed.append((c["name"], c["url"]))
+            elif c["run"] or c["state"] == "pending":
+                pending = True
+    names = {c["name"] for c in checks if c["run"] not in ended}
+    for key, r in counted.items():
+        run = r["databaseId"]
+        own = [c for c in checks if c["run"] == run]
+        names |= {c["name"] for c in own}
+        if run in void:
+            continue
+        # A job over its time limit ends as cancelled too; while the run goes on, it may be the run that is being cancelled
+        bad = [(c["name"], c["url"]) for c in own if c["state"] == "failed" or (c["state"] == "cancelled" and ended[run])]
+        passed = r["conclusion"].upper() in (GOOD if key == CI_RUN else GOOD | NO_VERDICT)
+        if ended[run] and not passed and not bad:
+            bad = [(r["workflowName"], r["url"])]
+        failed += bad
+        pending |= not ended[run] or any(c["state"] == "pending" for c in own) or (passed and not own)
+    counts = {r["databaseId"] for r in counted.values()}
+    leftover = [(c["name"], c["url"]) for c in checks
+                if c["run"] in ended.keys() - counts and c["state"] in ("failed", "cancelled") and c["name"] not in names]
+    return {"failed": failed, "cancelled": [r for r in counted.values() if r["databaseId"] in void], "leftover": leftover,
+            "started": CI_RUN in counted, "done": not pending}
+
+
 class Train:
     def __init__(self, repo: Repo, wait_max: float):
         self.repo = repo
         self.path = repo.state / "batch.json"
         self.batch = land.read_json(self.path)
         self.deadline = time.monotonic() + wait_max
+        self.said = ""  # the failed checks printed last
         self.poll = float(os.environ.get("SKATE_TRAIN_POLL") or 60)
 
     def save(self, **more) -> None:
@@ -200,30 +263,18 @@ class Train:
     # ------------------------------------------------------------------------------------------------------------- CI
 
     def look(self) -> dict:
-        """The pull request now: "state", "conflict", "failed" [(check, link)], "done" (every run and check of the
-        snapshot has ended, and there is at least one)."""
+        """The pull request now: "state", "conflict" and what judge() says of the snapshot's CI."""
         b = self.batch
         pr = gh_json(self.repo, "pr", "view", str(b["pr"]), "--json", "state,headRefOid,mergeable,statusCheckRollup")
-        runs = gh_json(self.repo, "run", "list", "--commit", b["sha"], "--event", "pull_request", "--json",
-                       "status,conclusion,workflowName,url")
-        failed, pending = [], False
-        if pr["headRefOid"] == b["sha"]:
-            for c in pr["statusCheckRollup"] or []:
-                verdict = c.get("conclusion") or c.get("state") or ""
-                if c.get("status", "COMPLETED") != "COMPLETED" or verdict in ("", "PENDING", "EXPECTED"):
-                    pending = True
-                elif verdict not in GOOD | NO_VERDICT:
-                    failed.append((c.get("name") or c.get("context") or "?", c.get("detailsUrl") or c.get("targetUrl") or ""))
-        # The checks of a job that waits for another do not exist yet: only the runs say that all is over
-        over = bool(runs) and all(r["status"] == "completed" for r in runs) and bool(pr["statusCheckRollup"])
-        if over and not failed:
-            failed = [(r["workflowName"], r["url"]) for r in runs if r["conclusion"].upper() not in GOOD | NO_VERDICT]
-        return {"state": pr["state"], "conflict": pr["mergeable"] == "CONFLICTING" and pr["headRefOid"] == b["sha"], "failed": failed,
-                "runs": len(runs), "done": over and not pending and pr["headRefOid"] == b["sha"]}
+        runs = gh_json(self.repo, "run", "list", "--commit", b["sha"], "--limit", "100", "--json",
+                       "databaseId,event,status,conclusion,workflowName,url")
+        current = pr["headRefOid"] == b["sha"]
+        now = judge(pr["statusCheckRollup"] or [] if current else [], runs)
+        return {**now, "state": pr["state"], "conflict": pr["mergeable"] == "CONFLICTING" and current, "done": now["done"] and current}
 
     def watch(self) -> int:
         """Waits for the batch's CI and acts on its verdict."""
-        b, misses, stopped = self.batch, 0, False
+        b, misses, cancelled = self.batch, 0, 0
         print(f"batch {b['round']}: waiting for CI on {b['sha'][:9]}, {b['url']}", flush=True)
         while True:
             try:
@@ -241,25 +292,49 @@ class Train:
             if now["state"] == "CLOSED":
                 raise Refused(EXIT_USAGE, f"{b['url']} was closed without a merge. Reopen it, or run train.sh merged to forget "
                                           "this batch: what it held stays on landing for the next one")
-            if now["failed"] and not stopped:
+            if now["failed"] or not now["done"]:
                 self.stop(now["failed"])
-                stopped = True
-            if now["done"]:
-                return self.red(now["failed"]) if now["failed"] else self.green()
+            if now["done"] and now["failed"]:
+                return self.red(now["failed"])
+            # The run that replaces a cancelled one may be listed a moment later: only the second look counts
+            cancelled = cancelled + 1 if now["done"] and now["cancelled"] else 0
+            if cancelled > 1:
+                return self.cancelled(now["cancelled"])
+            if now["done"] and not cancelled:
+                return self.green(now["leftover"])
+            if b.get("verdict") and not now["done"]:
+                self.save(verdict="")
             if now["conflict"]:
                 raise Refused(EXIT_USAGE, f"{b['url']} conflicts with {MASTER}, so GitHub starts no CI: run land.sh master, "
                                           "then train.sh fix")
-            if not now["runs"] and time.time() - b["pushed"] > NO_RUN_S:
+            if not now["started"] and time.time() - b["pushed"] > NO_RUN_S:
                 raise Refused(EXIT_INFRA, f"no CI run started for {b['sha'][:9]} in {NO_RUN_S // 60} minutes: look at {b['url']}")
             self.pause()
 
     def stop(self, failed: list[tuple[str, str]]) -> None:
-        """Sets the stop, marked as this batch's; one that somebody else set stays theirs."""
+        """Sets the stop, marked as this batch's, or brings its reason up to date. One that somebody else set stays
+        theirs, and one that was lifted while this CI runs stays lifted. Without a failed check it sets none: a stop
+        from before CI ran again only stops naming old checks."""
+        b, path = self.batch, self.repo.state / "stop.json"
         names = ", ".join(n for n, _ in failed)
-        if not land.stopped(self.repo):
-            land.write_json(self.repo.state / "stop.json", {"reason": f"batch {self.batch['round']} is red ({names})",
-                                                            "at": time.time(), "batch": self.batch["round"]})
-        print(f"red: {names}. Landings are stopped", flush=True)
+        old = land.read_json(path)
+        ours = old.get("batch") == b["round"]
+        reason = f"batch {b['round']} is red ({names})" if failed else f"batch {b['round']} was red, no verdict on {b['sha'][:9]} yet"
+        if (ours or (failed and not self.said and not land.stopped(self.repo))) and old.get("reason") != reason:
+            land.write_json(path, {"reason": reason, "at": old.get("at") or time.time(), "batch": b["round"]})
+        if failed and names != self.said:
+            print(f"red: {names}. Landings are stopped", flush=True)
+        self.said = names
+
+    def cancelled(self, runs: list[dict]) -> int:
+        b = self.batch
+        self.save(verdict="cancelled")
+        print(f"CANCELLED: batch {b['round']} ({b['url']}) at {b['sha'][:9]} has no verdict, neither green nor red. Cancelled, and no "
+              "other run took its place:")
+        for r in runs:
+            print(f"  {r['workflowName']}  {r['url']}\n    gh run rerun {r['databaseId']}")
+        print("See why (a job over its time limit ends as cancelled too), rerun it, then: tools/herdr/train.sh run")
+        return EXIT_INFRA
 
     def red(self, failed: list[tuple[str, str]]) -> int:
         b = self.batch
@@ -274,7 +349,7 @@ class Train:
               "Landings stay stopped until the batch is green.")
         return EXIT_RED
 
-    def green(self) -> int:
+    def green(self, leftover: list[tuple[str, str]]) -> int:
         b, repo = self.batch, self.repo
         if land.read_json(repo.state / "stop.json").get("batch") == b["round"]:
             (repo.state / "stop.json").unlink(missing_ok=True)
@@ -289,6 +364,11 @@ class Train:
         print(f"GREEN: batch {b['round']}, every check of {b['sha'][:9]} passed. For the lead:\n"
               f"  gh pr merge {b['pr']} --merge --match-head-commit {b['sha']}\n"
               "  tools/herdr/train.sh merged")
+        if leftover:
+            print("gh pr checks still shows these as failed. They are from a run that another run of the same commit replaced; "
+                  "any other failed or missing check is real:")
+            for name, url in leftover:
+                print(f"  {name}  {url}")
         return EXIT_OK
 
     # ------------------------------------------------------------------------------------------------------- commands
@@ -314,7 +394,7 @@ class Train:
             if not now["done"] and not now["conflict"]:
                 raise Refused(EXIT_USAGE, f"CI still runs on {b['sha'][:9]}: a push now would start a second run. Wait for the "
                                           "verdict (train.sh run), so that one push fixes all of it")
-            if now["done"] and not now["failed"] and b.get("verdict") != "outdated":
+            if now["done"] and not now["failed"] and not now["cancelled"] and b.get("verdict") != "outdated":
                 raise Refused(EXIT_USAGE, f"batch {b['round']} is green: nothing to fix. What landed since goes with the next batch")
             if not repo.contains(tip, b["sha"]):
                 raise Refused(EXIT_INFRA, f"landing does not hold the batch's commit {b['sha'][:9]} any more")

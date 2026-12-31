@@ -81,6 +81,12 @@ class CiRedTest(unittest.TestCase):
         self.assertEqual(0, out.returncode, out.stderr)
         self.assertIn("ok   last batch, #72 merged 2026-12-09T06:59Z: Round 72", out.stdout)
 
+    def test_a_cancelled_duplicate_of_the_batchs_run_does_not_count(self):
+        for conclusion, code in (("success", 0), ("failure", 1)):
+            out = self.ci_red([run(9, "", "Master"), run(8, "success", "Master")], [run(9, "success")],
+                              batch=[run(7, conclusion), run(8, "cancelled")])
+            self.assertEqual(code, out.returncode, out.stdout)
+
     def test_a_batch_merged_without_a_green_run_is_red_until_a_push_run_since_is_green(self):
         for batch, shown in ([run(8, "failure")], "CI failure [coverage]"), ([run(8, "")], "CI in_progress"), ([], "no green CI run"):
             out = self.ci_red([run(9, "", "Master"), run(8, "success", "Master")], [run(9, "success")], batch)

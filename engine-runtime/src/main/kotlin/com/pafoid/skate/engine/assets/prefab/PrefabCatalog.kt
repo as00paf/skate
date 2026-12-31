@@ -13,7 +13,7 @@ enum class PrefabCategory { PLAYER, STREET, TRANSITION, GENERIC }
 
 /** Display names are `prefab.<lowercase name>` strings. */
 enum class PrefabType {
-    SKATEBOARD, SKATER,
+    SKATEBOARD, SKATER, JIMBO,
     LEDGE, HUBBA, MANUAL_PAD, GRIND_BOX, FUNBOX, RAIL, HANDRAIL, KINKED_RAIL, STAIRS_3, STAIRS_5, EURO_GAP,
     KICKER, BANK, QUARTER_PIPE, HALF_PIPE, BOWL,
     POINT_LIGHT, SPOT_LIGHT, CRATE, BARREL, BENCH, TRIGGER_VOLUME, SPAWN_POINT;
@@ -47,6 +47,7 @@ object PrefabCatalog {
             SkateboardShape::mesh,
         ),
         PrefabEntry(PrefabType.SKATER, PrefabCategory.PLAYER, EngineDefaults.Models.JAMES, emptyList()),
+        PrefabEntry(PrefabType.JIMBO, PrefabCategory.PLAYER, EngineDefaults.Models.JIMBO, emptyList()),
 
         PrefabEntry(PrefabType.LEDGE, PrefabCategory.STREET, EngineDefaults.Models.LEDGE, parkSurfaces),
         park(PrefabType.HUBBA, PrefabCategory.STREET, EngineDefaults.Models.HUBBA, parkSurfaces),

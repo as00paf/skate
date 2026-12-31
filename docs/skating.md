@@ -16,6 +16,8 @@ In the editor, open the **Asset Browser**, tab **Prefabs**, group **Player**:
 
 - **Skater** spawns a ready skater: the James model and its animations, a rigid body and box collider, on-foot
   locomotion, swimming and climbing out of water, foot IK, an inventory and equipment, and the three skate components.
+- **Jimbo** spawns the engine's default character, standing idle, for anything but skating. **Appearance > Skin Tint** is
+  the colour of his markings.
 - **Skateboard** spawns a board. In Play, the skater walks up to it and gets on with **E** (gamepad **Y**).
 
 Game code spawns the same objects with `PrefabsGenerator.spawn(PrefabType.SKATER)` and

@@ -111,7 +111,7 @@ class ParkourRunningFeetTest {
     private class ShoeVertex(val rest: Vector3f, val joints: List<Pair<Int, Float>>)
 
     private val meshes by lazy {
-        AssimpLoader(mockk(relaxed = true), RepoSkaterAssets.keepingVao()).loadModel("assets/Models/james.glb").mesh
+        AssimpLoader(mockk(relaxed = true), RepoSkaterAssets.keepingVao()).loadModel("assets/Models/jimbo.glb").mesh
     }
 
     private lateinit var soles: List<ShoeVertex>

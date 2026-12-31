@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.assets.data.models.animations
 
+import com.pafoid.skate.engine.animation.ClipMark
 import com.pafoid.skate.engine.animation.WarpWindow
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -25,6 +26,7 @@ class Animation(
     @Transient val rootOffsets: AnimationSampler? = null,
     @Transient val rootOffsetsBone: String = "",
     @Transient val warpWindows: List<WarpWindow> = emptyList(),
+    @Transient val marks: List<ClipMark> = emptyList(),
 ) {
     fun ikWeight(chain: String, time: Float): Float? {
         val sampler = ikWeights[chain] ?: return null

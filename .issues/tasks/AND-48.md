@@ -1,10 +1,10 @@
 id: AND-48
 title: Jimbo on the phone: look and frame time
-status: todo
+status: blocked
 priority: P3
 assignee: 
 deps: AST-130
-note: 
+note: human, 2026-12-31: the phone waits until he says it is free
 created: 2026-12-31
 updated: 2026-12-31
 ---

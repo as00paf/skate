@@ -133,17 +133,30 @@ class LocomotionStep {
         c.previousState = machine.previous
         if (changed && current == LocomotionState.TAKEOFF) c.jumpBuffer = 0f
         val verticalVelocity = verticalVelocity(c, input, changed, current)
+        PushOff.advance(c, input, changed, current, dt)
         PostureSteps.updateFall(c, input, changed, current, machine.previous)
         PostureSteps.updatePosture(c, input, current, dt)
         val special = PostureSteps.landed(c, current, verticalVelocity, dt)
             ?: if (c.posture == Posture.SLIDE) PostureSteps.slide(c, input, current, verticalVelocity, dt) else null
-        return special ?: walk(c, input, current, verticalVelocity, dt)
+        val motion = special ?: walk(c, input, current, verticalVelocity, dt)
+        c.crouchAsked = motion.crouch
+        return PushOff.shown(c, motion)
+    }
+
+    /** Something else moves the body this frame (a climb, a swim): the fall before it is over. */
+    fun interrupt(c: LocomotionComponent) {
+        if (c.state == LocomotionState.TAKEOFF) c.state = LocomotionState.AIR
+        c.launched = false
+        c.pushOffTime = Float.NaN
+        c.fallSpeed = 0f
+        c.landing = Landing.NONE
     }
 
     private fun walk(
         c: LocomotionComponent, input: CharacterInput, current: LocomotionState, verticalVelocity: Float, dt: Float,
     ): CharacterMotion {
-        c.balancing = PostureMath.balances(input.grounded, c.posture, input.groundWidth, c.postureTuning)
+        val onGround = current != LocomotionState.TAKEOFF && current != LocomotionState.AIR
+        c.balancing = onGround && PostureMath.balances(input.grounded, c.posture, input.groundWidth, c.postureTuning)
         val scale = PostureSteps.postureScale(c, input) * context.moveFactor
         var target = LocomotionMath.targetSpeed(current, context.magnitude, input.sprint, c, input.digitalMove) * scale
         if (c.balancing) target = minOf(target, c.postureTuning.balanceSpeed)
@@ -198,9 +211,11 @@ class LocomotionStep {
     private fun verticalVelocity(c: LocomotionComponent, input: CharacterInput, changed: Boolean, current: LocomotionState): Float {
         if (LocomotionMath.launches(changed, machine.previous, current)) {
             c.jumpRising = true
+            c.launched = true
             val height = c.jumpHeight * BuiltInStats.factor(c.gameObject, BuiltInStats.JUMP_HEIGHT)
             return LocomotionMath.jumpSpeed(height, input.gravity)
         }
+        if (current != LocomotionState.AIR) c.launched = false
         if (current != LocomotionState.AIR || input.verticalSpeed <= 0f) {
             c.jumpRising = false
             return Float.NaN
@@ -237,5 +252,6 @@ class LocomotionStep {
         }
     }
 
-    private fun StateMachine<LocomotionState, Context>.landed(x: Context) = timeInState >= x.c.minAirTime
+    private fun StateMachine<LocomotionState, Context>.landed(x: Context) =
+        !x.c.launched || timeInState >= x.c.minAirTime
 }

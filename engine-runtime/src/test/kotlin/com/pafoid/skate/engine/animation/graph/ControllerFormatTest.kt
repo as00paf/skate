@@ -53,7 +53,8 @@ class ControllerFormatTest {
                         "loop": true,
                         "events": [],
                         "ik": {},
-                        "pinRoot": false
+                        "pinRoot": false,
+                        "mirrorBy": ""
                     }
                 ],
                 "transitions": [],
@@ -79,7 +80,7 @@ class ControllerFormatTest {
         val skater = animationControllerFromJson(skaterJson())
         assertEquals(1, skater.version, "files without a version read as 1")
         assertTrue(skater.parameters.isEmpty() && skater.layout.isEmpty())
-        assertEquals(listOf("engine:Animations/Skate/skate_push.skanim", "engine:Animations/Skate/skate_ollie.skanim") +
+        assertEquals(listOf("push", "ollie", "crouch").map { "engine:Animations/Skate/skate_$it.skanim" } +
             listOf("swim_tread", "swim_surface", "swim_under_idle", "swim_under", "swim_dive_in").map { "engine:Animations/Swim/Mixamo/$it.skanim" } +
             "engine:Animations/Parkour/Mixamo/parkour_climb_up.skanim" +
             listOf("idle", "walk").map { "engine:Animations/Parkour/parkour_crouch_$it.skanim" } +

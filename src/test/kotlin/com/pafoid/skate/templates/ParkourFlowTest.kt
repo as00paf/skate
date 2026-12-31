@@ -1,6 +1,7 @@
 package com.pafoid.skate.templates
 
 import com.pafoid.skate.engine.animation.retarget.HumanoidBone
+import com.pafoid.skate.engine.gameplay.LocomotionState
 import com.pafoid.skate.engine.gameplay.traversal.TraversalState
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import org.joml.Vector3f
@@ -136,16 +137,44 @@ class ParkourFlowTest {
     private fun slowest(run: List<FlowFrame>, from: Float, to: Float): Float =
         run.zipWithNext().filter { (_, b) -> b.feet.z in to..from }.minOf { (a, b) -> (a.feet.z - b.feet.z) * 60f }
 
+    @ParameterizedTest
+    @EnumSource(PhysicsBackend::class, names = ["BULLET", "JOLT"])
+    fun Jumps_PushOffAtOnce_AndNeverFallOnTheGround(backend: PhysicsBackend) = ParkourCourse(backend).use { world ->
+        val flow = ParkourFlow(world)
+        for (jump in ParkourFlowCourses.jumps) {
+            val frames = flow.record(jump).drop(SETTLED)
+            val pushing = frames.filter { it.shown.startsWith(LocomotionState.TAKEOFF.name) }
+            assertTrue(pushing.size in 20..23, "${jump.name}: pushes off for ${pushing.size} frames")
+            assertTrue(!pushing[2].grounded, "${jump.name}: still on the ground two frames after the press")
+            val pop = FlowMetrics.pop(frames)
+            assertTrue(pop <= 15f, "${jump.name}: the pose pops by $pop cm")
+            assertEquals(emptyList<String>(), FlowMetrics.wrongPoses(frames), jump.name)
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(PhysicsBackend::class, names = ["BULLET", "JOLT"])
+    fun Stairs_NeverShowABalanceOrAFall(backend: PhysicsBackend) = ParkourCourse(backend).use { world ->
+        val flow = ParkourFlow(world)
+        for (walk in ParkourFlowCourses.stairs) {
+            val frames = flow.record(walk).drop(SETTLED)
+            assertTrue(frames.maxOf { it.feet.y } > 0.7f, "${walk.name}: up the stairs")
+            assertEquals(emptyList<String>(), FlowMetrics.wrongPoses(frames), walk.name)
+        }
+    }
+
     private companion object {
+        const val SETTLED = 10
+
         val CEILINGS = listOf(
-            Ceiling("jump-run", 7f, Fade(7f, 23f, 5f), 14f, 0.01f, 0.01f),
+            Ceiling("jump-run", 9f, Fade(9f, 23f, 5f), 15f, 0.01f, 0.01f),
             Ceiling("vault-run-0", 49f, Fade(36f, 78f, 46f), 133f, 0.11f, 0.05f),
             Ceiling("slide", 9f, Fade(9f, 19f, 4f), 6f, 0.21f, 0.03f),
             Ceiling("ledge-run", 37f, Fade(13f, 41f, 15.1f), 93f, 0.07f, 1.4f),
             Ceiling("wallrun-0", 18f, Fade(15f, 27f, 7f), 140f, 0.1f, 1.57f),
             Ceiling("ladder-run", 39f, Fade(16f, 44f, 15.1f), 88f, 0.15f, 2.96f),
-            Ceiling("swing", 42f, Fade(40f, 16f, 7f), 24f, 0.04f, 1.07f),
-            Ceiling("bars", 34f, Fade(28f, 11f, 6f), 25f, 0.05f, 1.33f),
+            Ceiling("swing", 46f, Fade(40f, 16f, 7f), 25f, 0.04f, 1.07f),
+            Ceiling("bars", 34f, Fade(28f, 11f, 6f), 26f, 0.05f, 1.33f),
             Ceiling("step-run", 9f, Fade(9f, 23f, 5f), 73f, 0.02f, 0.01f),
         )
     }
