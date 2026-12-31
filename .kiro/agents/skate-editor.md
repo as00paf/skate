@@ -25,7 +25,7 @@ Paths without a root are relative to `com/pafoid/skate/` under `src/main/kotlin`
 ## Domain rules
 
 - UI entry points (`editor/search/providers`, `editor/ui/windows`, `editor/ui/menus`, `editor/imgui`) must not call `.executeCommand(` or project mutations directly (guard `UiMutationPipelineGuardTest`).
-- Every mutation is a `Command` in `editor/commands` (`execute`, `undo`, `getDisplayName`, `getTargetName`, `getCategory`), dispatched through `editor/ui/service` to `UndoRedoManager`. Add command tests in `src/test/.../editor/commands`.
+- Every mutation is a `Command` in `editor/commands` (`execute`, `undo`, `opKind`, `labelKey`, `getTargetName`), dispatched through `editor/ui/service` to `UndoRedoManager`. Add command tests in `src/test/.../editor/commands`.
 - All UI strings come from `StringManager` keys. Never hardcode labels or tooltips.
 - Editor-only features must not leak into `engine/`.
 - A combo in a custom toolbar reports its probe item (`UiProbe.item`) only while the list is closed: while it is open, ImGui's last item belongs to the popup.

@@ -1,7 +1,6 @@
 package com.pafoid.skate.editor.commands.animation
 
 import com.pafoid.skate.editor.animation.controllereditor.ControllerDocument
-import com.pafoid.skate.editor.commands.KeyedCommand
 import com.pafoid.skate.editor.commands.SetValueCommand
 import com.pafoid.skate.engine.animation.graph.AnimationControllerAsset
 
@@ -37,7 +36,6 @@ enum class ControllerAction(val key: String) {
 }
 
 class ControllerEditCommand(document: ControllerDocument, before: AnimationControllerAsset, after: AnimationControllerAsset, val action: ControllerAction) :
-    SetValueCommand<AnimationControllerAsset>(before, after, { document.displayName }, { document.replace(it) }), KeyedCommand {
-    override fun getDisplayName(): String = action.key.replace('_', ' ').replaceFirstChar { it.uppercase() }
-    override val displayNameKey: String get() = "command.ControllerEditCommand.${action.key}"
+    SetValueCommand<AnimationControllerAsset>(before, after, { document.displayName }, { document.replace(it) }) {
+    override val labelKey: String get() = "command.ControllerEditCommand.${action.key}"
 }

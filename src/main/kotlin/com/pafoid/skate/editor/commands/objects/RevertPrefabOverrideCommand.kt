@@ -36,6 +36,5 @@ class RevertPrefabOverrideCommand(
         resolve(instance)
     }
 
-    override fun getDisplayName(): String = if (keys.size == 1) "Revert Prefab Override" else "Revert Prefab Overrides"
     override fun getTargetName(): String? = instance.name
 }

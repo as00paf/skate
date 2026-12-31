@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.getAllComponents
 import com.pafoid.skate.engine.render.text.WorldTextComponent
 import org.joml.Vector3f
 import org.junit.After
@@ -25,6 +26,7 @@ class WorldTextCostDeviceTest {
     fun thirtyLabelsOfFifteenCharacters_costPerFrame_withTheDeviceStateBesideEachBlock() {
         bench.requireFreeDevice()
         bench.launchShowcase()
+        bench.holdDaylight()
         record.onFrame(::addLabels)
         record.awaitFrames(PassCostBench.SETTLE_FRAMES)
         assertEquals("30 labels of one font draw at once", 1, draws())
@@ -46,6 +48,8 @@ class WorldTextCostDeviceTest {
     private fun draws(): Int = record.onFrame { it.renderer.renderResources.renderPasses.worldText.draws }
 
     private fun addLabels(engine: Engine) {
+        val scene = checkNotNull(engine.sceneManager.currentScene)
+        scene.getAllComponents<WorldTextComponent>().forEach { it.enabled = false }
         val eye = engine.cameraManager.transform.worldMatrix.getTranslation(Vector3f()).add(0f, ABOVE_METRES, 0f)
         engine.cameraManager.transform = Transform(translation = eye).apply {
             worldMatrix.translationRotateScale(translation, orientation, scale)
@@ -61,7 +65,7 @@ class WorldTextCostDeviceTest {
                     .addComponent(WorldTextComponent(text = TEXT, size = SIZE_METRES)),
             )
         }
-        checkNotNull(engine.sceneManager.currentScene).addChild(labels)
+        scene.addChild(labels)
     }
 
     private companion object {

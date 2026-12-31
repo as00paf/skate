@@ -1,13 +1,14 @@
 package com.pafoid.skate.editor.commands.project
 
-import com.pafoid.skate.editor.commands.ExecuteOnlyCommand
-import com.pafoid.skate.editor.commands.ReportsFailure
+import com.pafoid.skate.editor.commands.Command
+import com.pafoid.skate.editor.operations.OpKind
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.engine.project.Project
 
 class SaveProjectCommand(
     private val projectManager: ProjectManager
-) : ExecuteOnlyCommand, ReportsFailure {
+) : Command {
+    override val opKind: OpKind get() = OpKind.FILE
     override val errorTitleKey = "error.save_project.title"
 
     var backup: Project? = null
@@ -28,6 +29,5 @@ class SaveProjectCommand(
         }
     }
 
-    override fun getDisplayName(): String = "Save Project"
     override fun getTargetName(): String? = backup?.name
 }

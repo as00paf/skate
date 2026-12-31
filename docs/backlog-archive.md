@@ -3030,6 +3030,11 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **GPL-146** `P3` The follow camera hides his hands under the Parkour monkey bars
   - Do: (found in ANI-86, docs/testing/ANI-86.md) under the monkey bars the follow camera comes so close that his hands are often above the view, so the player cannot see what he holds. Find what pulls it in (the bars as an obstacle, or its height), and keep his hands and the next bars in view while he hangs, without changing the camera on the ground.
   - Done when: a test keeps his hands inside the view while he holds and moves along the bars; seen in a window in Parkour.
+- [x] **GPL-102** `P3` Racing: far better driving feel and visuals (use asset store assets), sounds testbed
+  - Do: overhaul car handling and look; this template tests vehicle and tyre sounds.
+  - Done when: driving feels good, visuals upgraded, documented test list.
+  - Human 2026-12-23: arcade with weight; Quaternius Cars with Modular Streets; generated engine loops now; replace the small circuit. Slices: 102a PHY-92, 102b GPL-121 and wiring SMP-63, 102c GPL-122, 102d PHY-93, 102e GPL-123, 102f SCR-75 and AUD-41, 102g REN-146 and GPL-124, 102h SMP-64, 102i SMP-65. Close when all are done.
+  - Deps: PHY-92, GPL-121, SMP-63, GPL-122, PHY-93, GPL-123, SCR-75, AUD-41, REN-146, GPL-124, SMP-64, SMP-65
 
 ## In-game UI — `GUI` (`skate-gameui`)
 
@@ -5999,6 +6004,13 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **TLG-198** `P2` land.sh refuses a commit that silently undoes work already on landing
   - Do: (seen in SMP-83) skate-samples squashed onto a newer landing with an older tree: its commit put tools/cli/build.gradle.kts back to 1G (undoing TLG-197, the fix of a red batch), deleted two files of .issues and reverted seven more, and its check was green. Before it merges, land.sh (a) refuses changes to .issues/ and docs/backlog-archive.md from an agent branch, and (b) refuses when a file's content goes back to what it was before a landing of the last few batches; name the files and the landing, with an option for a wanted revert. Keep land.sh revert and --fix working.
   - Done when: tests in tools/herdr replay the SMP-83 case (commit 45a56085d on 2a503ab2c is an example) and it is refused with the file names; a normal landing and a wanted revert pass.
+- [x] **TLG-199** `P2` A skate command stopped from WSL leaves its Windows program running
+  - Do: twice on 2026-12-30 (seven programs) a 'skate test' started from WSL was cut off (a grep that quit early, then 'timeout 590 skate test ...'). The Linux side ended, but the Windows java behind bin/skate.bat stayed, blocked in a console write nobody reads, for up to an hour, and held the engine install, so 'build.sh dist' failed. 1) The WSL block of the launchers (TLG-150, build.gradle.kts: skate, skate-mcp, skate-editor) ends the Windows program it started when it gets TERM, INT or HUP, or when its output pipe closes: that program tree only, found by its process id, never by name. 2) 'build.sh dist' looks before it builds, not after 3 minutes, whether a program still runs from the install, and the message names its PID, start time and command line.
+  - Done when: 'timeout 5 skate test ...', Ctrl+C and 'skate test ... | head -1' from WSL leave no Windows java behind within a few seconds, exit codes and normal runs are unchanged, a second skate running at the same time is not touched, and build.sh dist fails at once with the PID while a program holds the install.
+- [x] **TLG-200** `P3` herd.sh starts skate-modeler
+  - Do: the human asked for a 3D modeler agent (2026-12-30). Its agent file and the exemptions in dispatch.sh and dispatch_gate.py exist; the lead started it by hand. herd.sh modeler starts it like gamedev (only when named, same engine install and PATH, agent file copied and kept out of git), but in a git worktree of the game repo: ../crashbang-worktrees/modeler on branch models, created from main when missing. A herd restart brings it back when it ran before, if gamedev has that too. Share the code of the gamedev block.
+  - Done when: herd.sh modeler starts it from a clean state and a second run says it is running; tests in herd-setup.test.sh and dispatch.test.sh (the exemption); README line updated.
+  - Deps: TLG-199
 
 ## Quality — `QA` (`skate-qa`)
 
@@ -7025,6 +7037,17 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **CLI-96** `P3` scene.capture takes its input events inline in a batch file, as its help says
   - Do: the help of scene.capture says input takes events "inline as a JSON array", but in a skate batch file an array is refused with "'input' must be a string" (CB-15; repro: {"op":"scene.capture","args":{"scene":"Bluebird","input":[{"frame":10,"action":"cb.steer","value":1}]}}). Accept the array in batch and MCP, for every operation with the same kind of argument.
   - Done when: a test runs that line in a batch, and the help is true for the command line, batch and MCP.
+- [x] **CLI-97** `P1` material.edit on an entity with a linked material says changed but changes nothing
+  - Do: found by skate-modeler (CB-32). In a project: material.assign --kind load --path Assets/Materials/<x>.skmat on an entity, then material.edit --values '{"baseColor":[0.95,0.1,0.1,1]}' on that entity, then scene.capture: the answer is {"changed":true}, the picture keeps the old colour. After material.assign --kind unlink the edit works. Decide by what the editor's Material section does for a linked material: edit the .skmat (and say so in the answer), or refuse with a message that names the file and the two ways out (edit the file with its operation, or unlink). No silent no-op. The same for its undo and for MCP.
+  - Done when: a test covers a linked and an unlinked entity, the answer matches what scene.capture shows, and docs/cli.md says what happens with a linked material.
+- [x] **CLI-98** `P1` component.set with a material field on a linked RenderComponent is lost on save
+  - Do: reproduce first: component.set (and any other operation that writes RenderComponent material fields) on an entity whose material is linked to a .skmat says changed, but the scene saves only the link, so the change is gone after a reload (read in the code by skate-cli during CLI-97, not reproduced). Give it the behaviour of material.edit from CLI-97: write the .skmat, or refuse with the way out. If it does not reproduce, close it with the reason.
+  - Done when: a test sets a material field with component.set on a linked entity and either finds it after save and reload or gets a refusal naming material.edit or unlink; the docs of the operation agree.
+  - Deps: CLI-97
+- [x] **CLI-54** `P3` EDT-264 slice CLI-b: small Command contract
+  - Do: docs/design/EDT-consolidation.md §4.2 slice CLI-b (human 2026-12-21: last, after EDT-d): drop CommandCategory and the marker interfaces for OpKind, one failure channel, one name. Mechanical bulk edit over ~127 command files; the lead warns the area owners first.
+  - Done when: one contract, all command tests green.
+  - Deps: EDT-270
 
 ## Samples & templates — `SMP` (`skate-samples`)
 
@@ -7353,6 +7376,17 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: baselines refreshed, diffs reported.
   - From QA-86: docs/samples.md names deleted tests on about 37 lines ('Checked by ...'); remove those mentions, also for tests that still exist.
   - Deps: SMP-50, REN-141
+- [x] **SMP-64** `P3` Racing 102h: new circuit and look (Quaternius assets)
+  - Do: docs/design/GPL-102.md (approved; human 2026-12-23: arcade with weight, Quaternius Cars with Modular Streets, generated engine loops now, one 900 to 1200 m circuit replaces the small one) slice 102h, wiring in the camera, engine sound and tyre marks. Check the asset licence and that the wheels are separate meshes before importing; report BLOCKED if not.
+  - Done when: the autopilot laps in 40 to 60 s on both backends without a respawn; longest straight reaches 150 km/h; 60 fps at 1080p; runs exported.
+  - Lead: before importing the Quaternius Cars and Modular Streets packs, check the licence on their download pages. An unverified report (github.com/artsaraiva/gridline/issues/6) says some newer Quaternius packs use a licence that limits redistribution; report BLOCKED if these two are not CC0.
+  - Lead, 2026-12-30: licences checked, both packs CC0 (Cars from quaternius.itch.io/lowpoly-cars, Modular Streets from the author's OpenGameArt upload). The rear wheels share one mesh: reuse the two front wheel meshes at the rear, keep Quaternius.
+  - Deps: SMP-63, GPL-122, PHY-93, GPL-123, AUD-41, GPL-124
+- [x] **SMP-65** `P3` Racing 102i: test list and scenarios
+  - Do: docs/design/GPL-102.md (approved; human 2026-12-23: arcade with weight, Quaternius Cars with Modular Streets, generated engine loops now, one 900 to 1200 m circuit replaces the small one) slice 102i: docs/testing/GPL-102.md, sounds on every surface.
+  - Done when: input timelines for straight, corner, drift, jump and gravel are scenario files that pass.
+  - From round 70b: RacingCarFiguresTest is deleted (QA-87), but docs/design/GPL-102.md, docs/testing/GPL-122.md, GPL-135.md and SMP-63.md still name it: fix them and say what still covers the hand brake, the drifts and the 100-0 distance. The Racing template has no scenario files: a launch-and-brake one would cover the car presets.
+  - Deps: SMP-64, SCR-75
 
 ## CrashBang! game (separate repo, built as an engine user) — `CB` (`skate-gamedev`)
 

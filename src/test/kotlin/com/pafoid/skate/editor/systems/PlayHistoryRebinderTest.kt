@@ -16,7 +16,6 @@ class PlayHistoryRebinderTest {
     private abstract class Step : Command {
         override fun execute() = Unit
         override fun undo() = Unit
-        override fun getDisplayName() = "Step"
         override fun getTargetName(): String? = null
     }
 

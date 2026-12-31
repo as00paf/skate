@@ -1,6 +1,5 @@
 package com.pafoid.skate.editor.ui.windows.assets
 
-import com.pafoid.skate.editor.commands.CommandNames
 import com.pafoid.skate.editor.commands.project.SaveFontImportSettingsCommand
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.assets.AssetRegistry
@@ -47,7 +46,7 @@ class FontImportPanelTest {
         assertTrue(panel.apply(font))
         assertFalse(panel.editing.dirty)
         assertEquals(FontImportSettings(64, 12, 2048, FontCharset.ASCII), readFontImportSettings(font))
-        assertEquals("command.SaveFontImportSettingsCommand", CommandNames.key(history.getUndoHistory().single()))
+        assertEquals("command.SaveFontImportSettingsCommand", history.getUndoHistory().single().labelKey)
         val guid = AssetMeta.read(font).orFail().guid
 
         history.undo()

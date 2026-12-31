@@ -101,7 +101,8 @@ timeline started playing. One window session at a time, never beside the GPU or 
 
 Dist (TLG-109): `build.sh dist` runs :installDist and :gameJar on the unit lane through `builder.py dist-install`, then
 moves the worktree's build/install/skate into one stable folder outside every worktree, <dist root>/<worktree name>
-(replaced on each run; a folder that a running skate or skate-mcp holds open fails the job and stays as it was). The
+(replaced on each run; while a skate or skate-mcp still runs from it the job fails before it builds, naming the process:
+TLG-199, install_holders). The
 game jars (build/libs/skate-game*.jar) go into its lib/, beside the engine's jars, where an installed CLI's export
 finds them. It then runs `skate --version` (falling back to `skate help` on a CLI without it) and lists the AI kit the
 install's jars carry (templates/ai/). The result prints the bin paths of skate and skate-mcp. Environment:
@@ -4258,6 +4259,34 @@ def install_dist(worktree: Path, dest: Path) -> None:
     shutil.rmtree(old, ignore_errors=True)
 
 
+def install_holders(dest: Path) -> list[dict]:
+    """The Windows JVMs that run from the install at [dest], [{pid, started, command}]: they hold its jars open, so it
+    cannot be replaced (TLG-199). Empty when Windows cannot be asked: the swap itself still refuses a held folder."""
+    if os.environ.get("SKATE_BUILDER_GRADLE") or not dest.exists():
+        return []
+    path = (windows_path(str(dest)) + "\\").replace("'", "''")
+    ps = ("[Console]::OutputEncoding = [Text.Encoding]::UTF8; "
+          "$own = @(Get-CimInstance Win32_Process -Filter \"name='java.exe' or name='javaw.exe'\" | "
+          "? { $_.CommandLine -and $_.CommandLine.IndexOf('" + path + "', [StringComparison]::OrdinalIgnoreCase) -ge 0 } | "
+          "% { @{ pid = [int64]$_.ProcessId; started = $_.CreationDate.ToString('yyyy-MM-dd HH:mm:ss'); command = $_.CommandLine } }); "
+          "ConvertTo-Json -Compress -InputObject $own")
+    try:
+        r = subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", ps], capture_output=True,
+                           text=True, errors="replace", stdin=subprocess.DEVNULL, timeout=60)
+        found = json.loads(r.stdout.strip() or "[]")
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return []
+    return found if isinstance(found, list) else []
+
+
+def holders_text(dest: Path, holders: list[dict]) -> str:
+    """Why `build.sh dist` did not build: each program that runs from [dest], without its long class path."""
+    lines = [f"  PID {h['pid']}, started {h['started']}: "
+             + re.sub(r'\s+-classpath\s+("[^"]*"|\S+)', "", h["command"]) for h in holders]
+    return "\n".join([f"{dest} is in use, nothing was built. Still running from it:", *lines,
+                      "Wait for it, or stop it by its PID if it is yours, then run build.sh dist again"])
+
+
 def dist_kit(lib: Path) -> list[str]:
     """The AI kit's files (paths under templates/ai/) in the install's engine jars."""
     files: set[str] = set()
@@ -4355,10 +4384,15 @@ def dist_install(job_dir: Path, gradle: list[str], worktree: Path | None = None,
     [create] the fresh install then creates that project (build.sh project)."""
     say = say or (lambda m: print(f"{DIST_TAG} {m}", flush=True))
     wt = worktree or Path.cwd()
+    dest = dist_dir(wt)
+    holders = install_holders(dest)
+    if holders:
+        say(holders_text(dest, holders))
+        write_json(job_dir / "dist.json", {"error": holders_text(dest, holders)})
+        return EXIT_FAILED
     code = subprocess.run(gradle, stdin=subprocess.DEVNULL).returncode
     if code != 0:
         return code
-    dest = dist_dir(wt)
     try:
         install_dist(wt, dest)
     except OSError as e:

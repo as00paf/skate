@@ -43,7 +43,7 @@ class ViewportDrops(private val pointer: ViewportPointer, private val onMissed: 
         val rigged = drawn?.let { listOf(it) + it.ancestors() }
             ?.firstOrNull { skeletonOf(it) != null }
         val target = rigged ?: targetIn(scene) ?: return onMissed()
-        EditorViews.objects.applyAnimation(animation, target)
+        EditorViews.objects.applyAnimation(animation, listOf(target))
     }
 
     private fun targetIn(scene: Scene): GameObject? =

@@ -15,7 +15,6 @@ class RaiseFarPlaneCommand(cameras: List<CameraComponent>, val target: Float = D
 
     override fun execute() = before.forEach { (camera, far) -> camera.farPlane = maxOf(far, target) }
     override fun undo() = before.forEach { (camera, far) -> camera.farPlane = far }
-    override fun getDisplayName(): String = "Raise Draw Distance"
     override fun getTargetName(): String? = before.firstOrNull()?.first?.gameObject?.name
 }
 

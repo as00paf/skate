@@ -5,10 +5,12 @@ import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
+import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.TrailWriterComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.events.AnimationEvent
+import com.pafoid.skate.engine.events.Teleported
 import com.pafoid.skate.engine.physics3d.ColliderShape
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.physics3d.PhysicsHit
@@ -43,8 +45,13 @@ class TrailStampSystemTest {
 
     /** The terrain's ground at y = 0 over |x|, |z| < 8; a [ramp] box over it from x = 2 to 4, 0.5 m up. */
     private val ramp = GameObject("Ramp")
+    private val hull = RigidBody3D()
     private val queries = object : ScenePhysicsQueries {
         override fun raycast(from: Vector3f, to: Vector3f, layerMask: Int, excludeBody: IPhysicsBody3D?): PhysicsHit? {
+            val under = hull.gameObject.takeIf { excludeBody !== hull }
+            if (under != null && HULL_BOTTOM in to.y..from.y) {
+                return PhysicsHit(under, Vector3f(from.x, HULL_BOTTOM, from.z), Vector3f(0f, 1f, 0f), 0f)
+            }
             if (from.x in 2f..4f && from.y >= 0.5f && to.y <= 0.5f) return PhysicsHit(ramp, Vector3f(from.x, 0.5f, from.z), Vector3f(0f, 1f, 0f), 0f)
             if (from.y < 0f || to.y > 0f || kotlin.math.abs(from.x) >= 8f || kotlin.math.abs(from.z) >= 8f) return null
             return PhysicsHit(terrainObject, Vector3f(from.x, 0f, from.z), Vector3f(0f, 1f, 0f), from.y / (from.y - to.y))
@@ -96,6 +103,91 @@ class TrailStampSystemTest {
         assertEquals(0f, depth(3f, 0f), "nothing off the path")
     }
 
+    private fun wheel() = TrailWriterComponent(wheels = true, wheelHalfTrack = 0f, wheelHalfBase = 0f)
+
+    /** Rides to z = -3 at x = -1, runs [putElsewhere], which moves it 2 m on, then rides on from there. */
+    private fun rideWithBreak(sled: GameObject, putElsewhere: () -> Unit) {
+        start(sled)
+        for (i in 0..10) {
+            sled.moveTo(-1f, 0f, -4f + i * 0.1f)
+            manager.update(dt)
+        }
+        putElsewhere()
+        for (i in 0..10) {
+            sled.moveTo(-1f, 0f, -1f + i * 0.1f)
+            manager.update(dt)
+        }
+        assertTrue(depth(-1f, -3.5f) > 0f, "the line before")
+        assertTrue(depth(-1f, -0.5f) > 0f, "the line after")
+    }
+
+    @Test
+    fun `switching a writer off ends its line, however short`() {
+        val sled = mover("Sled", wheel(), Vector3f(-1f, 0f, -4f))
+        rideWithBreak(sled) {
+            sled.isEnabled = false
+            repeat(3) { manager.update(dt) }
+            sled.isEnabled = true
+        }
+        assertEquals(0f, depth(-1f, -2f), "nothing between")
+    }
+
+    @Test
+    fun `switched off and on again between two fixed steps, its line ends too`() {
+        val sled = mover("Sled", wheel(), Vector3f(-1f, 0f, -4f))
+        rideWithBreak(sled) {
+            sled.isEnabled = false
+            sled.isEnabled = true
+        }
+        assertEquals(0f, depth(-1f, -2f), "nothing between")
+    }
+
+    @Test
+    fun `switching off only the component ends the line`() {
+        val sled = mover("Sled", wheel(), Vector3f(-1f, 0f, -4f))
+        rideWithBreak(sled) {
+            sled.requireComponent<TrailWriterComponent>().enabled = false
+            manager.update(dt)
+            sled.requireComponent<TrailWriterComponent>().enabled = true
+        }
+        assertEquals(0f, depth(-1f, -2f), "nothing between")
+    }
+
+    @Test
+    fun `a teleport ends the lines of the writers under the object`() {
+        val sled = GameObject("Sled").addComponent(Transform(Vector3f(-1f, 0f, -4f)))
+        sled.addChild(mover("Groove", wheel(), Vector3f()))
+        rideWithBreak(sled) {
+            sled.moveTo(-1f, 0f, -1f)
+            events.publish(Teleported(sled))
+        }
+        assertEquals(0f, depth(-1f, -2f), "nothing between")
+    }
+
+    @Test
+    fun `an object that a teleport moves every step, as an online player, leaves a line`() {
+        val sled = mover("Sled", wheel(), Vector3f(-1f, 0f, -4f))
+        start(sled)
+        for (i in 0..20) {
+            sled.moveTo(-1f, 0f, -4f + i * 0.2f)
+            events.publish(Teleported(sled))
+            manager.update(dt)
+        }
+        for (z in listOf(-3f, -2f, -1f)) assertTrue(depth(-1f, z) > 0f, "at $z")
+    }
+
+    @Test
+    fun `a wheel under the ground leaves its line below the body that carries it`() {
+        val sled = GameObject("Sled").addComponent(Transform(Vector3f(-1f, 0f, -4f))).addComponent(hull)
+        sled.addChild(mover("Groove", wheel(), Vector3f(0f, -0.08f, 0f)))
+        start(sled)
+        for (i in 0..10) {
+            sled.moveTo(-1f, 0f, -4f + i * 0.1f)
+            manager.update(dt)
+        }
+        assertTrue(depth(-1f, -3.5f) > 0f)
+    }
+
     @Test
     fun `nothing is pressed until the fixed step runs`() {
         val walker = mover("Walker", TrailWriterComponent(feet = true), Vector3f(0f, 0f, 0f))
@@ -144,5 +236,10 @@ class TrailStampSystemTest {
         manager.update(dt)
         assertTrue(depth(0f, -5.5f) > depth(0f, -4f), "a crater along the fall")
         assertTrue(depth(0f, -5.5f) > 0.02f, "deep: most of sand's 4 cm")
+    }
+
+    private companion object {
+        /** Where a ray from above meets the sled's own body. */
+        const val HULL_BOTTOM = 0.02f
     }
 }

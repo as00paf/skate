@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.animation.MotionWarp
 import com.pafoid.skate.engine.animation.WarpLimits
 import com.pafoid.skate.engine.animation.WarpPoint
 import com.pafoid.skate.engine.animation.WarpWindow
+import com.pafoid.skate.engine.animation.hold.HandShape
 import com.pafoid.skate.engine.animation.retarget.HumanoidBone
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.ecs.GameObject
@@ -13,6 +14,7 @@ import com.pafoid.skate.engine.physics3d.ColliderShape
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
 import kotlinx.serialization.Serializable
+import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import kotlin.math.PI
@@ -87,7 +89,24 @@ class LedgeHold(
 }
 
 /** Names of the `IkPreset.PARKOUR` chains, see [TraversalGoals]. */
-class TraversalGoal(val name: String, val position: Vector3f, val weight: Float)
+class TraversalGoal(
+    val name: String,
+    val position: Vector3f,
+    val weight: Float,
+    /** Null: as the clip turns the hand or foot. */
+    val rotation: Quaternionf? = null,
+    /** The elbow or knee bends toward it; null: as in the clip. */
+    val bend: Vector3f? = null,
+    /** Null: the fingers stay as in the clip. */
+    val handShape: HandShape? = null,
+) {
+    /** From the space of a character at [world]. */
+    fun inWorld(world: Matrix4f) = TraversalGoal(
+        name, world.transformPosition(Vector3f(position)), weight,
+        rotation?.let { world.getUnnormalizedRotation(Quaternionf()).normalize().mul(it) },
+        bend?.let { world.transformPosition(Vector3f(it)) }, handShape,
+    )
+}
 
 /** Places goals on the wall facing [normal]: a ray into it, at most [depth] long. */
 class WallProbe(

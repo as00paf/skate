@@ -75,8 +75,6 @@ class AddComponentCommand(
         replacedComponent?.let { attach(it, replacedIndex) }
     }
 
-    override fun getDisplayName(): String = "Add Component"
-
     override fun getTargetName(): String = gameObject.name
 
 }

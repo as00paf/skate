@@ -28,11 +28,27 @@ import java.nio.ByteOrder
 
 const val ANIMATION_IMPORT_FLAGS = aiProcess_Triangulate or aiProcess_JoinIdenticalVertices or aiProcess_LimitBoneWeights
 
-/** Controllers refer to clips by this name. `Board@Ollie.glb`, one action exported from a `.blend`, is the clip `Ollie`. */
+/**
+ * Controllers refer to the only clip of a file by this name. `Board@Ollie.glb`, one action exported from a `.blend`, is
+ * the clip `Ollie`.
+ * The clips of a file with several keep the names it gives them.
+ */
 fun clipName(path: String): String {
     val base = path.substringAfterLast('/').substringAfterLast('\\').substringBeforeLast('.')
     return base.substringAfter('@').ifEmpty { base }
 }
+
+internal fun clipNames(path: String, inFile: List<String>): List<String> {
+    if (inFile.size == 1) return listOf(clipName(path))
+    val used = HashSet<String>()
+    return inFile.map { given ->
+        val base = given.trim().ifEmpty { clipName(path) }
+        generateSequence(1) { it + 1 }.map { if (it == 1) base else "$base $it" }.first(used::add)
+    }
+}
+
+/** The clip called [name], else the first one: a file with a single clip needs no name. */
+fun List<Animation>.named(name: String): Animation = firstOrNull { it.name == name } ?: first()
 
 private fun basisOf(m: AIMatrix4x4) =
     Matrix3f(m.a1(), m.b1(), m.c1(), m.a2(), m.b2(), m.c2(), m.a3(), m.b3(), m.c3())
@@ -62,20 +78,20 @@ class AnimationLoader {
 
     /** Every clip of [scene], which stays the caller's to release; throws when it has none. */
     fun fromScene(scene: AIScene, path: String): List<Animation> {
-        val animations = mutableListOf<Animation>()
         val sceneAnimations = scene.mAnimations() ?: throw Error("No animation found in animation file")
+        val inFile = List(scene.mNumAnimations()) { AIAnimation.create(sceneAnimations.get(it)) }
+        val names = clipNames(path, inFile.map { it.mName().dataString() })
 
         val metres = metresPerUnit(scene, path)
         val rests = if (AssimpLoader.isGltf(path)) nodeRests(scene.mRootNode()) else emptyMap()
-        for (i in 0 until scene.mNumAnimations()) {
-            val aiAnim = AIAnimation.create(sceneAnimations.get(i))
-            animations.add(processAnimation(path, aiAnim, HipsRest.of(scene, aiAnim), metres, rests))
+        return inFile.zip(names) { clip, name ->
+            processAnimation(name, path, clip, HipsRest.of(scene, clip), metres, rests)
         }
-
-        return animations
     }
 
+    @Suppress("LongParameterList")
     private fun processAnimation(
+        name: String,
         filePath: String,
         aiAnim: AIAnimation,
         hipsRest: HipsRest,
@@ -116,7 +132,7 @@ class AnimationLoader {
 
         val seconds = aiAnim.mDuration().toFloat() / ticksPerSecond
         return Animation(
-            clipName(filePath), channels, seconds, filePath,
+            name, channels, seconds, filePath,
             rootOffsets = rootOffsets, rootOffsetsBone = rootOffsetsBone,
         )
     }

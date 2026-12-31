@@ -52,6 +52,5 @@ class RerollTerrainCommand(
         terrain.asset.takeIf { it.isNotBlank() }?.let(invalidate)
     }
 
-    override fun getDisplayName(): String = if (discardEdits) "Discard Terrain Edits and Reroll" else "Reroll Terrain"
     override fun getTargetName(): String? = terrain.gameObject?.name
 }

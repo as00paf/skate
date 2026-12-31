@@ -106,7 +106,10 @@ class ImGuiLayer(
 
     private val windowRegistry = WindowRegistry(engine, editor, projectManager)
     private val windowManager =
-        WindowManager(stringManager, windowRegistry, engine.eventSystem, editor.deleteConfirmation, editor.deleteFiles)
+        WindowManager(
+            stringManager, windowRegistry, engine.eventSystem,
+            editor.deleteConfirmation, editor.deleteFiles, editor.animationChoice,
+        )
 
     private val maximize = MaximizeDriver(
         windowOf = { windowRegistry.getWindow(it) },

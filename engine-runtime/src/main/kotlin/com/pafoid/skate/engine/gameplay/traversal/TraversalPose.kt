@@ -28,6 +28,7 @@ object TraversalPose {
             c.state == TraversalState.VAULT && plan != null && vault != null ->
                 along(vault, c.time, footOffset + landingCrouch(plan, c, clip))
             c.state == TraversalState.CLIMB_UP && climb != null -> along(climb, c.time, footOffset)
+            c.state == TraversalState.POLE -> ALL.copy(lean = c.climbHold?.pole?.lean ?: 0f)
             c.state == TraversalState.BARS -> RootAxes(place = underBar(c, clip))
             c.state == TraversalState.SWING -> {
                 val lean = -(c.barHold?.angle ?: 0f)
@@ -70,7 +71,7 @@ object TraversalPose {
 
     /** Whether the move repeats [clip] for as long as it lasts. */
     fun loops(state: TraversalState): Boolean =
-        state == TraversalState.WALL_CLIMB || state == TraversalState.LADDER || state == TraversalState.SHIMMY
+        state in LOOPS
 
     /** Seconds into [clip] for the current move; NaN lets the clip play on by itself. */
     fun clipTime(c: TraversalComponent, clip: MoveClip): Float {
@@ -80,8 +81,9 @@ object TraversalPose {
             TraversalState.VAULT -> c.plan?.let { along(c.time / it.duration, clip, clip.part(c.state)) } ?: Float.NaN
             TraversalState.GRAB, TraversalState.CLIMB_UP ->
                 c.path?.let { along(c.time / it.duration, clip, it.part ?: clip.part(c.state)) } ?: Float.NaN
-            TraversalState.WALL_CLIMB, TraversalState.LADDER, TraversalState.BARS, TraversalState.SWING ->
-                wrapped(c.time, clip)
+            TraversalState.WALL_CLIMB, TraversalState.LADDER, TraversalState.POLE, TraversalState.BARS,
+            TraversalState.SWING,
+            -> wrapped(c.time, clip)
             TraversalState.SHIMMY -> {
                 val cycle = abs(clip.sideTravel)
                 if (cycle < MIN_CYCLE) Float.NaN else wrapped(c.time / cycle * clip.duration, clip)
@@ -98,6 +100,9 @@ object TraversalPose {
     private fun held(time: Float, clip: MoveClip) = time.coerceIn(0f, (clip.duration - END_MARGIN).coerceAtLeast(0f))
 
     private fun wrapped(time: Float, clip: MoveClip) = time - floor(time / clip.duration) * clip.duration
+
+    private val LOOPS =
+        setOf(TraversalState.WALL_CLIMB, TraversalState.LADDER, TraversalState.POLE, TraversalState.SHIMMY)
 
     private const val END_MARGIN = 1e-3f
 

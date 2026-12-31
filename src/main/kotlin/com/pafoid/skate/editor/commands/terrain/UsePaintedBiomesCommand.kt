@@ -28,6 +28,5 @@ class UsePaintedBiomesCommand(
         save(terrain)
     }
 
-    override fun getDisplayName(): String = "Use Painted Biomes"
     override fun getTargetName(): String? = terrain.gameObject?.name
 }

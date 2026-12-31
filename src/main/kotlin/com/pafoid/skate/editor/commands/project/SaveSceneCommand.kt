@@ -1,7 +1,7 @@
 package com.pafoid.skate.editor.commands.project
 
-import com.pafoid.skate.editor.commands.ExecuteOnlyCommand
-import com.pafoid.skate.editor.commands.ReportsFailure
+import com.pafoid.skate.editor.commands.Command
+import com.pafoid.skate.editor.operations.OpKind
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.terrain.TerrainSettingsSave
 import com.pafoid.skate.engine.assets.project.ProjectLayout
@@ -13,7 +13,8 @@ class SaveSceneCommand(
     private val projectManager: ProjectManager,
     private val sceneManager: SceneManager,
     private val terrainSave: TerrainSettingsSave = TerrainSettingsSave(),
-) : ExecuteOnlyCommand, ReportsFailure {
+) : Command {
+    override val opKind: OpKind get() = OpKind.FILE
     override val errorTitleKey = "error.save_scene.title"
     private var failure: String? = null
 
@@ -47,6 +48,5 @@ class SaveSceneCommand(
 
     override fun undo() = Unit
 
-    override fun getDisplayName(): String = "Save Scene"
     override fun getTargetName(): String? = scene.name
 }

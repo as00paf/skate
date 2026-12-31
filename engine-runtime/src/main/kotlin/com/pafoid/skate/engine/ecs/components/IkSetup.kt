@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.ecs.components
 
+import com.pafoid.skate.engine.animation.hold.HandShape
 import com.pafoid.skate.engine.animation.retarget.HumanoidBone
 import kotlinx.serialization.Contextual
 import kotlinx.serialization.Serializable
@@ -19,8 +20,8 @@ enum class IkChainKind {
 }
 
 /**
- * Bones come from humanoid [slots], or [boneNames] for other rigs. The gameplay [goal] wins when set, else the object
- * named [target], searched in the character's hierarchy first, then the scene.
+ * Bones come from humanoid [slots], or [boneNames] for other rigs. The gameplay [goal] wins when set, else the nearest
+ * object named [target]: under the character, then under its parent, and so on up to the whole scene.
  */
 @Serializable
 data class IkChainDef(
@@ -54,7 +55,13 @@ data class IkChainDef(
     val enabled: Boolean = true,
 )
 
-class IkGoal(val position: Vector3f = Vector3f(), var rotation: Quaternionf? = null, var weight: Float = 1f)
+class IkGoal(val position: Vector3f = Vector3f(), var rotation: Quaternionf? = null, var weight: Float = 1f) {
+    /** LIMB: the elbow or knee bends toward this point; null: as the chain's own pole says. */
+    var pole: Vector3f? = null
+
+    /** An arm: how the hand closes; null: as in the clip. */
+    var handShape: HandShape? = null
+}
 
 /** Gameplay sets named goals (board sockets, rail grabs, the landing point) without knowing the chains. */
 @Serializable
@@ -73,11 +80,15 @@ data class IkSetup(
     @Transient
     var preview: Boolean = false
 
-    fun setGoal(name: String, position: Vector3f, rotation: Quaternionf? = null, weight: Float = 1f) {
+    /** The goal, without a [IkGoal.pole] or a [IkGoal.handShape]: set those on it. */
+    fun setGoal(name: String, position: Vector3f, rotation: Quaternionf? = null, weight: Float = 1f): IkGoal {
         val goal = goals.getOrPut(name) { IkGoal() }
         goal.position.set(position)
         goal.rotation = rotation?.let { Quaternionf(it) }
         goal.weight = weight
+        goal.pole = null
+        goal.handShape = null
+        return goal
     }
 
     /** Its chains go back to their target object, or blend out. */

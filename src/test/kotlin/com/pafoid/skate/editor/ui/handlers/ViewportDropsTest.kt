@@ -79,7 +79,7 @@ class ViewportDropsTest {
 
         drops.animation(scene, clip)
 
-        verify(exactly = 1) { objects.applyAnimation(clip, body) }
+        verify(exactly = 1) { objects.applyAnimation(clip, listOf(body)) }
     }
 
     @Test

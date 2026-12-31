@@ -17,27 +17,26 @@ class CompositeCommandTest {
     private fun step(name: String) = object : Command {
         override fun execute() { log += "do $name" }
         override fun undo() { log += "undo $name" }
-        override fun getDisplayName() = name
         override fun getTargetName() = name
     }
 
     @Test
     fun Composite_RunsInOrderAndUndoesInReverse() {
-        val cmd = CompositeCommand("k", "n", listOf({ step("a") }, { step("b") }))
+        val cmd = CompositeCommand("k", listOf({ step("a") }, { step("b") }))
         cmd.execute()
         cmd.undo()
         cmd.execute()
         assertEquals(listOf("do a", "do b", "undo b", "undo a", "do a", "do b"), log)
-        assertEquals(listOf<Any>(2), cmd.displayNameArgs)
+        assertEquals(listOf<Any>(2), cmd.labelArgs)
     }
 
     @Test
     fun Composite_SkipsNullStepsAndFailsWhenNothingRan() {
-        val cmd = CompositeCommand("k", "n", listOf({ null }, { step("b") }))
+        val cmd = CompositeCommand("k", listOf({ null }, { step("b") }))
         cmd.execute()
         assertEquals(1, cmd.commands.size)
         assertTrue(cmd.wasSuccessful())
-        val empty = CompositeCommand("k", "n", listOf({ null }))
+        val empty = CompositeCommand("k", listOf({ null }))
         empty.execute()
         assertFalse(empty.wasSuccessful())
         val undo = UndoRedoManager(EventSystem(mockk(relaxed = true)), mockk(relaxed = true))
@@ -53,7 +52,8 @@ class CompositeCommandTest {
         val c = GameObject("C").also { scene.addChild(it) }
         val target = GameObject("T").also { scene.addChild(it) }
         val undo = UndoRedoManager(EventSystem(mockk(relaxed = true)), mockk(relaxed = true))
-        undo.executeCommand(CompositeCommand("k", "n", listOf(a, b, c).map { go -> { ReparentGameObjectCommand(go, target, scene) } }, scene))
+        val steps = listOf(a, b, c).map { go -> { ReparentGameObjectCommand(go, target, scene) } }
+        undo.executeCommand(CompositeCommand("k", steps, scene))
         assertEquals(listOf("A", "B", "C"), target.children.map { it.name })
         assertEquals(1, undo.getUndoCount())
         undo.undo()
@@ -68,7 +68,7 @@ class CompositeCommandTest {
         val a = GameObject("A").also { scene.addChild(it) }
         val b = GameObject("B").also { scene.addChild(it) }
         scene.setSelection(listOf(a))
-        val cmd = CompositeCommand("k", "n", listOf({ step("x") }), scene, selectAfter = { listOf(a, b) })
+        val cmd = CompositeCommand("k", listOf({ step("x") }), scene, selectAfter = { listOf(a, b) })
         cmd.execute()
         assertEquals(listOf(a, b), scene.selectedGameObjects)
         cmd.undo()

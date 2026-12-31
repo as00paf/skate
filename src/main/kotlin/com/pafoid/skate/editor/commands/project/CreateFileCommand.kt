@@ -1,7 +1,7 @@
 package com.pafoid.skate.editor.commands.project
 
 import com.pafoid.skate.editor.commands.ChangesProjectFiles
-import com.pafoid.skate.editor.commands.ExecutionTrackedCommand
+import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.engine.core.LoggerService
 import java.io.File
 
@@ -11,7 +11,7 @@ class CreateFileCommand(
     private val logger: LoggerService,
     private val content: String? = null,
     private val write: (File, String) -> Unit = { f, text -> f.writeText(text) },
-) : ExecutionTrackedCommand, ChangesProjectFiles {
+) : Command, ChangesProjectFiles {
 
     private val file = File(filePath)
     private var wasCreated = false
@@ -130,6 +130,7 @@ class CreateFileCommand(
 
     override fun getFailureReason(): String? = failureReason
 
-    override fun getDisplayName(): String = "Create ${if (isDirectory) "Folder" else "File"} ${file.name}"
+    override val labelKey: String get() = "command.CreateFileCommand." + if (isDirectory) "folder" else "file"
+    override val labelArgs: List<Any> get() = listOf(file.name)
     override fun getTargetName(): String? = file.name
 }

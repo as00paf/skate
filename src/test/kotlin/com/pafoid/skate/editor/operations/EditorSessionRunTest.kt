@@ -1,7 +1,6 @@
 package com.pafoid.skate.editor.operations
 
-import com.pafoid.skate.editor.commands.ExecutionTrackedCommand
-import com.pafoid.skate.editor.commands.ReportsFailure
+import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.events.EditorError
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.UndoRedoManager
@@ -32,19 +31,17 @@ class EditorSessionRunTest {
     private class Tracked(
         private val ok: Boolean,
         override val errorTitleKey: String = "error.test.title",
-    ) : ReportsFailure {
+    ) : Command {
         override fun execute() = Unit
         override fun undo() = Unit
-        override fun getDisplayName() = "Tracked"
         override fun getTargetName(): String? = null
         override fun wasSuccessful() = ok
         override fun getFailureReason() = if (ok) null else "the disk is full"
     }
 
-    private class Plain(private val ok: Boolean) : ExecutionTrackedCommand {
+    private class Plain(private val ok: Boolean) : Command {
         override fun execute() = Unit
         override fun undo() = Unit
-        override fun getDisplayName() = "Plain"
         override fun getTargetName(): String? = null
         override fun wasSuccessful() = ok
         override fun getFailureReason() = if (ok) null else "no such entity"

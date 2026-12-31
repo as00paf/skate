@@ -1,8 +1,8 @@
 package com.pafoid.skate.editor.commands.animation
 
 import com.pafoid.skate.editor.animation.controllereditor.ControllerDocument
-import com.pafoid.skate.editor.commands.ExecuteOnlyCommand
-import com.pafoid.skate.editor.commands.ReportsFailure
+import com.pafoid.skate.editor.commands.Command
+import com.pafoid.skate.editor.operations.OpKind
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
@@ -10,7 +10,9 @@ import java.nio.file.StandardCopyOption
 class SaveControllerCommand(
     private val document: ControllerDocument,
     private val projectRoot: File? = null,
-) : ExecuteOnlyCommand, ReportsFailure {
+) : Command {
+    override val opKind: OpKind get() = OpKind.FILE
+
     private var failure: String? = null
 
     override fun execute() {
@@ -30,7 +32,6 @@ class SaveControllerCommand(
     override fun wasSuccessful(): Boolean = failure == null
     override fun getFailureReason(): String? = failure
     override val errorTitleKey: String get() = "error.animator_window.save_failed"
-    override fun getDisplayName(): String = "Save Animator Controller"
     override fun getTargetName(): String = document.displayName
 
     companion object {

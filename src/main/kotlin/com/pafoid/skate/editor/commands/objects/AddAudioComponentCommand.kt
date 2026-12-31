@@ -49,6 +49,5 @@ class AddAudioComponentCommand(
         }
     }
 
-    override fun getDisplayName(): String = "Add Audio Component"
     override fun getTargetName(): String? = gameObject.name
 }

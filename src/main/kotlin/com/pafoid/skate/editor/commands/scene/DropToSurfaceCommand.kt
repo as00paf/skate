@@ -25,7 +25,6 @@ class DropToSurfaceCommand private constructor(
     override fun execute() = moves.execute()
     override fun undo() = moves.undo()
     override fun editedFields() = moves.editedFields()
-    override fun getDisplayName(): String = "Drop to Surface"
     override fun getTargetName(): String? = moves.getTargetName()
 
     companion object {

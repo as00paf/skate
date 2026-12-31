@@ -22,6 +22,5 @@ class AddCityCommand(
         scene.isDirty = true
     }
 
-    override fun getDisplayName(): String = "Add City"
     override fun getTargetName(): String = city.name
 }

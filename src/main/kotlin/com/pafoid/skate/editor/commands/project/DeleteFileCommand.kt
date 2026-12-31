@@ -1,7 +1,7 @@
 package com.pafoid.skate.editor.commands.project
 
 import com.pafoid.skate.editor.commands.ChangesProjectFiles
-import com.pafoid.skate.editor.commands.ExecutionTrackedCommand
+import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.assets.attribution.AttributionLedger
 import com.pafoid.skate.engine.assets.attribution.LedgerEntry
@@ -13,7 +13,7 @@ class DeleteFileCommand(
     private val filePath: String,
     private val logger: LoggerService,
     private val registry: AssetRegistry? = null,
-) : ExecutionTrackedCommand, ChangesProjectFiles {
+) : Command, ChangesProjectFiles {
 
     private var tempFile: File? = null
     private val originalFile = File(filePath)
@@ -91,6 +91,5 @@ class DeleteFileCommand(
 
     override fun getFailureReason(): String? = failureReason
 
-    override fun getDisplayName(): String = "Delete ${originalFile.name}"
     override fun getTargetName(): String? = originalFile.name
 }

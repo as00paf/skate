@@ -51,7 +51,7 @@ Resets every field of a component to its default
 
 ### `component.set` (edit)
 
-Sets component fields; each value is decoded as the scene file stores it
+Sets component fields; each value is decoded as the scene file stores it. Refused for the material of a RenderComponent linked to a .skmat file (materialPath), which the scene does not save: material.edit changes the file, material.assign with kind unlink frees the entity
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
@@ -142,7 +142,7 @@ Lists the editor's actions (what editor.action runs): id, label and label key, i
 
 ### `editor.inspector.set` (edit)
 
-Sets fields of a component of the selected objects, as the inspector does: the primary object's component and the same component on the other selected objects, in one undo step. Values as entity.get shows them; Transform takes translation, rotation (Euler degrees) and scale as x,y,z
+Sets fields of a component of the selected objects, as the inspector does: the primary object's component and the same component on the other selected objects, in one undo step. Values as entity.get shows them; Transform takes translation, rotation (Euler degrees) and scale as x,y,z. Refuses the material of a RenderComponent linked to a .skmat file, as component.set does
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
@@ -422,7 +422,7 @@ Creates, removes, loads, links or unlinks an entity's material override
 
 ### `material.edit` (edit)
 
-Sets values of an entity's material override (colour, PBR factors, alpha, textures by path)
+Sets values of an entity's material override (colour, PBR factors, alpha, textures by path). A linked material is edited in its .skmat file, for every entity linked to it: the file is written at once, the answer names it and undo restores it. Refused when linked to an engine material: material.save with 'path' links a project copy, material.assign with kind unlink edits this entity alone
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|

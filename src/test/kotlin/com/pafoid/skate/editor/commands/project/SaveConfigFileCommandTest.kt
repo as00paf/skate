@@ -1,6 +1,5 @@
 package com.pafoid.skate.editor.commands.project
 
-import com.pafoid.skate.editor.commands.ReportsFailure
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -43,7 +42,7 @@ class SaveConfigFileCommandTest {
         command.execute()
 
         assertFalse(command.wasSuccessful())
-        assertTrue((command as ReportsFailure).errorTitleKey == "error.save_config.title")
+        assertTrue(command.errorTitleKey == "error.save_config.title")
         assertNotNull(command.getFailureReason())
         command.undo() // nothing to undo
         assertTrue(notAFile.isDirectory)

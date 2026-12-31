@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.gameplay.traversal
 
+import com.pafoid.skate.engine.animation.MotionWarp
 import com.pafoid.skate.engine.ecs.components.Range
 import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import kotlinx.serialization.Serializable
@@ -33,11 +34,17 @@ object TraversalLook {
             plan != null -> out.set(plan.landing).add(0f, t.eyeHeight - t.dropAhead, 0f)
             hold != null -> hold.point(out)
             bar != null -> out.set(bar.hands).fma(t.distance / 2f, bar.along)
-            climb != null -> out.set(climb.feet).add(0f, c.climbTuning.handHeight + t.climbLookUp, 0f)
+            climb != null -> out.set(climb.feet).add(0f, climbLook(c, climb), 0f)
                 .fma(-c.climbTuning.wallGap, climb.normal)
             !c.active && reading.move != TraversalMove.NONE && reading.edge.distance(feet) <= t.distance ->
                 out.set(reading.edge)
             else -> out.set(feet).fma(t.distance, forward).add(0f, t.eyeHeight - t.dropAhead, 0f)
         }
+    }
+
+    /** Over the feet: up the climb, or down past the feet in a slide. */
+    private fun climbLook(c: TraversalComponent, climb: ClimbHold): Float {
+        val up = c.climbTuning.handHeight + c.headLook.climbLookUp
+        return up * (1f - MotionWarp.ease(climb.pole?.slide ?: 0f))
     }
 }

@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.ecs.components.IkSetup
 import com.pafoid.skate.engine.ecs.components.IkTarget
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.systems.findIkTarget
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
 import com.pafoid.skate.engine.utils.Ray
@@ -70,15 +71,20 @@ private fun position(go: GameObject): Vector3f =
 fun tripod(origin: Vector3f, rotation: Quaternionf, length: Float): List<EditorVisuals.Segment> =
     AXES.map { axis -> EditorVisuals.Segment(Vector3f(origin), rotation.transform(Vector3f(axis)).mul(length).add(origin)) }
 
+private fun charactersIn(root: GameObject): List<GameObject> =
+    root.children.flatMap { child ->
+        listOfNotNull(child.takeIf { it.getComponent<IkSetup>() != null }) + charactersIn(child)
+    }
+
 fun chainsDrivenBy(scene: Scene, target: GameObject): List<List<EditorVisuals.Segment>> {
-    val owner = generateSequence(target.parent) { it.parent }.firstOrNull { it.getComponent<IkSetup>() != null }
-    val characters = if (owner != null) listOf(owner) else scene.children.filter { it.getComponent<IkSetup>() != null }
     val targetPos = position(target)
-    return characters.flatMap { character ->
+    return charactersIn(scene).flatMap { character ->
         val setup = character.getComponent<IkSetup>() ?: return@flatMap emptyList()
         val pose = character.getComponent<SkeletonComponent>()?.pose ?: return@flatMap emptyList()
         val world = character.getComponent<Transform>()?.worldMatrix ?: return@flatMap emptyList()
-        setup.chains.filter { it.target == target.name }.mapNotNull { def ->
+        val driven = setup.chains
+            .filter { it.target == target.name && findIkTarget(character, it.target)?.target === target }
+        driven.mapNotNull { def ->
             val bones = IkChains.resolve(def, pose.skeleton) as? ResolvedChain.Bones ?: return@mapNotNull null
             val points = bones.names.mapNotNull { name ->
                 val index = pose.skeleton.getBoneByName(name)?.index ?: return@mapNotNull null

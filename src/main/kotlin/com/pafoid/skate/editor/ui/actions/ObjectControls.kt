@@ -63,7 +63,9 @@ interface ObjectControls {
 
     fun dropSound(path: String, target: GameObject) = Unit
 
-    fun applyAnimation(animation: Animation, target: GameObject) = Unit
+    fun applyAnimation(animation: Animation, targets: List<GameObject>) = Unit
+
+    fun applyClip(clip: Animation, targets: List<GameObject>, skipMissingBones: Boolean) = Unit
 
     object None : ObjectControls
 }

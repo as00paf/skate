@@ -561,14 +561,28 @@ for ((launcher, module) in launchers) {
     }
 }
 val wslDelegate = layout.projectDirectory.file("src/launcher/wsl-delegate.sh")
+val wslRunStart = layout.projectDirectory.file("src/launcher/wsl-run-start.bat")
+val wslRunEnd = layout.projectDirectory.file("src/launcher/wsl-run-end.bat")
+
+fun withWslRun(bat: String, start: String, end: String): String {
+    val lines = bat.lines().toMutableList()
+    val options = lines.indexOfFirst { it.startsWith("set DEFAULT_JVM_OPTS=") }
+    val java = lines.indexOfFirst { it.startsWith("\"%JAVA_EXE%\" %DEFAULT_JVM_OPTS%") }
+    check(options in 0 until java) { "The Windows start script has no DEFAULT_JVM_OPTS line before its java line" }
+    lines.addAll(java + 1, end.trim().lines())
+    lines.addAll(options + 1, start.trim().lines())
+    return lines.joinToString("\r\n")
+}
 tasks.withType<CreateStartScripts>().configureEach {
-    inputs.file(wslDelegate)
+    inputs.files(wslDelegate, wslRunStart, wslRunEnd)
     val preamble = wslDelegate.asFile
     doLast {
         val script = File(outputDir, checkNotNull(applicationName) { "The start scripts of $name have no application name" })
         val text = script.readText()
         val firstLine = text.indexOf('\n') + 1
         script.writeText(text.substring(0, firstLine) + preamble.readText().replace("\r\n", "\n") + text.substring(firstLine))
+        val bat = File(outputDir, "$applicationName.bat")
+        bat.writeText(withWslRun(bat.readText(), wslRunStart.asFile.readText(), wslRunEnd.asFile.readText()))
     }
 }
 distributions.named("main") {

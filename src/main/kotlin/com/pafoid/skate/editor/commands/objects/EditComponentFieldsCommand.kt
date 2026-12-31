@@ -32,7 +32,8 @@ class EditComponentFieldsCommand(
 
     override fun editedFields(): List<EditedField> = changes.keys.map { EditedField(component, it) }
 
-    override fun getDisplayName(): String = "Edit ${component.javaClass.simpleName} ${changes.keys.joinToString { it.name }}"
+    override val labelArgs: List<Any>
+        get() = listOf(component.javaClass.simpleName, changes.keys.joinToString { it.name })
     override fun getTargetName(): String? = component.gameObject?.name ?: component.name
 }
 
@@ -59,6 +60,6 @@ class ResetComponentCommand(component: Component) : Command, EditsComponentField
 
     override fun editedFields(): List<EditedField> = changes.keys.map { EditedField(component, it) }
 
-    override fun getDisplayName(): String = "Reset ${component.javaClass.simpleName}"
+    override val labelArgs: List<Any> get() = listOf(component.javaClass.simpleName)
     override fun getTargetName(): String? = component.gameObject?.name ?: component.name
 }

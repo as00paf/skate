@@ -1,8 +1,8 @@
 package com.pafoid.skate.editor.commands.project
 
+import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.commands.DropsRedo
-import com.pafoid.skate.editor.commands.ExecuteOnlyCommand
-import com.pafoid.skate.editor.commands.ReportsFailure
+import com.pafoid.skate.editor.operations.OpKind
 import com.pafoid.skate.editor.project.NewProject
 import com.pafoid.skate.editor.systems.PreparedProject
 import com.pafoid.skate.editor.systems.ProjectManager
@@ -13,7 +13,8 @@ class CreateProjectCommand(
     private val projectManager: ProjectManager,
     private val preparedDir: File? = null,
     private val prepared: PreparedProject? = null,
-) : ExecuteOnlyCommand, DropsRedo, ReportsFailure {
+) : Command, DropsRedo {
+    override val opKind: OpKind get() = OpKind.FILE
     override val errorTitleKey = "error.create_project.title"
 
     private var executeSucceeded = false
@@ -28,7 +29,6 @@ class CreateProjectCommand(
 
     override fun undo() = Unit
 
-    override fun getDisplayName(): String = "Create Project"
     override fun getTargetName(): String = event.name
 
     override fun wasSuccessful(): Boolean = executeSucceeded

@@ -11,6 +11,7 @@ import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.operations.MaterialOps
 import com.pafoid.skate.editor.operations.OpResult
 import com.pafoid.skate.editor.operations.runInEditor
+import com.pafoid.skate.editor.operations.withValues
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.render.material.MaterialAsset
@@ -53,21 +54,7 @@ class MaterialFileDraft {
         state = savedState
     }
 
-    fun text(): String {
-        val base = asset ?: MaterialAsset()
-        val values = MaterialAsset.from(state.validated().toMaterial(), name)
-        return base.copy(
-            name = name,
-            params = values.params,
-            textures = values.textures,
-            doubleSided = values.doubleSided,
-            alphaMode = values.alphaMode,
-            alphaCutoff = values.alphaCutoff,
-            shader = values.shader,
-            surface = values.surface,
-            version = MaterialAsset.CURRENT_VERSION,
-        ).toJson()
-    }
+    fun text(): String = (asset ?: MaterialAsset()).withValues(state, name).toJson()
 
     fun applied() {
         savedName = name

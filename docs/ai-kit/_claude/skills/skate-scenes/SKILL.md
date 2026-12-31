@@ -95,7 +95,10 @@ id, `Snowball`) places a linked instance in a scene; a project prefab comes befo
   skate op material.edit . --scene MainScene --entity Level/Ramp --values '{"baseColor": [0.9, 0.4, 0.1, 1], "roughness": 0.7}'
   ```
 
-  `material.save` writes the override to a `.skmat` file other entities can `link`.
+  `material.save` writes the override to a `.skmat` file other entities can `link`. On a linked entity
+  `material.edit` changes that file, so every entity linked to it changes too, and the answer names the `file`. To
+  change one entity alone, run `material.assign` with `--kind unlink` first. `component.set` refuses the `material` of
+  a linked entity, because the scene saves only the link.
 - Lights: `entity.createLight` with `DIRECTIONAL`, `POINT` or `SPOT`, then `entity.transform`, then
   `component.set` on the light component (`PointLightComponent`...) for `color`, `intensity` and fall-off.
 - Sun, ambient light and time of day are scene values: `environment.set --property timeOfDay --value 17.5` (hours, 0 to 24).
@@ -122,6 +125,18 @@ the character the player controls. `entity.createUi --kind SKILL_TREE` and `--ki
   `references/components.md`.
 - Characters that walk on their own (AI, nav agents) need a baked floor: add a `NavigationComponent` to an entity,
   then `navigation.bake --scene MainScene`. Bake again after you move level geometry.
+
+## Trails in sand and snow
+
+- The ground: a terrain layer whose surface is sand, snow or mud, or a mesh with `receiveTrails` on its
+  `RenderComponent` and such a surface in its material. Dirt and gravel take footprints only, no wheel lines.
+- The writer: a `TrailWriterComponent` with `wheels` on (skis, runners, wheels) or `feet` on. Set `wheelHeight` to where
+  the wheels touch flat ground. On bumps they may dip under the surface or leave it by up to `contactDistance`; raise
+  that if a line has gaps. One writer has one or two axles; put more on child entities.
+- A line ends when the wheels leave the ground, when the entity is switched off (`active = false`, also for one frame)
+  and at a `teleport`, so a respawn draws no line to the new place. An entity that is teleported all the time, such as
+  an online player, keeps its line. A script that writes `transform.position` to put an object elsewhere switches it
+  off and on again.
 
 ## Common mistakes
 

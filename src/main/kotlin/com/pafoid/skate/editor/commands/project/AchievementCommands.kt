@@ -56,8 +56,6 @@ sealed class AchievementStateCommand(
         steamNames.forEach { setSteam(it, !unlocked) }
     }
 
-    override fun getDisplayName(): String = javaClass.simpleName
-
     override fun getTargetName(): String = id ?: "*"
 
     private fun setSteam(name: String, state: Boolean) {

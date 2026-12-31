@@ -21,7 +21,6 @@ class AlignAlongPathCommand private constructor(entries: List<TransformCommand.E
     override fun execute() = moves.execute()
     override fun undo() = moves.undo()
     override fun editedFields() = moves.editedFields()
-    override fun getDisplayName(): String = "Align Along Path"
     override fun getTargetName(): String? = moves.getTargetName()
 
     companion object {

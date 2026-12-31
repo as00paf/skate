@@ -18,6 +18,5 @@ class OpenSceneCommand(
         sceneManager.closeScene(scene)
     }
 
-    override fun getDisplayName(): String = "Open Scene"
     override fun getTargetName(): String? = scene.name
 }

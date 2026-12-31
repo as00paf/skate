@@ -3,6 +3,7 @@ package com.pafoid.skate.editor.operations
 import com.pafoid.skate.editor.animation.clipeditor.ClipDocument
 import com.pafoid.skate.editor.animation.controllereditor.ControllerDocument
 import com.pafoid.skate.editor.commands.Command
+import com.pafoid.skate.editor.commands.CompositeCommand
 import com.pafoid.skate.editor.commands.animation.ClipEditCommand
 import com.pafoid.skate.editor.commands.animation.ControllerAction
 import com.pafoid.skate.editor.commands.animation.ControllerEditCommand
@@ -35,8 +36,10 @@ import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.IkSetup
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import java.io.File
@@ -127,33 +130,65 @@ object AnimationOps {
         }
     }
 
-    fun applyAnimation(gameObject: GameObject, animation: Animation, logger: LoggerService, execute: (Command) -> Unit): ApplyAnimationCommand =
-        ApplyAnimationCommand(gameObject, animation, logger).also(execute)
+    class ClipOffer(val clip: Animation, val targets: List<GameObject>, val missingBones: List<String>)
 
-    data class Apply(val entity: Ref<GameObject>, val animation: Ref<Animation>)
+    fun offers(targets: List<GameObject>, clips: List<Animation>, logger: LoggerService): List<ClipOffer> =
+        clips.mapNotNull { clip ->
+            val checks = targets.associateWith { ApplyAnimationCommand(it, clip, logger, skipMissingBones = true) }
+                .filterValues { it.wouldApply() }
+            val refused = checks.filterKeys { !ApplyAnimationCommand(it, clip, logger).wouldApply() }
+            val missing = refused.values.flatMap { it.missingBones }.distinct()
+            if (checks.isEmpty()) null else ClipOffer(clip, checks.keys.toList(), missing)
+        }
+
+    data class Apply(
+        val entities: Ref<List<GameObject>>,
+        val animation: Ref<Animation>,
+        val skipMissingBones: Boolean = false,
+    )
 
     val apply = object : Operation<Apply>(
         "animation.apply", "Adds an animation to an entity's Animator (and the Animator if it has none); the entity needs a skeleton", OpKind.EDIT,
         listOf(
             SCENE, ENTITY,
             OpParam("animation", OpParamType.PATH, required = true, doc = "Animation file (.skanim, .fbx, .glb...), absolute or relative to the project folder"),
-            OpParam("name", OpParamType.STRING, required = false, doc = "Which animation of the file (default: the first)"),
+            OpParam(
+                "name", OpParamType.STRING, required = false,
+                doc = "Which animation of a file with several, by its name in the file (default: the first)",
+            ),
+            OpParam(
+                "skipMissingBones", OpParamType.BOOL, required = false,
+                doc = "Apply it even if it moves bones the skeleton lacks; their tracks are left out (default: false)",
+            ),
         ),
     ) {
         override fun parse(args: OpArgs): Apply {
             val path = args.string("animation")
             val name = args.optString("name")
-            return Apply(entityRef(args), Ref { session ->
+            val animation = Ref { session: EditorSession ->
                 val file = projectFile(session, path)
                 if (!file.isFile) throw OpFailure("Animation file not found: ${file.path}")
                 val animations = AnimationLoader().loadAnimations(file.path)
+                val names = animations.joinToString { it.name }
                 (if (name == null) animations.firstOrNull() else animations.firstOrNull { it.name == name })
-                    ?: throw OpFailure("No animation${name?.let { " '$it'" }.orEmpty()} in ${file.name} (has: ${animations.joinToString { it.name }})")
-            })
+                    ?: throw OpFailure("No animation${name?.let { " '$it'" }.orEmpty()} in ${file.name} (has: $names)")
+            }
+            val entity = entityRef(args)
+            return Apply(Ref { listOf(entity.resolve(it)) }, animation, args.optBool("skipMissingBones") ?: false)
         }
         override fun run(session: EditorSession, args: Apply): OpResult {
-            applyAnimation(args.entity.resolve(session), args.animation.resolve(session), session.engine.logger, session::execute)
-            return edited(true)
+            val entities = args.entities.resolve(session)
+            val animation = args.animation.resolve(session)
+            val logger = session.engine.logger
+            val commands = entities.map { ApplyAnimationCommand(it, animation, logger, args.skipMissingBones) }
+            val steps = commands.map { command -> { command } }
+            val all = commands.singleOrNull() ?: CompositeCommand("command.CompositeCommand.apply_animation", steps)
+            session.execute(all)
+            val skipped = commands.flatMap { it.missingBones }.distinct()
+            return OpResult.Ok(buildJsonObject {
+                put("changed", true)
+                if (skipped.isNotEmpty()) put("skippedBones", JsonArray(skipped.map(::JsonPrimitive)))
+            })
         }
     }
 

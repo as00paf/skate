@@ -4,10 +4,9 @@ import com.pafoid.skate.editor.assetstore.ImportOutcome
 import com.pafoid.skate.editor.assetstore.StagedImport
 import com.pafoid.skate.editor.assetstore.StoreImportRequest
 import com.pafoid.skate.editor.assetstore.StoreImporter
-import com.pafoid.skate.editor.commands.AsyncCommand
+import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.commands.KeepsChangedFiles
-import com.pafoid.skate.editor.commands.KeyedCommand
-import com.pafoid.skate.editor.commands.ReportsFailure
+import com.pafoid.skate.editor.operations.OpKind
 import com.pafoid.skate.editor.project.OpenSceneFiles
 import com.pafoid.skate.engine.assets.meta.AssetMeta
 import kotlinx.coroutines.Job
@@ -24,11 +23,13 @@ class ImportStoreAssetCommand(
     private val projectStillOpen: () -> Boolean = { true },
     private val scenes: OpenSceneFiles? = null,
     private val onChange: (ImportStoreAssetCommand, Change) -> Unit = { _, _ -> },
-) : AsyncCommand, ReportsFailure, KeyedCommand, KeepsChangedFiles {
+) : Command, KeepsChangedFiles {
+    override val opKind: OpKind get() = OpKind.ASYNC
+
     enum class Change { IMPORTED, FAILED, UNDONE }
 
     override val errorTitleKey = "assetstore.error.import.title"
-    override val displayNameKey = "assetstore.command.import"
+    override val labelKey = "assetstore.command.import"
 
     @Volatile private var outcome: ImportOutcome? = null
 
@@ -93,13 +94,9 @@ class ImportStoreAssetCommand(
 
     override fun getCompletionJob(): Job? = job
 
-    override fun didCompleteSuccessfully(): Boolean = outcome != null
-
     override fun wasSuccessful(): Boolean = outcome != null
 
     override fun getFailureReason(): String? = failure
-
-    override fun getDisplayName(): String = displayNameKey
 
     override fun getTargetName(): String = request.title
 }

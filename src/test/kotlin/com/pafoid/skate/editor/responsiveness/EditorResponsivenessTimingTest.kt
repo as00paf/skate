@@ -60,7 +60,7 @@ class EditorResponsivenessTimingTest {
     private val models: MutableSet<String> = Collections.synchronizedSet(linkedSetOf())
     private val assets = mockk<AssetsManager>(relaxed = true).also {
         every { it.loadModel(any<String>()) } answers { models += firstArg<String>(); `3dModel`(firstArg(), skeleton = Skeleton(Bone(0, "root"), 1)) }
-        every { it.loadAnimationSync(any()) } answers { Animation("clip", emptyList(), 1f, firstArg()) }
+        every { it.loadAnimationSync(any(), any()) } answers { Animation("clip", emptyList(), 1f, firstArg()) }
         every { it.getTexture(any()) } answers { textures += firstArg<String>(); Texture(filePath = firstArg()) }
         every { it.getSound(any()) } answers { SoundBuffer(firstArg()).apply { bufferId = 1 } }
     }
