@@ -393,6 +393,7 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
             .also {
                 it.surfaceQueries = physicsSystem.surfaceQueries
                 it.weapons = weapons
+                it.gameInPlay = { runtimePlaying }
             }
 
     /**

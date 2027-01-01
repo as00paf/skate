@@ -71,6 +71,7 @@ import com.pafoid.skate.engine.events.AnimationEvent
 import com.pafoid.skate.engine.events.BreathChanged
 import com.pafoid.skate.engine.events.DestructibleDamaged
 import com.pafoid.skate.engine.events.Fractured
+import com.pafoid.skate.engine.events.SceneAction
 import com.pafoid.skate.engine.events.SurfaceContact
 import com.pafoid.skate.engine.events.SurfaceLanded
 import com.pafoid.skate.engine.events.SwimSurfaced
@@ -159,6 +160,14 @@ class AudioSystem(
     private var pauseFade = 0f
     private var sceneHasRun = false
     private val kept = KeptVoices(audioEngine)
+
+    /**
+     * Whether the game is in Play. A scene that loads in Play is not running yet in its first frame, which this tells
+     * from a Stop that puts the saved scene back; null goes by the scene alone.
+     */
+    var gameInPlay: (() -> Boolean)? = null
+
+    private val inPlay: Boolean get() = gameInPlay?.invoke() ?: scene.isRunning
 
     var waterAudio = WaterAudioConfig()
 
@@ -291,6 +300,7 @@ class AudioSystem(
             val surface = e.target.getComponent<DestructibleComponent>()?.surface ?: DestructionSounds.DEFAULT
             pendingDestruction.add(DestructionHit(Vector3f(e.point), surface, DestructionSoundKind.CRACK, e.amount, e.target.uId))
         }
+        eventSystem?.subscribe<SceneAction.Closed> { if (it.scene === scene && !inPlay) stopAll() }
         eventSystem?.let(weaponSounds::listen)
     }
 
@@ -305,8 +315,8 @@ class AudioSystem(
     override fun init(scene: Scene) {
         val changed = scene !== this.scene
         if (changed) {
-            if (wasRunning) keepVoices()
-            kept.sceneChanged()
+            if (wasRunning && inPlay) keepVoices()
+            if (inPlay) kept.sceneChanged() else kept.close()
             sceneHasRun = false
             heldByPause.clear()
             wasPaused = false
@@ -356,7 +366,8 @@ class AudioSystem(
             updateReverbZone()
         }
         updateAudioSources(running, paused)
-        kept.update(running, paused, dt.coerceAtMost(MAX_FADE_STEP), ::refill)
+        if (!inPlay) kept.close()
+        kept.update(running && !paused, dt.coerceAtMost(MAX_FADE_STEP), ::refill)
         if (paused) return
         clock += dt
         updateEngineSounds(running)

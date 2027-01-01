@@ -269,10 +269,9 @@ class TraversalStep(internal val queries: ScenePhysicsQueries) {
     internal fun startClimb(
         c: TraversalComponent, body: TraversalBody, found: ClimbHold, input: TraversalInput,
     ): TraversalEvent {
-        val hold = if (found.kind == ClimbKind.POLE) {
-            ClimbPlanner.ontoPole(found, c.climbTuning, probeOf(input))
-        } else {
-            found
+        val hold = when (found.kind) {
+            ClimbKind.POLE -> ClimbPlanner.ontoPole(found, c.climbTuning, probeOf(input))
+            else -> ontoFace(found, c.climbTuning, probeOf(input))
         }
         c.climbHold = hold
         c.state = when (hold.kind) {
