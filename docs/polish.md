@@ -11,6 +11,7 @@ The lead adds one line per idea, under its area. A line with an ID keeps its det
 - ANI-115: the skater leans with a steep ramp. His body stays upright today and his legs fold to one side.
 - ANI-116: a place to attach objects on the upper chest. Backpack straps stand a few centimetres off the shoulders in a deep crouch.
 - ANI-117: the front knee jumps by up to 15 cm in a frame at some starts of a slide.
+- Hands that hold a steering wheel a script turns follow it a frame late: up to 3.6 cm off for a moment in a quick turn (CrashBang!).
 
 ## Gameplay
 
