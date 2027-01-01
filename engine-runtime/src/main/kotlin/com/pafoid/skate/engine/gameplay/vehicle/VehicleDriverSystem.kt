@@ -87,7 +87,7 @@ class VehicleDriverSystem(private val teleport: (GameObject) -> Unit) : System()
 
     private fun pathOf(driver: VehicleDriverComponent, position: Vector3f): DrivingPathComponent? {
         val active = paths.entities.filter { it.isActiveInHierarchy() }
-        if (driver.path.isNotEmpty()) return active.firstOrNull { it.name == driver.path }?.getComponent()
+        if (driver.drivingPath.isNotEmpty()) return active.firstOrNull { it.name == driver.drivingPath }?.getComponent()
         val candidates = active.mapNotNull { it.getComponent<DrivingPathComponent>() }
         return driver.followed?.takeIf { it in candidates } ?: candidates.minByOrNull { path ->
             path.line?.let { it.pointAt(it.nearest(position)).distance(position) } ?: Float.POSITIVE_INFINITY

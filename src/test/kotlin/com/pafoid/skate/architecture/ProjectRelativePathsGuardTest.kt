@@ -96,7 +96,18 @@ class ProjectRelativePathsGuardTest {
     }
 
     @Test
-    fun PathFieldDetection_MatchesWholeWords_AndSkipsAssetRefGuids() {
+    fun GameObjectRefFields_AreNotSavedAsAssetReferences() {
+        val fields = MainSources.texts("engine").flatMap { (file, text) ->
+            gameObjectRefFields(text).map { it to MainSources.relative(file) }
+        }
+        val taken = fields.filter { (name, _) -> name in AssetPaths.PATH_KEYS || name in AssetPaths.GUID_KEYS }
+        assertTrue(fields.any { (name, _) -> name == "drivingPath" }, "$fields")
+        val hint = "@GameObjectRef fields taken for file names (rename them: in AssetPaths.PATH_KEYS or GUID_KEYS)"
+        assertTrue(taken.isEmpty(), "$hint: $taken")
+    }
+
+    @Test
+    fun PathFieldDetection_MatchesWholeWords_AndSkipsReferencesByGuidOrName() {
         val source = """
             @Serializable
             data class AiComponent(
@@ -106,6 +117,9 @@ class ProjectRelativePathsGuardTest {
                 @field:AssetRef(AssetFolder.DATA, endsWith = ".aiprofile") var tuningAsset: String = "",
                 @field:AssetRef(AssetFolder.MODELS)
                 var meshFile: String? = null,
+                @GameObjectRef var drivingPath: String = "",
+                @field:GameObjectRef
+                var walkingPath: String = "",
                 var soundFilePath: String = "",
                 var iconPath: String? = null,
                 var exportFolder: String = "",
@@ -120,6 +134,7 @@ class ProjectRelativePathsGuardTest {
 
         assertEquals(listOf("soundFilePath", "iconPath", "exportFolder", "splashClips", "sourceFiles", "path"), pathFields(source))
         assertEquals(listOf("tuningAsset", "meshFile"), assetRefFields(source))
+        assertEquals(listOf("drivingPath", "walkingPath"), gameObjectRefFields(source))
     }
 
     companion object {
@@ -127,10 +142,16 @@ class ProjectRelativePathsGuardTest {
 
         private val PATH_WORDS = setOf("path", "paths", "file", "files", "folder", "folders", "clips")
 
-        private val ASSET_REF = Regex("""@(?:field:)?AssetRef\b""")
+        private val REFERENCE = Regex("""@(?:field:)?(?:AssetRef|GameObjectRef)\b""")
 
         private val ASSET_REF_FIELD =
             Regex("""@(?:field:)?AssetRef\([^)]*\)\s+(?:var|val)\s+(\w+)\s*:\s*String""")
+
+        private val GAME_OBJECT_REF_FIELD =
+            Regex("""@(?:field:)?GameObjectRef\s+(?:@\S+\s+)*(?:var|val)\s+(\w+)\s*:""")
+
+        fun gameObjectRefFields(source: String): List<String> =
+            GAME_OBJECT_REF_FIELD.findAll(source).map { it.groupValues[1] }.toList()
 
         fun assetRefFields(source: String): List<String> =
             ASSET_REF_FIELD.findAll(source).map { it.groupValues[1] }.toList()
@@ -145,7 +166,7 @@ class ProjectRelativePathsGuardTest {
                 if (trimmed.startsWith("//") || trimmed.startsWith("*") || line.contains("@Transient") || line.contains("private ")) return@mapNotNull null
                 val name = STRING_FIELD.find(line)?.groupValues?.get(1) ?: return@mapNotNull null
                 val annotationAbove = lines.getOrNull(i - 1)?.trim()?.takeIf { it.startsWith("@") && !STRING_FIELD.containsMatchIn(it) }.orEmpty()
-                if (ASSET_REF.containsMatchIn(line) || ASSET_REF.containsMatchIn(annotationAbove)) return@mapNotNull null
+                if (listOf(line, annotationAbove).any(REFERENCE::containsMatchIn)) return@mapNotNull null
                 name.takeIf { words(it).any(PATH_WORDS::contains) }
             }
         }
