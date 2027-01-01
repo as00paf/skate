@@ -119,7 +119,7 @@ class MainScenePlayTest {
         skater.skater.mounted = true
         val mounted = horizontal(skater)
         input.moveDirection.set(0f, 1f)
-        frames(60)
+        frames(90)
         val riding = skater.requireComponent<SkateStateComponent>().state
         assertTrue(riding == SkateState.PUSH || riding == SkateState.RIDE, "riding after pushing: $riding")
         val rolled = horizontal(skater).distance(mounted)

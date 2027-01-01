@@ -14,8 +14,8 @@ internal object SkateRideLook {
      */
     fun of(s: SkateStateComponent, motion: CharacterMotion, speed: Float, mounted: Boolean): CharacterMotion {
         if (!mounted) return motion
-        val inFront = s.intent.pushFoot?.let { it.isMongo(s.preferredStance) != s.fakie } == true
-        val mongo = s.state == SkateState.PUSH && inFront
+        val letGo = !s.pushHeld && s.stroke.mongo
+        val mongo = s.state == SkateState.PUSH && (s.mongoAsked ?: letGo)
         val own = when {
             mongo -> MONGO
             s.state == SkateState.RIDE && s.brakeHeld -> BRAKE

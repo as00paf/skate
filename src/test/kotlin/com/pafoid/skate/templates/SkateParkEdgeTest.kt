@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.SkateStateComponent
+import com.pafoid.skate.engine.ecs.systems.AnimationSystem
 import com.pafoid.skate.engine.ecs.systems.CameraManager
 import com.pafoid.skate.engine.ecs.systems.CharacterSystemsChain
 import com.pafoid.skate.engine.ecs.systems.GameObjectManager
@@ -44,6 +45,7 @@ class SkateParkEdgeTest {
         private val cameras = mockk<CameraManager>(relaxed = true)
             .also { every { it.camera } returns CameraComponent() }
         private val chain = CharacterSystemsChain(cameras).init(scene)
+        private val animations = AnimationSystem().also { it.init(scene) }
         private val transforms = TransformSystem().also { it.init(scene) }
         private val input = skater.requireComponent<InputStateComponent>()
         private val skate = skater.requireComponent<SkateStateComponent>()
@@ -63,6 +65,7 @@ class SkateParkEdgeTest {
                 physics.fixedUpdate(DT)
                 ground.fixedUpdate(DT)
                 chain.update(DT)
+                animations.update(DT)
                 transforms.update(DT)
             }
         }

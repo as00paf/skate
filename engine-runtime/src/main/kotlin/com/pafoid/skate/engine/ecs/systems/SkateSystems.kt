@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.ecs.systems
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Nesting
+import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.GroundStateComponent
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.PlayerController
@@ -26,6 +27,7 @@ private val SKATER = arrayOf(
 
 private inline fun forEachSkater(
     query: Iterable<GameObject>,
+    scene: Scene,
     cameras: CameraManager,
     inputSample: InputSampleSystem?,
     block: (GameObject, SkateCharacter, RigidBody3D, () -> CharacterInput) -> Unit,
@@ -36,7 +38,10 @@ private inline fun forEachSkater(
     val ground = go.getComponent<GroundStateComponent>() ?: return@forEach
     val body = go.getComponent<RigidBody3D>() ?: return@forEach
     val rider = skater.rider.takeIf { it.enabled }
-    block(go, skater, body) { CharacterInputs.build(input, ground, body, cameras.camera, inputSample, rider, controller.aimYaw) }
+    block(go, skater, body) {
+        val gravity = CharacterInputs.gravityOn(scene, body)
+        CharacterInputs.build(input, ground, body, cameras.camera, inputSample, rider, controller.aimYaw, gravity)
+    }
 }
 
 /**
@@ -61,7 +66,7 @@ class SkateIntentSystem(
     private val skaters = query(*SKATER, nesting = Nesting.OUTERMOST)
 
     override fun update(dt: Float) {
-        forEachSkater(skaters.entities, cameraManager, inputSample) { go, skater, body, input ->
+        forEachSkater(skaters.entities, scene, cameraManager, inputSample) { go, skater, body, input ->
             val rider = skater.rider
             rider.mountDistance = if (rider.enabled) mountDistance(scene, go, rider, body) else Float.NaN
             skater.readIntent(input(), dt)
@@ -91,7 +96,7 @@ class SkateStateSystem(
     private val skaters = query(*SKATER, nesting = Nesting.OUTERMOST)
 
     override fun update(dt: Float) {
-        forEachSkater(skaters.entities, cameraManager, inputSample) { go, skater, _, input ->
+        forEachSkater(skaters.entities, scene, cameraManager, inputSample) { go, skater, _, input ->
             if (go.getComponent<SwimComponent>()?.active == true) return@forEachSkater
             if (go.getComponent<TraversalComponent>()?.active == true) return@forEachSkater
             val landedBefore = skater.landedTricks

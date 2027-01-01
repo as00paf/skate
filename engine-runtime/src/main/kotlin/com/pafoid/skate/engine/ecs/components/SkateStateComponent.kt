@@ -20,6 +20,7 @@ import com.pafoid.skate.engine.gameplay.skate.player.InputTuning
 import com.pafoid.skate.engine.gameplay.skate.player.ManualTuning
 import com.pafoid.skate.engine.gameplay.skate.player.ManualType
 import com.pafoid.skate.engine.gameplay.skate.player.PredictionTuning
+import com.pafoid.skate.engine.gameplay.skate.player.PushStroke
 import com.pafoid.skate.engine.gameplay.skate.player.PushTuning
 import com.pafoid.skate.engine.gameplay.skate.player.RideTuning
 import com.pafoid.skate.engine.gameplay.skate.player.SkateControllerConfig
@@ -89,6 +90,9 @@ class SkateStateComponent(
     @Transient var throwSpeed: Float = 0f
 
     @Transient var pushHeld: Boolean = false
+
+    @Transient val stroke: PushStroke = PushStroke()
+
     @Transient var brakeHeld: Boolean = false
     @Transient var manualHeld: Boolean = false
     /** Asked by the trick stick on entering a manual; null lets the lean pick. */
@@ -169,6 +173,9 @@ class SkateStateComponent(
         TrickClip.caughtAfter(popMarks).takeIf { trick != TrickType.OLLIE }
             ?: tricks.duration(trick)
 
+    /** The button of the foot in front as he rolls is held; null when no foot's button is. */
+    val mongoAsked: Boolean? get() = intent.pushFoot?.let { it.isMongo(preferredStance) != fakie }
+
     override val animationParameters: List<ParameterDef> get() = ANIMATION_PARAMETERS
 
     override val carrySide: CarrySide
@@ -189,6 +196,7 @@ class SkateStateComponent(
         throwProgress = 1f
         throwSpeed = 0f
         pushHeld = false
+        stroke.reset()
         brakeHeld = false
         manualHeld = false
         requestedManual = null
