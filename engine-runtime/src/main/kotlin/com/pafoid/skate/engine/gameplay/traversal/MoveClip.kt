@@ -47,6 +47,10 @@ class MoveClip(
     var marks: Map<String, Float> = emptyMap()
         internal set
 
+    /** Metres from where the hips rest to where the clip starts them, seen as he faces +Z: [path] starts at 0. */
+    var hipsStart: Vector3f = Vector3f()
+        internal set
+
     /** Radians about +Y the clip has turned, at evenly spaced times; empty when it does not turn. */
     internal var headings: List<Float> = emptyList()
 
@@ -274,8 +278,14 @@ object MoveClips {
         }
         return MoveClip(clip.name, clip.duration, path, clip.warpWindows, loop, side).also {
             it.headings = headings
+            it.hipsStart = hipsStart(track, root).mul(scale)
             it.marks = clip.marks.associate { mark -> mark.name to mark.time }
         }
+    }
+
+    private fun hipsStart(track: RootTrack, root: RootBone): Vector3f {
+        val hips = Matrix4f(root.parentModel).mul(track.local(root, 0f, Matrix4f())).getTranslation(Vector3f())
+        return hips.sub(Matrix4f(root.parentModel).mul(root.bindLocal).getTranslation(Vector3f()))
     }
 
     /** [keys] are a fraction of [duration], then x, y, z in metres, eased between keys. */
@@ -331,7 +341,8 @@ object MoveClips {
         }
         return MoveClip("jump_back", end, path, emptyList()).also { clip ->
             clip.marks = mapOf(OFF to JUMP_BACK_OFF)
-            clip.headings = (0..POINTS).map { -Math.PI.toFloat() * MotionWarp.ease(end * it / POINTS / JUMP_BACK_TURNED) }
+            val half = -Math.PI.toFloat()
+            clip.headings = path.map { half * MotionWarp.ease(it.time / JUMP_BACK_TURNED) }
         }
     }
 

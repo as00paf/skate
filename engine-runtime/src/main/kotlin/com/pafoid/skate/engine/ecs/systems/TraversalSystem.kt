@@ -30,7 +30,6 @@ import com.pafoid.skate.engine.gameplay.MotionMath
 import com.pafoid.skate.engine.gameplay.combat.isCorpse
 import com.pafoid.skate.engine.gameplay.traversal.AnimationClipSource
 import com.pafoid.skate.engine.gameplay.traversal.ClimbPlanner
-import com.pafoid.skate.engine.gameplay.traversal.JumpBack
 import com.pafoid.skate.engine.gameplay.traversal.LedgePlanner
 import com.pafoid.skate.engine.gameplay.traversal.PoleGrip
 import com.pafoid.skate.engine.gameplay.traversal.Probe
@@ -38,7 +37,6 @@ import com.pafoid.skate.engine.gameplay.traversal.Surroundings
 import com.pafoid.skate.engine.gameplay.traversal.TraversalBody
 import com.pafoid.skate.engine.gameplay.traversal.TraversalDebugDraw
 import com.pafoid.skate.engine.gameplay.traversal.TraversalEvent
-import com.pafoid.skate.engine.gameplay.traversal.TraversalGoal
 import com.pafoid.skate.engine.gameplay.traversal.TraversalGoals
 import com.pafoid.skate.engine.gameplay.traversal.TraversalInput
 import com.pafoid.skate.engine.gameplay.traversal.TraversalLook
@@ -46,7 +44,8 @@ import com.pafoid.skate.engine.gameplay.traversal.TraversalPose
 import com.pafoid.skate.engine.gameplay.traversal.TraversalState
 import com.pafoid.skate.engine.gameplay.traversal.TraversalStep
 import com.pafoid.skate.engine.gameplay.traversal.VaultPlanner
-import com.pafoid.skate.engine.gameplay.traversal.handHold
+import com.pafoid.skate.engine.gameplay.traversal.fliesOn
+import com.pafoid.skate.engine.gameplay.traversal.holdPushing
 import com.pafoid.skate.engine.gameplay.traversal.poleCycle
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
@@ -135,7 +134,7 @@ class TraversalSystem(
                     val falls = held in LETS_GO && !traversal.grounded
                     val onTop = held in ONTO_IT && !falls
                     goesOn(it, c.exit?.takeIf { onTop } ?: moved.velocity, falls)
-                    if (jump != null) fliesOn(it, moved.velocity, jump)
+                    if (jump != null) it.fliesOn(moved.velocity, jump)
                     c.presses.handTo(it)
                 }
             }
@@ -186,17 +185,6 @@ class TraversalSystem(
         locomotion.stateTime = 0f
     }
 
-    /** Out of a jump back he falls at his own speed, or lands from it, and runs on. */
-    private fun fliesOn(locomotion: LocomotionComponent, velocity: Vector3f, jump: JumpBack) {
-        locomotion.speed = MotionMath.flatLength(velocity)
-        locomotion.heading.set(jump.away)
-        locomotion.fallSpeed = jump.fall
-        locomotion.launched = false
-        if (locomotion.state == LocomotionState.AIR) return
-        locomotion.state = LocomotionState.AIR
-        locomotion.stateTime = 0f
-    }
-
     /** What is over the head and how wide the ground underfoot is, for the on-foot posture and balance. */
     private fun sense(c: TraversalComponent, go: GameObject, feet: Vector3f, traversal: TraversalInput, probe: Probe) {
         c.overhead = if (c.active) Float.NaN else Surroundings.overhead(feet, OVERHEAD_REACH, probe)
@@ -216,7 +204,7 @@ class TraversalSystem(
             ik.setGoal(TraversalGoals.RIGHT_HAND, plan.rightHand, weight = weight)
         }
         if (c.state == TraversalState.JUMP_BACK) {
-            pushingHands(c, ik)
+            c.holdPushing(ik)
             return
         }
         val hold = c.hold
@@ -247,22 +235,6 @@ class TraversalSystem(
             }
             goals.forEach { ik.setGoal(it.name, it.position, weight = it.weight) }
             c.grips = goals
-        }
-    }
-
-    /** The hands stay where they hold until the push takes them off; the feet and hips go as the clip has them. */
-    private fun pushingHands(c: TraversalComponent, ik: IkSetup) {
-        val ledge = c.hold?.let {
-            mapOf(
-                TraversalGoals.LEFT_HAND to TraversalGoal(TraversalGoals.LEFT_HAND, it.leftHand(c.ledgeTuning), 1f),
-                TraversalGoals.RIGHT_HAND to TraversalGoal(TraversalGoals.RIGHT_HAND, it.rightHand(c.ledgeTuning), 1f),
-            )
-        }
-        val held = ledge ?: c.grips.associateBy { it.name }
-        TraversalGoals.ALL.forEach { ik.clearGoal(it) }
-        for (hand in listOf(TraversalGoals.LEFT_HAND, TraversalGoals.RIGHT_HAND)) {
-            val weight = handHold(hand, c.time, ledge != null)
-            held[hand]?.takeIf { weight > 0f }?.let { ik.setGoal(hand, it.position, weight = it.weight * weight) }
         }
     }
 
@@ -365,7 +337,7 @@ class TraversalSystem(
         private val ONTO_IT = setOf(TraversalState.CLIMB_UP, TraversalState.STEP_UP, TraversalState.WALL_RUN)
 
         /** Seconds: over before the hands let go, or the arms of the old pose pull them off the edge. */
-        private const val PUSH_FADE = 0.1f
+        private const val PUSH_FADE = 0.12f
 
         /** From the catch of a bar until the hands are on it. */
         private const val HANDS_UP_SECONDS = 0.15f

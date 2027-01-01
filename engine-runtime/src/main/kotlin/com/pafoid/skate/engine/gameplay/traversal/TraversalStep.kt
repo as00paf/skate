@@ -183,16 +183,25 @@ class TraversalStep(internal val queries: ScenePhysicsQueries) {
     }
 
     /** He jumps back onto edges as low as his chest: from there he hangs down. */
-    private fun airborne(c: TraversalComponent, body: TraversalBody, input: TraversalInput, sensor: TraversalSensor): TraversalEvent {
+    private fun airborne(
+        c: TraversalComponent, body: TraversalBody, input: TraversalInput, sensor: TraversalSensor,
+    ): TraversalEvent {
         val caught = caughtInAir(c, body, input)
-        if (caught != null || !c.ledge || !c.airGrab) return caught ?: TraversalEvent.NONE
+        val grabs = caught == null && c.ledge && c.airGrab
+        return if (grabs) edgeInAir(c, body, input, sensor) else caught ?: TraversalEvent.NONE
+    }
+
+    private fun edgeInAir(
+        c: TraversalComponent, body: TraversalBody, input: TraversalInput, sensor: TraversalSensor,
+    ): TraversalEvent {
         val stands = sensor.bands.vaultMaxHeight
         if (c.jump != null) sensor.bands = sensor.bands.copy(vaultMaxHeight = minOf(stands, CHEST)).sanitized()
         val reading = sensor.sense(body.feet, input.forward, layerMask = input.layerMask, exclude = input.exclude)
         c.lastReading = sensor.lastReading
         if (reading?.move != TraversalMove.LEDGE) return TraversalEvent.NONE
         val floor = floorUnder(c, body.feet, input)
-        val catches = reading.edge.y - floor > stands && !c.justLeft(reading.gameObject, reading.edge, reading.wallNormal)
+        val left = c.justLeft(reading.gameObject, reading.edge, reading.wallNormal)
+        val catches = reading.edge.y - floor > stands && !left
         return if (catches) startGrab(c, body, input, reading, floor) else TraversalEvent.NONE
     }
 

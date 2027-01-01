@@ -77,17 +77,15 @@ internal fun TraversalStep.onWall(
     return when {
         hold == null -> finish(c, body, null, null)
         hold.kind != ClimbKind.POLE && input.jumpPressed ->
-            if (jumpBack(c, body, input, dt)) TraversalEvent.MOVING else refused(c, body, hold, dt)
+            if (jumpBack(c, body, input, dt)) {
+                TraversalEvent.MOVING
+            } else {
+                holdStill(c, body, hold, dt)
+                TraversalEvent.REFUSED
+            }
         off != null -> finish(c, body, c.placedFeet, off)
         else -> climbOn(c, body, hold, input, dt)
     }
-}
-
-private fun TraversalStep.refused(
-    c: TraversalComponent, body: TraversalBody, hold: ClimbHold, dt: Float,
-): TraversalEvent {
-    holdStill(c, body, hold, dt)
-    return TraversalEvent.REFUSED
 }
 
 private fun TraversalStep.climbOn(

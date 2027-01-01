@@ -259,7 +259,7 @@ class ParkourFlowTest {
 
     private fun handsMove(frames: List<FlowFrame>): Float =
         listOf(HumanoidBone.LEFT_HAND, HumanoidBone.RIGHT_HAND).maxOf { hand ->
-            frames.maxOf { it.bones.getValue(hand).distance(frames.first().bones.getValue(hand)) }
+            frames.maxOfOrNull { it.bones.getValue(hand).distance(frames.first().bones.getValue(hand)) } ?: 0f
         } * 100f
 
     @ParameterizedTest
@@ -275,14 +275,15 @@ class ParkourFlowTest {
             val caught = if (run.name.endsWith("ledge")) TraversalState.GRAB else TraversalState.NONE
             assertEquals(caught, frames[first + flight.size].move, "${run.name}: after the jump")
             val end = frames.last()
-            assertTrue(end.feet.z > OFF_THE_WALL || end.move == TraversalState.HANG, "${run.name}: ends at ${end.feet}")
-            val onEdge = if (run.name.startsWith("back-ledge")) flight.takeWhile { it.clipTime < 0.1f } else emptyList()
+            val arrived = end.feet.z > OFF_THE_WALL || end.move == TraversalState.HANG
+            assertTrue(arrived, "${run.name}: ends at ${end.feet}")
+            val onEdge = flight.takeWhile { run.name.startsWith("back-ledge") && it.clipTime < 0.1f }
             listOfNotNull(
                 over("${run.name}: the pose pops by cm", FlowMetrics.pop(pushed), 15f),
                 over("${run.name}: a fade turns by degrees", FlowMetrics.fadeTurn(pushed), 20f),
                 over("${run.name}: the body's step changes by cm", FlowMetrics.jolt(pushed), 10f),
                 over("${run.name}: the camera moves by m", FlowMetrics.cameraStep(pushed), 0.3f),
-                over("${run.name}: the hands leave the edge by cm", if (onEdge.isEmpty()) 0f else handsMove(onEdge), 3f),
+                over("${run.name}: the hands leave the edge by cm", handsMove(onEdge), 3f),
             )
         }
         assertEquals(emptyList<String>(), worse)

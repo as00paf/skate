@@ -15,13 +15,15 @@ internal fun TraversalStep.hanging(
     val threshold = c.ledgeTuning.stickThreshold
     val push = -input.move.dot(hold.normal)
     val away = push <= -threshold
-    val jumps = input.jumpPressed && away && !input.dropPressed
-    val climbs = !away && (input.jumpPressed || push >= threshold)
+    val drops = input.dropPressed || away && !input.jumpPressed
+    val moves = !drops && when {
+        away -> jumpBack(c, body, input, dt)
+        input.jumpPressed || push >= threshold -> climbUp(c, body, hold, input, dt)
+        else -> false
+    }
     return when {
-        jumps && jumpBack(c, body, input, dt) -> TraversalEvent.MOVING
-        jumps -> stay(c, body, hold, dt, TraversalEvent.REFUSED)
-        input.dropPressed || away -> letGo(c, body, hold, dt)
-        climbs && climbUp(c, body, hold, input, dt) -> TraversalEvent.MOVING
+        drops -> letGo(c, body, hold, dt)
+        moves -> TraversalEvent.MOVING
         input.jumpPressed -> stay(c, body, hold, dt, TraversalEvent.REFUSED)
         else -> shimmy(c, body, hold, input, dt)
     }

@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.gameplay.traversal.TraversalState
 import org.joml.Vector3f
 
 private typealias Boxes = List<ParkourTemplate.CourseBox>
+private typealias Extent = ClosedFloatingPointRange<Float>
 
 object ParkourFlowCourses {
     private fun at(z: Float, stationZ: Float, vararg names: String): Boxes =
@@ -126,9 +127,12 @@ object ParkourFlowCourses {
         }
     }
 
-    private fun block(name: String, near: Float, far: Float, bottom: Float, top: Float, climb: ClimbKind? = null) =
+    private fun block(name: String, deep: Extent, high: Extent, climb: ClimbKind? = null) =
         ParkourTemplate.COURSE.first { it.name == ParkourTemplate.LADDER_PLATFORM }.copy(
-            name = name, min = Vector3f(-2f, bottom, far), max = Vector3f(2f, top, near), climb = climb,
+            name = name,
+            min = Vector3f(-2f, high.start, deep.start),
+            max = Vector3f(2f, high.endInclusive, deep.endInclusive),
+            climb = climb,
         )
 
     private fun back(name: String, boxes: Boxes, drive: FlowPilot.() -> Unit) = FlowRun("back-$name", boxes, 420) {
@@ -154,16 +158,16 @@ object ParkourFlowCourses {
         tapOnce(jump, "off", framesIn(TraversalState.WALL_CLIMB) + framesIn(TraversalState.LADDER) > 90)
     }
 
-    private val ledgeAhead = block("Ledge", -5f, -7f, 0f, 2.2f)
-    private val wallAhead = block("Wall", -5f, -7f, 0f, 6f, ClimbKind.WALL)
-    private val ladderAhead = block("Ladder", -5f, -5.1f, 0f, 6f, ClimbKind.LADDER)
+    private val ledgeAhead = block("Ledge", -7f..-5f, 0f..2.2f)
+    private val wallAhead = block("Wall", -7f..-5f, 0f..6f, ClimbKind.WALL)
+    private val ladderAhead = block("Ladder", -5.1f..-5f, 0f..6f, ClimbKind.LADDER)
 
     val backs = listOf(
-        back("ledge-ledge", listOf(ledgeAhead, block("Behind", -0.5f, -3f, 2.1f, 2.4f))) { backOffLedge() },
-        back("ledge-deck", listOf(ledgeAhead, block("Deck", 3f, -2f, -0.2f, 0.01f))) { backOffLedge() },
-        back("wall-ledge", listOf(wallAhead, block("Behind", -0.5f, -3f, 2.9f, 3.2f))) { backOffClimb() },
+        back("ledge-ledge", listOf(ledgeAhead, block("Behind", -3f..-0.5f, 2.1f..2.4f))) { backOffLedge() },
+        back("ledge-deck", listOf(ledgeAhead, block("Deck", -2f..3f, -0.2f..0.01f))) { backOffLedge() },
+        back("wall-ledge", listOf(wallAhead, block("Behind", -3f..-0.5f, 2.9f..3.2f))) { backOffClimb() },
         back("wall-deck", listOf(wallAhead)) { backOffClimb() },
-        back("ladder-ledge", listOf(ladderAhead, block("Behind", -0.5f, -3f, 2.9f, 3.2f))) { backOffClimb() },
+        back("ladder-ledge", listOf(ladderAhead, block("Behind", -3f..-0.5f, 2.9f..3.2f))) { backOffClimb() },
         back("ladder-deck", listOf(ladderAhead)) { backOffClimb() },
     )
 
