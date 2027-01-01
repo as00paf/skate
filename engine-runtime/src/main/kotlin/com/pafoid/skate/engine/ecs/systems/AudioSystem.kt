@@ -220,7 +220,13 @@ class AudioSystem(
     private val zoneVolumes = ArrayList<SurfaceZoneVolume>()
     private val activeZones = ArrayList<SurfaceZoneVolume>()
     private val zoneResult = SurfaceZoneResult()
-    private val footsteps = mutableMapOf<Int, FootstepCadence>()
+
+    private class Walker {
+        val cadence = FootstepCadence()
+        val feet = CharacterFeet()
+    }
+
+    private val walkers = mutableMapOf<Int, Walker>()
     private val seenCharacters = mutableSetOf<Int>()
 
     /** One tyre and one skid loop per vehicle, on the load-weighted surfaces of its grounded wheels ([TyreAudio]). */
@@ -1088,10 +1094,10 @@ class AudioSystem(
             if (heard || engineSounds.values.any { it.kind.surface }) releaseSurfaces()
             pendingSurfaceHits.clear()
             pendingContacts.clear()
-            footsteps.clear()
+            walkers.clear()
             return
         }
-        if (config.characterFootsteps) updateCharacters(config) else footsteps.clear()
+        if (config.characterFootsteps) updateCharacters(config) else walkers.clear()
         collectSurfaceZones()
         startSurfaceHits(config)
         while (true) {
@@ -1242,7 +1248,7 @@ class AudioSystem(
             val hit = pendingSurfaceHits.poll() ?: break
             if (started >= config.maxOneShotsPerFrame) continue
             val owner = hit.character?.let(::groundOwner)
-            if (owner != null) footsteps.getOrPut(owner.uId) { FootstepCadence() }.marker(clock)
+            if (owner != null) walkers.getOrPut(owner.uId) { Walker() }.cadence.marker()
             val position = owner?.worldPosition ?: hit.position
             val surfaceId = owner?.getComponent<GroundStateComponent>()?.groundSurface ?: hit.surface
             val ground = surfaceFor(surfaceId, position.x, position.z)
@@ -1296,14 +1302,17 @@ class AudioSystem(
             val ground = go.getComponent<GroundStateComponent>()?.takeIf { it.enabled } ?: return@forEach
             val body = CharacterBodies.of(go)?.takeIf { CharacterBodies.inWorld(it) } ?: return@forEach
             seenCharacters += go.uId
-            val cadence = footsteps.getOrPut(go.uId) { FootstepCadence() }
+            val walker = walkers.getOrPut(go.uId) { Walker() }
+            val cadence = walker.cadence
             val v = CharacterBodies.velocity(body)
             val footing = when {
                 !canStep(go) -> FootstepCadence.Footing.OFF_FEET
                 ground.isGrounded -> FootstepCadence.Footing.STANDING
                 else -> FootstepCadence.Footing.AIRBORNE
             }
-            val kind = cadence.update(frameDt, clock, footing, v, config) ?: return@forEach
+            val standing = footing == FootstepCadence.Footing.STANDING
+            val footDown = if (standing) walker.feet.update(go, v, frameDt, clock) else null
+            val kind = cadence.update(frameDt, footing, v, config, footDown) ?: return@forEach
             val volume = if (kind == SurfaceSoundKind.LAND) {
                 cadence.impactSpeed
             } else {
@@ -1311,7 +1320,7 @@ class AudioSystem(
             }
             pendingSurfaceHits.add(SurfaceHit(Vector3f(go.worldPosition), ground.groundSurface, kind, volume))
         }
-        footsteps.keys.retainAll(seenCharacters)
+        walkers.keys.retainAll(seenCharacters)
         seenCharacters.clear()
     }
 
