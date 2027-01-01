@@ -1882,6 +1882,17 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **PHY-110** `P2` A moving platform carries the character standing on it
   - Do: SMP-94 plan, section 5 (docs/design/SMP-94.md). A CharacterBody3D standing on a moving or turning body (kinematic, animated, dynamic) moves and turns with it, on Bullet and Jolt; a lift neither bounces nor drops him; jumping off keeps the platform's speed. Check first what the backends offer (Jolt's CharacterVirtual ground velocity) and what the code already does up and down.
   - Done when: tests on both backends: platform at 1 and 3 m/s, one that turns, a lift up and down, a jump off; the relative position drifts less than 2 cm in 10 s; network prediction still matches.
+- [x] **PHY-111** `P2` Running over stairs does not throw the runner into the air
+  - Do: from GPL-157: running over stairs, and over the small steps of Parkour's line A, can throw the runner up to 28 cm above the top step on Bullet, depending on his stride (StepWalker, StepClimb). He should follow the steps and leave the last one at the height of its top.
+  - Done when: ten different starts over stairs of 0.15 and 0.30 m risers and over line A's steps keep his feet within 5 cm of the steps' slope and he is grounded within 2 frames of the top, on Bullet and Jolt, without losing speed.
+  - From GPL-156: on Bullet, running over the joint of two level blocks can throw him up at about 1 m/s and lose the ground for 8 frames (high line of ParkourLinesTest, z = -20).
+  - 2026-12-31 21:58: 48b507baa (PHY-111 and PHY-112) is complete; its check lacks only the Jolt cases of engine-runtime: Smart App Control blocks joltjni.dll on the host since about 21:39 (BUG-022). Rerun the same check when it loads again.
+  - Deps: ANI-93
+- [x] **PHY-112** `P2` Jolt: a character who runs off an edge no longer drops 20 cm in one frame
+  - Do: found in GPL-156. On Jolt a character who walks or runs off a platform edge drops about 20 cm in one frame, because stick-to-floor pulls him down; Bullet does not. Stick only to ground that is really a step or slope below him, as on Bullet. Belongs with PHY-111 (stairs throw the runner up on Bullet): one owner, may be one piece of work.
+  - Done when: a test on both backends runs off a 1 m edge and off a 0.3 m step at 3 and 8 m/s and finds no frame with a drop larger than gravity explains, while stairs and slopes down still keep his feet on the ground.
+  - From GPL-153: on Jolt a run over low steps (0.2 and 0.3 m) still dips to 3.5 to 5.8 m/s for one frame, the character's own step handling.
+  - From ANI-106 (89f695f16): once the drop is gone, remove FAR_EDGE in ParkourFlowTest and run Jolt over the whole step at all six heights. FootIkSystem now reads StepClimb.velocity() and remaining: keep them or change both.
 
 ## Animation — `ANI` (`skate-animation`)
 
@@ -2268,6 +2279,19 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: each move works on the SMP-94 stations on both backends, with picture strips.
   - Lead, 2026-12-31: design 73491c66a approved with its recommended answers (jump always leaps off a wall or ladder; crouch to get down; hops to 1.8 m), to be shown to the human. Tasks: stations SMP-97; 1 GPL-165, 2 GPL-166, 3 GPL-167, 4 GPL-168, 5 GPL-169, 6 GPL-170, 7 ANI-110, 8 ANI-111, 9 ANI-112, 10 ANI-113.
   - Deps: ANI-90
+- [x] **ANI-100** `P2` Skate ollie, kickflip and heelflip clips
+  - Do: ANI-91 note, proposed task 3: crouch held while the stick is back, pop off the tail, front foot slides, flick over the heel edge (kickflip) or toe edge (heelflip), catch back foot first. No shoe or leg goes through the board in any frame (the human saw it in the sample): measured on the shoe's skin against the board's mesh.
+  - Done when: strips from side, front and at the feet; a check of every frame shows no overlap over 0.5 cm except planned contact; regular and goofy.
+  - 2026-12-31, from ANI-91: the crouch is not playable until ANI-98 plays it while the stick is back; standing up from the crouch takes 0.2 s in the sample and must be quicker. tools/scripts/skate_clips_overlap.py must pass (0.5 cm) for each new clip.
+  - Lead, 2026-12-31: 6c58e4ba0 and ee72e4cdc accepted from the strips; land after ANI-99 (now eabd25873 with --undo 2f43bf33b, which deletes its own ANI-91 samples on purpose). Film sent to the human by Discord.
+  - Deps: ANI-98
+- [x] **ANI-110** `P2` Parkour clips: arms that hold an edge, and the jump back
+  - Do: docs/design/ANI-92.md (approved 2026-12-31, on agents/gameplay side branch 73491c66a until it lands) task 7. An arm solver beside the leg solver of the skate clip scripts, tools/scripts/parkour_clips.py, and the first clip jump_back with marks. Our own keys, nothing traced.
+  - Done when: hands within 1 cm of the given edge; it replaces GPL-165's stand-in once that is in; strip.
+- [x] **ANI-101** `P2` Skate shove-its, spins and fakie clips
+  - Do: ANI-91 note, proposed task 4.
+  - Done when: strips beside the references, the overlap check of the ollie task passes, regular and goofy.
+  - Deps: ANI-100
 
 ## Audio — `AUD` (`skate-audio`)
 
@@ -3827,6 +3851,11 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **SCR-94** `P2` A scene loaded again is as saved, and scripts can ask where a bone is
   - Do: from CB-16: ctx.scene.load of a scene visited before keeps entities a script spawned under its entities, though the docs say 'as saved' (riders doubled in CrashBang!; repro: remove the destroy line in onCreate of Assets/Scripts/Riders.kts, then Scenarios/title-looks.scenario.json). Also a script cannot read the world position of an entity on a bone, or of a bone.
   - Done when: a test loads a scene, spawns under an entity, leaves and comes back and finds the saved entities only; the script API gives the world position of an attached entity and of a named bone, with docs.
+- [x] **SCR-95** `P2` Scripts can set the Music and Effects volumes
+  - Do: from CB-17: ctx.game has only masterVolume. Give scripts the volume of each mixer bus (Music, Effects and the others the mixer has), kept between runs like the master, in Kotlin, Lua and TypeScript, so that a game's options menu reaches the engine's own sounds too (runners, landings). The pause menu's own volume rows and these must agree.
+  - Done when: a script test sets both, they survive a restart, an engine sound on the Effects bus follows; docs and AI kit; named what skate-gamedev may delete in Assets/Scripts/Music.kts.
+  - From CB-17 step 2: also give a script's audio source its pitch (read and set; the runners fake it by fading between two loops).
+  - Lead, 2026-12-31: be275ead9 accepted; lands when batch 103 is green.
 
 ## Networking & platform — `NET` (`skate-online`)
 
@@ -7647,6 +7676,19 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **SMP-92** `P3` Racing: a HUD that can be read over anything
   - Do: SMP-3 note, task 5. Dark panels behind the lap and time block, the speed and the hint, as in Marble Run.
   - Done when: every HUD text is readable in pictures at the start gate, beside the town and against cloud, EN and FR.
+- [x] **SMP-94** `P2` Parkour: a course that tests every interaction with the environment
+  - Do: SMP-3 note, task 1, with the human's reference (2026-12-31, two screenshots and a video link in /home/alex/skate-refs/parkour, look only, never commit). The look: a clean test-level playground. Large tiles with thin grid lines on every block and on the ground, mostly light and mid greys with a few orange, green and tan blocks as accents; a wide tiled ground that runs into haze under a soft pale sky, never a void; soft long shadows; a street strip with an orange line, lamp posts, fences, stacked blocks and ladder frames in the distance; ladders and bars with real orange rungs; rows of small material patches on the floor. Make our own grid texture (or CC0 with credit), scaled in metres so a player can read distances. The course keeps its stations, colliders, positions and names; pits stay pits with a tiled bottom. Beside the course, an open part to run about freely with blocks of rising height, walls, ledges and poles. Hints on a dark panel. The character stays.
+  - Done when: the existing Parkour tests pass with unchanged positions; pictures of the start, the wall run, the pool, the monkey bars and the free part, next to the reference, show no plain block and no void; every traversal move can be done in the free part; 60 fps at 1080p.
+  - Human, 2026-12-31, changes the priority: the colours do not matter much, the COURSE does, because it helps us test the interactions with the environment. So first a short plan (one page: the list of stations with their sizes, a top view) for the lead, then build. Every traversal, swim and jump state gets several variants a tester can reach in seconds: heights and gap widths below, at and just past each move's limit (written on the block), approaches at angles, walking and running, moving and thin obstacles, corners, slopes, stairs, low roofs, ledges round a corner, and at least two free lines where moves follow each other without a stop. Labels name the move and the size. The present stations and their tests stay; the look (grid tiles, haze, no void) comes with it and is not the point. The character stays for now (AST task: default humanoid).
+  - Lead, 2026-12-31: plan docs/design/SMP-94.md approved. Build order: step 1, then step 3 (lines, yard), then 2, then 4; ANI-90's follow-ups need the lines. Section 5's gaps: PHY-110 (platforms carry), GPL-153 (holds follow, steps at a run), ANI-92 (missing moves), ANI-93 (foot IK speed), SCR-93 (states for scripts).
+  - From PHY-110: drive platforms and the lift with a Kinematic body's linearVelocity / angularVelocity, not its transform; row 12 is PHY-110's demo and human test (it was not seen in a window).
+  - 2026-12-31: rows 5 to 12 (a452c97e8) reviewed and accepted: 158 stations. Lands when landings reopen. Lead's decision on the test time: CI plays every station, ParkourLabTest split into classes by rows so that shards share them. Faults: GPL-162, ANI-108. Then the look, with Jimbo.
+  - Lead, 2026-12-31: step 4, the look (1b61b3757), accepted; lands after the rows (a2e294220) and Jimbo. Then only the last run of the rows with Jimbo is left.
+  - Lead: GPL-153 (holds follow moving objects) lands first; then stations 12.6 (ledge) and 12.8 (bars) expect him to go along (text EN, FR and goal), 12.5 (vault) is checked.
+- [x] **SMP-95** `P3` Rename the Tetris template to Falling Blocks
+  - Do: human, 2026-12-31: Tetris is a registered trademark. Rename the template, its title screen, French title, ids, file and class names, docs, AI kit and tests to Falling Blocks (Blocs en chute). No old name kept as an alias. History (backlog archive, design notes) stays.
+  - Done when: git grep -i tetris finds only history; creating the template by its new name from the editor and the CLI works; its tests and the Android device test pass.
+  - Lead, 2026-12-31: d2b08aa6c accepted; lands with SMP-94.
 
 ## CrashBang! game (separate repo, built as an engine user) — `CB` (`skate-gamedev`)
 
