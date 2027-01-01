@@ -1,5 +1,7 @@
 package com.pafoid.skate.engine.assets.loaders
 
+import com.pafoid.skate.engine.assets.decode.FakeImageDecoder
+import com.pafoid.skate.engine.assets.loading.AssetUpload
 import com.pafoid.skate.engine.assets.meta.TextureCompression
 import com.pafoid.skate.engine.assets.meta.TextureImportSettings
 import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
@@ -15,6 +17,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import java.io.File
+import java.nio.ByteBuffer
 import java.nio.file.Paths
 
 class TextureLoaderRhiTest {
@@ -37,6 +40,24 @@ class TextureLoaderRhiTest {
         assertEquals(Filter.LINEAR_MIPMAP_LINEAR, rhi.sampler.minFilter)
         assertEquals(Wrap.REPEAT, rhi.sampler.wrap)
         assertEquals(png, texture.filePath, "the resolved path is kept as given (AST-09 resolves it before)")
+    }
+
+    @Test
+    fun UploadInSteps_SendsEveryRowOnce_ThenBuildsTheMips() {
+        val pixels = ByteBuffer.allocateDirect(1024 * 1100 * 4)
+        val images = FakeImageDecoder()
+        val data = TextureData(1024, 1100, pixels, false, png)
+        val upload = AssetUpload { with(TextureLoader({ images }) { device }) { uploadInSteps(data) } }
+
+        var steps = 1
+        while (!upload.step()) steps++
+        val rhi = device.textures.single()
+
+        assertEquals(listOf(0 to 512, 512 to 512, 1024 to 76), rhi.regions.map { it[1] to it[3] })
+        assertEquals(4, steps)
+        assertTrue(rhi.mipsGenerated)
+        assertSame(rhi, upload.finish().rhi)
+        assertSame(pixels, images.freed.single())
     }
 
     @Test

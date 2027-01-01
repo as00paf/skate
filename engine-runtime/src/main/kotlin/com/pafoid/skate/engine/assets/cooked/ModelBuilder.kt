@@ -3,12 +3,14 @@ package com.pafoid.skate.engine.assets.cooked
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.Material
+import com.pafoid.skate.engine.assets.data.models.MeshPart
 import com.pafoid.skate.engine.assets.data.models.animations.Bone
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.assets.loaders.DecodedModel
 import com.pafoid.skate.engine.assets.loaders.GltfReferences
 import com.pafoid.skate.engine.assets.loaders.TextureData
 import com.pafoid.skate.engine.assets.loaders.TextureLoader
+import com.pafoid.skate.engine.assets.loading.AssetUpload
 import com.pafoid.skate.engine.assets.meta.ModelImportSettings
 import com.pafoid.skate.engine.render.VAOLoader
 import org.joml.Matrix4f
@@ -18,6 +20,8 @@ class DecodedModelData(
     override val path: String,
     val data: ModelData,
     internal val textures: MutableMap<String, TextureData>,
+    /** Read with the model, so building it needs no file. Null when it was decoded from a pack entry. */
+    internal val settings: ModelImportSettings? = null,
 ) : DecodedModel {
     val textureKeys: Set<String> get() = textures.keys
 }
@@ -37,44 +41,64 @@ class ModelBuilder(private val textureLoader: TextureLoader, private val vaoLoad
             textures.values.forEach(textureLoader::discard)
             throw e
         }
-        return DecodedModelData(path, data, textures)
+        val settings = if (readImage == null) ModelImportSettings.forPath(path) else null
+        return DecodedModelData(path, data, textures, settings)
     }
 
     /** Must be called on the GL thread. Frees the decoded textures, also on failure. */
     fun build(
         decoded: DecodedModelData,
         path: String = decoded.path,
-        settings: ModelImportSettings = ModelImportSettings.forPath(path),
-    ): `3dModel` = try {
+        settings: ModelImportSettings = decoded.settings ?: ModelImportSettings.forPath(path),
+    ): `3dModel` = buildInSteps(decoded, path, settings).finish()
+
+    /** [build] in steps: a texture (or a slice of one) or a mesh part each. */
+    fun buildInSteps(
+        decoded: DecodedModelData,
+        path: String,
+        settings: ModelImportSettings = decoded.settings ?: ModelImportSettings.forPath(path),
+    ): AssetUpload<`3dModel`> = AssetUpload {
+        try {
+            val textures = uploadTextures(decoded)
+            val parts = decoded.data.parts.map { part -> meshPart(part, decoded.path, textures).also { yield(Unit) } }
+            `3dModel`(mesh = parts, skeleton = skeletonOf(decoded.data), path = path)
+                .also { it.importSettings = settings }
+        } finally {
+            discard(decoded)
+        }
+    }
+
+    /** By [textureKey]. */
+    private suspend fun SequenceScope<Unit>.uploadTextures(decoded: DecodedModelData): Map<String, Texture> {
         val loaded = HashMap<String, Texture>()
-        fun texture(ref: String?): Texture? = ref?.let { r ->
-            val key = textureKey(r, decoded.path)
-            loaded.getOrPut(key) {
-                val pixels = decoded.textures.remove(key) ?: decodeTexture(decoded.data, r, key, null)
-                textureLoader.upload(pixels)
-            }
+        for (ref in decoded.data.parts.flatMap { it.material.textures }) {
+            val key = textureKey(ref, decoded.path)
+            if (key in loaded) continue
+            val pixels = decoded.textures.remove(key) ?: decodeTexture(decoded.data, ref, key, null)
+            loaded[key] = with(textureLoader) { uploadInSteps(pixels) }
+            yield(Unit)
         }
-        val parts = decoded.data.parts.map { part ->
-            val m = part.material
-            val material = Material(
-                baseColorTexture = texture(m.baseColorTexture),
-                normalMap = texture(m.normalMap),
-                metallicRoughnessTexture = texture(m.metallicRoughnessTexture),
-                aoTexture = texture(m.aoTexture),
-                emissiveTexture = texture(m.emissiveTexture),
-                doubleSided = m.doubleSided,
-                alphaMode = m.alphaMode,
-                alphaCutoff = m.alphaCutoff,
-                name = m.name,
-            ).also { it.baseColor.set(m.baseColor); it.emissiveFactor.set(m.emissive) }
-            vaoLoader.loadToVAO(
-                part.positions, part.texCoords, part.normals, part.indices, part.positions, part.tangents, part.colors,
-                part.texCoords1, part.joints, part.weights, material,
-            ).also { it.name = part.name }
-        }
-        `3dModel`(mesh = parts, skeleton = skeletonOf(decoded.data), path = path).also { it.importSettings = settings }
-    } finally {
-        discard(decoded)
+        return loaded
+    }
+
+    private fun meshPart(part: PartData, modelPath: String, textures: Map<String, Texture>): MeshPart {
+        fun texture(ref: String?): Texture? = ref?.let { textures[textureKey(it, modelPath)] }
+        val m = part.material
+        val material = Material(
+            baseColorTexture = texture(m.baseColorTexture),
+            normalMap = texture(m.normalMap),
+            metallicRoughnessTexture = texture(m.metallicRoughnessTexture),
+            aoTexture = texture(m.aoTexture),
+            emissiveTexture = texture(m.emissiveTexture),
+            doubleSided = m.doubleSided,
+            alphaMode = m.alphaMode,
+            alphaCutoff = m.alphaCutoff,
+            name = m.name,
+        ).also { it.baseColor.set(m.baseColor); it.emissiveFactor.set(m.emissive) }
+        return vaoLoader.loadToVAO(
+            part.positions, part.texCoords, part.normals, part.indices, part.positions, part.tangents, part.colors,
+            part.texCoords1, part.joints, part.weights, material,
+        ).also { it.name = part.name }
     }
 
     /** No GL: the model keeps its path and skeleton, without meshes or textures. */

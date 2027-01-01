@@ -9,6 +9,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.CoroutineContext
 
 class JobSystem(
@@ -62,8 +64,36 @@ class JobSystem(
         return scope.launch(Dispatchers.IO, block = block)
     }
 
+    /**
+     * Runs [action] for each of [items] on the calling thread and on up to [helpers] workers, and returns when all are
+     * done. Workers that are busy only make it slower, so it is safe to call from one. [action] must not throw.
+     */
+    fun <T> forEachParallel(items: Collection<T>, helpers: Int = DEFAULT_HELPERS, action: (T) -> Unit) {
+        val all = items.toList()
+        val next = AtomicInteger()
+        val left = CountDownLatch(all.size)
+        fun work() {
+            while (true) {
+                val item = all.getOrElse(next.getAndIncrement()) { return }
+                try {
+                    action(item)
+                } finally {
+                    left.countDown()
+                }
+            }
+        }
+        repeat(minOf(helpers, all.size - 1)) { runAsync { work() } }
+        work()
+        left.await()
+    }
+
     fun destroy() {
         job.cancel()
+    }
+
+    companion object {
+        /** One thread for each other core. */
+        val DEFAULT_HELPERS = Runtime.getRuntime().availableProcessors() - 1
     }
 }
 
