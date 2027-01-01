@@ -185,6 +185,7 @@ class Train:
                 print(f"no batch is due: {text}", flush=True)
                 said = tasks
             self.pause()
+        say_untested(works)
         self.fetch_master()
         ahead = self.master_ahead(tip)
         if ahead:
@@ -248,7 +249,7 @@ class Train:
                 "guards and its affected tests (TLG-182). This pull request's CI runs the whole unit suite.", "",
                 "## Tasks", ""]
         for w in works:
-            head += [f"- **{', '.join(w['tasks']) or w['sha'][:9]}** ({w['branch']}, merge {w['commit'][:9]})",
+            head += [f"- **{', '.join(w['tasks']) or w['sha'][:9]}** ({w['branch']}, merge {w['commit'][:9]}){land.untested(w)}",
                      *(f"  - {quiet(s)}" for s in w["subjects"])]
         head += ["", "## To test", "", f"Code: `git fetch; git checkout {b['branch']}`, from a checkout that is not in use.", ""]
         full = [x for p in files for x in ("<details><summary>" + p + "</summary>", "",
@@ -459,13 +460,23 @@ class Train:
                   f"{b.get('verdict') or 'no verdict yet'}")
         else:
             print("no batch is out")
-        sent = {w["commit"] for w in self.works(b["sha"])} if b else set()
+        batch = self.works(b["sha"]) if b else []
+        say_untested(batch)
+        sent = {w["commit"] for w in batch}
         waiting = [w for w in self.works() if w["commit"] not in sent]
         age = f", the oldest since {land.clock(min(w['at'] for w in waiting))}" if waiting else ""
         print(f"next batch: {count_tasks(waiting)} of {BATCH_TASKS} tasks{age}")
+        say_untested(waiting)
         if land.stopped(self.repo):
             print(land.stopped(self.repo))
         return EXIT_OK
+
+
+def say_untested(works: list[dict]) -> None:
+    """Names the landings whose Jolt tests Windows blocked (TLG-205): only CI proves them."""
+    for w in works:
+        if w["untested"]:
+            print(f"  not proven before CI: {', '.join(w['tasks']) or w['sha'][:9]} (merge {w['commit'][:9]}){land.untested(w)}", flush=True)
 
 
 def count_tasks(works: list[dict]) -> int:
