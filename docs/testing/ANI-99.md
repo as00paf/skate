@@ -26,7 +26,7 @@ controller, see [skating.md](../skating.md)), press **Play** and press **Y** to 
 
 ## Not there yet
 
-- The ollie, the grinds and the manual are the old ones (ANI-100 and later).
+- The grinds and the manual are the old ones. The ollie and the flips: [ANI-100](ANI-100.md).
 - The board speeds up as soon as the push is held, before the foot is on the ground.
 
 To measure the clips again: `uv run --no-project --with numpy python tools/scripts/skate_clips_overlap.py

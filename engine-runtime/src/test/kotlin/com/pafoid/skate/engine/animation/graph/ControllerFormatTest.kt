@@ -83,6 +83,7 @@ class ControllerFormatTest {
         assertEquals(listOf("ride", "carve_toe", "carve_heel").map(::skateClip) +
             listOf("push", "push_start", "push_mongo", "push_mongo_start").map(::skateClip) +
             listOf("brake_in", "brake", "brake_out", "ollie", "crouch").map(::skateClip) +
+            listOf("ollie_pop", "kickflip", "heelflip", "land", "air").map(::skateClip) +
             listOf("swim_tread", "swim_surface", "swim_under_idle", "swim_under", "swim_dive_in").map { "engine:Animations/Swim/Mixamo/$it.skanim" } +
             "engine:Animations/Parkour/Mixamo/parkour_climb_up.skanim" +
             listOf("idle", "walk").map { "engine:Animations/Parkour/parkour_crouch_$it.skanim" } +
