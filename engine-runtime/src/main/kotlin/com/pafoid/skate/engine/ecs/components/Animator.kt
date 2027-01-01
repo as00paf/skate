@@ -40,14 +40,17 @@ import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.loaders.BoneNameMapper
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
+import com.pafoid.skate.engine.gameplay.MotionMath
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.utils.SkeletonMath
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import org.joml.Matrix4f
+import org.joml.Quaternionf
 import org.joml.Vector3f
 import java.io.File
 import java.util.IdentityHashMap
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.sin
@@ -125,21 +128,55 @@ data class Animator(
         if (clipTime.isNaN()) currentTime += dt * playbackSpeed else currentTime = clipTime
         if (blendTime > 0f && previousAnimation != null && !previousHeld) previousTime += dt
         blendTime = maxOf(0f, blendTime - dt)
+        turnWait -= dt
+        if (turnWait <= 0f) turnToCome = 0f
     }
 
     /** Fixes where the timed clip stands off the body, which is drawn at [world] this frame. */
     fun placePose(world: Matrix4f) {
-        bodyMoves = bodyMoves.drawnAt(world)
-        stateMachine?.bodyMoves?.replaceAll { _, moves -> moves.drawnAt(world) }
+        seeTurn(MotionMath.yawOfRotation(world.getUnnormalizedRotation(Quaternionf()).normalize()))
+        val faced = if (turnToCome == 0f) world else Matrix4f(world).rotateY(turnToCome)
+        bodyMoves = bodyMoves.drawnAt(faced)
+        stateMachine?.bodyMoves?.replaceAll { _, moves -> moves.drawnAt(faced) }
+    }
+
+    /**
+     * Gameplay turned the body by [yaw] radians at once, because a clip that turned the character in the hips makes way
+     * for one that does not. Call it in the frame the next clip is asked for. He does not turn on screen: until the
+     * turn is drawn the next clip shows it, and its fade goes on through it. Not for clips a controller plays.
+     */
+    fun bodyTurned(yaw: Float) {
+        turnToCome = MotionMath.wrapAngle(turnToCome + yaw)
+        turnWait = TURN_WAIT_SECONDS
+    }
+
+    /** Radians of [bodyTurned] the body is not drawn with yet. */
+    @Transient
+    private var turnToCome = 0f
+
+    /** Seconds until a turn that was never drawn is forgotten. */
+    @Transient
+    private var turnWait = 0f
+
+    @Transient
+    private var drawnYaw = 0f
+
+    private fun seeTurn(yaw: Float) {
+        val turned = MotionMath.wrapAngle(yaw - drawnYaw)
+        drawnYaw = yaw
+        if (turnToCome == 0f || turned == 0f) return
+        gameObject?.getComponent<SkeletonComponent>()?.let { rootBone(it.pose.skeleton) }?.let { fade?.bodyTurned(it, turned) }
+        turnToCome = MotionMath.wrapAngle(turnToCome - turned).takeIf { abs(it) > TURN_DRAWN } ?: 0f
     }
 
     /** The clip's own pose, without what the body does while it plays. */
     fun poseCurrent(skeleton: Skeleton) {
         val clip = currentAnimation ?: return
         clip.update(currentTime, skeleton)
-        val root = if (bodyMoves.any) rootBone(skeleton) else null
+        val root = if (bodyMoves.any || turnToCome != 0f) rootBone(skeleton) else null
         val bone = root?.let { skeleton.bones.getOrNull(it.index) } ?: return
         RootMotion.pin(bone.localTransform, root, bodyMoves)
+        if (turnToCome != 0f) bone.localTransform.mulLocal(root.turnedBy(turnToCome))
     }
 
     /** [pose] holds the clip's own bones; during a fade, gets what to show instead. IK comes after. */
@@ -693,6 +730,11 @@ data class Animator(
 
     companion object {
         const val CARRY_FADE_SECONDS = 0.25f
+
+        private const val TURN_WAIT_SECONDS = 0.25f
+
+        /** Radians. */
+        private const val TURN_DRAWN = 0.02f
     }
 }
 

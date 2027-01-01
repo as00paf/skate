@@ -165,6 +165,7 @@ object ParkourFlowCourses {
     val backs = listOf(
         back("ledge-ledge", listOf(ledgeAhead, block("Behind", -3f..-0.5f, 2.1f..2.4f))) { backOffLedge() },
         back("ledge-deck", listOf(ledgeAhead, block("Deck", -2f..3f, -0.2f..0.01f))) { backOffLedge() },
+        back("ledge-land", listOf(ledgeAhead, block("Deck", -3.2f..1f, -0.2f..0.8f))) { backOffLedge() },
         back("wall-ledge", listOf(wallAhead, block("Behind", -3f..-0.5f, 2.9f..3.2f))) { backOffClimb() },
         back("wall-deck", listOf(wallAhead)) { backOffClimb() },
         back("ladder-ledge", listOf(ladderAhead, block("Behind", -3f..-0.5f, 2.9f..3.2f))) { backOffClimb() },

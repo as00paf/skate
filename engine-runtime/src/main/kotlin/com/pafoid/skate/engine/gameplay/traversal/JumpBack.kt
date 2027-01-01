@@ -191,6 +191,12 @@ private fun TraversalComponent.pushingHands(): List<TraversalGoal> {
     }
 }
 
+/** Radians the body turned at once as [jump] ended, which the clip had done in the hips. */
+internal fun TraversalComponent.turnedAfter(jump: JumpBack): Float {
+    val faces = facing?.takeIf { active }?.plus(approach?.turn ?: 0f) ?: jump.yaw(jump.clip.duration)
+    return if (jump.clip.turns) MotionMath.wrapAngle(faces - jump.wallYaw) else 0f
+}
+
 /** Nothing else is held: the feet and hips go as the clip has them. */
 internal fun TraversalComponent.holdPushing(ik: IkSetup) {
     TraversalGoals.ALL.forEach(ik::clearGoal)

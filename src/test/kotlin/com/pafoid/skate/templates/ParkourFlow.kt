@@ -63,10 +63,14 @@ class FlowFrame(val index: Int, scene: Scene) {
 
     private val posed = animator.ik.basePose ?: pose.localTransforms
     private val parents = IkPass.parentsOf(pose.skeleton)
+    private fun onScreen(bone: Int) = Matrix4f(world).mul(IkSolvers.globalOf(parents, posed, bone))
     val clipBones = joints.mapValues { (_, i) ->
         world.transformPosition(IkSolvers.globalOf(parents, posed, i).getTranslation(Vector3f()))
     }
-    val clipTurns = joints.mapValues { (_, i) -> Matrix4f(posed[i]).getNormalizedRotation(Quaternionf()) }
+    val clipTurns = joints.mapValues { (bone, i) ->
+        val own = if (bone == HumanoidBone.HIPS) onScreen(i) else posed[i]
+        own.getUnnormalizedRotation(Quaternionf()).normalize()
+    }
     val turns = joints.mapValues { (_, i) -> Matrix4f(pose.localTransforms[i]).getNormalizedRotation(Quaternionf()) }
 }
 

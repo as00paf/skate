@@ -47,6 +47,7 @@ import com.pafoid.skate.engine.gameplay.traversal.VaultPlanner
 import com.pafoid.skate.engine.gameplay.traversal.fliesOn
 import com.pafoid.skate.engine.gameplay.traversal.holdPushing
 import com.pafoid.skate.engine.gameplay.traversal.poleCycle
+import com.pafoid.skate.engine.gameplay.traversal.turnedAfter
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
@@ -121,6 +122,7 @@ class TraversalSystem(
             }
             drawReading(c, moved.feet, debugLines)
             if (c.active) show(go, c, dt)
+            if (jump != null && c.jump == null) go.getComponent<Animator>()?.bodyTurned(c.turnedAfter(jump))
             val ik = go.getComponent<IkSetup>()
             val footOffset = if (rigid is RigidBody3D) ground.footOffset else 0f
             val limbs = limbsOf(go, c, footOffset)

@@ -76,6 +76,27 @@ class PoseFade(val boneCount: Int) {
         phase = Phase.NONE
     }
 
+    /**
+     * The body turned by [yaw] radians about +Y from one frame to the next: what was shown, and what is left of it,
+     * stays where it is on screen. [root] carries the whole pose.
+     */
+    fun bodyTurned(root: RootBone, yaw: Float) {
+        val bone = root.index
+        if (bone !in 0 until boneCount) return
+        val back = root.turnedBy(-yaw)
+        shown[bone].mulLocal(back)
+        before[bone].mulLocal(back)
+        val turn = back.getNormalizedRotation(Quaternionf())
+        for (kept in listOf(off, speed)) {
+            for (at in listOf(bone * STRIDE, bone * STRIDE + TURN)) {
+                vector.set(kept[at], kept[at + 1], kept[at + 2]).rotate(turn)
+                kept[at] = vector.x
+                kept[at + 1] = vector.y
+                kept[at + 2] = vector.z
+            }
+        }
+    }
+
     /** [pose] holds [clip]'s bones and gets those to show; [dt] and [left] (of the fade) are seconds. */
     fun show(pose: Array<Matrix4f>, clip: Any, dt: Float, left: Float) {
         val cut = starting || clip !== this.clip
