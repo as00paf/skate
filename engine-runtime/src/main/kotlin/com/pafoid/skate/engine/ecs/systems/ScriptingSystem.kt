@@ -164,6 +164,8 @@ class ScriptingSystem(
             controls = services.controls,
             replay = services.replay,
             publish = services.publish,
+            looks = services.looks,
+            preloader = services.preloader,
         ),
         sceneRoot = { scene },
         onError = { eventSystem?.publish(ScriptErrorEvent(it)) },

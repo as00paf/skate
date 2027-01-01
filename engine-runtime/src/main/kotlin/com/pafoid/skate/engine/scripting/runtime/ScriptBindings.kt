@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.scripting.runtime
 
 import com.pafoid.skate.engine.assets.data.models.Material
+import com.pafoid.skate.engine.assets.loading.AssetPreloader
 import com.pafoid.skate.engine.assets.loading.LookLoader
 import com.pafoid.skate.engine.assets.save.GameSaves
 import com.pafoid.skate.engine.ecs.GameObject
@@ -83,6 +84,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptNavigation
 import com.pafoid.skate.engine.scripting.api.ScriptNet
 import com.pafoid.skate.engine.scripting.api.ScriptParticleEmitter
 import com.pafoid.skate.engine.scripting.api.ScriptPhysics
+import com.pafoid.skate.engine.scripting.api.ScriptPreload
 import com.pafoid.skate.engine.scripting.api.ScriptQuests
 import com.pafoid.skate.engine.scripting.api.ScriptRagdoll
 import com.pafoid.skate.engine.scripting.api.ScriptRandom
@@ -170,6 +172,8 @@ class ScriptServices(
     val publish: (GameplayEvent) -> Unit = {},
     /** Loads what `ScriptRenderer` swaps in; null without an engine (tools, tests): nothing is swapped. */
     val looks: LookLoader? = null,
+    /** `ctx.scene.preload`; null without an engine (tools, tests): nothing is loaded ahead. */
+    val preloader: AssetPreloader? = null,
 ) {
     val facadeEnv: ScriptFacadeEnv = ScriptFacadeEnv(looks, teleport)
 }
@@ -632,6 +636,7 @@ class ScriptSceneImpl(
     private val env: ScriptFacadeEnv = NoFacadeEnv,
     private val spawner: ScriptSpawner = NoScriptSpawner,
     private val warn: (String) -> Unit = {},
+    private val preloads: ScriptPreloads = ScriptPreloads(),
 ) : ScriptScene {
     override val name: String get() = switcher.currentName
 
@@ -641,6 +646,9 @@ class ScriptSceneImpl(
     override fun load(sceneName: String): Boolean = switcher.request(sceneName)
 
     override fun restart(): Boolean = switcher.restart()
+
+    override fun preload(prefabs: List<String>, onReady: (ScriptPreload) -> Unit): ScriptPreload =
+        preloads.preload(prefabs.toList(), onReady)
 
     override fun destroy(entity: ScriptEntity): Boolean = (entity as? ScriptEntityImpl)?.gameObject?.let(destroyer) ?: false
 

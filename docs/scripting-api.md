@@ -207,6 +207,65 @@ export function onCreate(ctx: any) {
 }
 ```
 
+## Loading prefabs ahead: a loading screen
+
+The first spawn of a prefab reads its models, textures, materials and clips, and a large one stops the game while it
+does. `ctx.scene.preload(prefabs, onReady?)` reads them in the background while the game runs, so the spawn that follows
+stops nothing. It takes a list of prefabs, named as for `spawn`, and returns what it has loaded so far: `progress`
+(0 to 1), `ready`, `failures` (what could not be loaded, and why) and `cancelled`. `onReady` gets the same object, once,
+before the scripts' next update. Call it once, in `onCreate`, not every frame.
+
+A loading screen is a scene of its own: a canvas with a UI Slider named `LoadingBar`, and one of these scripts. It loads
+the riders, moves the bar, then enters `Level1`, which spawns them:
+
+```kotlin
+var riders: ScriptPreload? = null
+onCreate { ctx ->
+    riders = ctx.scene.preload(listOf("Assets/Prefabs/RiderA.prefab", "Assets/Prefabs/RiderB.prefab")) { loaded ->
+        loaded.failures.forEach { ctx.log.warn(it) }
+        ctx.scene.load("Level1")
+    }
+}
+onUpdate { ctx, _ ->
+    ctx.scene.find("LoadingBar")?.getComponent<ScriptUiSlider>()?.value = riders?.progress ?: 0f
+}
+```
+
+```lua
+local riders
+function onCreate(ctx)
+  riders = ctx.scene.preload({ "Assets/Prefabs/RiderA.prefab", "Assets/Prefabs/RiderB.prefab" }, function(loaded)
+    for _, failure in ipairs(loaded.failures) do ctx.log.warn(failure) end
+    ctx.scene.load("Level1")
+  end)
+end
+function onUpdate(ctx, dt)
+  ctx.scene.find("LoadingBar").getComponent("UiSlider").value = riders.progress
+end
+```
+
+```typescript
+let riders: any;
+export function onCreate(ctx: any) {
+  riders = ctx.scene.preload(["Assets/Prefabs/RiderA.prefab", "Assets/Prefabs/RiderB.prefab"], (loaded: any) => {
+    loaded.failures.forEach((failure: string) => ctx.log.warn(failure));
+    ctx.scene.load("Level1");
+  });
+}
+export function onUpdate(ctx: any, dt: number) {
+  ctx.scene.find("LoadingBar").getComponent("UiSlider").value = riders.progress;
+}
+```
+
+- The sounds, UI images and scripts of a prefab are **not** loaded ahead: they load when it spawns, as without a preload.
+- A scene change (`ctx.scene.load`, a restart) **cancels what is still loading**, and `onReady` is never called. Wait for
+  `onReady` before you change scene. What is already loaded stays loaded, so the next scene spawns it at once.
+- To load behind a menu, call it in the menu's `onCreate` and let the player start when `ready` is true.
+- A prefab that is missing or broken is listed in `failures` and logged once; the others load. A spawn before `ready`
+  works too: it waits for what it needs.
+- It also takes the path of a model, texture, material (`.skmat`) or clip, for `ScriptRenderer.setModel` and the like.
+- A headless run (`scene.run`, `skate run`) plays its frames faster than files load: give it more frames to reach `ready`.
+
 ## Swapping models and materials (SCR-91)
 
 One entity can show any model and material, so a game needs no hidden entity per look:
@@ -1922,6 +1981,15 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `raycast` | `fun raycast(from: Vector3f, to: Vector3f): Float?` | Distance to the closest hit along from->to, or null. |
 | `raycastHit` | `fun raycastHit(from: Vector3f, to: Vector3f): ScriptRaycastHit?` | Closest hit along from->to (entity, point, normal, distance), or null. |
 
+## `ScriptPreload`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `cancelled` | `val cancelled: Boolean` | True when the scene changed first: it never gets ready. |
+| `failures` | `val failures: List<String>` | What could not be loaded: its path and why. |
+| `progress` | `val progress: Float` | How much is loaded, 0 to 1; never falls. |
+| `ready` | `val ready: Boolean` | True once everything is loaded, except failures. |
+
 ## `ScriptQuestReward`
 
 | Member | Signature | Description |
@@ -2061,6 +2129,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `findAll` | `fun findAll(name: String): List<ScriptEntity>` | All entities with the given name. |
 | `load` | `fun load(sceneName: String): Boolean` | Enters the scene with that name as saved once this frame is done, even the running one; false when there is none. Values that must survive go in ctx.saves.data. |
 | `name` | `val name: String` | Name of the running scene. |
+| `preload` | `fun preload(prefabs: List<String>, onReady: (ScriptPreload) -> Unit): ScriptPreload` | Loads prefabs in the background so that spawning them later does not stop the game; the callback runs once they are loaded. Returns the progress. |
 | `restart` | `fun restart(): Boolean` | Restarts the scene as the pause menu's Restart does, once this frame is done; false when unavailable. |
 | `spawn` | `fun spawn(prefab: String, position: Vector3f?, parent: ScriptEntity?): ScriptEntity?` | Creates a prefab (project asset path, or engine id such as "crate") at a world position, under an optional parent; null (warned) when it cannot. |
 | `spawnPrimitive` | `fun spawnPrimitive(shape: String, position: Vector3f?, parent: ScriptEntity?, body: String): ScriptEntity?` | Creates a cube, sphere, cylinder or plane with a collider and a static, dynamic or no body; null (warned) for an unknown shape. |

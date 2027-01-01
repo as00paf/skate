@@ -121,7 +121,8 @@ class ScriptRuntime(
 
     private val controlAnswers = ConcurrentLinkedQueue<() -> Unit>()
 
-    private val replayAnswers = ConcurrentLinkedQueue<() -> Unit>()
+    /** Replay and preload callbacks, run before the scripts' next update. */
+    private val lateAnswers = ConcurrentLinkedQueue<() -> Unit>()
 
     /** Contact callbacks ([PhysicsEventBindings]) for the scripts of an entity, sent after [engineEvents]. */
     private val entityCalls = ConcurrentLinkedQueue<EntityCall>()
@@ -267,7 +268,7 @@ class ScriptRuntime(
     /** A handler that throws disables its own script. */
     private fun sendEngineEvents() {
         while (true) (controlAnswers.poll() ?: break)()
-        repeat(replayAnswers.size) { replayAnswers.poll()?.invoke() }
+        repeat(lateAnswers.size) { lateAnswers.poll()?.invoke() }
         while (true) {
             val (name, payload) = engineEvents.poll() ?: break
             eventBus.emit(name, payload) { owner, t ->
@@ -296,7 +297,7 @@ class ScriptRuntime(
         pendingDestroy.clear()
         engineEvents.clear()
         controlAnswers.clear()
-        replayAnswers.clear()
+        lateAnswers.clear()
         entityCalls.clear()
         createEvents.clear()
         eventBus.clear()
@@ -564,6 +565,7 @@ class ScriptRuntime(
         }
         val input = ScriptInputScope(services.input, services.inputContexts, "script:$path", services.projectContext).also { owner.input = it }
         lateinit var built: ScriptContext
+        val later: (() -> Unit) -> Unit = { block -> lateAnswers.add { callback(owner, built, block) } }
         val leaderboards =
             GameScriptLeaderboards(
                 services.leaderboards, { block -> callback(owner, built, block) }, log::warn, pendingOnline,
@@ -572,6 +574,7 @@ class ScriptRuntime(
             entity = entity,
             scene = ScriptSceneImpl(
                 sceneRoot, services.scenes, ::requestDestroy, services.facadeEnv, services.spawner, log::warn,
+                ScriptPreloads(services.preloader, later, log::warn),
             ),
             input = input,
             physics = services.physics,
@@ -596,9 +599,7 @@ class ScriptRuntime(
             weapons = weaponsOf(gameObject, events, log),
             skills = services.skills?.let { GameScriptSkills(gameObject, it, events::on, log::warn) } ?: NoScriptSkills,
             controls = controlsOf(owner, { built }, log::warn),
-            replay = GameScriptReplay(
-                services.replay, { block -> replayAnswers.add { callback(owner, built, block) } }, log::warn,
-            ),
+            replay = GameScriptReplay(services.replay, later, log::warn),
             stats = GameScriptStats(gameObject, events::on, log::warn),
             net = GameScriptNet(
                 services.net, input, services.facadeEnv, { block -> callback(owner, built, block) }, log::warn,
