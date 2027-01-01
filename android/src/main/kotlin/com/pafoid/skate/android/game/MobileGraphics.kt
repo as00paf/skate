@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.render.post.PostProcessConfig
 import com.pafoid.skate.engine.render.renderer.passes.PostProcessQuality
 import com.pafoid.skate.engine.render.shadow.ShadowSettings
 import com.pafoid.skate.engine.settings.GraphicsSettings
+import com.pafoid.skate.engine.settings.graphicsSettings
 import com.pafoid.skate.engine.settings.toLevel
 
 object MobileGraphics {
@@ -19,7 +20,7 @@ object MobileGraphics {
     fun resolve(project: Project, tier: MobileQualityTier = TIER): MobileQualityTier.Resolved = tier.resolve(
         projectQuality = PostProcessQuality.fromGraphicsQuality(project.graphicsQuality.name),
         projectShadow = project.shadowQuality.toLevel(),
-        projectMsaaSamples = project.msaaSamples.coerceIn(0, 8),
+        projectMsaaSamples = project.graphicsSettings().msaaSamples,
         projectLod = MobileQualityTier.LodOverrides(
             project.lodErrorScale?.let(GraphicsSettings::sanitizeLodScale),
             project.lodBias?.let(GraphicsSettings::sanitizeLodBias),

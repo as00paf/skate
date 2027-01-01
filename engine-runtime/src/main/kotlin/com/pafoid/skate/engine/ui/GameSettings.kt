@@ -25,7 +25,7 @@ data class GameSettings(
     val randomSeed: Long? = null,
     /** Overall graphics quality preset (LOW/MEDIUM/HIGH/ULTRA): post-processing, LOD, terrain distance and debris. */
     val graphicsQuality: String? = null,
-    /** Anti-aliasing samples of the 3D scene (2, 4 or 8; 0 and 1 are off). */
+    /** Anti-aliasing samples of the 3D scene (2, 4 or 8; 0 and 1 are off). Null: the project's or the quality's. */
     val msaaSamples: Int? = null,
     /** LOW, MEDIUM or HIGH. */
     val shadowQuality: String? = null,

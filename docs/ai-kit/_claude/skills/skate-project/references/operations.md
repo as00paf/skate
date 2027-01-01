@@ -460,11 +460,11 @@ Name, version and description of the project
 
 ### `project.setMsaaSamples` (edit)
 
-Anti-aliasing samples of the 3D scene (2, 4 or 8; 0 and 1 are off)
+Anti-aliasing samples of the 3D scene; without 'samples' they follow the graphics quality
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
-| `--samples` | int | yes | Sample count |
+| `--samples` | int | no | 2, 4 or 8; 0 and 1 are off (default: from the quality, Low and Medium 0, High 2, Ultra 4) |
 
 ### `project.setNetConfig` (edit)
 
