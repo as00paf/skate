@@ -18,6 +18,7 @@ import org.junit.jupiter.params.provider.EnumSource
 class ParkourFlowTest {
     private val course = ParkourCourse()
     private val flow = ParkourFlow(course)
+    private val shoes = RunnerShoes()
 
     @AfterAll
     fun cleanup() = course.close()
@@ -152,6 +153,45 @@ class ParkourFlowTest {
         }
     }
 
+    private class StepRun(val frames: List<FlowFrame>, val deepCm: Float)
+
+    private fun ParkourCourse.stepRun(height: Float, stride: Int, until: Float): StepRun {
+        val step = ParkourFlowCourses.step(height, from = Vector3f(0f, 0.05f, stride * 0.255f))
+        val tread = step.boxes.single()
+        var deep = Float.NEGATIVE_INFINITY
+        val run = FlowRun(step.name, step.boxes, 110, step.from) {
+            step.drive(this)
+            val scene = requireNotNull(engine.sceneManager.currentScene)
+            val soles = shoes.of(requireNotNull(scene.findFirstByName(ParkourTemplate.RUNNER)))
+            if (z in until..tread.max.z + 2f) {
+                deep = maxOf(deep, soles.maxOf { (if (it.z in tread.min.z..tread.max.z) height else 0f) - it.y })
+            }
+        }
+        return StepRun(ParkourFlow(this).record(run).takeWhile { it.feet.z > until }, deep * 100f)
+    }
+
+    private fun popsOverSteps(world: ParkourCourse, heights: List<Float>, until: Float) = heights.flatMap { height ->
+        (0..9).flatMap { stride ->
+            val run = world.stepRun(height, stride, until)
+            val name = "$height m, stride $stride"
+            listOfNotNull(
+                over("$name: the pose pops by cm", FlowMetrics.pop(run.frames), 9f),
+                over("$name: a shoe is in the ground by cm", run.deepCm, 1f),
+            )
+        }
+    }
+
+    @Test
+    fun Steps_RaiseARunningFootWithoutAPop() {
+        val heights = listOf(0.15f, 0.20f, 0.25f, 0.30f, 0.35f, 0.45f)
+        assertEquals(emptyList<String>(), popsOverSteps(course, heights, until = -12f))
+    }
+
+    @Test
+    fun Steps_RaiseARunningFootWithoutAPop_OnJoltUpToTheFarEdge() = ParkourCourse(PhysicsBackend.JOLT).use { world ->
+        assertEquals(emptyList<String>(), popsOverSteps(world, listOf(0.20f, 0.30f), until = FAR_EDGE))
+    }
+
     private fun slowest(run: List<FlowFrame>, from: Float, to: Float): Float =
         run.zipWithNext().filter { (_, b) -> b.feet.z in to..from }.minOf { (a, b) -> (a.feet.z - b.feet.z) * 60f }
 
@@ -237,6 +277,8 @@ class ParkourFlowTest {
             "vault-run-0", "vault-walk", "ledge-run", "wallrun-0", "ladder-run",
             "pole", "bars", "swing", "side-kick", "drop",
         )
+
+        const val FAR_EDGE = -8.85f
 
         val CEILINGS = listOf(
             Ceiling("jump-run", 8.2f, Fade(8.2f, 23f, 5f), 14.4f, 0.01f, 0.01f),

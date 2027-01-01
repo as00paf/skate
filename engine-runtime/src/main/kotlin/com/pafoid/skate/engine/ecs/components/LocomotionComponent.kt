@@ -89,6 +89,10 @@ class LocomotionComponent(
     @Transient
     var jumpRising: Boolean = false
 
+    /** The walking rules ran this frame, whichever system called them: the pending motion is their own. */
+    @Transient
+    var stepped: Boolean = false
+
     /** In the air from a jump, not from an edge. */
     @Transient
     var launched: Boolean = false
@@ -174,6 +178,7 @@ class LocomotionComponent(
         crouchBuffer = 0f
         jumpUsed = false
         jumpRising = false
+        stepped = false
         launched = false
         pushOffTime = Float.NaN
         pushOffPose = ""

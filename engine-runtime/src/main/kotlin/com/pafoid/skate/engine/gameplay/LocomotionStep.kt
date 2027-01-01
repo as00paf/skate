@@ -117,6 +117,7 @@ class LocomotionStep {
     private val machine = buildMachine()
 
     fun update(c: LocomotionComponent, input: CharacterInput, dt: Float): CharacterMotion {
+        c.stepped = true
         context.input = input
         context.c = c
         context.magnitude = LocomotionMath.moveMagnitude(input)

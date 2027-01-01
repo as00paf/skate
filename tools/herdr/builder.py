@@ -1184,7 +1184,8 @@ ENGINE_SRC = "engine-runtime/src/main/kotlin/com/pafoid/skate/engine/"
 # Path patterns, where * also matches /
 GPU_PICTURES = {
     "com.pafoid.skate.engine.render.renderer.SkinnedClothesGpuTest": (
-        ENGINE_SRC + "render/renderer/Skin*.kt", ENGINE_SRC + "assets/data/models/MeshPart.kt", "assets/Models/james.glb"),
+        ENGINE_SRC + "render/renderer/Skin*.kt", ENGINE_SRC + "assets/data/models/MeshPart.kt", "assets/Models/james.glb",
+        "assets/Models/jimbo.glb"),
 }
 # A test class that skips tests unless SKATE_RHI=vulkan
 NEEDS_VULKAN = re.compile(r"\bassumeVulkan\b|\bRhiBackend\.VULKAN\b")
