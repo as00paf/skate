@@ -2292,6 +2292,18 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: ANI-91 note, proposed task 4.
   - Done when: strips beside the references, the overlap check of the ollie task passes, regular and goofy.
   - Deps: ANI-100
+- [x] **ANI-111** `P2` Parkour clips: hop up and hop beside
+  - Do: docs/design/ANI-92.md (approved 2026-12-31, on agents/gameplay side branch 73491c66a until it lands) task 8. hop_up; braced_hop_right cut to 0.5 s and its mirror.
+  - Done when: the flow targets of section 5 for GPL-168; strip.
+  - Deps: ANI-110
+- [x] **ANI-112** `P2` Parkour clips: get down to a hang and to a ladder
+  - Do: docs/design/ANI-92.md (approved 2026-12-31, on agents/gameplay side branch 73491c66a until it lands) task 9.
+  - Done when: the flow targets for GPL-169; feet at most 3 cm in the wall; strip.
+  - Deps: ANI-110
+- [x] **ANI-113** `P2` Parkour clip: climb sideways
+  - Do: docs/design/ANI-92.md (approved 2026-12-31, on agents/gameplay side branch 73491c66a until it lands) task 10. A loop, mirrored for the other way.
+  - Done when: feet and hands slide at most 3 cm; replaces GPL-170's stand-in; strip.
+  - Deps: ANI-110
 
 ## Audio — `AUD` (`skate-audio`)
 
@@ -3232,6 +3244,20 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: from ANI-99's template film (docs/testing/ANI-99/template.mp4): at the edge of the gap or box (x about 0, z about 11) he stayed in one pose and ignored push and brake. Find out whether it is new and the cause (board hung on the edge, a state that never ends), and get him rolling, or off the board, by himself; the player always has a way on.
   - Done when: a test rides into that edge at several speeds and angles, and he moves again within 2 s of a push or after the recall button.
   - Lead, 2026-12-31: b6ca715b9 (side branch agents/gameplay-163, from landing) accepted; lands when landings reopen, after 0840b89f0.
+- [x] **GPL-160** `P2` A push gives speed while the foot pushes, then the board rolls
+  - Do: human, 2026-12-31: 'the push should affect the speed like in real life'. Speed is added only between the clip's plant and toe_off, less per push the faster he goes (a human leg cannot push a board much over about 7 m/s on the flat), then rolling resistance and air slow the board; hills give more. Same rule for mongo, with a little less force.
+  - Done when: a test shows speed rising only between the marks, a top speed on the flat from pushes, and a coast from 6 m/s of a believable length (say the numbers and their source); replays and network prediction still agree.
+  - From INP-44: SkateIntent.pushFoot and PushFoot.isMongo(stance) say which foot pushes; ANI-99's clips follow it.
+  - From ANI-98: the push clip's marks plant and toe_off are sent as animation events and read with Animator.marksOf(state): the surge runs between them.
+  - From ANI-99 (1d2fb339b on agents/animation): the board speeds up as soon as push is held; the surge must begin at the clip's plant mark.
+  - Lead, 2026-12-31: ddfeac4ba (agents/input) accepted; lands when landings reopen, after ANI-99 (same lines: leadState, leadTime). Hills are their own task.
+  - Deps: ANI-98
+- [x] **GPL-164** `P1` A skateboard gains speed downhill and loses it uphill
+  - Do: found in GPL-160: riding down a slope adds no speed and riding up takes none, because SurfaceRide.follow drops gravity along the slope since GPL-134 and GPL-137. Human, 2026-12-31: speed 'like in real life'. Put gravity along the slope back for a rolling board on every angle and heading (also carving across a slope, switch and fakie, steep ramps, standing on a slope without a push), without bringing back GPL-134 (speed lost at the kicker's foot) or GPL-137 (board level on slopes). Rolling back down when the speed runs out is right; a board with the foot brake on, or a skater standing still, does not creep.
+  - Done when: tests on Bullet and Jolt: from rest down a 10 and a 20 degree slope the speed matches g sin(a) minus GPL-160's resistances within 10 %; riding up a ramp and back down returns to the foot a little slower, never faster; the kicker still gives a good jump and the Skate template's scenarios pass, each changed number named; prediction and replays agree; test steps in docs/testing.
+  - From GPL-163 (b6ca715b9, MountSystem.slideOff): a riding skater's body has no friction any more, so nothing but the board's own rules keeps him from creeping down a slope while he stands still on it; test that with the change in.
+  - Lead, 2026-12-31: 3d5ef432d accepted; lands with GPL-160 once ANI-99 is on landing.
+  - Deps: GPL-160
 
 ## In-game UI — `GUI` (`skate-gameui`)
 
@@ -7320,6 +7346,14 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: suspected in ECS-98, not proven: a HeadlessPlayEngine reads the scenes other than the start scene once, so edits made to them later in an MCP or batch session are missed by its next runs. Prove it with a test, then have each run use the current scenes.
   - Done when: a test edits a second scene between two runs of one session and the second run sees the edit.
   - Deps: ECS-98
+- [x] **CLI-83** `P3` Captures ignore graphics settings saved before the session
+  - Do: found in CLI-81. scene.capture renders at MEDIUM whatever quality the project saved; new projects are HIGH. Applying the saved settings moved the Showcase overview shot by 0.545 percent, so image baselines change, users' own included. Needs the human's decision first: recommended by the lead: captures keep a fixed quality unless the capture asks for the project's, so baselines stay stable.
+  - Done when: the human has decided; the chosen behaviour is tested and written in the skate-testing skill.
+  - Human, 2026-12-31: captures stay on MEDIUM, with an option for the project's own quality.
+  - Deps: CLI-81
+- [x] **CLI-100** `P3` A scene made by scene.duplicateAsTest is open for the next lines of the same batch
+  - Do: from CB-17: in a batch, entity.create right after scene.duplicateAsTest does not reach the copy, so remaking test scenes takes several batches. Let the copy be opened by the next lines (a scene argument, or the copy opens), in CLI and MCP.
+  - Done when: one batch duplicates and then edits the copy, tested; docs regenerated.
 
 ## Samples & templates — `SMP` (`skate-samples`)
 
@@ -7689,6 +7723,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: human, 2026-12-31: Tetris is a registered trademark. Rename the template, its title screen, French title, ids, file and class names, docs, AI kit and tests to Falling Blocks (Blocs en chute). No old name kept as an alias. History (backlog archive, design notes) stays.
   - Done when: git grep -i tetris finds only history; creating the template by its new name from the editor and the CLI works; its tests and the Android device test pass.
   - Lead, 2026-12-31: d2b08aa6c accepted; lands with SMP-94.
+- [x] **SMP-97** `P2` Parkour course: stations for the moves that are missing
+  - Do: docs/design/ANI-92.md (approved 2026-12-31, on agents/gameplay side branch 73491c66a until it lands) section 6. Add, expecting today's result like the others: jump back at 2 and 3 m, a climbing wall 4 m wide, a pole with a deck at its top, a wall of 2.2 and of 3 m to get down from.
+  - Done when: ParkourLabRowsTest plays them on both backends; signs EN and FR; docs/samples.md.
+  - Deps: SMP-94
 
 ## CrashBang! game (separate repo, built as an engine user) — `CB` (`skate-gamedev`)
 
