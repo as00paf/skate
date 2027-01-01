@@ -1,6 +1,6 @@
 id: SMP-96
 title: Racing: race against other cars
-status: doing
+status: done
 priority: P3
 assignee: skate-samples
 deps: GPL-151, SMP-92
