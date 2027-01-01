@@ -24,7 +24,9 @@ policy), `GroundStateComponent` (`GroundProbeSystem`), `LocomotionComponent` (on
 | PUSH_MONGO: the front foot pushes | `push_mongo`, from standing `push_mongo_start` | clips `skate_push_mongo`, `skate_push_mongo_start` |
 | RIDE | `ride` | the blend `skating` |
 | BRAKE: the brake is held while rolling | `brake`, through `brake_in` and `brake_out` | clips `skate_brake_in`, `skate_brake`, `skate_brake_out` |
-| AIR | `ollie`, then `land` on touchdown | clip `ollie`, procedural slot `land` |
+| AIR, rolled off an edge | `skate_air`, then `land` on touchdown | clips `skate_air`, `skate_land` |
+| AIR after an ollie, kickflip or heelflip from the ground (keys `OLLIE`, `KICKFLIP`, `HEELFLIP`) | `ollie_pop`, `kickflip`, `heelflip`, then `land` | clips `skate_ollie_pop`, `skate_kickflip`, `skate_heelflip`, `skate_land` |
+| AIR with any other trick, or one asked for in the air (key `TRICK`) | `ollie`, then `land` | clip `ollie`; code turns the board |
 | GRIND | `grind` | procedural slot `grind` |
 | MANUAL | `manual` | procedural slot `manual` |
 | BAIL | `bail` | clip `falling idle` |
@@ -50,8 +52,9 @@ request when the state changes, or on every mount and dismount. Every frame it a
 
 ### Clips that lead a trick (ANI-98)
 
-A trick may have a clip of its own: map it in the skater's `animations`, e.g. `KICKFLIP` to a state of the controller. Such
-a `.skanim` can carry the board as the track `Mount`, and marks in its `events` (seconds) that the game follows:
+A trick may have a clip of its own: map it in the skater's `animations`, e.g. `KICKFLIP` to a state of the controller, as the
+shipped skater does for the ollie, the kickflip and the heelflip. A trick without one plays `TRICK`, or `AIR` if that is missing
+too. Such a `.skanim` can carry the board as the track `Mount`, and marks in its `events` (seconds) that the game follows:
 
 | Mark | Where | What the game does |
 |---|---|---|
@@ -85,14 +88,14 @@ What decides each state:
 |---|---|
 | PUSH | push held (Shift / right trigger, or stick forward past `input.pushStickThreshold`) below `push.maxSpeed` |
 | RIDE | rolling at or above `ride.idleSpeed` without pushing |
-| AIR (`ollie`) | jump on the ground (`air.ollieImpulse`), or rolling off an edge for longer than `air.coyoteTime` |
+| AIR | jump on the ground (`air.ollieImpulse`), or rolling off an edge for longer than `air.coyoteTime` |
 | `land` | the controller's own state, after touching down from AIR |
 | GRIND | `GRINDABLE`-tagged surface underfoot at `grind.minEntrySpeed` or faster, from RIDE or from AIR while falling. The ground probe reports the tag in `GroundStateComponent.groundTag` with a short sphere sweep, so thin rails count. |
 | MANUAL | crouch held (Left Ctrl / LB) while riding at `manual.minSpeed` or faster |
 | BAIL | landing at `air.bailImpactSpeed` or faster, landing more than `air.landingToleranceDeg` sideways, losing the manual balance, or grinding too slowly |
 | THROW_DOWN | getting on with the board in the hand. Lasts `MountRiderComponent.handling.throwSeconds` (0.5 s): the board leaves the hand at 0, is flat on the ground `throwAhead` metres ahead at 55 %, and the feet lock onto it from 85 %. The speed is kept, standing or running |
 
-`land` is controller-only. It is entered from `ollie` when a ground request arrives, and it exits to that request after it has played. The any-state transitions into ground states list it in `exceptFrom` so they can't cut it short.
+`land` is controller-only. It is entered from every trick state and `skate_air` when a ground request arrives, and it exits to that request after it has played. The any-state transitions into ground states list it in `exceptFrom` so they can't cut it short.
 
 ## Procedural slots and dropping in real clips
 
@@ -121,8 +124,6 @@ These are Mixamo search terms (search "skateboard"). The exact titles vary, so p
 
 | Slot | Look for | Notes |
 |---|---|---|
-| `ollie` | Skateboard Ollie / Skateboarding Jump | one-shot, ending in the air pose |
-| `land` | Skateboard Landing (or "Hard Landing" trimmed) | one-shot, about 0.4 s |
 | `grind` | Skateboard Grind (50-50) | looping |
 | `manual` | Skateboard Manual | looping balance |
 | `bail` | Skateboard Fall / Falling Back Death | one-shot |

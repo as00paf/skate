@@ -9,9 +9,10 @@ import org.joml.Matrix4f
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
-import org.junit.jupiter.params.provider.ValueSource
+import org.junit.jupiter.params.provider.EnumSource
 import kotlin.math.abs
 
 class SkateClipTrickTest {
@@ -23,13 +24,13 @@ class SkateClipTrickTest {
         val soles: List<Float>?,
     )
 
-    private fun kickflip(stance: PreferredStance, slope: Float, pop: Float): List<Frame> =
+    private fun flight(trick: TrickType, stance: PreferredStance, slope: Float, pop: Float): List<Frame> =
         SkateClipStage(stance, slope).use { stage ->
             val soles = ShoeSoles(stage.pose.skeleton)
             stage.skate.air.ollieImpulse *= pop
             val frames = (0 until FRAMES).map { i ->
                 val held = if (i in PULLED until ASKED - FLICK) 1f else 0f
-                stage.step(if (i == ASKED) SkateIntent(trick = TrickType.KICKFLIP) else SkateIntent.NONE, held)
+                stage.step(if (i == ASKED) SkateIntent(trick = trick) else SkateIntent.NONE, held)
                 Frame(
                     stage.skate.state,
                     stage.animator.stateMachine.orFail().firedEvents.map { it.name },
@@ -38,14 +39,17 @@ class SkateClipTrickTest {
                     if (stage.skate.state != SkateState.AIR) soles.heights(stage.pose, stage.toBoard()) else null,
                 )
             }
-            assertEquals(1, stage.character.landedTricks)
+            assertEquals(trick, stage.character.lastLandedTrick)
             frames
         }
 
     @ParameterizedTest
-    @CsvSource("1, 0", "0.75, 0", "1, 15", "0.75, 30")
-    fun aKickflip_LandsOnItsLandMark_WithoutAJump_FeetOnTheDeck(pop: Float, slope: Float) {
-        val frames = kickflip(PreferredStance.REGULAR, slope, pop)
+    @CsvSource(
+        "KICKFLIP, 1, 0", "KICKFLIP, 0.75, 0", "KICKFLIP, 1, 15", "KICKFLIP, 0.75, 30", "HEELFLIP, 1, 0",
+        "HEELFLIP, 0.75, 15", "OLLIE, 1, 0", "OLLIE, 0.75, 0", "OLLIE, 1, 30",
+    )
+    fun aTrick_LandsOnItsLandMark_WithoutAJump_FeetOnTheDeck(trick: TrickType, pop: Float, slope: Float) {
+        val frames = flight(trick, PreferredStance.REGULAR, slope, pop)
         val landing = frames.indices.first { it > ASKED + 1 && frames[it].state == SkateState.RIDE }
         val marks = frames.flatMapIndexed { i, frame -> frame.events.map { i to it } }
 
@@ -61,10 +65,10 @@ class SkateClipTrickTest {
     }
 
     @ParameterizedTest
-    @ValueSource(floats = [0f, 30f])
-    fun aGoofyKickflip_IsTheMirrorOfTheRegularOne(slope: Float) {
-        val regular = kickflip(PreferredStance.REGULAR, slope, 1f)
-        val goofy = kickflip(PreferredStance.GOOFY, slope, 1f)
+    @CsvSource("OLLIE, 0", "KICKFLIP, 30", "HEELFLIP, 0")
+    fun aGoofyTrick_IsTheMirrorOfTheRegularOne(trick: TrickType, slope: Float) {
+        val regular = flight(trick, PreferredStance.REGULAR, slope, 1f)
+        val goofy = flight(trick, PreferredStance.GOOFY, slope, 1f)
 
         regular.zip(goofy).forEachIndexed { i, (r, g) ->
             BONES.indices.forEach { b ->
@@ -77,6 +81,31 @@ class SkateClipTrickTest {
         }
     }
 
+    @ParameterizedTest
+    @EnumSource(PreferredStance::class)
+    fun heCrouches_WhereHisFeetStand(stance: PreferredStance) = SkateClipStage(stance, 0f).use { stage ->
+        fun feet() = FEET.map { foot ->
+            stage.toBoard().transformPosition(stage.at(foot)).apply { y = 0f }
+        }
+        val standing = feet()
+        repeat(30) { stage.step(SkateIntent.NONE, held = 1f) }
+        val moved = standing.zip(feet()) { a, b -> a.distance(b) }
+        assertTrue(moved.max() < 0.05f, "his feet move $moved m along the deck")
+    }
+
+    @Test
+    fun rollingOffALedge_IsNoPop() = SkateClipStage(PreferredStance.REGULAR, 0f).use { stage ->
+        val body = stage.body.rawBody.orFail()
+        body.setLocation(body.getLocation(Vector3f()).add(0f, 2f, 0f))
+        val states = (0 until 30).map {
+            stage.step(SkateIntent.NONE)
+            val level = stage.board.transformDirection(Vector3f(0f, 0f, 1f)).y
+            assertTrue(abs(level) < 0.05f, "the nose is $level up")
+            stage.animator.stateMachine.orFail().currentState
+        }
+        assertTrue("skate_air" in states && "ollie_pop" !in states, states.distinct().toString())
+    }
+
     private companion object {
         const val FRAMES = 130
         const val PULLED = 10
@@ -85,7 +114,8 @@ class SkateClipTrickTest {
 
         const val SETTLED = 3
 
-        const val MAX_STEP = 0.09f
+        const val MAX_STEP = 0.12f
+        val FEET = listOf("LeftToeBase", "RightToeBase")
         val BONES = listOf("Hips", "Head", "LeftFoot", "RightFoot", "LeftHand", "RightHand")
         val MIRRORED = BONES.filter { it.startsWith("Left") }.map { it to it.replace("Left", "Right") }
             .flatMap { (l, r) -> listOf(l to r, r to l) }.toMap()

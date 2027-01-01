@@ -63,7 +63,8 @@ object CharacterAnimationDriver {
                 }
             }
             applyRates(animation, animator)
-            if (animation.requestedState != animation.state || animation.remount) {
+            val other = animation.requestedState != animation.state || animation.clip != animation.shownClip
+            if (other || animation.remount) {
                 val asked = animation.blendTime.takeUnless { it.isNaN() } ?: DEFAULT_CLIP_BLEND
                 animation.clip?.let { clip -> animator.play(clip, blendTimes[clip] ?: asked) }
             }
@@ -71,6 +72,7 @@ object CharacterAnimationDriver {
             parameters?.let { p -> animation.floats.forEach(p::setFloat) }
         }
         animation.state = animation.requestedState
+        animation.shownClip = animation.clip
         animation.remount = false
     }
 }

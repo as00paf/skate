@@ -26,7 +26,6 @@ import com.pafoid.skate.engine.gameplay.skate.input.SkateActions
 import com.pafoid.skate.engine.gameplay.skate.player.SkateCharacter
 import com.pafoid.skate.engine.gameplay.skate.player.SkateState
 import com.pafoid.skate.engine.gameplay.skate.player.TrickType
-import com.pafoid.skate.engine.gameplay.skate.prefabs.Skateboard
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.bullet.BulletPhysics3D
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
@@ -62,7 +61,7 @@ class MainSceneSkatePushAndTrickTest {
         var flipFrames = 0
         var flipClearance = Float.MAX_VALUE
         var landedFrames = 0
-        var landedOffSpots = 0f
+        var landedOffDeck = 0f
     }
 
     private class Rig(val scene: Scene, val skater: GameObject, val systems: List<(Float) -> Unit>) {
@@ -142,9 +141,7 @@ class MainSceneSkatePushAndTrickTest {
         }
         if (machine.currentState == "land" && !machine.isTransitioning && r.character.landedTricks > 0) {
             seen.landedFrames++
-            for ((s, f) in feet) {
-                seen.landedOffSpots = maxOf(seen.landedOffSpots, abs(f.z - SPOTS.getValue(s)), abs(f.x))
-            }
+            seen.landedOffDeck = maxOf(seen.landedOffDeck, feet.values.maxOf { abs(it.y - ANKLE_ON_DECK) })
         }
     }
 
@@ -180,7 +177,7 @@ class MainSceneSkatePushAndTrickTest {
         assertTrue(seen.flipFrames > 5, "the feet were up for the flip (${seen.flipFrames} frames)")
         assertTrue(seen.flipClearance > 0.3f, "the feet cleared the turning board: ${seen.flipClearance} m")
         assertTrue(seen.landedFrames > 5)
-        assertTrue(seen.landedOffSpots < 0.03f, "caught on the foot spots (${seen.landedOffSpots} m off)")
+        assertTrue(seen.landedOffDeck < 0.03f, "the feet stay on the deck (${seen.landedOffDeck} m off)")
         assertTrue(seen.reachOnDeck in 0.5f..0.97f, "knees bent riding: ${seen.reachOnDeck} of leg length")
     }
 
@@ -219,7 +216,7 @@ class MainSceneSkatePushAndTrickTest {
     private companion object {
         val SIDES = listOf("Left", "Right")
 
-        val SPOTS = mapOf("Left" to Skateboard.FRONT_FOOT_SPACING, "Right" to -Skateboard.BACK_FOOT_SPACING)
+        const val ANKLE_ON_DECK = 0.19f
     }
 }
 

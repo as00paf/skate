@@ -161,8 +161,10 @@ class SkateStateComponent(
     /** Touching down now is a bail. */
     val trickUnfinished: Boolean get() = trick?.let { trickTime < secondsToCatch(it) } ?: false
 
+    /** An ollie holds the board all along. */
     private fun secondsToCatch(trick: TrickType): Float =
-        TrickClip.caughtAfter(popMarks).takeIf { trick == popTrick } ?: tricks.duration(trick)
+        TrickClip.caughtAfter(popMarks).takeIf { trick == popTrick && trick != TrickType.OLLIE }
+            ?: tricks.duration(trick)
 
     override val animationParameters: List<ParameterDef> get() = ANIMATION_PARAMETERS
 
