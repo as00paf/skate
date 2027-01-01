@@ -73,8 +73,8 @@ data class TraversalInput(
  *   stick toward the wall climbs up when there is room on the top, crouch or the stick away DROPs, jump with the stick
  *   away JUMPs BACK;
  * - a low step STEPs UP; a jump at a ledge at `wallRunSpeed` runs up the wall; a jump at a climbable wall or ladder
- *   climbs it (toward goes up, away down until the ground, crouch lets go, jump JUMPs BACK, the top is climbed onto when
- *   there is room); a POLE likewise, but crouch slides down it and jump leaps off;
+ *   climbs it (toward goes up, away down until the ground, crouch lets go, jump JUMPs BACK once `jumpBack.grace` is
+ *   over, the top is climbed onto when there is room); a POLE likewise, but crouch slides down it and jump leaps off;
  * - in the air, with `wallRun`, a wall beside the body near parallel to the run is run along (WALL_RUN_SIDE) until
  *   it ends, the run's time is up or the ground; jump kicks off it, crouch drops;
  * - in the air, with `climb`, a pole ahead, monkey BARS above or a SWING bar is caught; with `airGrab`, a ledge ahead.

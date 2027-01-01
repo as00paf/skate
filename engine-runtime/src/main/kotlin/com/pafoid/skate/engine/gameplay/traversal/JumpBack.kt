@@ -21,6 +21,8 @@ data class JumpBackTuning(
     @field:Range(min = 0.0) var up: Float = 3.5f,
     /** Metres behind him that must be free. */
     @field:Range(min = 0.0) var room: Float = 0.6f,
+    /** Seconds after he catches a wall or a ladder in which a jump press does nothing. */
+    @field:Range(min = 0.0, max = 2.0) var grace: Float = 0.25f,
 )
 
 /** One jump back, from the push until he lands or catches something. */
