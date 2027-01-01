@@ -1,10 +1,10 @@
 """Builds James's skate clips: the .skanim files from the keys in skate_clips_moves.py,
-skate_clips_tricks.py and skate_clips_turns.py, and pictures of them.
+skate_clips_tricks.py, skate_clips_turns.py and skate_clips_feet.py, and pictures of them.
 
 The board is a part of each clip, as the track `Mount`.
 
 Usage: (needs numpy and skate_clips_rig.py, skate_clips_motion.py, skate_clips_moves.py, skate_clips_tricks.py,
-skate_clips_turns.py, skate_clips_skin.py; Blender 5.2 and skate_clips_pictures.py for pictures)
+skate_clips_turns.py, skate_clips_feet.py, skate_clips_skin.py; Blender 5.2 and skate_clips_pictures.py for pictures)
 
     blender --background --factory-startup --python-exit-code 1 --python tools/scripts/skate_clips.py -- [names]
         [--out DIR] [--pictures DIR] [--every SECONDS] [--from T] [--to T] [--views side,front,feet]
@@ -23,6 +23,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True
 import numpy as np
 
+import skate_clips_feet as feet
 import skate_clips_motion as motion
 import skate_clips_moves as moves
 import skate_clips_rig as rig
@@ -40,7 +41,7 @@ NAMES = {"skate_push": "push"}
 
 # skate_ollie is the older clip, without a board; the tricks that turn the board by code still use it.
 FILES = {"ollie": "ollie_pop"}
-MOVES = moves.MOVES | tricks.TRICKS | turns.TURNS
+MOVES = moves.MOVES | tricks.TRICKS | turns.TURNS | feet.MOVES
 
 
 def check(move, skeleton):

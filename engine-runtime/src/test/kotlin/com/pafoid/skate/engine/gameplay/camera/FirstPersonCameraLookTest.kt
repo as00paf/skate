@@ -34,6 +34,18 @@ class FirstPersonCameraLookTest {
     }
 
     @Test
+    fun TheCamera_StaysAheadOfTheEyes_WhenHeRunsOrLeans() {
+        val camera = FirstPersonCameraComponent(forwardOffset = 0.25f, followSharpness = 25f)
+        val feet = Vector3f()
+        val eyes = Vector3f(0f, 1.5f, 0.3f)
+        repeat(60) {
+            feet.z += 8f * dt
+            FirstPersonCameraRig.update(camera, FollowTarget(Vector3f(feet), 0f, eyes = eyes), dt, out)
+            assertTrue(out.translation.z >= feet.z + eyes.z, "frame $it: ${out.translation.z - feet.z}")
+        }
+    }
+
+    @Test
     fun Pitch_StaysWithinTheLimits_HoweverFarTheLookGoes() {
         val camera = FirstPersonCameraComponent(minPitch = -60f, maxPitch = 45f)
         camera.frames(200, target(lookY = 5f))

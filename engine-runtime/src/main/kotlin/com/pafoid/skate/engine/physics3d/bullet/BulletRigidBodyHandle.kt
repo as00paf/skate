@@ -44,7 +44,12 @@ class BulletRigidBodyHandle(
         set(value) { body.collisionGroup = value }
     override var collisionMask: Int
         get() = body.collideWithGroups
-        set(value) { body.collideWithGroups = value }
+        set(value) {
+            val gains = value and body.collideWithGroups.inv() != 0
+            body.collideWithGroups = value
+            if (gains) world?.refilter(body)
+        }
+
     /** Marked through the body's user object, which the world's contact callback can read. */
     override var usesContactSurfaces: Boolean
         get() = body.userObject === BulletSurfaceBody

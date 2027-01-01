@@ -65,7 +65,7 @@ Real timings come from the reference clips, frame by frame. Pictures of every st
 | Grind | Weight over the trucks, knees bent, arms low | Arms out in a T, stiff |
 | Manuals | Two wheels up, weight over the tail (or nose), small corrections | **The board stays level, no wheel lifts.** Both look the same |
 | Bail | Steps off, runs out or falls; the board shoots away | Stands on the board waving for 1.2 s |
-| Get on, get off | Board thrown down ahead, front foot on, first push | The board appears under him in 4 frames; his feet pass through it on the way off |
+| Get on, get off | Board thrown down ahead, front foot on, first push | The board appears under him in 4 frames; his feet pass through it on the way off (ANI-104 fixed both) |
 | Carry | Under the arm or by the trucks | In front of him; GPL-152 is on it |
 
 **Goofy** changes only the names of spins today: he still rides regular.

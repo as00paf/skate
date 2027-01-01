@@ -35,6 +35,8 @@ data class FollowTarget(
     val barsHeight: Float? = null,
     /** While he hangs from a ledge or swings, the middle of his body from [position]: the camera aims there. */
     val bodyMiddle: Vector3f? = null,
+    /** From [position], in world axes: a first-person camera stays ahead of them. Null without a skeleton. */
+    val eyes: Vector3f? = null,
 )
 
 /** Null where there is no water. */
