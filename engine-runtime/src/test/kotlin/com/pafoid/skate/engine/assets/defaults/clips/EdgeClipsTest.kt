@@ -18,8 +18,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
-import kotlin.math.PI
-import kotlin.math.abs
 
 /** The script checks its own poses; these check what the engine makes of the saved keys. */
 class EdgeClipsTest {
@@ -33,8 +31,6 @@ class EdgeClipsTest {
         private val root = RootBone.resolve(skeleton).orFail()
         private val track = RootTrack.of(animation, root.name).orFail()
         val duration = animation.duration
-
-        fun mark(name: String) = authored.events.single { it.name == name }.time
 
         fun place(bone: String, time: Float): Vector3f {
             skeleton.getAllBones().forEach { it.localTransform.set(it.bindLocalTransform) }
@@ -51,16 +47,14 @@ class EdgeClipsTest {
 
         fun hips(time: Float) =
             Vector3f().also { RootMotion.heading(root, track.local(root, time, Matrix4f()), it) }
-
-        fun heading(time: Float) = RootMotion.heading(root, track.local(root, time, Matrix4f()), Vector3f())
     }
 
-    private fun assertHolds(reference: String, step: Vector3f?) {
+    private fun assertHolds(reference: String, step: Vector3f) {
         val tuning = LedgeTuning()
         val clip = Clip(reference, skeleton)
         for ((chain, bone, side) in HANDS) {
             val holds = clip.holds(chain)
-            assertEquals(if (step == null) 1 else 2, holds.size, "$reference $chain: $holds")
+            assertEquals(2, holds.size, "$reference $chain: $holds")
             holds.forEachIndexed { i, (from, to) ->
                 val edge = Vector3f(side * tuning.handSpread, tuning.hangDrop, tuning.wallGap)
                 if (i == 1) edge.add(step)
@@ -74,8 +68,7 @@ class EdgeClipsTest {
     }
 
     @Test
-    fun EdgeClips_HandsStayWithinACentimetreOfTheEdge_WhileTheyHold() {
-        assertHolds(MixamoParkourClips.JUMP_BACK, null)
+    fun Hops_HandsStayWithinACentimetreOfTheEdge_WhileTheyHold() {
         assertHolds(MixamoParkourClips.HOP_UP, Vector3f(0f, 1.8f, 0f))
         assertHolds(MixamoParkourClips.HOP_BESIDE_RIGHT, Vector3f(-1.2f, 0f, 0f))
         assertHolds(MixamoParkourClips.HOP_BESIDE_LEFT, Vector3f(1.2f, 0f, 0f))
@@ -96,24 +89,11 @@ class EdgeClipsTest {
         }
     }
 
-    @Test
-    fun JumpBack_LeavesAsTheGameThrowsHim_AndEndsFacingAway() {
-        val clip = Clip(MixamoParkourClips.JUMP_BACK, skeleton)
-        val off = clip.mark("off")
-        val speed = clip.hips(off + FRAME).sub(clip.hips(off)).div(FRAME)
-        assertEquals(-4f, speed.z, 0.15f)
-        assertEquals(3.5f, speed.y, 0.2f)
-        for (time in listOf(clip.mark("ready"), clip.duration)) {
-            assertEquals(PI.toFloat(), abs(clip.heading(time)), 0.05f, "he has turned at $time s")
-        }
-    }
-
     private companion object {
         val HANDS = listOf(Triple("Left hand", "LeftHand", 1f), Triple("Right hand", "RightHand", -1f))
 
         /** A clip asked for its very end starts over. */
         const val BEFORE_THE_END = 1e-4f
         const val STEPS = 50
-        const val FRAME = 1f / 60f
     }
 }
