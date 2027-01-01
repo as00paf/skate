@@ -1,8 +1,8 @@
 id: ANI-96
 title: Feet that hold the ground in walk and run
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-render
 deps: ANI-94, ANI-93
 note: 
 created: 2026-12-31

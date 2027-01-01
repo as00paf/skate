@@ -1,8 +1,8 @@
 id: SCR-95
 title: Scripts can set the Music and Effects volumes
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-scripting
 deps: 
 note: 
 created: 2026-12-31
