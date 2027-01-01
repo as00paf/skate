@@ -162,12 +162,13 @@ internal object ParkourLabTexts {
         ),
         "expect.climbs_left" to TemplateText("hangs, moves left, climbs", "s'accroche, va à gauche, grimpe"),
         "expect.climbs_right" to TemplateText("hangs, moves right, climbs", "s'accroche, va à droite, grimpe"),
-        "expect.hangs_corner" to TemplateText(
-            "moves right, stops at the corner",
-            "va à droite, s'arrête à l'angle",
+        "expect.rounds_block" to TemplateText(
+            "right or left held: goes round to the back",
+            "droite ou gauche tenu : fait le tour jusqu'à l'arrière",
         ),
-        "expect.enters_wall" to TemplateText(
-            "for now: goes into the wall at the corner", "pour l'instant : entre dans le mur à l'angle",
+        "expect.rounds_wall" to TemplateText(
+            "right or left held: goes on along the side wall",
+            "droite ou gauche tenu : continue le long du mur de côté",
         ),
         "expect.hangs_step" to TemplateText(
             "moves right, stops at the step",

@@ -98,7 +98,7 @@ class TraversalSystem(
             val character = CharacterInputs.build(input, ground, rigid, cameraManager.camera, inputSample, rider)
             val traversal = TraversalInput(
                 forward = MotionMath.directionOfYaw(character.yaw), speed = character.horizontalSpeed,
-                grounded = character.grounded, jumpPressed = character.jumpPressed,
+                grounded = character.grounded, jumpPressed = character.jumpPressed, stick = character.move,
                 move = MotionMath.cameraRelativeDirection(character.cameraForward, character.cameraRight, character.move)
                     .mul(character.move.length().coerceAtMost(1f)),
                 dropPressed = character.crouch || (c.active && isCorpse(go)), layerMask = mask, exclude = rigid,

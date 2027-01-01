@@ -65,6 +65,10 @@ class TraversalMovingHoldTest {
             LEDGE_LOW, LEDGE_HIGH, null, Vector3f(0f, 0f, 0.6f), setOf(TraversalState.SHIMMY),
             { Keys(if (it > 40) Vector3f(1f, 0f, 0f) else Vector3f()) },
         ),
+        CORNER(
+            Vector3f(-1f, 0.02f, 1f), Vector3f(1f, 2f, 3f), null, Vector3f(0f, 0f, 0.6f), setOf(TraversalState.SHIMMY),
+            { Keys(if (it in 41..130) Vector3f(1f, 0f, 0f) else Vector3f()) },
+        ),
         CLIMB_UP(
             LEDGE_LOW, LEDGE_HIGH, null, Vector3f(0f, 0f, 0.6f), setOf(TraversalState.CLIMB_UP),
             { Keys(if (it in 40..45) NORTH else Vector3f()) },
