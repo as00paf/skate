@@ -429,7 +429,7 @@ its own:
 |---|---|---|
 | Shadows | `shadowQuality` | `LOW`: one 1024 cascade, no PCF; `MobileQualityTier.MOBILE_SHADOWS` (REN-109): sun shadows only, out to 30 m, no spot or point light shadows |
 | Post-processing | `graphicsQuality` | `MEDIUM`: bloom and FXAA, no SSAO |
-| MSAA | `msaaSamples` (0..8) | 0 |
+| MSAA | `msaaSamples` (0..8), else the quality's default | 0 |
 | LOD pixel error | `lodErrorScale`, else the quality's default | at least 2 |
 | LOD bias | `lodBias` (-2..4) | kept |
 | Terrain rings, debris budget | `graphicsQuality` | `LOW` |
