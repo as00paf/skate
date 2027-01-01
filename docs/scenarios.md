@@ -150,6 +150,7 @@ in deterministic capture mode) and holds each shot against a baseline PNG. Each 
 | `fov` | With `view`: vertical field of view in degrees (default 60) |
 | `width`, `height` | Shot size in pixels (default 640 x 360) |
 | `ui` | Draw the game UI (default `true`) |
+| `quality` | `medium` (default) draws with the same graphics whatever the project's settings, so a changed setting breaks no baseline; `project` draws with the project's own graphics quality, shadows, textures and LOD |
 | `tolerance` | Levels (0-255) a pixel's channel may be off and still match (default 2) |
 | `perceptual` | 0-1: when above 0, a pixel over `tolerance` still matches if its perceived colour distance (YIQ, as pixelmatch; about 0.97 black to white, 0.01 a barely visible tint) is at most this (default 0, off) |
 | `maxDiff` | Share (0-1) of the compared pixels allowed to differ (default 0) |
