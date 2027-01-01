@@ -81,8 +81,8 @@ internal object ParkourLabScene {
             .addComponent(WorldTextComponent(
                 "parkour.lab.$key", args, size = size, facing = WorldTextFacing.FLOOR, color = Vector4f(INK),
             ))
-        val title = Vector3f(station.pad).sub(0f, 0f, TITLE_AHEAD)
-        val expect = Vector3f(station.pad).sub(0f, 0f, EXPECT_AHEAD)
+        val title = Vector3f(station.pad).add(0f, station.textHeight, -TITLE_AHEAD)
+        val expect = Vector3f(station.pad).add(0f, station.textHeight, -EXPECT_AHEAD)
         parent.addChild(floorText("Title", station.title, listOf(name) + station.size, TITLE_SIZE, title))
         parent.addChild(floorText("Expect", "expect.${station.expect}", emptyList(), EXPECT_SIZE, expect))
         station.labels.forEach { parent.addChild(floorText("Label", it.title, it.size, TITLE_SIZE, it.at)) }

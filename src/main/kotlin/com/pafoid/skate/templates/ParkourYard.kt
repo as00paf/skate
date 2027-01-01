@@ -4,7 +4,7 @@ import com.pafoid.skate.engine.ecs.components.ClimbKind
 import org.joml.Vector3f
 
 internal object ParkourYard {
-    const val LEFT = -150f
+    const val LEFT = ParkourLines.RIGHT - 50f
     const val FAR = -190f
 
     private val GAPS = listOf(1f, 1f, 1.5f, 2f, 2f, 3f, 3f, 4f, 5f, 7f)

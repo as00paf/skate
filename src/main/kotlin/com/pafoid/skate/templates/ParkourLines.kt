@@ -65,8 +65,8 @@ internal class LabCourse(private val letter: String) {
 
 internal object ParkourLines {
     const val NAME = "Lines"
-    const val RIGHT = -100f
-    const val LEFT = -120f
+    const val RIGHT = ParkourLab.LEFT - 4f
+    const val LEFT = RIGHT - 20f
     const val FAR = -110f
     const val GROUND = 5f
 
@@ -138,8 +138,8 @@ internal object ParkourLines {
     )
 
     val PLACES: List<LabPlace> = listOf(
-        LabPlace("A", Vector3f(-105f, 0f, FACE_Z), line("line_a", ground)),
-        LabPlace("B", Vector3f(-115f, 0f, FACE_Z), line("line_b", high)),
-        LabPlace("Yard", Vector3f(-125f, 0f, FAR - 10f), ParkourYard.station),
+        LabPlace("A", Vector3f(RIGHT - 5f, 0f, FACE_Z), line("line_a", ground)),
+        LabPlace("B", Vector3f(RIGHT - 15f, 0f, FACE_Z), line("line_b", high)),
+        LabPlace("Yard", Vector3f(RIGHT - 25f, 0f, FAR - 10f), ParkourYard.station),
     )
 }
