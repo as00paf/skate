@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
+import kotlin.math.roundToInt
 
 /** The script checks its own poses; these check what the engine makes of the saved keys. */
 class EdgeClipsTest {
@@ -97,6 +98,32 @@ class EdgeClipsTest {
         }
     }
 
+    /** As the engine's limb grip sees it: what is slower than 0.6 m/s is on the wall. */
+    @Test
+    fun WallSide_HandsAndFeetDoNotSlideWhileTheyHold_AndTheLoopEndsOneStepOn() {
+        val loops = mapOf(MixamoParkourClips.WALL_SIDE_RIGHT to -0.5f, MixamoParkourClips.WALL_SIDE_LEFT to 0.5f)
+        for ((reference, step) in loops) {
+            val clip = Clip(reference, skeleton)
+            val frames = (clip.duration * FPS).roundToInt()
+            for (bone in listOf("LeftHand", "RightHand", "LeftFoot", "RightFoot")) {
+                val places = (0..frames).map { clip.place(bone, it.toFloat() / FPS) }
+                var from = places.first()
+                var held = 0
+                places.zipWithNext { a, b ->
+                    if (a.distance(b) * FPS > SLOWEST_SWING) {
+                        from = b
+                    } else {
+                        held++
+                        assertTrue(b.distance(from) < 0.03f, "$reference: $bone slides ${b.distance(from)} m")
+                    }
+                }
+                assertTrue(held > frames * 0.7f, "$reference: $bone holds in $held of $frames frames")
+                val off = places.last().distance(Vector3f(places.first()).add(step, 0f, 0f))
+                assertTrue(off < 0.01f, "$reference: $bone ends $off m from where the next loop starts")
+            }
+        }
+    }
+
     /** So two hops in a row, and a jump back after a hop, go on from the same pose. */
     @Test
     fun Hops_EndInTheHangThatEveryEdgeClipStartsIn() {
@@ -118,6 +145,8 @@ class EdgeClipsTest {
         /** A clip asked for its very end starts over. */
         const val BEFORE_THE_END = 1e-4f
         const val STEPS = 50
+        const val FPS = 60
+        const val SLOWEST_SWING = 0.6f
         const val BEFORE_THE_EDGE = 0.35f
     }
 }

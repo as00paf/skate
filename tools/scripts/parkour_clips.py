@@ -1,6 +1,6 @@
 """Builds our own parkour clips, .skanim files from the keys below, and pictures of them. He holds a given edge.
 
-Usage: (needs numpy, parkour_clips_rig.py, parkour_clips_hops.py, parkour_clips_get_down.py,
+Usage: (needs numpy, parkour_clips_rig.py, parkour_clips_hops.py, parkour_clips_get_down.py, parkour_clips_wall_side.py,
 skate_clips_rig.py, skate_clips_motion.py, skate_clips_skin.py; Blender 5.2 and parkour_clips_pictures.py for pictures)
 
     blender --background --factory-startup --python-exit-code 1 --python tools/scripts/parkour_clips.py -- [names]
@@ -21,6 +21,7 @@ import numpy as np
 import parkour_clips_get_down as down
 import parkour_clips_hops as hops
 import parkour_clips_rig as climb
+import parkour_clips_wall_side as wall_side
 import skate_clips_motion as motion
 import skate_clips_rig as rig
 import skate_clips_skin as skins
@@ -83,7 +84,9 @@ class JumpBack(climb.Climb):
 MOVES = {"jump_back": JumpBack, "hop_up": hops.HopUp, "hop_beside_right": hops.HopBeside,
          "hop_beside_left": lambda *a: climb.Mirrored(hops.HopBeside(*a), "parkour_hop_beside_left"),
          "get_down": lambda *a: down.GetDown(down.ToHang(*a), "parkour_get_down"),
-         "get_down_ladder": lambda *a: down.GetDown(down.ToLadder(*a), "parkour_get_down_ladder")}
+         "get_down_ladder": lambda *a: down.GetDown(down.ToLadder(*a), "parkour_get_down_ladder"),
+         "wall_side_right": wall_side.WallSide,
+         "wall_side_left": lambda *a: climb.Mirrored(wall_side.WallSide(*a), "parkour_wall_side_left")}
 
 
 def worlds(move, skeleton, t):
