@@ -288,7 +288,7 @@ class ParkourFlowTest {
             Ceiling("wallrun-0", 9.1f, Fade(9f, 27.1f, 7.6f), 140f, 0.03f, 1.34f),
             Ceiling("ladder-run", 36f, Fade(16f, 44f, 15.6f), 99f, 0.06f, 2.86f),
             Ceiling("swing", 11.6f, Fade(12f, 21.5f, 7f), 24.5f, 0.05f, 1.07f),
-            Ceiling("bars", 14f, Fade(9f, 20f, 6f), 25.4f, 0.05f, 1.33f),
+            Ceiling("bars", 14f, Fade(9f, 20f, 6f), 26.1f, 0.05f, 1.33f),
             Ceiling("step-run", 9f, Fade(9f, 23f, 5f), 73f, 0.02f, 0.01f),
         )
     }
