@@ -408,9 +408,13 @@ private class AudioSourceFacade(private val audio: AudioComponent) : ScriptAudio
         get() = audio.loops
         set(value) = audio.applyLooping(value)
     override val isPlaying: Boolean get() = audio.isPlaying
+    override var position: Float
+        get() = audio.playbackPosition
+        set(value) { audio.playbackPosition = value }
     override fun play() = audio.play()
     override fun stop() = audio.stopPlayback()
     override fun pause() = audio.pause()
+    override fun fadeTo(target: Float, seconds: Float) = audio.fadeTo(target, seconds)
 }
 
 /** Follows [render] when its material is swapped; [initial] stands in while it shows its model's own materials. */

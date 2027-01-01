@@ -96,6 +96,7 @@ class FakeAudioBackend {
                 AL_LOOPING -> s.looping = value == AL_TRUE
                 AL_SOURCE_RELATIVE -> s.relative = value == AL_TRUE
                 AL_BUFFER -> s.buffer = value
+                Al.SAMPLE_OFFSET -> s.sampleOffset = value
             }
         }
         override fun sourceFloat(id: Int, param: Int, value: Float) {

@@ -332,6 +332,8 @@ internal object Docs {
         "ScriptAudioSource.play" to "Plays the clip from the start, or resumes it when paused.",
         "ScriptAudioSource.stop" to "Stops playback and rewinds to the start.",
         "ScriptAudioSource.pause" to "Pauses playback; play() resumes it.",
+        "ScriptAudioSource.position" to "Seconds into the clip; set it to jump, or before play() to start there.",
+        "ScriptAudioSource.fadeTo" to "Moves volume evenly to target (0 to 1) in seconds; setting volume ends it.",
         "ScriptInput.isKeyDown" to "True while the key (GLFW key code) is held.",
         "ScriptInput.isKeyPressed" to "True on the frame the key was pressed.",
         "ScriptInput.isKeyReleased" to "True on the frame the key was released.",

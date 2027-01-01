@@ -35,7 +35,8 @@ class StreamingPlayerTest {
         var stopped = false
         var deleted = false
         var uploads = 0
-        override fun createBuffers(count: Int) = IntArray(count) { it + 1 }
+        private var created = 0
+        override fun createBuffers(count: Int) = IntArray(count) { ++created }
         override fun deleteBuffers(ids: IntArray) { deleted = true }
         override fun upload(bufferId: Int, pcm: ShortArray, sampleCount: Int, channels: Int, sampleRate: Int) { uploads++ }
         override fun queue(bufferId: Int) { queued.addLast(bufferId) }
@@ -61,6 +62,21 @@ class StreamingPlayerTest {
         assertEquals(1024, decoder.maxRequest)
         assertEquals(1, sink.plays)
         assertEquals(4, sink.queuedCount())
+    }
+
+    @Test
+    fun StreamingPlayer_TheReserveGrowsOneBufferAnUpdateAndStaysFull() {
+        val sink = FakeSink()
+        val player = StreamingPlayer(FakeDecoder(1000), sink, bufferCount = 4, chunkSamples = 1024)
+        player.start()
+        player.reserveBuffers = 3
+        player.update()
+        assertEquals(5, sink.queuedCount())
+        repeat(10) { player.update() }
+        assertEquals(7, sink.queuedCount())
+        sink.consume(1)
+        player.update()
+        assertEquals(7, sink.queuedCount())
     }
 
     @Test
