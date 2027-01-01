@@ -59,7 +59,6 @@ internal class KeptVoices(private val engine: AudioEngine) {
 
     private val kept = mutableListOf<Kept>()
     private var sceneSeconds = 0f
-    private var idleFrames = 0
 
     val isEmpty: Boolean get() = kept.isEmpty()
     val playbacks: List<Playback> get() = kept.map { it.playback }
@@ -71,7 +70,6 @@ internal class KeptVoices(private val engine: AudioEngine) {
 
     fun sceneChanged() {
         sceneSeconds = 0f
-        idleFrames = 0
     }
 
     fun find(clips: List<String>, is3D: Boolean): Playback? =
@@ -81,14 +79,10 @@ internal class KeptVoices(private val engine: AudioEngine) {
         kept.removeAll { it.playback === playback }
     }
 
-    /**
-     * [refill] is false for a stream that broke. A scene is not running yet in the frame that loads it; one that still
-     * is not in the next frame means Play has stopped.
-     */
-    fun update(running: Boolean, paused: Boolean, dt: Float, refill: (Playback) -> Boolean) {
+    /** [sceneRuns] is false while the new scene loads; [refill] is false for a stream that broke. */
+    fun update(sceneRuns: Boolean, dt: Float, refill: (Playback) -> Boolean) {
         if (kept.isEmpty()) return
-        if (!running && ++idleFrames > 1) return close()
-        if (running && !paused) sceneSeconds += dt
+        if (sceneRuns) sceneSeconds += dt
         val fade = (1f - (sceneSeconds - GRACE_SECONDS) / FADE_SECONDS).coerceIn(0f, 1f)
         kept.toList().forEach {
             val playback = it.playback
