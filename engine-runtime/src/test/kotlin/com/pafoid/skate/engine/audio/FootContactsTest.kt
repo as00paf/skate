@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.audio
 
+import com.pafoid.skate.engine.animation.PoseFade
 import com.pafoid.skate.engine.animation.ik.IkPass
 import com.pafoid.skate.engine.assets.data.models.MeshPart
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
@@ -8,6 +9,7 @@ import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.loaders.AnimationLoader
 import com.pafoid.skate.engine.assets.loaders.AssimpLoader
 import com.pafoid.skate.engine.assets.project.AssetPaths
+import com.pafoid.skate.engine.gameplay.gait.StepIn
 import com.pafoid.skate.engine.gameplay.gait.StrideFit
 import com.pafoid.skate.engine.gameplay.ik.FootIkLegs
 import com.pafoid.skate.engine.gameplay.ik.LegIk
@@ -105,6 +107,35 @@ class FootContactsTest {
         assertHeard(landings(skeleton, pose), sounds(skeleton, WALK, pose))
     }
 
+    @ParameterizedTest
+    @CsvSource("100", "106", "112", "118", "124")
+    fun WalkIntoARunThatStartsInItsMiddle_SoundsEachStepOnce(change: Int) {
+        val skeleton = rig("jimbo")
+        val walk = StrideFit.of(clip("walking"), skeleton, WALK).orFail().clip
+        val run = StrideFit.of(clip("running"), skeleton, RUN).orFail().clip
+        val fade = PoseFade(skeleton.boneCount)
+        val start = StepIn.of(run, skeleton).orFail()
+        var begin = 0f
+        val poses = (0..FRAMES).map { frame ->
+            if (frame == change) {
+                begin = start.timeFor(fade.movement.orFail(), 1f, BLEND)
+                fade.start()
+            }
+            val since = (frame - change) * DT
+            val walks = frame < change
+            val clip = if (walks) walk else run
+            val left = if (walks) 0f else maxOf(BLEND - since, 0f)
+            val pose = poseAt(clip, skeleton, if (walks) frame * DT else begin + since)
+            pose.also { fade.show(it, clip, DT, left) }
+        }
+        assertTrue(begin > 0f, "starts in the middle")
+        val sounds = sounds(skeleton, RUN, poses::get)
+        val closest = sounds.zipWithNext { a, b -> b - a }.min()
+        assertTrue(closest * DT >= run.duration / 4f, "half a step of the run apart at least: $sounds")
+        val faded = change + 2 * (BLEND / DT).toInt()
+        assertHeard(landings(skeleton, poses::get).filter { it > faded }, sounds.filter { it > faded })
+    }
+
     private fun assertHeard(landings: List<Int>, sounds: List<Int>) {
         assertEquals(landings.size, sounds.size, "landings $landings, sounds $sounds")
         assertTrue(landings.zip(sounds).all { (foot, sound) -> abs(foot - sound) <= 2 }, "$landings, $sounds")
@@ -130,6 +161,8 @@ class FootContactsTest {
 
     private companion object {
         const val DT = 1f / 60f
+        const val RUN = 8f
+        const val BLEND = 0.2f
         const val SECONDS = 5f
         const val FRAMES = 300
         const val STARTING = 20
