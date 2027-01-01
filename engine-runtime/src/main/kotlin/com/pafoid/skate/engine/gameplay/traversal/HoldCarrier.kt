@@ -141,6 +141,8 @@ private fun LedgeHold.carry(carrier: HoldCarrier) {
     carrier.carry(edge)
     carrier.turnLevel(normal)
     right.set(LedgePlanner.rightOf(Vector3f(normal).negate()))
+    corner?.left?.carry(carrier)
+    corner?.right?.carry(carrier)
 }
 
 private fun ClimbHold.carry(carrier: HoldCarrier) {

@@ -50,9 +50,11 @@ class VulkanDevice private constructor(
         blockCompression = core.textureCompressionBC,
         asyncReadback = true,
         texture3D = true,
+        maxSamples = Integer.highestOneBit(core.attachmentSamples).takeIf { it > 1 } ?: 0,
     )
 
     internal val resources = VkResourceFactory(core, framesInFlight)
+    internal val resolver = VkResolver(core)
 
     private val commands = VkCommandList(core, this)
     private val frames = VkFrameLoop(
@@ -91,7 +93,7 @@ class VulkanDevice private constructor(
     private fun onFrameSlotReady(slot: Int) {
         resources.frames.beginFrame(slot)
     }
-    private val renderPasses = HashMap<List<Any>, Long>()
+    private val renderPasses = HashMap<List<Any>, VkRenderPass>()
     private val pipelines = ArrayList<VkRhiPipeline>()
 
     override fun beginFrame() = frames.beginFrame()
@@ -127,21 +129,21 @@ class VulkanDevice private constructor(
 
     override fun createRenderTarget(desc: RenderTargetDesc): RhiRenderTarget = resources.createRenderTarget(desc)
 
-    internal fun renderPass(target: VkRhiRenderTarget, clearColor: Boolean, clearDepth: Boolean): Long {
+    internal fun renderPass(target: VkRhiRenderTarget, clearColor: Boolean, clearDepth: Boolean): VkRenderPass {
         val colors = target.colors.map { it.format }.toIntArray()
         val depth = target.depth?.format
-        return renderPasses.getOrPut(listOf(colors.toList(), depth ?: -1, clearColor, clearDepth)) {
-            VkPipelineBuilder.renderPass(core, colors, depth, clearColor, clearDepth)
+        return renderPasses.getOrPut(listOf(colors.toList(), depth ?: -1, clearColor, clearDepth, target.samples)) {
+            val attachments = VkPassAttachments(colors, depth, target.samples)
+            val handle = VkPipelineBuilder.renderPass(core, attachments, clearColor, clearDepth)
+            VkRenderPass(handle, colors.size, target.samples, topFirst = false)
         }
     }
 
-    internal fun backbufferRenderPass(format: Int, clear: Boolean, initialLayout: Int): Long =
+    internal fun backbufferRenderPass(format: Int, clear: Boolean, initialLayout: Int): VkRenderPass =
         renderPasses.getOrPut(listOf("backbuffer", format, clear, if (clear) VK_IMAGE_LAYOUT_UNDEFINED else initialLayout)) {
-            VkPipelineBuilder.backbufferPass(core, format, clear, initialLayout)
+            val handle = VkPipelineBuilder.backbufferPass(core, format, clear, initialLayout)
+            VkRenderPass(handle, colors = 1, VK_SAMPLE_COUNT_1_BIT, topFirst = true)
         }
-
-    internal fun buildPipeline(p: VkRhiPipeline, compiled: VkRhiShader.Compiled, input: VkRhiVertexInput, renderPass: Long, colors: Int, topFirst: Boolean) =
-        VkPipelineBuilder.build(core, p, compiled, input, renderPass, colors, topFirst)
 
     /** Bottom row first like GL, so readback matches the OpenGL backend byte for byte. */
     override fun readPixels(target: RhiRenderTarget?, attachment: Int, rect: IntRect, format: PixelFormat, out: ByteBuffer) {
@@ -169,7 +171,7 @@ class VulkanDevice private constructor(
     private fun readSource(target: RhiRenderTarget?, attachment: Int, format: PixelFormat): ReadSource {
         require(!format.isDepth) { "readPixels reads color attachments" }
         if (target == null) return backbufferSource(format)
-        val texture = (target as VkRhiRenderTarget).colors[attachment]
+        val texture = target.colorTexture(attachment) as VkRhiTexture
         val stored = texture.desc.format
         val halves = stored == PixelFormat.RGBA16F
         require(halves == (format == PixelFormat.RGBA16F)) { "Cannot read a $stored attachment as $format" }
@@ -200,7 +202,8 @@ class VulkanDevice private constructor(
         readbacks.close()
         core.closeLive()
         pipelines.forEach { it.close() }
-        renderPasses.values.forEach { vkDestroyRenderPass(core.device, it, null) }
+        renderPasses.values.forEach { vkDestroyRenderPass(core.device, it.handle, null) }
+        resolver.close()
         commands.destroy()
         resources.close()
         if (RhiContext.device === this) RhiContext.device = null

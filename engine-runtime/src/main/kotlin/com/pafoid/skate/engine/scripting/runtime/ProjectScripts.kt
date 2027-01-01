@@ -381,10 +381,15 @@ internal class ProjectScriptSystem(
         val matching = scene.getAllChildren().filter(::matches).map { ScriptEntityImpl(it, env) }
         val sceneApi = ScriptSceneImpl(
             { scene }, services.scenes, destroyQueue::request, env, services.spawner, log::warn,
+            ScriptPreloads(services.preloader, { ready -> if (enabled) guarded(ready) }, log::warn),
         )
         val context = Context(matching, sceneApi, time, services.input, log, events)
+        guarded { body(context, dt) }
+    }
+
+    private fun guarded(block: () -> Unit) {
         try {
-            body(context, dt)
+            block()
         } catch (t: Throwable) {
             enabled = false
             onFailure(t)

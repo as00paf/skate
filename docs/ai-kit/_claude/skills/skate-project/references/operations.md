@@ -99,6 +99,15 @@ Writes a JSON data file (config, item, damage types, AI profile, fracture data),
 | `--path` | path | yes | The file, relative to the project |
 | `--text` | string | yes | The file's new content |
 
+### `asset.saveSurface` (edit)
+
+Creates a ground surface (Assets/Data/Surfaces/<id>.sksurface), or changes the given fields of the project's file with that id. The id of a built-in surface (snow, asphalt...) changes that surface in this project
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--id` | string | yes | Lowercase letters, digits and _ |
+| `--fields` | json | no | Any of base, friction, rollingResistance, sinkDepth, skateGrip, pushable, deform, trailRecoverySeconds, audio, particles, wetness, sparkle, debugColor, sounds; null takes a field out of the file. base: the surface whose values and sounds it starts from (default: the built-in with its id, else concrete). sounds: {kind: [clips]}, kinds footstep, roll, land, slide, grind, tyre, skid, clips as Assets/Sounds/x.wav or engine: references; [] is silent, a kind left out keeps its sounds |
+
 ### `asset.searchStores` (query)
 
 Searches the stores of the editor's Asset Store window: polyhaven (Poly Haven: models, texture sets), ambientcg (ambientCG: texture sets), kenney (Kenney: model packs), quaternius (Quaternius: model packs), simready (NVIDIA SimReady: models), fontsource (Fontsource: fonts). Each result has its license, authors and page; download one with asset.downloadStoreAsset

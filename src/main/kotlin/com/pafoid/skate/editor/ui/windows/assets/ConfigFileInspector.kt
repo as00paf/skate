@@ -112,7 +112,8 @@ enum class ConfigFileKind(val suffix: String, val hintKey: String) {
     CONTROLLER(".controller.json", "lbl.config.applies_on_play"),
 
     SKELETON(".skeleton.json", "lbl.config.applies_on_play"),
-    ACTIONS(".actions.json", "lbl.config.actions_reload");
+    ACTIONS(".actions.json", "lbl.config.actions_reload"),
+    SURFACE(".sksurface", "lbl.config.surface_reload");
 
     companion object {
         fun of(file: File): ConfigFileKind? = file.name.lowercase().let { name -> entries.firstOrNull { name.endsWith(it.suffix) } }

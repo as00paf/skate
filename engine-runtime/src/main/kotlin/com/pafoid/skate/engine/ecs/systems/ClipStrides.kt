@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.LocomotionComponent
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.gameplay.LocomotionState
+import com.pafoid.skate.engine.gameplay.gait.StepIn
 import com.pafoid.skate.engine.gameplay.gait.StrideFit
 import com.pafoid.skate.engine.getComponent
 import org.joml.Matrix4f
@@ -23,10 +24,12 @@ internal class ClipStrides {
 
     private val worn = WeakHashMap<LocomotionComponent, MutableMap<LocomotionState, Fitted>>()
     private val made = HashMap<Key, Animation>()
+    private val entries = HashMap<Pair<Animation, List<Matrix4f>>, StepIn?>()
 
     fun clear() {
         worn.clear()
         made.clear()
+        entries.clear()
     }
 
     fun fit(go: GameObject) {
@@ -35,6 +38,28 @@ internal class ClipStrides {
         go.getComponent<Animator>()?.let { fit(go, walker, it, skeleton) }
     }
 
+    /** Starts the walk or run [animator] was just given at the step that carries on what the legs were doing. */
+    fun stepIn(go: GameObject, animator: Animator) {
+        val clip = stepsOf(go, animator) ?: return
+        val movement = animator.movement ?: return
+        val entry = go.getComponent<SkeletonComponent>()?.let { entryOf(clip, it.pose.skeleton) }
+        entry?.let {
+            animator.currentTime = it.timeFor(movement, animator.playbackSpeed, animator.blendDuration)
+        }
+    }
+
+    /** The clip [animator] plays when it is the character's walk or run. */
+    private fun stepsOf(go: GameObject, animator: Animator): Animation? {
+        val walker = go.getComponent<LocomotionComponent>()?.takeIf { animator.stateMachine == null }
+        return listOf(LocomotionState.WALK, LocomotionState.RUN)
+            .mapNotNull { state -> walker?.animations?.get(state.name)?.let(animator::clipFor) }
+            .find { it === animator.currentAnimation }
+    }
+
+    /** Takes tens of milliseconds the first time: [fit] asks for it before he moves. */
+    private fun entryOf(clip: Animation, skeleton: Skeleton): StepIn? =
+        entries.getOrPut(clip to skeleton.getAllBones().map { it.bindLocalTransform }) { StepIn.of(clip, skeleton) }
+
     private fun fit(go: GameObject, walker: LocomotionComponent, animator: Animator, skeleton: Skeleton) {
         val mine = worn.getOrPut(walker) { HashMap() }
         val size = go.worldMatrix().getScale(Vector3f()).y
@@ -42,8 +67,10 @@ internal class ClipStrides {
         val speeds = listOf(LocomotionState.WALK to walker.walkSpeed, LocomotionState.RUN to walker.runSpeed)
         for ((state, speed) in speeds) {
             val shown = walker.animations[state.name]?.let(animator::clipFor) ?: continue
-            val fit = refitted(shown, mine[state]?.takeIf { it.by === shown }, skeleton, wanted(speed))
+            val last = mine[state]?.takeIf { it.by === shown }
+            val fit = refitted(shown, last, skeleton, wanted(speed))
             if (fit.by !== shown) animator.replaceClip(shown, fit.by)
+            if (fit !== last && animator.stateMachine == null) entryOf(fit.by, skeleton)
             mine[state] = fit
         }
     }

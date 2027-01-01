@@ -10,6 +10,7 @@ import com.pafoid.skate.editor.ui.actions.ProjectControls
 import com.pafoid.skate.editor.ui.actions.ProjectFilesControls
 import com.pafoid.skate.editor.ui.actions.RecordingProject
 import com.pafoid.skate.engine.assets.project.AssetFolder
+import com.pafoid.skate.engine.assets.surface.SurfaceAsset
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.gameplay.combat.DamageTypeDef
@@ -116,6 +117,11 @@ class DamageTypeFileInspectorTest {
         assertTrue(inspector.handles(types))
         assertEquals(listOf("reveal NewItem.item.json", "select NewItem.item.json", "reveal NewItem1.item.json",
             "select NewItem1.item.json", "reveal DamageTypes.damage.json", "select DamageTypes.damage.json"), shown)
+
+        val surface = NewGameplayAsset.SURFACE.request(project, events).orFail()
+        assertEquals(File(dataDir, "Surfaces/NewSurface.sksurface"), surface)
+        assertEquals("new_surface", SurfaceAsset.decode(surface.readText()).toSurface().id)
+        assertEquals(NewGameplayAsset.SURFACE, NewGameplayAsset.forFolder(AssetFolder.SOUNDS))
 
         EditorViews.project = ProjectControls.None
         assertNull(NewGameplayAsset.DAMAGE_TYPES.request(project, EventSystem()), "nothing created (no handler): nothing shown")

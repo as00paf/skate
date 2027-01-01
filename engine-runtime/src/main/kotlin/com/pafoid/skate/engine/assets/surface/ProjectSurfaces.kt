@@ -94,6 +94,13 @@ object ProjectSurfaces {
         return settled
     }
 
+    /** Reads the files again now, rather than once they are stable. */
+    @Synchronized
+    fun reload(paths: AssetPaths) {
+        source = null
+        sync(paths)
+    }
+
     /** The next [sync] reloads. */
     @Synchronized
     fun reset() {

@@ -516,6 +516,15 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `raycast` | `fun raycast(from: Vector3f, to: Vector3f): Float?` | Distance to the closest hit along from->to, or null. |
 | `raycastHit` | `fun raycastHit(from: Vector3f, to: Vector3f): ScriptRaycastHit?` | Closest hit along from->to (entity, point, normal, distance), or null. |
 
+## `ScriptPreload`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `cancelled` | `val cancelled: Boolean` | True when the scene changed first: it never gets ready. |
+| `failures` | `val failures: List<String>` | What could not be loaded: its path and why. |
+| `progress` | `val progress: Float` | How much is loaded, 0 to 1; never falls. |
+| `ready` | `val ready: Boolean` | True once everything is loaded, except failures. |
+
 ## `ScriptQuestReward`
 
 | Member | Signature | Description |
@@ -655,6 +664,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `findAll` | `fun findAll(name: String): List<ScriptEntity>` | All entities with the given name. |
 | `load` | `fun load(sceneName: String): Boolean` | Enters the scene with that name as saved once this frame is done, even the running one; false when there is none. Values that must survive go in ctx.saves.data. |
 | `name` | `val name: String` | Name of the running scene. |
+| `preload` | `fun preload(prefabs: List<String>, onReady: (ScriptPreload) -> Unit): ScriptPreload` | Loads prefabs in the background so that spawning them later does not stop the game; the callback runs once they are loaded. Returns the progress. |
 | `restart` | `fun restart(): Boolean` | Restarts the scene as the pause menu's Restart does, once this frame is done; false when unavailable. |
 | `spawn` | `fun spawn(prefab: String, position: Vector3f?, parent: ScriptEntity?): ScriptEntity?` | Creates a prefab (project asset path, or engine id such as "crate") at a world position, under an optional parent; null (warned) when it cannot. |
 | `spawnPrimitive` | `fun spawnPrimitive(shape: String, position: Vector3f?, parent: ScriptEntity?, body: String): ScriptEntity?` | Creates a cube, sphere, cylinder or plane with a collider and a static, dynamic or no body; null (warned) for an unknown shape. |

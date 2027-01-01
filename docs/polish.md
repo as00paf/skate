@@ -11,6 +11,8 @@ The lead adds one line per idea, under its area. A line with an ID keeps its det
 - ANI-115: the skater leans with a steep ramp. His body stays upright today and his legs fold to one side.
 - ANI-116: a place to attach objects on the upper chest. Backpack straps stand a few centimetres off the shoulders in a deep crouch.
 - ANI-117: the front knee jumps by up to 15 cm in a frame at some starts of a slide.
+- A new kind of character that first appears in the middle of a game no longer stops it for 10 to 15 ms per clip (about 0.1 s the very first time), while its steps are fitted.
+- Hands that hold a steering wheel a script turns follow it a frame late: up to 3.6 cm off for a moment in a quick turn (CrashBang!).
 
 ## Gameplay
 
@@ -22,7 +24,9 @@ The lead adds one line per idea, under its area. A line with an ID keeps its det
 
 - AST-136: the editor, the CLI and the tests remove the files they unpack in the temp folder.
 - AST-137: textures set to Compressed no longer hold up the main thread while they load.
+- The Surface lists of materials and terrain layers show the name of a surface the project made, not a raw text key.
 - SCR-97: compiled scripts are closed before their project folder is deleted, so nothing stays in the temp folder.
+- Scripts can fill a UI Progress Bar; the loading screen example uses a slider today.
 
 ## Samples
 

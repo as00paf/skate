@@ -13,19 +13,27 @@ internal fun TraversalStep.hanging(
 ): TraversalEvent {
     val hold = c.hold ?: return finish(c, body, null, null)
     val threshold = c.ledgeTuning.stickThreshold
-    val push = -input.move.dot(hold.normal)
-    val away = push <= -threshold
-    val drops = input.dropPressed || away && !input.jumpPressed
-    val moves = !drops && when {
-        away -> jumpBack(c, body, input, dt)
+    c.keptWay = c.keptWay?.after(input.stick, threshold)
+    val strafe = strafe(c, hold, input)
+    val push = if (strafe == null) -input.move.dot(hold.normal) else 0f
+    return when {
+        input.dropPressed || push <= -threshold && !input.jumpPressed -> letGo(c, body, hold, dt)
+        leaves(c, body, hold, push, input, dt) -> TraversalEvent.MOVING
+        input.jumpPressed -> stay(c, body, hold, dt, TraversalEvent.REFUSED)
+        else -> shimmy(c, body, strafe ?: input.move.dot(hold.right), input, dt)
+    }
+}
+
+/** Jumps back or climbs up, as the stick asks with [push], more than 0 into the wall. */
+@Suppress("LongParameterList")
+private fun TraversalStep.leaves(
+    c: TraversalComponent, body: TraversalBody, hold: LedgeHold, push: Float, input: TraversalInput, dt: Float,
+): Boolean {
+    val threshold = c.ledgeTuning.stickThreshold
+    return when {
+        push <= -threshold -> jumpBack(c, body, input, dt)
         input.jumpPressed || push >= threshold -> climbUp(c, body, hold, input, dt)
         else -> false
-    }
-    return when {
-        drops -> letGo(c, body, hold, dt)
-        moves -> TraversalEvent.MOVING
-        input.jumpPressed -> stay(c, body, hold, dt, TraversalEvent.REFUSED)
-        else -> shimmy(c, body, hold, input, dt)
     }
 }
 
@@ -72,20 +80,20 @@ private fun TraversalStep.climbUp(
 }
 
 private fun TraversalStep.shimmy(
-    c: TraversalComponent, body: TraversalBody, hold: LedgeHold, input: TraversalInput, dt: Float,
+    c: TraversalComponent, body: TraversalBody, strafe: Float, input: TraversalInput, dt: Float,
 ): TraversalEvent {
     val tuning = c.ledgeTuning
-    val strafe = input.move.dot(hold.right)
+    val from = c.hold ?: return finish(c, body, null, null)
     if (abs(strafe) >= tuning.stickThreshold) {
-        val offset = LedgePlanner.shimmy(hold, strafe, tuning, dt)
-        c.time = if (c.state == TraversalState.SHIMMY) c.time + abs(offset - hold.offset) else 0f
-        hold.offset = offset
+        val way = along(c, body, strafe, input, dt)
+        c.time = if (c.state == TraversalState.SHIMMY) c.time + way else 0f
         c.state = TraversalState.SHIMMY
         c.pose = if (strafe < 0f) TraversalComponent.SHIMMY_LEFT else ""
     } else {
         c.state = TraversalState.HANG
         c.pose = ""
     }
+    val hold = c.hold ?: from
     brace(c, hold, input)
     return stay(c, body, hold, dt, TraversalEvent.MOVING)
 }

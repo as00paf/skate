@@ -85,7 +85,8 @@ object MixamoClipBuild {
         val flat = if (spec.flatHips) flatHips(facing) else facing
         val bridged = spec.bridges.entries.fold(flat) { made, (bone, part) -> bridge(made, bone, part) }
         val swung = if (spec.pingPong) pingPong(bridged) else bridged
-        val base = Reduction.reduce(if (spec.duration > 0f) ClipEditing.retimeClip(swung, spec.duration) else swung)
+        val reduced = Reduction.reduce(if (spec.duration > 0f) ClipEditing.retimeClip(swung, spec.duration) else swung)
+        val base = if (spec.smooth) KeySmoothing.smooth(reduced) else reduced
         val d = base.duration
         return base.copy(
             name = MixamoParkourClips.clipName(spec),

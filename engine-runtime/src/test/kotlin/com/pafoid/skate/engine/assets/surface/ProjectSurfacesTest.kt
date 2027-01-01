@@ -6,6 +6,10 @@ import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
+import com.pafoid.skate.engine.audio.OverlaySurfaces
+import com.pafoid.skate.engine.audio.SurfaceAudioConfig
+import com.pafoid.skate.engine.audio.SurfaceSoundKind
+import com.pafoid.skate.engine.audio.SurfaceSounds
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.project.Project
@@ -69,6 +73,25 @@ class ProjectSurfacesTest {
         assertEquals(SurfaceType.NEVER, dust.trailRecoverySeconds)
         assertEquals(SurfaceTypes.SAND.audio, dust.audio)
         assertEquals(SurfaceTypes.DEFAULT.friction, SurfaceAsset(id = "felt").toSurface().friction, "no base: concrete")
+        val roll = SurfaceSounds.placeholderClips(SurfaceTypes.SAND, SurfaceSoundKind.ROLL)
+        assertEquals(roll, SurfaceAudioConfig().clips(dust, SurfaceSoundKind.ROLL))
+        val puddle = SurfaceAsset(id = "puddle", friction = 0.3f).toSurface()
+        assertEquals(OverlaySurfaces.PUDDLE.audio, puddle.audio, "a zone-only surface keeps its sounds")
+    }
+
+    @Test
+    fun Sounds_ReplaceOrSilenceOneKind_AndTheRestStays() {
+        val snow = SurfaceAsset.decode(
+            """{ "id": "snow", "sounds": { "roll": ["Assets/Sounds/hiss.wav"], "slide": [] } }""",
+        ).toSurface()
+        val config = SurfaceAudioConfig()
+        assertEquals(listOf("Assets/Sounds/hiss.wav"), config.clips(snow, SurfaceSoundKind.ROLL))
+        assertEquals(emptyList<String>(), config.clips(snow, SurfaceSoundKind.SLIDE))
+        assertEquals(emptyList<String>(), config.clips(snow, SurfaceSoundKind.GRIND), "grinds with its slide")
+        assertEquals(
+            SurfaceSounds.placeholderClips(SurfaceTypes.SNOW, SurfaceSoundKind.LAND),
+            config.clips(snow, SurfaceSoundKind.LAND),
+        )
     }
 
     @Test
@@ -77,6 +100,9 @@ class ProjectSurfacesTest {
         assertThrows(IllegalArgumentException::class.java) { SurfaceAsset(id = "x", base = "lava").toSurface() }
         assertThrows(IllegalArgumentException::class.java) { SurfaceAsset(id = "x", friction = -1f).toSurface() }
         assertThrows(IllegalArgumentException::class.java) { SurfaceAsset(id = "x", debugColor = "red").toSurface() }
+        assertThrows(IllegalArgumentException::class.java) {
+            SurfaceAsset(id = "x", sounds = mapOf("rolling" to emptyList())).toSurface()
+        }
         assertThrows(IllegalArgumentException::class.java) { SurfaceAsset.decode("""{ "version": 99, "id": "x" }""") }
         assertThrows(IllegalArgumentException::class.java) { SurfaceAsset.decode("""{ "id": 3 ]""") }
     }

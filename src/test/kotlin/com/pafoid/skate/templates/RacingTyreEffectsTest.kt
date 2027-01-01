@@ -43,10 +43,8 @@ class RacingTyreEffectsTest {
     @ParameterizedTest
     @EnumSource(PhysicsBackend::class, names = ["BULLET", "JOLT"])
     fun `a launch and a racing lap leave no marks and no smoke`(backend: PhysicsBackend) =
-        RacingDrive(backend).use { car ->
-            val autopilot = RacingAutopilot(car)
+        RacingDrive(backend, skill = 1f).use { car ->
             car.expectCauses(60f) {
-                autopilot.drive()
                 assertEquals(0, car.smokingWheels, "$backend: smoke at ${car.position}, ${car.speed} m/s")
             }
             assertEquals(0, car.skidMarks, "$backend: marks")

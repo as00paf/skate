@@ -620,6 +620,13 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **REN-161** `P2` A brightness factor on ParticleEmitter, so lit particles can outshine sunlit snow
   - Do: (CB-30) a lit particle's colours stop at 1, so white powder is exactly as bright as sunlit snow and vanishes by day. Add a brightness factor to ParticleEmitter that multiplies the lit colour (1 by default, above 1 allowed), in the inspector, component.set and ctx, English and French. Repro: in ../crashbang, skate op scene.capture . --scene Bluebird --at 400,760; compare with the before row of docs/testing/CB-30/day-bluebird.png.
   - Done when: a GPU test shows a lit white particle at factor 2 brighter than the sunlit white ground behind it, at noon, and still darker at midnight; factor 1 keeps today's images.
+- [x] **REN-162** `P1` Two project graphics settings do nothing: MSAA and, in exported games, shadow quality
+  - Do: found by skate-cli in CLI-83. (1) MSAA: GlRenderTarget ignores the sample count, pictures at 0 and 4 samples are byte-identical. Make it work in the renderer we have (say in the task if it cannot with the deferred or post passes: then remove the setting everywhere instead, rule 8, and name what smooths edges now). (2) GameMain.applyGameGraphicsSettings takes the shadow level from the graphics quality and ignores the project's own shadow quality: the exported game must look like the project's settings, on desktop and Android. Check the other fields of GraphicsSettings the same way: every one the editor shows must reach the editor's play mode and the exported game.
+  - Done when: a GPU test where each setting changes the picture (or the setting is gone), an exported game takes the project's shadow quality; a picture of edges at 0 and 4 samples; frame cost measured on the PC (the phone stays alone until the human frees it).
+- [x] **REN-163** `P2` MSAA follows the graphics quality until the project sets its own
+  - Do: human, 2027-01-01 (agreed to the lead's proposal). Project.msaaSamples becomes optional, like lodBias: empty follows the graphics quality: LOW 0, MEDIUM 0 (FXAA stays), HIGH 2, ULTRA 4. A value the project sets (0, 2, 4, 8) wins. The editor's row gets a first choice 'From quality' that names the number it gives now, and its reset goes back to it; project.setMsaaSamples can set it too (operation, CLI and AI kit pages, EN and FR). The player's file: ExportRun writes a fixed msaaSamples into it today; an export of a project that follows the quality writes none, so a player who lowers graphicsQuality gets less MSAA; a number in the player's file still wins. Phones stay at 0. Switch the templates' and samples' projects that only carry the old default 4 to 'From quality'. Shadow and texture quality stay separate settings.
+  - Done when: tests of the four levels, the project's own value, the player's lower quality and the player's own number, in play mode and in an exported game's settings; new projects are at High with 2 samples; docs/testing page with steps.
+  - Deps: REN-162
 
 ## Asset management — `AST` (`skate-assets`)
 
@@ -1114,6 +1121,13 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: seen in GPL-152's pictures (docs/testing/GPL-152/hands.jpg, bottom row): at the hem of the orange hoodie the black layer under it pokes through as a hole in the run clip, on the side away from the board; also a ragged hem edge at rest. Push the inner layer in or hide it under the hoodie.
   - Done when: no hole in a strip of idle, walk, run and push from four sides.
   - Lead, 2026-12-31: a34d5edbd accepted from the pictures; lands when landings reopen (batch 102). Showcase baselines with the skater may need updating.
+- [x] **AST-134** `P1` A long frame twice a second that grows with the loaded assets
+  - Do: found by skate-gamedev in CB-16 with the installed engine: exactly every 0.5 s one frame takes about 15 ms with one rider model loaded and 24 ms with six (the usual frame is 3.3 ms), in the exported game too. Repro: in ../crashbang, skate op project.play . --build Builds --scene Bluebird --seconds 20 --out .work/play in a visible window with the frame rate above 30, frames over 14 ms in frame-times.txt. Find what runs every half second (a file watch or hot reload scan, a statistics or memory count, a garbage collection, a voice or stream check) and why it costs more with more assets. Owner unsure: if it is not assets, say whose it is as NEEDS.
+  - Done when: no frame stands out at that beat with six riders, before and after in the DONE line; a test that the work is not done in an exported game, or is spread out.
+- [x] **AST-133** `P2` Load prefabs and models ahead of time, without a freeze
+  - Do: found by skate-gamedev in CB-16: a CrashBang! race stands still for 4.4 s on its countdown, 3.4 s of it is ctx.scene.spawn of six riders with different models and textures (Assets/Scripts/Riders.kts). Nothing can load them earlier. Measure first where the time goes (disk, model parse, texture decode, upload) on that project, from packs and from files. Then a runtime call that loads a list of prefabs with all they use in the background (read, parse and decode off the main thread, uploads spread over frames with a budget), tells when it is ready, and keeps them until the scene that asked ends; a spawn of one that is still loading waits for it. Also see whether what is slow can simply be faster (compressed textures, mipmaps or skeletons made at export).
+  - Done when: a headless test that a prefab loaded ahead spawns without reading the disk; a GPU run where no frame of the background load takes over 8 ms on the PC; before and after times of the six riders in the DONE line; works in the exported game and on Android (code path; the phone stays alone until the human frees it).
+  - Lead, 2027-01-01: REN-162 lands now and changes TextureLoader.kt: textures are made and freed through TextureQualitySettings.createTexture and close. The background load must use them too, or the project's texture quality is lost; merge landing before the final check.
 
 ## ECS — `ECS` (`skate-ecs`)
 
@@ -1893,6 +1907,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: a test on both backends runs off a 1 m edge and off a 0.3 m step at 3 and 8 m/s and finds no frame with a drop larger than gravity explains, while stairs and slopes down still keep his feet on the ground.
   - From GPL-153: on Jolt a run over low steps (0.2 and 0.3 m) still dips to 3.5 to 5.8 m/s for one frame, the character's own step handling.
   - From ANI-106 (89f695f16): once the drop is gone, remove FAR_EDGE in ParkourFlowTest and run Jolt over the whole step at all six heights. FootIkSystem now reads StepClimb.velocity() and remaining: keep them or change both.
+- [x] **PHY-113** `P2` A skater keeps his speed on the steep top of a quarter pipe
+  - Do: found in GPL-164: a mounted rider stops following the ground above 50 degrees (GroundConfig.maxSlopeDeg in GroundDetection), so his body hits the steep part of a quarter pipe: up at 5 m/s he comes back with 3.7. Let a rider on wheels follow any slope up to vertical while his speed carries him, leave the lip upward along the face, and come back down onto it; walking keeps its 50 degrees.
+  - Done when: on Bullet and Jolt a quarter pipe ridden up at 3, 5 and 7 m/s gives back at least 90 % at the foot; above the lip he flies straight up and lands on the face again; the kicker, banks and the Skate template's scenarios pass; strip and test steps in docs/testing.
+  - Deps: GPL-164, PHY-111, PHY-112
 
 ## Animation — `ANI` (`skate-animation`)
 
@@ -2480,6 +2498,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: from CB-17: pausing the game stops every sound and a script's play() does nothing until it resumes; music also stops at each scene load and cannot be continued, because a script audio source has no playback position. Sounds marked to play during pause (default for the Music bus: decide in the design, say it in the DONE line) go on, a pause may lower them; a source may live on across a scene load, or be continued at its position. Engine games that rely on silence during pause keep it for effects.
   - Done when: tests: a source allowed during pause keeps playing and can be started and faded there, the others stop and resume where they were; the same song goes on over a scene load without a gap; script API and Inspector (EN, FR), docs.
   - Lead, 2026-12-31: 6b5ed58dd accepted. For skate-gamedev after the reinstall: drop Music.kts's pause ducking and hand-made fades, Keep across scenes on the takes that go on, Volume while paused 1 on the title scene.
+- [x] **AUD-46** `P2` Footstep sounds match the new walk and run
+  - Do: ANI-96: the run is 4 steps of 2.0 m per second, the walk 2.5 of 1.0 m. maxStrideLength in SurfaceAudio.kt is 1.6 m. Play a footstep when a foot lands (the clip's own contact), not by distance, if that is possible for every rig; else set the strides from the fitted clip.
+  - Done when: a test that each step of walk and run on Jimbo and James gives one sound within 2 frames of the contact.
+  - Deps: ANI-96
 
 ## Input — `INP` (`skate-input`)
 
@@ -3274,6 +3296,15 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Lead, 2027-01-01: the clip is ready (ANI-110, 78e09f8ce, MixamoParkourClips.JUMP_BACK; docs/testing/ANI-110.md has marks and let-go times). Its half turn is in the hips: the body must not turn while it plays; turn the body 180 degrees at once when the next clip starts.
   - Lead, 2027-01-01: reviewed 1f869fe01, good, but not landed: the switch to the next clip snaps about 1 m. skate-gameplay fixes it in PoseFade (engine/animation, allowed) on top of ANI-96.
   - Deps: SMP-94
+- [x] **GPL-173** `P2` A jump pressed just after catching a ladder does not throw him back
+  - Do: found in GPL-165: a player who presses jump just as he walks onto a ladder or wall is thrown back off it. A short grace time after the catch (about 0.25 s, in JumpBackTuning) in which the press is dropped, not remembered.
+  - Done when: a test with the press 0.1 s after the catch (stays) and 0.4 s (jumps back), on ladder and wall.
+  - Deps: GPL-165
+- [x] **GPL-171** `P2` Parkour: the palm lies on the edge, not the wrist
+  - Do: found in ANI-113: LedgeHold puts the wrist on the edge, so up to 3.5 cm of the hand sinks into the wall. Move leftHand and rightHand about 3 cm up and 3 cm away from the wall, then the edge clips (jump back, hops, get down) are built again with the same offset by tools/scripts/parkour_clips.py (a test with the jump back gave about 1 cm). Do it before GPL-168 and GPL-169 tune their distances.
+  - Done when: hand in the wall at most 1 cm on Jimbo and James in hang, shimmy, jump back and hops; EdgeClipsTest and JumpBackClipTest on the new offset; strip before and after.
+  - Lead, 2027-01-01: also his shins: in the plain hang (braced) they are inside the wall, see picture 1 of docs/testing/GPL-165/strips.jpg. Same cure: the feet on the wall's face, at most 1 cm in.
+  - Deps: GPL-165
 
 ## In-game UI — `GUI` (`skate-gameui`)
 
@@ -6303,6 +6334,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **TLG-205** `P1` Landings go on while Windows blocks the Jolt library
   - Do: since 2026-12-31 21:39 Smart App Control refuses to load joltjni.dll on the build host on every attempt (BUG-022; its reputation service may be down), so every landing whose check runs a Jolt test ends with exit 70: 8 tasks are stuck. Do not touch, work around or test ways around the Windows policy (no copies, renames, re-extraction, signing, other loaders). Change only our own check: when every failed test case of the job failed with 'An Application Control policy has blocked this file' for joltjni.dll, the landing counts as green for the rest, names the skipped Jolt test classes in its log, in land.sh status and in the landing's commit message, and leaves them to CI, which runs them on GitHub before master. Any other failure, a crash, a compile error or a test that did not run stays red or exit 70. Same for build.sh check: its own clear result, not green. train.sh prints which landings of the batch have unproven Jolt tests.
   - Done when: offline tests with the real reports of jobs 20261231-214936-landing-f29f (only blocks: lands) and a copy with one real failure added (red); README and the integrate-round skill say it in two lines.
+- [x] **TLG-206** `P2` prune.sh clears our tests' leftovers in the Windows temp folder
+  - Do: 8.9 GB in AppData/Local/Temp on 2027-01-01, much of it from our test JVMs (skate-copy*, skate-assets*, skate-engine-defaults*, script-hosts*). Let prune.sh remove folders with our own known prefixes that are older than a day and not in use; never anything else there. List the prefixes from the tests that make them, and say which tests leave them behind and why. Also an option to keep the Gradle build cache under a size (26.7 GB now).
+  - Done when: --dry-run names what would go; offline test on a fake temp folder; README line.
 
 ## Quality — `QA` (`skate-qa`)
 
@@ -7370,6 +7404,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **CLI-100** `P3` A scene made by scene.duplicateAsTest is open for the next lines of the same batch
   - Do: from CB-17: in a batch, entity.create right after scene.duplicateAsTest does not reach the copy, so remaking test scenes takes several batches. Let the copy be opened by the next lines (a scene argument, or the copy opens), in CLI and MCP.
   - Done when: one batch duplicates and then edits the copy, tested; docs regenerated.
+- [x] **CLI-101** `P3` A run's saves folder is deleted after the last write
+  - Do: found in TLG-206 (read from the code, reproduce first): skate-run-saves-* folders of online runs stay with only online-identity.json in them: something writes it after RunSaves.delete. Find it and delete the folder after the last writer stopped.
+  - Done when: a test that an online run leaves no saves folder.
+  - Deps: TLG-206
 
 ## Samples & templates — `SMP` (`skate-samples`)
 
@@ -7743,6 +7781,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: docs/design/ANI-92.md (approved 2026-12-31, on agents/gameplay side branch 73491c66a until it lands) section 6. Add, expecting today's result like the others: jump back at 2 and 3 m, a climbing wall 4 m wide, a pole with a deck at its top, a wall of 2.2 and of 3 m to get down from.
   - Done when: ParkourLabRowsTest plays them on both backends; signs EN and FR; docs/samples.md.
   - Deps: SMP-94
+- [x] **SMP-91** `P3` FPS arena: textured arena and dressed enemies
+  - Do: SMP-3 note, task 3. Textures by surface on walls, floor, cover, platform and ramps in both scenes; enemies keep the character's own texture, tinted red or blue. Layout and colliders stay.
+  - Done when: every scenario passes (minimap baseline unchanged); a picture at 15 m tells a Rusher from a Shooter; 60 fps at 1080p with wave 3 in the arena.
 
 ## CrashBang! game (separate repo, built as an engine user) — `CB` (`skate-gamedev`)
 
