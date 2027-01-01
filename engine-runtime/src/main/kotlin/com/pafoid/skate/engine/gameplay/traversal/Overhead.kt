@@ -13,6 +13,7 @@ import org.joml.Vector3f
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 /** Monkey bars and swing bars. Lengths in metres, speeds in m/s, angles in radians. */
 @Serializable
@@ -101,14 +102,18 @@ object OverheadPlanner {
     }
 
     /**
-     * One pendulum step: gravity, the stick's [push] (-1..1 along the swing), damping; held within the max angle. The
-     * stick only pumps along the swing's motion and fades out toward the horizontal, so it never holds the body up.
+     * One pendulum step: gravity, the stick's [push] (-1..1 along the swing), damping; slowed down to a stop at the
+     * max angle. The stick only pumps along the swing's motion and fades out toward the horizontal, so it never holds
+     * the body up.
      */
     fun swing(hold: BarHold, push: Float, t: OverheadTuning, dt: Float, gravity: Float = STANDARD_GRAVITY) {
         val p = push.coerceIn(-1f, 1f)
         val drive = if (p * hold.rate >= 0f) t.swingPump * p * cos(hold.angle).coerceAtLeast(0f) else 0f
         val accel = -(gravity / t.handReach) * sin(hold.angle) + drive
         hold.rate = (hold.rate + accel * dt) * (1f - t.swingDamping * dt).coerceIn(0f, 1f)
+        val room = if (hold.rate > 0f) t.swingMaxAngle - hold.angle else t.swingMaxAngle + hold.angle
+        val most = sqrt(2f * MAX_BRAKE * room.coerceAtLeast(0f))
+        hold.rate = hold.rate.coerceIn(-most, most)
         hold.angle += hold.rate * dt
         if (hold.angle > t.swingMaxAngle || hold.angle < -t.swingMaxAngle) {
             hold.angle = hold.angle.coerceIn(-t.swingMaxAngle, t.swingMaxAngle)
@@ -132,4 +137,7 @@ object OverheadPlanner {
     /** Three rays, so a thin bar is not missed between two frames of a jump. */
     private val AHEAD_HEIGHTS = floatArrayOf(0f, -0.2f, 0.2f).toList()
     private const val BAR_PROBE = 0.3f
+
+    /** rad/s². */
+    private const val MAX_BRAKE = 25f
 }

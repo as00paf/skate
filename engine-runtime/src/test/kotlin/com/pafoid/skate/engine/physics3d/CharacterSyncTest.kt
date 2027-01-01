@@ -59,6 +59,26 @@ class CharacterSyncTest {
 
     @ParameterizedTest
     @MethodSource("com.pafoid.skate.engine.physics3d.PhysicsBackends#core")
+    fun CharacterSync_Held_StaysWherePut_AndGoesOnAtItsSpeedOnceLetGo(backend: PhysicsBackend) = scene(backend) { world, sync ->
+        val go = characterObject(Vector3f(0f, 0.2f, 0f))
+        val body = go.requireComponent<CharacterBody3D>()
+        sync.sync(listOf(go), followEdits = false)
+        body.held = true
+        body.linearVelocity = Vector3f(4f, 0f, 0f)
+        sync.step(world, listOf(go), 10)
+        val feet = body.rawCharacter.orFail().getPosition(Vector3f())
+        assertTrue(feet.distance(0f, 0.2f, 0f) < 1e-4f, "put at 0.2 m, now at $feet")
+        assertEquals(4f, body.linearVelocity.x, 1e-3f, "still says how fast the move is")
+
+        body.held = false
+        sync.step(world, listOf(go), 1)
+        body.rawCharacter.orFail().getPosition(feet)
+        assertEquals(4f * DT, feet.x, 5e-3f)
+        assertTrue(feet.y in 0.15f..0.2f, "falls, and is not pulled onto the ground: ${feet.y}")
+    }
+
+    @ParameterizedTest
+    @MethodSource("com.pafoid.skate.engine.physics3d.PhysicsBackends#core")
     fun CharacterSync_CrouchRequest_SwitchesCapsule(backend: PhysicsBackend) = scene(backend) { world, sync ->
         val go = characterObject(Vector3f(0f, 0f, 0f))
         val body = go.requireComponent<CharacterBody3D>()

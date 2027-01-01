@@ -2144,7 +2144,6 @@ object FeatureShowcase {
                 addComponent(LocomotionComponent().apply { animations = animations + ("IDLE" to "idle_0") })
                 addComponent(CharacterAnimationComponent())
                 addComponent(TraversalComponent().apply {
-                    vaultTuning.maxRate = ParkourTemplate.VAULT_MAX_RATE
                     bands.vaultLandingDistance = WALKER_VAULT_LANDING
                     ledgeTuning.climbDurationSec = ParkourTemplate.CLIMB_UP_SECONDS
                 })

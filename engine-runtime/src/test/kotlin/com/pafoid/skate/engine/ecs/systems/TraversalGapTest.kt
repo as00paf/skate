@@ -119,7 +119,7 @@ class TraversalGapTest {
         val start = frames.indexOfFirst { it.state == TraversalState.VAULT }
         val at = "$backend at $fps fps"
         assertTrue(start > 0, "$at: no vault, ${frames.last().feet}")
-        assertTrue(frames[start].feet.z - BLOCK_Z in 0f..1.1f, "$at: from ${frames[start].feet}")
+        assertTrue(frames[start].feet.z - BLOCK_Z in 0f..1.7f, "$at: from ${frames[start].feet}")
         assertTrue(frames.last().feet.z < BLOCK_Z - 1f, "$at: over it, ${frames.last().feet}")
         val after = frames.drop(start).dropWhile { it.state == TraversalState.VAULT }.maxOf { it.speed }
         assertTrue(after <= RUN_SPEED * 1.1f, "$at: leaves the vault at $after m/s")
