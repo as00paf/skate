@@ -165,18 +165,22 @@ when it stands across the slope. The wheels and the air slow it as on the flat. 
 |---|---|---|---|
 | 10° | 1.5 m/s | 2.9 m/s | 4.2 m/s |
 | 20° | 3.1 m/s | 6.0 m/s | 4.5 m/s |
-| 40° | 5.9 m/s | 11.4 m/s | 4.7 m/s on Bullet, 4.9 on Jolt |
+| 40° | 5.9 m/s | 11.4 m/s | 4.9 m/s on Bullet, 5.0 on Jolt |
 
 - When the speed runs out going up, the board rolls back down and he rides fakie (or regular again).
 - From standing it starts to roll by itself when it points down a slope of more than about 1.2°; below that the wheels hold.
-- The brake holds a board that stands on any slope. Rolling, it takes 6 m/s² (`ride.brakeDecel`): on more than about 38° it
+- The brake holds a board that stands on a slope of up to 50°. Rolling, it takes 6 m/s² (`ride.brakeDecel`): on more than about 38° it
   cannot stop him.
 - Who keeps pushing uphill does not roll back between two pushes on a slope up to `push.holdSlopeDeg` (15°). On a steeper
   one, a ramp, he does.
 - Landing on a slope keeps the part of the speed that points along it: a landing on a down slope gives speed, one against
   an up slope takes it.
-- Ground over 50° (`GroundConfig.maxSlopeDeg`) is too steep to ride: his body hits it and loses speed. Up the template's
-  quarter pipe he comes back with 2.7 of 3 m/s, but with 3.7 of 5 m/s, as he then reaches the steep top.
+- On wheels he follows a curve up to vertical. Ground over 50° (`GroundConfig.maxSlopeDeg`) is too steep only for walking,
+  and for riding straight into from flat ground. Up the template's quarter pipe and back at its foot he has 2.8 of 3 m/s,
+  4.8 of 5 and 6.5 of 7, on Bullet and on Jolt.
+- On a face over 50° the wheels do not hold him sideways: across it the board turns downhill, and the brake only slows him.
+- Off a lip steeper than 65° he flies straight up and comes down on the same face with the speed of his fall. Off a flatter
+  lip, as the kicker's, he flies on along it. Falling along a face is no hard landing, however high; facing across it is.
 - A grind keeps its speed on a sloped rail. Network prediction runs on flat ground; replays play back recorded poses.
 
 ### A push at any speed (ANI-99)
