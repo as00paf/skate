@@ -46,7 +46,9 @@ class SkateClipTrickTest {
     @ParameterizedTest
     @CsvSource(
         "KICKFLIP, 1, 0", "KICKFLIP, 0.75, 0", "KICKFLIP, 1, 15", "KICKFLIP, 0.75, 30", "HEELFLIP, 1, 0",
-        "HEELFLIP, 0.75, 15", "OLLIE, 1, 0", "OLLIE, 0.75, 0", "OLLIE, 1, 30",
+        "HEELFLIP, 0.75, 15", "SHOVE_IT, 1, 0", "SHOVE_IT, 0.75, 15", "FRONTSIDE_SHOVE_IT, 1, 0",
+        "FRONTSIDE_SHOVE_IT, 0.75, 0", "THREE_SIXTY_SHOVE_IT, 1, 0", "FRONTSIDE_THREE_SIXTY_SHOVE_IT, 1, 15",
+        "OLLIE, 1, 0", "OLLIE, 0.75, 0", "OLLIE, 1, 30",
     )
     fun aTrick_LandsOnItsLandMark_WithoutAJump_FeetOnTheDeck(trick: TrickType, pop: Float, slope: Float) {
         val frames = flight(trick, PreferredStance.REGULAR, slope, pop)
@@ -59,13 +61,16 @@ class SkateClipTrickTest {
         val flicked = marks[3].first
         val steps = frames.zipWithNext { a, b -> a.bones.zip(b.bones).maxOf { (p, q) -> p.distance(q) } }
         assertTrue(steps.drop(flicked).max() < MAX_STEP, "a bone moves ${steps.drop(flicked).max()} m in a frame")
+        val along = frames.map { it.board.transformDirection(Vector3f(0f, 0f, 1f)) }
+        val turned = along.drop(landing).zipWithNext { a, b -> 1f - abs(a.dot(b)) }.max()
+        assertTrue(turned < 0.01f, "the board turns back after the landing")
         val rolling = frames.filterIndexed { i, _ -> i !in PULLED until landing + SETTLED }
         val off = rolling.flatMap { it.soles.orFail() }.maxOf { abs(it) }
         assertTrue(off < 0.02f, "a sole is $off m off the deck")
     }
 
     @ParameterizedTest
-    @CsvSource("OLLIE, 0", "KICKFLIP, 30", "HEELFLIP, 0")
+    @CsvSource("OLLIE, 0", "KICKFLIP, 30", "HEELFLIP, 0", "SHOVE_IT, 0", "FRONTSIDE_THREE_SIXTY_SHOVE_IT, 0")
     fun aGoofyTrick_IsTheMirrorOfTheRegularOne(trick: TrickType, slope: Float) {
         val regular = flight(trick, PreferredStance.REGULAR, slope, 1f)
         val goofy = flight(trick, PreferredStance.GOOFY, slope, 1f)

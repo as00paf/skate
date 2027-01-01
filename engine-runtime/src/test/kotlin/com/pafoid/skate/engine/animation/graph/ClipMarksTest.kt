@@ -27,8 +27,12 @@ class ClipMarksTest {
     @Test
     fun theSkateClips_CarryEveryMarkTheGameFollows() {
         assertEquals(listOf("crouch", "snap"), marks("skate_crouch").map { it.name })
-        for (trick in listOf("skate_ollie_pop", "skate_kickflip", "skate_heelflip")) {
-            val flip = marks(trick)
+        val flips = listOf("kickflip", "heelflip", "shove_it", "fs_shove_it", "shove_it_360", "fs_shove_it_360")
+        for (trick in flips) {
+            assertEquals(listOf("flick", "catch", "land"), marks("skate_late_$trick").map { it.name }, trick)
+        }
+        for (trick in flips + "ollie_pop") {
+            val flip = marks("skate_$trick")
             assertEquals(listOf("pop", "flick", "catch", "land"), flip.map { it.name }, trick)
             assertEquals(0f, flip.timeOf("pop"))
             assertTrue(flip.zipWithNext().all { (a, b) -> a.time < b.time })

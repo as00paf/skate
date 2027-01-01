@@ -54,7 +54,10 @@ internal class PushStrides {
     private fun half(push: Push, machine: AnimationStateMachine, velocity: Vector3f, world: Matrix4f): Vector3f {
         val down = (push.times.toeOff - push.times.plant) / machine.leadRate.coerceAtLeast(MIN_RATE)
         val ground = Matrix4f(world).invert().transformDirection(Vector3f(velocity)).mul(down)
-        val travel = Vector3f(push.travel).also { if (machine.mirrored) it.x = -it.x }
+        val travel = Vector3f(push.travel).also {
+            if (machine.mirrored) it.x = -it.x
+            if (machine.turned) it.mul(-1f, 1f, -1f)
+        }
         return ground.add(travel).mul(0.5f, 0f, 0.5f)
     }
 

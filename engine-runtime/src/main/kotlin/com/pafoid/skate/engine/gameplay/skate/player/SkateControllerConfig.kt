@@ -13,7 +13,8 @@ enum class SkateState { IDLE, PUSH, RIDE, AIR, GRIND, MANUAL, BAIL, THROW_DOWN }
 
 /**
  * The state requests of configs/skater.controller.json. A [TrickType] name is the clip of a trick that has its own and
- * turns the board itself; `TRICK` is the look of every other one, over the board that the game turns.
+ * turns the board itself, with `LATE_` in front when it is asked in the air; `TRICK` is the look of every other one,
+ * over the board that the game turns.
  */
 val DEFAULT_SKATE_ANIMATIONS: Map<String, String> = mapOf(
     "IDLE" to "ride_idle",
@@ -25,6 +26,16 @@ val DEFAULT_SKATE_ANIMATIONS: Map<String, String> = mapOf(
     "OLLIE" to "ollie_pop",
     "KICKFLIP" to "kickflip",
     "HEELFLIP" to "heelflip",
+    "SHOVE_IT" to "shove_it",
+    "FRONTSIDE_SHOVE_IT" to "fs_shove_it",
+    "THREE_SIXTY_SHOVE_IT" to "shove_it_360",
+    "FRONTSIDE_THREE_SIXTY_SHOVE_IT" to "fs_shove_it_360",
+    "LATE_KICKFLIP" to "late_kickflip",
+    "LATE_HEELFLIP" to "late_heelflip",
+    "LATE_SHOVE_IT" to "late_shove_it",
+    "LATE_FRONTSIDE_SHOVE_IT" to "late_fs_shove_it",
+    "LATE_THREE_SIXTY_SHOVE_IT" to "late_shove_it_360",
+    "LATE_FRONTSIDE_THREE_SIXTY_SHOVE_IT" to "late_fs_shove_it_360",
     "TRICK" to "ollie",
     "GRIND" to "grind",
     "MANUAL" to "manual",
@@ -42,6 +53,16 @@ val DEFAULT_SKATE_BLEND_TIMES: Map<String, Float> = mapOf(
     "ollie_pop" to 0.08f,
     "kickflip" to 0.08f,
     "heelflip" to 0.08f,
+    "shove_it" to 0.08f,
+    "fs_shove_it" to 0.08f,
+    "shove_it_360" to 0.08f,
+    "fs_shove_it_360" to 0.08f,
+    "late_kickflip" to 0.1f,
+    "late_heelflip" to 0.1f,
+    "late_shove_it" to 0.1f,
+    "late_fs_shove_it" to 0.1f,
+    "late_shove_it_360" to 0.1f,
+    "late_fs_shove_it_360" to 0.1f,
     "ollie" to 0.05f,
     "skate_crouch" to 0.1f,
     "grind" to 0.15f,

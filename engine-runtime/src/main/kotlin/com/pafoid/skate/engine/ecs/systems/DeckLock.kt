@@ -177,9 +177,11 @@ internal class DeckLock(private val queries: GroundQueries, private val scene: (
     private fun isFrontFoot(go: GameObject, ik: FootIkComponent, leg: FootIkLeg, index: Int): Boolean =
         isLeft(leg, index) == leftFootForward(go, ik)
 
-    /** A mirrored clip swaps the feet. */
-    private fun leftFootForward(go: GameObject, ik: FootIkComponent): Boolean =
-        ik.leftFootForward != (go.getComponent<Animator>()?.stateMachine?.mirrored == true)
+    /** A mirrored clip swaps the feet, and one that goes the other way swaps them back. */
+    private fun leftFootForward(go: GameObject, ik: FootIkComponent): Boolean {
+        val machine = go.getComponent<Animator>()?.stateMachine ?: return ik.leftFootForward
+        return ik.leftFootForward != (machine.mirrored != machine.turned)
+    }
 }
 
 /** The clip's goal joins the deck's, each by its share of the pose. */
