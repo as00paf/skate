@@ -1,6 +1,6 @@
 # ANI-92: the missing parkour moves
 
-**Status: awaiting approval.** Study only, no code. Read from `agents/gameplay` (0840b89f0) and the course on `agents/samples`
+**Status: approved on 2026-12-31, with the recommended answers of section 7.** Study only, no code. Read from `agents/gameplay` (0840b89f0) and the course on `agents/samples`
 (d2b08aa6c). Nothing here was played. Lengths are in metres.
 
 **In short:** no new button. Jump, crouch and the stick start every move. Most of the work is code: corners, bar ends and the
