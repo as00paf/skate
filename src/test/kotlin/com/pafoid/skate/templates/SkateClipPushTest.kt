@@ -38,12 +38,14 @@ class SkateClipPushTest {
     }
 
     @ParameterizedTest
-    @CsvSource("RIGHT, 0", "LEFT, 0", "RIGHT, 8", "LEFT, 8")
-    fun onTheFlatAndUphill_TheSpeedRisesOnlyWithThePushingFootOnTheGround(foot: PushFoot, uphill: Float) {
+    @CsvSource(
+        "RIGHT, 0, false", "LEFT, 0, false", "RIGHT, 8, false", "LEFT, 8, false", "RIGHT, 0, true", "LEFT, 0, true",
+    )
+    fun everyPush_SpeedsUpOnlyWithThePushingFootOnTheGround(foot: PushFoot, uphill: Float, fakie: Boolean) {
         SkateClipStage(PreferredStance.REGULAR, -uphill).use { stage ->
-            stage.skate.fakie = false
-            stage.body.linearVelocity = Vector3f(0f, 0f, 3f)
-            stage.step()
+            stage.skate.fakie = fakie
+            stage.body.linearVelocity = Vector3f(0f, 0f, if (fakie) -3f else 3f)
+            repeat(40) { stage.step(SkateIntent.NONE) }
             val down = mutableListOf<Int>()
             val rising = mutableListOf<Int>()
             repeat(300) { i ->
@@ -51,6 +53,7 @@ class SkateClipPushTest {
                 if (stage.held() == listOf(foot.ordinal)) down += i
             }
 
+            assertEquals(fakie, stage.skate.fakie)
             assertTrue(rising.size > 20, "speed rises at $rising")
             val near = down.flatMap { it..it + 2 }
             assertTrue(near.containsAll(rising), "speed rises at $rising, the foot is down at $down")

@@ -173,8 +173,7 @@ class SwimControllerTest {
     @Test
     fun SwimPitch_AppliesInTheSwimLoops_FadingWithTheirStates() {
         val (animator, machine) = machine(EngineDefaults.Animations.SKATER_CONTROLLER)
-        val tilt = machine.controller.tilts.single()
-        assertEquals("swimPitch", tilt.parameter)
+        val tilt = machine.controller.tilts.single { it.parameter == "swimPitch" }
         assertEquals("Hips", tilt.bone)
         assertEquals(0f, machine.stateWeight(tilt.states), "idle")
         animator.play("swim_tread")

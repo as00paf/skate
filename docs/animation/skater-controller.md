@@ -26,7 +26,9 @@ policy), `GroundStateComponent` (`GroundProbeSystem`), `LocomotionComponent` (on
 | BRAKE: the brake is held while rolling | `brake`, through `brake_in` and `brake_out` | clips `skate_brake_in`, `skate_brake`, `skate_brake_out` |
 | AIR, rolled off an edge | `skate_air`, then `land` on touchdown | clips `skate_air`, `skate_land` |
 | AIR after an ollie, kickflip or heelflip from the ground (keys `OLLIE`, `KICKFLIP`, `HEELFLIP`) | `ollie_pop`, `kickflip`, `heelflip`, then `land` | clips `skate_ollie_pop`, `skate_kickflip`, `skate_heelflip`, `skate_land` |
-| AIR with any other trick, or one asked for in the air (key `TRICK`) | `ollie`, then `land` | clip `ollie`; code turns the board |
+| AIR after a shove-it from the ground (keys `SHOVE_IT`, `FRONTSIDE_SHOVE_IT`, `THREE_SIXTY_SHOVE_IT`, `FRONTSIDE_THREE_SIXTY_SHOVE_IT`) | `shove_it`, `fs_shove_it`, `shove_it_360`, `fs_shove_it_360`, then `land` | clips `skate_<state>` |
+| AIR with a trick asked for in the air (the same key with `LATE_` in front, e.g. `LATE_KICKFLIP`) | `late_kickflip`, `late_heelflip`, `late_shove_it`, …, then `land` | clips `skate_late_kickflip`, … |
+| AIR with a trick that has no clip (key `TRICK`) | `ollie`, then `land` | clip `ollie`; code turns the board |
 | GRIND | `grind` | procedural slot `grind` |
 | MANUAL | `manual` | procedural slot `manual` |
 | BAIL | `bail` | clip `falling idle` |
@@ -45,7 +47,8 @@ request when the state changes, or on every mount and dismount. Every frame it a
 - **Parameters:** `SkateCharacter.writeAnimationParameters` writes float parameters for blend trees and conditions:
   `speed`, `verticalSpeed`, `airTime`, `landImpact` (fall speed of the last landing, m/s), `manualBalance` (-1..1
   toward a bail), `turn` (steering, -1..1) and `carve` (how far he leans into the turn: 1 over his toes, -1 over his
-  heels; it follows the speed and the turn rate, softly).
+  heels; it follows the speed and the turn rate, softly), `backward` (0 he goes over the front of the board, 1 over the
+  back, as in fakie; it turns with a spin) and `spinLead` (how far the shoulders are ahead in a spin, 1 to the left).
 
 - **Stance:** the bool `goofy` is true for a skater whose **Stance** is GOOFY. The riding states have
   `"mirrorBy": "goofy"`, so one set of clips, drawn regular (left foot in front), serves both.
@@ -68,6 +71,29 @@ too. Such a `.skanim` can carry the board as the track `Mount`, and marks in its
 Each mark is also sent as an animation event. A clip without `catch` and `land` just plays, and the trick keeps its time
 from the skater's **Tricks** settings. The landing clip should start in the pose the trick clip ends in, with a blend of about
 0.02 s: a longer one holds the pose and then rushes it. On a slope the feet of such a clip lean with the board.
+
+A trick asked for in the first 0.08 s of an ollie plays its own clip, which starts like the ollie; a later one plays the
+`LATE_` clip from its start. A late clip has no `pop` mark, and its `catch` counts from the moment it was asked for.
+
+A board looks the same from both ends, so a shove-it may end with the board turned half round: the blend into the next
+clip does not turn it back.
+
+### Fakie and switch (ANI-101)
+
+The controller's `turnAround` turns him without other clips:
+
+```json
+"turnAround": { "parameter": "backward", "bone": "Spine", "turning": ["push", "brake_in"], "keeping": ["ride", "land"] }
+```
+
+- `parameter`: a float, 0 while he goes the way the clips face, 1 while he goes the other way.
+- `bone`: this bone and all above it turn with the parameter, so chest, shoulders and head look where he goes. The feet, the
+  legs and the board stay as the clip has them.
+- `turning`: a state that starts while the parameter is 0.5 or more plays the other way round: left and right swapped and
+  half a turn. That is switch stance: a push in fakie pushes the board the way it rolls, with the foot that is behind.
+- `keeping`: these keep the feet as the state before them had them, until the next push. A state in neither list never turns.
+
+The mongo push is the one with the foot in front *as he rolls*, so in fakie the two push buttons change places.
 
 ### How a push speeds you up (GPL-160)
 

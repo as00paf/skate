@@ -24,6 +24,7 @@ import com.pafoid.skate.engine.gameplay.skate.player.PushStroke
 import com.pafoid.skate.engine.gameplay.skate.player.PushTuning
 import com.pafoid.skate.engine.gameplay.skate.player.RideTuning
 import com.pafoid.skate.engine.gameplay.skate.player.SkateControllerConfig
+import com.pafoid.skate.engine.gameplay.skate.player.SkateFacing
 import com.pafoid.skate.engine.gameplay.skate.player.SkateState
 import com.pafoid.skate.engine.gameplay.skate.player.SkateSurfaceResponse
 import com.pafoid.skate.engine.gameplay.skate.player.SurfaceResponseTuning
@@ -121,21 +122,23 @@ class SkateStateComponent(
     /** How far he leans into a turn: 1 = fully over his toes, -1 = over his heels. */
     @Transient var carve: Float = 0f
 
+    @Transient val facing: SkateFacing = SkateFacing()
+
     /** Half way from the steering to [carve], so that a lean starts and ends softly. */
     @Transient var carveLead: Float = 0f
 
     @Transient var requestedTrick: TrickType? = null
 
-    /** What was asked with the pop: its clip plays through the jump. */
-    @Transient var popTrick: TrickType? = null
+    /** The key in [animations] of the clip that plays the trick; null or not there: the trick has none of its own. */
+    @Transient var trickClip: String? = null
 
-    /** Of the clip of [popTrick]; empty when it has none of its own. */
+    /** Of the clip of [trickClip]; empty when it has none. */
     @Transient var popMarks: List<ClipMark> = emptyList()
 
     /** Seconds into the crouch clip; NaN when he does not crouch. */
     @Transient var crouchTime: Float = Float.NaN
 
-    /** Seconds into the clip of [popTrick]. */
+    /** Seconds into the clip of [trickClip]. */
     @Transient var popClipTime: Float = 0f
 
     /** Null when none, e.g. rolled off a ledge. */
@@ -167,11 +170,11 @@ class SkateStateComponent(
 
     /** An ollie holds the board all along. */
     private fun secondsToCatch(trick: TrickType): Float =
-        TrickClip.caughtAfter(popMarks).takeIf { trick == popTrick && trick != TrickType.OLLIE }
+        TrickClip.caughtAfter(popMarks).takeIf { trick != TrickType.OLLIE }
             ?: tricks.duration(trick)
 
-    /** The button of the front foot is held; null when no foot's button is. */
-    val mongoAsked: Boolean? get() = intent.pushFoot?.isMongo(preferredStance)
+    /** The button of the foot in front as he rolls is held; null when no foot's button is. */
+    val mongoAsked: Boolean? get() = intent.pushFoot?.let { it.isMongo(preferredStance) != fakie }
 
     override val animationParameters: List<ParameterDef> get() = ANIMATION_PARAMETERS
 
@@ -212,8 +215,9 @@ class SkateStateComponent(
         move.zero()
         carve = 0f
         carveLead = 0f
+        facing.reset()
         requestedTrick = null
-        popTrick = null
+        trickClip = null
         popMarks = emptyList()
         crouchTime = Float.NaN
         popClipTime = 0f
@@ -232,17 +236,21 @@ class SkateStateComponent(
         const val P_MANUAL_BALANCE = "manualBalance"
         const val P_TURN = "turn"
         const val P_CARVE = "carve"
+        const val P_BACKWARD = "backward"
+        const val P_SPIN_LEAD = "spinLead"
 
         /** A bool: riding states with this as `mirrorBy` play mirrored for a goofy rider. */
         const val P_GOOFY = "goofy"
 
         /**
          * Units: `speed`, `verticalSpeed` (+ up) and `landImpact` in m/s, `airTime` in s, `manualBalance`, `turn` and
-         * `carve` (+ toe side) -1..1.
+         * `carve` (+ toe side) -1..1, `backward` 0..1 and `spinLead` (+ left) -1..1 as in [SkateFacing].
          */
         val ANIMATION_PARAMETERS: List<ParameterDef> =
-            listOf(P_SPEED, P_VERTICAL_SPEED, P_AIR_TIME, P_LAND_IMPACT, P_MANUAL_BALANCE, P_TURN, P_CARVE)
-                .map { ParameterDef(it, ParameterType.FLOAT) }
+            listOf(
+                P_SPEED, P_VERTICAL_SPEED, P_AIR_TIME, P_LAND_IMPACT, P_MANUAL_BALANCE, P_TURN, P_CARVE, P_BACKWARD,
+                P_SPIN_LEAD,
+            ).map { ParameterDef(it, ParameterType.FLOAT) }
 
         /** Copies: editing the component leaves [config] alone. */
         fun of(config: SkateControllerConfig = SkateControllerConfig()) = SkateStateComponent(

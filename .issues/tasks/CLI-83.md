@@ -1,6 +1,6 @@
 id: CLI-83
 title: Captures ignore graphics settings saved before the session
-status: doing
+status: done
 priority: P3
 assignee: skate-cli
 deps: CLI-81

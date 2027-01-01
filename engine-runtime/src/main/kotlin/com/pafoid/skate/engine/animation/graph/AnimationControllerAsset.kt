@@ -110,6 +110,8 @@ data class AnimationControllerAsset(
     val clips: List<String> = emptyList(),
     val tilts: List<BoneTiltDef> = emptyList(),
     val layers: List<LayerDef> = emptyList(),
+    /** Null: the character only goes the way its clips face. */
+    val turnAround: TurnAroundDef? = null,
 ) {
     init {
         requireController(states.any { it.name == defaultState }, ControllerProblem.UNKNOWN_DEFAULT_STATE, defaultState)
@@ -137,6 +139,8 @@ data class AnimationControllerAsset(
             state.events.filter { it.time !in 0f..1f }.forEach { problems += "State '${state.name}' event '${it.name}' time ${it.time} is outside 0..1" }
         }
         tilts.flatMap { it.states }.filter { it !in states.map { s -> s.name } }.forEach { problems += "Tilt uses unknown state '$it'" }
+        turnAround?.let { it.turning + it.keeping }.orEmpty().filter { name -> states.none { it.name == name } }
+            .forEach { problems += "Turn around uses unknown state '$it'" }
         for (layer in layers) {
             for (state in layer.states) {
                 if (state.motion.isNotEmpty() && state.motion !in motions && state.motion !in clips) problems += "Layer '${layer.name}' state '${state.name}' uses unknown motion '${state.motion}'"

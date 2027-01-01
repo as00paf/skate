@@ -132,6 +132,66 @@
       "mirrorBy": "goofy"
     },
     {
+      "name": "shove_it",
+      "motion": "skate_shove_it",
+      "loop": false,
+      "mirrorBy": "goofy"
+    },
+    {
+      "name": "fs_shove_it",
+      "motion": "skate_fs_shove_it",
+      "loop": false,
+      "mirrorBy": "goofy"
+    },
+    {
+      "name": "shove_it_360",
+      "motion": "skate_shove_it_360",
+      "loop": false,
+      "mirrorBy": "goofy"
+    },
+    {
+      "name": "fs_shove_it_360",
+      "motion": "skate_fs_shove_it_360",
+      "loop": false,
+      "mirrorBy": "goofy"
+    },
+    {
+      "name": "late_kickflip",
+      "motion": "skate_late_kickflip",
+      "loop": false,
+      "mirrorBy": "goofy"
+    },
+    {
+      "name": "late_heelflip",
+      "motion": "skate_late_heelflip",
+      "loop": false,
+      "mirrorBy": "goofy"
+    },
+    {
+      "name": "late_shove_it",
+      "motion": "skate_late_shove_it",
+      "loop": false,
+      "mirrorBy": "goofy"
+    },
+    {
+      "name": "late_fs_shove_it",
+      "motion": "skate_late_fs_shove_it",
+      "loop": false,
+      "mirrorBy": "goofy"
+    },
+    {
+      "name": "late_shove_it_360",
+      "motion": "skate_late_shove_it_360",
+      "loop": false,
+      "mirrorBy": "goofy"
+    },
+    {
+      "name": "late_fs_shove_it_360",
+      "motion": "skate_late_fs_shove_it_360",
+      "loop": false,
+      "mirrorBy": "goofy"
+    },
+    {
       "name": "ollie",
       "motion": "ollie",
       "loop": false,
@@ -298,6 +358,116 @@
       "duration": 0.02
     },
     {
+      "from": "shove_it",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "ride",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
+      "from": "fs_shove_it",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "ride",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
+      "from": "shove_it_360",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "ride",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
+      "from": "fs_shove_it_360",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "ride",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
+      "from": "late_kickflip",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "ride",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
+      "from": "late_heelflip",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "ride",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
+      "from": "late_shove_it",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "ride",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
+      "from": "late_fs_shove_it",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "ride",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
+      "from": "late_shove_it_360",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "ride",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
+      "from": "late_fs_shove_it_360",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "ride",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
       "from": "ollie",
       "to": "land",
       "conditions": [
@@ -353,6 +523,116 @@
       "duration": 0.02
     },
     {
+      "from": "shove_it",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "ride_idle",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
+      "from": "fs_shove_it",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "ride_idle",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
+      "from": "shove_it_360",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "ride_idle",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
+      "from": "fs_shove_it_360",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "ride_idle",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
+      "from": "late_kickflip",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "ride_idle",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
+      "from": "late_heelflip",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "ride_idle",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
+      "from": "late_shove_it",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "ride_idle",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
+      "from": "late_fs_shove_it",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "ride_idle",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
+      "from": "late_shove_it_360",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "ride_idle",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
+      "from": "late_fs_shove_it_360",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "ride_idle",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
       "from": "ollie",
       "to": "land",
       "conditions": [
@@ -408,6 +688,116 @@
       "duration": 0.02
     },
     {
+      "from": "shove_it",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "push",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
+      "from": "fs_shove_it",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "push",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
+      "from": "shove_it_360",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "push",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
+      "from": "fs_shove_it_360",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "push",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
+      "from": "late_kickflip",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "push",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
+      "from": "late_heelflip",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "push",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
+      "from": "late_shove_it",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "push",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
+      "from": "late_fs_shove_it",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "push",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
+      "from": "late_shove_it_360",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "push",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
+      "from": "late_fs_shove_it_360",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "push",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
       "from": "ollie",
       "to": "land",
       "conditions": [
@@ -463,6 +853,116 @@
       "duration": 0.02
     },
     {
+      "from": "shove_it",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "push_mongo",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
+      "from": "fs_shove_it",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "push_mongo",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
+      "from": "shove_it_360",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "push_mongo",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
+      "from": "fs_shove_it_360",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "push_mongo",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
+      "from": "late_kickflip",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "push_mongo",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
+      "from": "late_heelflip",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "push_mongo",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
+      "from": "late_shove_it",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "push_mongo",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
+      "from": "late_fs_shove_it",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "push_mongo",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
+      "from": "late_shove_it_360",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "push_mongo",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
+      "from": "late_fs_shove_it_360",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "push_mongo",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
       "from": "ollie",
       "to": "land",
       "conditions": [
@@ -508,6 +1008,116 @@
     },
     {
       "from": "heelflip",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "brake",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
+      "from": "shove_it",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "brake",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
+      "from": "fs_shove_it",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "brake",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
+      "from": "shove_it_360",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "brake",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
+      "from": "fs_shove_it_360",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "brake",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
+      "from": "late_kickflip",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "brake",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
+      "from": "late_heelflip",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "brake",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
+      "from": "late_shove_it",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "brake",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
+      "from": "late_fs_shove_it",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "brake",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
+      "from": "late_shove_it_360",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "brake",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
+      "from": "late_fs_shove_it_360",
       "to": "land",
       "conditions": [
         {
@@ -1340,6 +1950,116 @@
     },
     {
       "from": null,
+      "to": "shove_it",
+      "conditions": [
+        {
+          "parameter": "shove_it",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.08
+    },
+    {
+      "from": null,
+      "to": "fs_shove_it",
+      "conditions": [
+        {
+          "parameter": "fs_shove_it",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.08
+    },
+    {
+      "from": null,
+      "to": "shove_it_360",
+      "conditions": [
+        {
+          "parameter": "shove_it_360",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.08
+    },
+    {
+      "from": null,
+      "to": "fs_shove_it_360",
+      "conditions": [
+        {
+          "parameter": "fs_shove_it_360",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.08
+    },
+    {
+      "from": null,
+      "to": "late_kickflip",
+      "conditions": [
+        {
+          "parameter": "late_kickflip",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.1
+    },
+    {
+      "from": null,
+      "to": "late_heelflip",
+      "conditions": [
+        {
+          "parameter": "late_heelflip",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.1
+    },
+    {
+      "from": null,
+      "to": "late_shove_it",
+      "conditions": [
+        {
+          "parameter": "late_shove_it",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.1
+    },
+    {
+      "from": null,
+      "to": "late_fs_shove_it",
+      "conditions": [
+        {
+          "parameter": "late_fs_shove_it",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.1
+    },
+    {
+      "from": null,
+      "to": "late_shove_it_360",
+      "conditions": [
+        {
+          "parameter": "late_shove_it_360",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.1
+    },
+    {
+      "from": null,
+      "to": "late_fs_shove_it_360",
+      "conditions": [
+        {
+          "parameter": "late_fs_shove_it_360",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.1
+    },
+    {
+      "from": null,
       "to": "ollie",
       "conditions": [
         {
@@ -1704,6 +2424,16 @@
     "engine:Animations/Skate/skate_ollie_pop.skanim",
     "engine:Animations/Skate/skate_kickflip.skanim",
     "engine:Animations/Skate/skate_heelflip.skanim",
+    "engine:Animations/Skate/skate_shove_it.skanim",
+    "engine:Animations/Skate/skate_fs_shove_it.skanim",
+    "engine:Animations/Skate/skate_shove_it_360.skanim",
+    "engine:Animations/Skate/skate_fs_shove_it_360.skanim",
+    "engine:Animations/Skate/skate_late_kickflip.skanim",
+    "engine:Animations/Skate/skate_late_heelflip.skanim",
+    "engine:Animations/Skate/skate_late_shove_it.skanim",
+    "engine:Animations/Skate/skate_late_fs_shove_it.skanim",
+    "engine:Animations/Skate/skate_late_shove_it_360.skanim",
+    "engine:Animations/Skate/skate_late_fs_shove_it_360.skanim",
     "engine:Animations/Skate/skate_land.skanim",
     "engine:Animations/Skate/skate_air.skanim",
     "engine:Animations/Swim/Mixamo/swim_tread.skanim",
@@ -1799,6 +2529,117 @@
         "swim_under_idle",
         "swim_under"
       ]
+    },
+    {
+      "bone": "Spine",
+      "parameter": "spinLead",
+      "axis": "Y",
+      "degreesPerUnit": 10.0,
+      "states": [
+        "skate_air",
+        "ollie_pop",
+        "kickflip",
+        "heelflip",
+        "shove_it",
+        "fs_shove_it",
+        "shove_it_360",
+        "fs_shove_it_360",
+        "late_kickflip",
+        "late_heelflip",
+        "late_shove_it",
+        "late_fs_shove_it",
+        "late_shove_it_360",
+        "late_fs_shove_it_360",
+        "ollie",
+        "skate_crouch",
+        "land"
+      ]
+    },
+    {
+      "bone": "Spine2",
+      "parameter": "spinLead",
+      "axis": "Y",
+      "degreesPerUnit": 14.0,
+      "states": [
+        "skate_air",
+        "ollie_pop",
+        "kickflip",
+        "heelflip",
+        "shove_it",
+        "fs_shove_it",
+        "shove_it_360",
+        "fs_shove_it_360",
+        "late_kickflip",
+        "late_heelflip",
+        "late_shove_it",
+        "late_fs_shove_it",
+        "late_shove_it_360",
+        "late_fs_shove_it_360",
+        "ollie",
+        "skate_crouch",
+        "land"
+      ]
+    },
+    {
+      "bone": "Head",
+      "parameter": "spinLead",
+      "axis": "Y",
+      "degreesPerUnit": 18.0,
+      "states": [
+        "skate_air",
+        "ollie_pop",
+        "kickflip",
+        "heelflip",
+        "shove_it",
+        "fs_shove_it",
+        "shove_it_360",
+        "fs_shove_it_360",
+        "late_kickflip",
+        "late_heelflip",
+        "late_shove_it",
+        "late_fs_shove_it",
+        "late_shove_it_360",
+        "late_fs_shove_it_360",
+        "ollie",
+        "skate_crouch",
+        "land"
+      ]
     }
-  ]
+  ],
+  "turnAround": {
+    "parameter": "backward",
+    "bone": "Spine",
+    "turning": [
+      "push",
+      "push_start",
+      "push_mongo",
+      "push_mongo_start",
+      "brake_in"
+    ],
+    "keeping": [
+      "ride_idle",
+      "ride",
+      "brake",
+      "brake_out",
+      "skate_air",
+      "ollie_pop",
+      "kickflip",
+      "heelflip",
+      "shove_it",
+      "fs_shove_it",
+      "shove_it_360",
+      "fs_shove_it_360",
+      "late_kickflip",
+      "late_heelflip",
+      "late_shove_it",
+      "late_fs_shove_it",
+      "late_shove_it_360",
+      "late_fs_shove_it_360",
+      "ollie",
+      "skate_crouch",
+      "land",
+      "grind",
+      "manual"
+    ]
+  }
 }

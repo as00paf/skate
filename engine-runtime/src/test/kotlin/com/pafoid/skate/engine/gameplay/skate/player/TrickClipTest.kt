@@ -33,11 +33,19 @@ class TrickClipTest {
     }
 
     @Test
-    fun aFlipAskedAfterThePop_LeavesTheClipThatHoldsTheBoard() {
-        assertEquals("ollie_pop", frame(SkateIntent(olliePressed = true)).animation)
+    fun aFlipAskedAfterThePop_PlaysItsOwnClipOrTheLateOne() {
+        fun askedAfter(frames: Int): String? {
+            skater.reset()
+            skater.state = SkateState.RIDE
+            frame(SkateIntent(olliePressed = true))
+            repeat(frames) { frame(SkateIntent.NONE, grounded = false) }
+            return frame(SkateIntent(airTrick = TrickType.KICKFLIP), grounded = false).animation
+        }
 
-        assertEquals("ollie", frame(SkateIntent(airTrick = TrickType.KICKFLIP), grounded = false).animation)
-        assertEquals(TrickType.KICKFLIP, skater.trick)
+        assertEquals("kickflip", askedAfter(1))
+        assertEquals("late_kickflip", askedAfter(10))
+        skater.animations = DEFAULT_SKATE_ANIMATIONS - "LATE_KICKFLIP"
+        assertEquals("ollie", askedAfter(10))
     }
 
     @Test

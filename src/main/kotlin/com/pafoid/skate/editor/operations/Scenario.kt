@@ -69,6 +69,7 @@ sealed interface Expectation {
         val options: ImageCompare.Options,
         val baselines: File,
         override val line: Int,
+        val quality: CaptureQuality = CaptureQuality.MEDIUM,
     ) : Expectation {
         override val label get() = "images"
 
@@ -329,6 +330,7 @@ internal object ScenarioImageSpecs {
     const val DEFAULT_HEIGHT = 360
     private val keys = setOf(
         "at", "width", "height", "ui", "tolerance", "perceptual", "maxDiff", "masks", "baselines",
+        CaptureQuality.NAME,
     ) + ScenarioImageShots.viewKeys
     private val path = listOf("expect", "images")
     private const val MASK = "'masks' must be an array of [x, y, width, height] in pixels"
@@ -354,7 +356,14 @@ internal object ScenarioImageSpecs {
             options = options,
             baselines = baselines(f, context),
             line = line,
+            quality = quality(f),
         )
+    }
+
+    private fun quality(f: ScenarioFiles.Fields): CaptureQuality = try {
+        CaptureQuality.of(f.string(CaptureQuality.NAME))
+    } catch (failure: OpFailure) {
+        invalid(f.line(CaptureQuality.NAME), failure.message.orEmpty())
     }
 
     private fun tolerance(f: ScenarioFiles.Fields): Int {

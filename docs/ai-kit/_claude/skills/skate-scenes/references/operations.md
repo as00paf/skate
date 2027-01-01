@@ -196,6 +196,7 @@ Writes a PNG of the open scene (or 'scene') as the game draws it, edits not yet 
 | `--height` | int | no | Image height in pixels (default 720); with a FIXED project aspect or viewport.setAspectPreview the image is the largest rect of that ratio inside width x height |
 | `--input` | string or array | no | Input timeline: a JSONL file (one {"frame", "action", "value"\|"press"\|"tap"} or {"frame", "text"} per line) or the events inline as a JSON array; actions are project input action ids; a "code" instead of "action" presses a raw key or button, named as in ctx.controls (key.t, mouse.left, pad.a, axis.left_x.neg); text is typed into the focused UI text input |
 | `--language` | string | no | Locale of the game UI text, one of the project's supported languages, e.g. fr (default: the game language editor Play shows, project.setGameLanguage) |
+| `--quality` | string | no | medium: the same graphics whatever the project's settings, so pictures stay comparable; project: the project's own graphics quality, shadows, textures and LOD, saved or not (default medium) |
 | `--out` | path | no | Output folder (default Captures/capture/<scene>-<time> in the project) |
 
 ## entity
@@ -657,6 +658,7 @@ Renders still frames of a scene copy as the game draws them (game camera, game U
 | `--height` | int | no | Image height in pixels (default 720); with a FIXED project aspect or viewport.setAspectPreview the image is the largest rect of that ratio inside width x height |
 | `--input` | string or array | no | Input timeline: a JSONL file (one {"frame", "action", "value"\|"press"\|"tap"} or {"frame", "text"} per line) or the events inline as a JSON array; actions are project input action ids; a "code" instead of "action" presses a raw key or button, named as in ctx.controls (key.t, mouse.left, pad.a, axis.left_x.neg); text is typed into the focused UI text input |
 | `--language` | string | no | Locale of the game UI text, one of the project's supported languages, e.g. fr (default: the game language editor Play shows, project.setGameLanguage) |
+| `--quality` | string | no | medium: the same graphics whatever the project's settings, so pictures stay comparable; project: the project's own graphics quality, shadows, textures and LOD, saved or not (default medium) |
 | `--sheet` | bool | no | Also write a contact sheet of the shots (default: when there are several) |
 | `--out` | path | no | Output folder (default Captures/capture/<scene>-<time> in the project) |
 
@@ -695,7 +697,7 @@ Moves each object straight down (or up, when sunk in) until its bottom rests on 
 
 ### `scene.duplicateAsTest` (file)
 
-Saves an open scene and copies its file as <name>_Test, listed in the project and flagged as a test scene (exports leave it out); returns the copy's file
+Saves an open scene and copies its file as <name>_Test, listed in the project and flagged as a test scene (exports leave it out), and opens the copy: later calls edit it under the returned scene name
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
@@ -735,6 +737,7 @@ Records a video of a scene copy, rendered offline at a fixed step (the same on a
 | `--height` | int | no | Video height in pixels (default 720); with a FIXED project aspect or viewport.setAspectPreview the image is the largest rect of that ratio inside width x height |
 | `--input` | string or array | no | Input timeline: a JSONL file (one {"frame", "action", "value"\|"press"\|"tap"} or {"frame", "text"} per line) or the events inline as a JSON array; actions are project input action ids; a "code" instead of "action" presses a raw key or button, named as in ctx.controls (key.t, mouse.left, pad.a, axis.left_x.neg); text is typed into the focused UI text input |
 | `--language` | string | no | Locale of the game UI text, one of the project's supported languages, e.g. fr (default: the game language editor Play shows, project.setGameLanguage) |
+| `--quality` | string | no | medium: the same graphics whatever the project's settings, so pictures stay comparable; project: the project's own graphics quality, shadows, textures and LOD, saved or not (default medium) |
 | `--format` | string | no | mp4 (H.264 through ffmpeg from the PATH) or frames (the numbered PNG sequence only) (default mp4) |
 | `--sheet` | int | no | Frames on the contact sheet, spread evenly over the clip; 0 for none (default 12) |
 | `--keepFrames` | bool | no | Keep the PNG sequence next to the mp4 (default false; always kept when there is no mp4) |

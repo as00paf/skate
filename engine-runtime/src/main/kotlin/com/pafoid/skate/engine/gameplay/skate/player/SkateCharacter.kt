@@ -181,6 +181,7 @@ class SkateCharacter(
         val sink = SkateSurfaceResponse.sink(surface, tuning)
         rider.sinkDepth = if (mounted) sink else 0f
         footIk?.sinkDepth = if (mounted) 0f else sink
+        val clip = skate.trickClip
         val motion = if (mounted) {
             steps.get().update(skate, combo, input, dt) { stroke ->
                 stroke.follow(animator, skate, trickInput.frame.crouch, dt)
@@ -189,12 +190,13 @@ class SkateCharacter(
             walks.get().update(locomotion, input, dt)
         }
         animator?.everyFrame = mounted && skate.state == SkateState.PUSH
-        if (skate.ollie) skate.popped(marks) else skate.popFlick.advance(dt)
+        skate.followTrick(clip, marks, dt)
         if (!mounted) skate.popFlick.stop()
         rider.mountSpin = mountSpin
         boardFlick(rider.mountFlickOffset, rider.mountFlickRotation)
         trickFeet()
         SkateRideLook.carve(skate, input.horizontalSpeed, dt)
+        skate.facing.update(skate, input, mounted, dt)
         return crouch(SkateRideLook.of(skate, motion, input.horizontalSpeed, mounted), dt).copy(mount = request)
     }
 
@@ -253,6 +255,8 @@ class SkateCharacter(
         setFloat(SkateStateComponent.P_MANUAL_BALANCE, (manualAngle / manual.bailAngleDeg).coerceIn(-1f, 1f))
         setFloat(SkateStateComponent.P_TURN, move.x.takeIf { it.isFinite() } ?: 0f)
         setFloat(SkateStateComponent.P_CARVE, carve)
+        setFloat(SkateStateComponent.P_BACKWARD, facing.backward)
+        setFloat(SkateStateComponent.P_SPIN_LEAD, facing.spinLead)
     }
 
     companion object {
@@ -278,7 +282,7 @@ class SkateCharacter(
 
 private const val CROUCH = "CROUCH"
 
-private fun SkateStateComponent.popped(marks: (String) -> List<ClipMark>) {
-    popMarks = popTrick?.let { animations[it.name] }?.let(marks).orEmpty()
-    popFlick.play(tricks.popFlick)
+private fun SkateStateComponent.followTrick(before: String?, marks: (String) -> List<ClipMark>, dt: Float) {
+    if (ollie || trickClip != before) popMarks = trickClip?.let { animations[it] }?.let(marks).orEmpty()
+    if (ollie) popFlick.play(tricks.popFlick) else popFlick.advance(dt)
 }
