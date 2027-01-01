@@ -1,8 +1,8 @@
 id: SMP-96
 title: Racing: race against other cars
-status: todo
+status: doing
 priority: P3
-assignee: 
+assignee: skate-samples
 deps: GPL-151, SMP-92
 note: 
 created: 2026-12-31
