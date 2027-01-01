@@ -1,12 +1,12 @@
 id: ANI-97
 title: Moves start and end on the nearest foot
-status: todo
+status: blocked
 priority: P3
 assignee: 
 deps: ANI-96
-note: 
+note: polish list (docs/polish.md): waits until the human picks it
 created: 2026-12-31
-updated: 2026-12-31
+updated: 2027-01-01
 ---
 - Do: docs/design/ANI-90.md task 9 (fault 14), with mirrored clips; and task 10 (fault 13): a limit on how fast the head turns.
 - Done when: the note's targets.

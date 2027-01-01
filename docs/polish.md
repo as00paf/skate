@@ -1,0 +1,29 @@
+# Polish list
+
+Small improvements nobody is working on (human, 2027-01-01). The human picks what matters; the lead then makes it a task (`issues reopen <ID>` for a line with an ID, `issues new` for the others). Real bugs and the human's requests never wait here: they are tasks.
+
+The lead adds one line per idea, under its area. A line with an ID keeps its details in the tracker (`issues show <ID>`), where it is blocked as "polish list".
+
+## Animation
+
+- ANI-97: a slide or other move starts on the nearest foot, and the head turns more slowly. Today a toe can go 12 to 14 cm into the floor when he starts a slide on the wrong foot.
+- ANI-108: a real dive clip for the Parkour Runner. He dives in his jump pose today.
+- ANI-115: the skater leans with a steep ramp. His body stays upright today and his legs fold to one side.
+- ANI-116: a place to attach objects on the upper chest. Backpack straps stand a few centimetres off the shoulders in a deep crouch.
+- ANI-117: the front knee jumps by up to 15 cm in a frame at some starts of a slide.
+
+## Gameplay
+
+- GPL-174: footprints come exactly where the feet land, not every 0.7 m.
+- GPL-175: the hands stay out of the wall in the first quarter second after he grabs an edge. They are up to 16 cm inside it today.
+
+## Assets and scripting
+
+- AST-136: the editor, the CLI and the tests remove the files they unpack in the temp folder.
+- AST-137: textures set to Compressed no longer hold up the main thread while they load.
+- SCR-97: compiled scripts are closed before their project folder is deleted, so nothing stays in the temp folder.
+
+## Samples
+
+- SMP-93: Big Island shows trees and a crate in the first view.
+- SMP-98: Music and Effects volume rows in the Feature Showcase settings.

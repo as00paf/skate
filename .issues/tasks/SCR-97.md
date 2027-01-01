@@ -1,10 +1,10 @@
 id: SCR-97
 title: Compiled script jars are closed before their project folder is deleted
-status: todo
+status: blocked
 priority: P3
 assignee: 
 deps: TLG-206
-note: 
+note: polish list (docs/polish.md): waits until the human picks it
 created: 2027-01-01
 updated: 2027-01-01
 ---
