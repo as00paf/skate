@@ -337,7 +337,7 @@ class TraversalSystem(
         private val ONTO_IT = setOf(TraversalState.CLIMB_UP, TraversalState.STEP_UP, TraversalState.WALL_RUN)
 
         /** Seconds: over before the hands let go, or the arms of the old pose pull them off the edge. */
-        private const val PUSH_FADE = 0.12f
+        private const val PUSH_FADE = 0.1f
 
         /** From the catch of a bar until the hands are on it. */
         private const val HANDS_UP_SECONDS = 0.15f
