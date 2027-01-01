@@ -119,7 +119,7 @@ internal object ParkourLabGround {
         return LabStation(
             "stairs_turning", emptyList(), "walks_up", first + second,
             labBox(far, far + TURN_WIDTH, 1.4f, 2f, LabLimit.PLAIN, 0.8f, 2.2f),
-            listOf(LabDrive(420) { walk(250); right(262, 330) }),
+            listOf(LabDrive(420) { walk(250); right(262, 322) }),
             pad = Vector3f(-LAB_HALF + TURN_WIDTH / 2f, 0f, ParkourLab.RUN_UP),
         )
     }

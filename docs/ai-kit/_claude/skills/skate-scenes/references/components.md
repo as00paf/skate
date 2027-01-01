@@ -508,6 +508,7 @@ default shown.
 | `fastMultiplier` | Float | `4` | Speed multiplier while Shift (gamepad LB) is held. 1 or more. |
 | `lookSensitivity` | Float | `0.1` | Degrees turned per mouse pixel while the right mouse button is held. |
 | `stickLookSpeed` | Float | `120` | Degrees turned per second with the gamepad's right stick pushed all the way. |
+| `groundClearance` | Float | `2` | Height in metres the camera keeps above the terrain while it flies. Water does not stop it. 0 lets it fly through the ground. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"FreeFlyCameraComponent"` |  |
 
@@ -530,8 +531,8 @@ default shown.
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `skinMaterial` | String | `""` | Name of the body material that is skin, as in the model file (e.g. Ch06_body for the James skater). Skin Tint and tattoos change this material. Empty: no change. |
-| `skinTint` | Vector4f | `(1, 1, 1, 1)` | Colour multiplied into the skin material (skin tone). White keeps the model's own colour. |
+| `skinMaterial` | String | `""` | Name of the body material to colour, as in the model file: the skin (Ch06_body for the James skater) or the accent (jimbo_accent for Jimbo). Skin Tint and tattoos change this material. Empty: no change. |
+| `skinTint` | Vector4f | `(1, 1, 1, 1)` | Colour multiplied into the skin material (skin tone); white keeps the model's own colour. A material whose name ends in _accent takes this colour as it is. |
 | `tattoos` | List<String> | `[]` | Tattoo files (*.tattoo.json), each an image placed on the skin material's texture (or on the material it names). A later tattoo is drawn over an earlier one. Changes show at once, in Play too. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"AppearanceComponent"` |  |
@@ -668,6 +669,7 @@ default shown.
 | `lookMouseSensitivity` | Float | `0.1` | Degrees the camera turns per unit of mouse motion while the cursor is captured. |
 | `postureTuning` | PostureTuning |  | Crouch held crouches; crouch pressed while running slides; crouched under a low ceiling crawls. |
 | `landingTuning` | LandingTuning |  | How a high fall lands: a roll that keeps the momentum when moving, a hard landing when standing still. |
+| `pushOffTuning` | PushOffTuning |  | How a jump looks as it leaves the ground. The body leaves at once whatever the values. |
 | `animations` | Map<String, String> |  | Animation clip or controller request for each state (Idle, Walk, Run, Take-off, Air). |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"LocomotionComponent"` |  |

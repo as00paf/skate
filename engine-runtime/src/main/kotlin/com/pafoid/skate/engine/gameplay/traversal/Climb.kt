@@ -79,9 +79,17 @@ class ClimbHold(val kind: ClimbKind, val normal: Vector3f, feet: Vector3f, val o
 class ClipMove(
     val path: List<WarpPoint>, val duration: Float, val exit: Vector3f, val release: Float = duration,
     val hips: List<WarpPoint>? = null,
-    /** Seconds from when his feet are on the top, so he may run on; never for a move that does not end on one. */
-    val free: Float = Float.POSITIVE_INFINITY,
+    /** What it is played on. */
+    val obstacle: GameObject? = null,
 ) {
+    /** Radians, 0 = +Z. */
+    var yaw: Float = path.first().yaw
+        internal set
+
+    /** Seconds from when his feet are on the top, so he may run on; never for a move that does not end on one. */
+    var free: Float = Float.POSITIVE_INFINITY
+        internal set
+
     fun at(time: Float): Vector3f = MotionWarp.sample(path, time).position
 }
 
@@ -120,7 +128,7 @@ object ClimbPlanner {
         val onTop = pinAfterWindows(path, clip, target.y)
         val free = freeFrom(clip, onTop, onTop, tuning.stepInset)
         val exit = Vector3f(dir).mul(speed.coerceAtLeast(0f))
-        return Plan(ClipMove(onTop, clip.duration, exit, free = free), null)
+        return Plan(ClipMove(onTop, clip.duration, exit, obstacle = reading.gameObject).also { it.free = free }, null)
     }
 
     /**
@@ -144,7 +152,7 @@ object ClimbPlanner {
         val hips = crouchedOntoTop(clip, feet, stand, yaw, tuning.limits)
         val onTop = pinAfterWindows(path, clip, stand.y)
         val free = freeFrom(clip, onTop, hips ?: onTop, body.climbInset)
-        return Plan(ClipMove(onTop, clip.duration, Vector3f(), hips = hips, free = free), null)
+        return Plan(ClipMove(onTop, clip.duration, Vector3f(), hips = hips).also { it.free = free }, null)
     }
 
     private fun freeFrom(clip: MoveClip, body: List<WarpPoint>, hips: List<WarpPoint>, inset: Float): Float =
@@ -353,6 +361,11 @@ internal class LimbGrip(at: Vector3f) {
         private set
     private var holds = false
     private val last = Vector3f(at)
+
+    fun carry(carrier: HoldCarrier) {
+        carrier.carry(place)
+        carrier.carry(last)
+    }
 
     /** [onWall] is the wall point for a place, null when there is no wall. */
     fun update(at: Vector3f, dt: Float, onWall: (Vector3f) -> Vector3f?) {

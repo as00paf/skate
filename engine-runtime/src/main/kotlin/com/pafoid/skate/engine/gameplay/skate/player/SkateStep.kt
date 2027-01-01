@@ -28,11 +28,14 @@ class SkateStep {
         save(s)
         val now = machine.current
         if (before != now) changed(s, combo, before, now)
-        if (before == SkateState.AIR && now == SkateState.AIR) airTrick(s, dt)
+        if (before == SkateState.AIR && now == SkateState.AIR) {
+            airTrick(s, dt)
+            s.popClipTime = TrickClip.airborne(s.popClipTime, s.popMarks, input.landingIn, dt)
+        }
         if (now == SkateState.MANUAL) updateManualBalance(s, dt)
         combo.update(dt)
         val motion = popLook(s, solve(s, input, dt))
-        val droppedOff = before == SkateState.GRIND && now == SkateState.AIR && s.brakeHeld && !s.ollie
+        val droppedOff = before == SkateState.GRIND && now == SkateState.AIR && s.intent.brakeAction && !s.ollie
         return if (droppedOff) motion.copy(impulse = dropOff(s, input)) else motion
     }
 
@@ -49,7 +52,11 @@ class SkateStep {
     private fun popLook(s: SkateStateComponent, motion: CharacterMotion): CharacterMotion {
         if (s.state != SkateState.AIR) return motion
         val own = s.popTrick?.name?.takeIf { it in s.animations }
-        return motion.copy(state = own ?: SkateState.AIR.name, animation = s.animations[own ?: SkateState.AIR.name])
+        return motion.copy(
+            state = own ?: SkateState.AIR.name,
+            animation = s.animations[own ?: SkateState.AIR.name],
+            animationTime = if (own != null && s.popMarks.isNotEmpty()) s.popClipTime else Float.NaN,
+        )
     }
 
     /** Runs the state's enter hook. */
@@ -226,6 +233,8 @@ class SkateStep {
                 c.ollie = c.jumpPressed && (c.grounded || previous == SkateState.GRIND)
                 c.trick = if (c.ollie) c.requestedTrick ?: TrickType.OLLIE else null
                 c.popTrick = c.trick
+                c.popMarks = emptyList()
+                c.popClipTime = 0f
                 c.trickTime = 0f
                 c.spinTurn = 0f
                 c.spinning = c.ollie && abs(c.move.x) > c.tricks.spinStickThreshold &&
@@ -243,12 +252,12 @@ class SkateStep {
                 transition(from, SkateState.AIR, 10) { !it.grounded && it.airborneTime > it.air.coyoteTime }
             }
             transition(SkateState.RIDE, SkateState.GRIND, 15) {
-                it.nearGrindable && !it.brakeHeld && it.speed >= it.grind.minEntrySpeed
+                it.nearGrindable && !it.intent.brakeAction && it.speed >= it.grind.minEntrySpeed
             }
             transition(SkateState.AIR, SkateState.GRIND, 15) { it.canLockGrind }
             transition(SkateState.GRIND, SkateState.BAIL, 20) { it.speed < it.grind.minHoldSpeed }
             transition(SkateState.GRIND, SkateState.AIR, 10) {
-                it.jumpPressed || it.brakeHeld || !it.nearGrindable || timeInState >= it.grind.maxDurationSec
+                it.jumpPressed || it.intent.brakeAction || !it.nearGrindable || timeInState >= it.grind.maxDurationSec
             }
 
             val landed = { c: SkateStateComponent -> c.grounded && timeInState >= c.air.minAirTime }

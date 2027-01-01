@@ -18,6 +18,10 @@ class StepClimb {
     var remaining = 0f
         private set
 
+    /** Metres from where the climb started to the top of the step; 0 without a climb. */
+    var height = 0f
+        private set
+
     /** Horizontal metres to the face; negative once the feet are past it. */
     private var distance = 0f
 
@@ -42,6 +46,7 @@ class StepClimb {
             direction.set(heading.x / length, 0f, heading.z / length)
             face.set(direction).mul(step.distance).add(feet)
             topY = feet.y + step.height
+            height = step.height
             measure(feet)
             return
         }
@@ -49,10 +54,10 @@ class StepClimb {
         if (turnedAway || distance < -config.sampleRadius || distance > config.stepProbeDistance) cancel()
     }
 
-    /** Vertical speed (m/s) at [speed] along the ground: the top is reached [CLEARANCE] before the face. */
+    /** Vertical speed (m/s) at [speed] along the ground: the top is reached [clearance] before the face. */
     fun velocity(speed: Float, dt: Float, maxSpeed: Float): Float {
         if (remaining <= 0f) return 0f
-        val approach = speed * remaining / (distance - CLEARANCE).coerceAtLeast(MIN_RUN)
+        val approach = speed * remaining / (distance - clearance(speed)).coerceAtLeast(MIN_RUN)
         val fastest = remaining / dt.coerceAtLeast(PHYSICS_STEP)
         return approach.coerceAtLeast(MIN_SPEED).coerceAtMost(minOf(fastest, maxSpeed))
     }
@@ -60,6 +65,7 @@ class StepClimb {
     fun cancel() {
         active = false
         remaining = 0f
+        height = 0f
     }
 
     private fun measure(feet: Vector3f) {
@@ -80,6 +86,9 @@ class StepClimb {
 
         /** Metres before a face of [height] where a climb at [speed] starts, to be up in time at [maxRise] m/s. */
         fun runUp(height: Float, speed: Float, maxRise: Float): Float =
-            CLEARANCE + speed * (height / maxRise.coerceAtLeast(MIN_SPEED) + PHYSICS_STEP)
+            clearance(speed) + speed * (height / maxRise.coerceAtLeast(MIN_SPEED) + PHYSICS_STEP)
+
+        /** A body answers a speed a physics step late, and the last of the rise takes one more. */
+        private fun clearance(speed: Float): Float = CLEARANCE + 2f * speed * PHYSICS_STEP
     }
 }

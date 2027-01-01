@@ -24,6 +24,12 @@ class Approach(private val start: Vector3f, from: Vector3f, speed: Vector3f) {
         return off.fma(SECONDS * u * (1f - u) * (1f - u), surplus)
     }
 
+    /** Turns with the object the move is played on. */
+    fun carry(carrier: HoldCarrier) {
+        carrier.turn(gap)
+        carrier.turn(surplus)
+    }
+
     private fun matchPace(to: Vector3f, dt: Float) {
         val falls = surplus.y < -MIN_FALL
         surplus.fma(-1f / dt.coerceAtLeast(MIN_DT), Vector3f(to).sub(start))

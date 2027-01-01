@@ -20,7 +20,8 @@
     {
       "name": "jump",
       "motion": "jump",
-      "loop": false
+      "loop": false,
+      "mirrorBy": "goofy"
     },
     {
       "name": "falling idle",
@@ -55,52 +56,68 @@
     {
       "name": "ride_idle",
       "motion": "skate_ride_regular",
-      "loop": true
+      "loop": true,
+      "mirrorBy": "goofy"
     },
     {
       "name": "push",
       "motion": "skate_push_regular",
-      "loop": true
+      "loop": true,
+      "mirrorBy": "goofy"
     },
     {
       "name": "ride",
       "motion": "skate_ride_regular",
-      "loop": true
+      "loop": true,
+      "mirrorBy": "goofy"
     },
     {
       "name": "ollie",
       "motion": "ollie",
-      "loop": false
+      "loop": false,
+      "mirrorBy": "goofy"
     },
     {
       "name": "land",
       "motion": "land",
-      "loop": false
+      "loop": false,
+      "mirrorBy": "goofy"
+    },
+    {
+      "name": "skate_crouch",
+      "motion": "skate_kickflip_crouch",
+      "loop": false,
+      "mirrorBy": "goofy"
     },
     {
       "name": "kickflip",
       "motion": "skate_kickflip",
-      "loop": false
+      "loop": false,
+      "mirrorBy": "goofy"
     },
     {
       "name": "kickflip_land",
       "motion": "skate_kickflip_land",
-      "loop": false
+      "loop": false,
+      "mirrorBy": "goofy"
     },
     {
       "name": "grind",
       "motion": "grind",
-      "loop": true
+      "loop": true,
+      "mirrorBy": "goofy"
     },
     {
       "name": "manual",
       "motion": "manual",
-      "loop": true
+      "loop": true,
+      "mirrorBy": "goofy"
     },
     {
       "name": "bail",
       "motion": "falling idle",
-      "loop": true
+      "loop": true,
+      "mirrorBy": "goofy"
     },
     {
       "name": "swim_tread",
@@ -186,7 +203,7 @@
           "op": "TRUE"
         }
       ],
-      "duration": 0.07
+      "duration": 0.02
     },
     {
       "from": "kickflip",
@@ -197,7 +214,7 @@
           "op": "TRUE"
         }
       ],
-      "duration": 0.07
+      "duration": 0.02
     },
     {
       "from": "kickflip",
@@ -208,7 +225,7 @@
           "op": "TRUE"
         }
       ],
-      "duration": 0.07
+      "duration": 0.02
     },
     {
       "from": "kickflip_land",
@@ -588,6 +605,17 @@
     },
     {
       "from": null,
+      "to": "skate_crouch",
+      "conditions": [
+        {
+          "parameter": "skate_crouch",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.1
+    },
+    {
+      "from": null,
       "to": "kickflip",
       "conditions": [
         {
@@ -886,6 +914,7 @@
   "clips": [
     "Assets/Animations/skate_ride_regular.skanim",
     "Assets/Animations/skate_push_regular.skanim",
+    "Assets/Animations/skate_kickflip_crouch.skanim",
     "Assets/Animations/skate_kickflip.skanim",
     "Assets/Animations/skate_kickflip_land.skanim",
     "engine:Animations/Skate/skate_push.skanim",

@@ -330,5 +330,6 @@ class PrefabsGeneratorTest {
         assertEquals(MaterialType.CONCRETE.texturePath, render.material.orFail().baseColorTexture.orFail().filePath)
         val animator = character.requireComponent<Animator>()
         assertEquals(listOf(EngineDefaults.Animations.WALKING), animator.animations.map { it.path })
+        assertEquals(EngineDefaults.Models.JIMBO, character.requireComponent<RenderComponent>().model.orFail().path)
     }
 }

@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.gameplay.traversal.ClimbRefusal
 import com.pafoid.skate.engine.gameplay.traversal.ClimbTuning
 import com.pafoid.skate.engine.gameplay.traversal.ClipMove
 import com.pafoid.skate.engine.gameplay.traversal.HeadLookTuning
+import com.pafoid.skate.engine.gameplay.traversal.HoldCarrier
 import com.pafoid.skate.engine.gameplay.traversal.LedgeHold
 import com.pafoid.skate.engine.gameplay.traversal.LedgeRefusal
 import com.pafoid.skate.engine.gameplay.traversal.LedgeTuning
@@ -106,6 +107,9 @@ class TraversalComponent(
     /** Where the hands and feet last held a wall or a ladder: a climb onto its top takes them from there. */
     @Transient var grips: List<TraversalGoal> = emptyList()
 
+    /** How fast he left the last move, seen from the object it was played on; null when it was broken off. */
+    @Transient var exit: Vector3f? = null
+
     @Transient val presses = PressMemory()
 
     @Transient val clipCache: MutableMap<String, MoveClip?> = HashMap()
@@ -113,6 +117,9 @@ class TraversalComponent(
     @Transient var barHold: BarHold? = null
 
     @Transient var sideRun: SideRun? = null
+
+    /** Follows the object the move is played on. */
+    @Transient val carrier: HoldCarrier = HoldCarrier()
 
     /** Free height above the feet (m), NaN when open; read by on-foot locomotion to crawl. */
     @Transient var overhead: Float = Float.NaN
@@ -139,6 +146,7 @@ class TraversalComponent(
         climbHold = null
         barHold = null
         sideRun = null
+        carrier.hold(null)
         move = null
         pose = ""
         lastClimbRefusal = null
@@ -147,6 +155,7 @@ class TraversalComponent(
         placedFeet = null
         approach = null
         grips = emptyList()
+        exit = null
         presses.clear()
         clipCache.clear()
         overhead = Float.NaN

@@ -104,10 +104,12 @@ internal class GroundCarry {
 
     /**
      * Notes what the character stands on after a step: [body] is null for ground that cannot carry (terrain, another
-     * character). Returns the vertical speed to add to the character's own when it left the ground, else 0.
+     * character), and [own] its own velocity. One that was placed keeps standing still where it was put; one that was
+     * also given a speed has it in the world, as if it had jumped there. Returns the vertical speed to add to the
+     * character's own when it left the ground, else 0.
      */
-    fun afterStep(grounded: Boolean, body: IRigidBodyHandle?): Float {
-        val first = placed
+    fun afterStep(grounded: Boolean, body: IRigidBodyHandle?, own: Vector3f): Float {
+        val putDown = placed && own.x * own.x + own.z * own.z < NOISE * NOISE
         placed = false
         if (grounded == this.grounded && body === ground) return 0f
         val lift = if (grounded) 0f else groundVelocity.y
@@ -115,7 +117,7 @@ internal class GroundCarry {
         this.grounded = grounded
         ground = body
         follower.follow(body?.takeIf { it.mass > 0f || it.isKinematic })
-        arrived = follower.body != null && !first
+        arrived = follower.body != null && !putDown
         return lift
     }
 

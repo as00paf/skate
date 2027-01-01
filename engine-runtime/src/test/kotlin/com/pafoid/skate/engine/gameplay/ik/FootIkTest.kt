@@ -111,13 +111,13 @@ class FootIkTest {
         assertTrue(rig.twoBone.filter { it in binder.legs }.all { it.relative })
         assertTrue(rig.twoBone.filter { it in binder.deck }.none { it.relative })
         assertEquals(listOf("LeftUpLeg", "LeftLeg", "LeftFoot"), rig.twoBone[0].let { listOf(it.rootBone, it.midBone, it.endBone) })
-        assertEquals("Hips", rig.boneOffsets.single().bone)
+        assertEquals(listOf("Hips", "Hips"), rig.boneOffsets.map { it.bone }, "one for the ground, one for the deck")
         assertEquals(listOf("LeftFoot", "RightFoot"), state.map { it.resolved.orFail().endBone })
 
         config.removeAt(1) // an inspector edit, in place
         assertTrue(binder.bind(rig, skeleton, config, "HIPS", state))
         assertEquals(listOf("LeftFoot", "LeftFoot"), rig.twoBone.map { it.endBone }, "the old constraints are gone")
-        assertEquals(1, rig.boneOffsets.size)
+        assertEquals(2, rig.boneOffsets.size)
 
         binder.detach(rig)
         assertTrue(rig.twoBone.isEmpty() && rig.boneOffsets.isEmpty())

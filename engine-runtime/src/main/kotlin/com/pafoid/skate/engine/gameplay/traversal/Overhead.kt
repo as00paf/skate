@@ -37,7 +37,11 @@ data class OverheadTuning(
  * Hands on a bar at [hands]. BARS: the hands move along the bars. SWING: the body turns about [hands] in the vertical
  * plane through [along] by [angle] (0 hangs straight down, + swings toward [along]).
  */
-class BarHold(val kind: ClimbKind, hands: Vector3f, along: Vector3f, val obstacle: GameObject?) {
+class BarHold(val kind: ClimbKind, hands: Vector3f, along: Vector3f, obstacle: GameObject?) {
+    /** The bar the hands are on now. */
+    var obstacle: GameObject? = obstacle
+        internal set
+
     val hands = Vector3f(hands)
     val along: Vector3f = Vector3f(along).setComponent(1, 0f).let {
         if (it.lengthSquared() < 1e-8f) it.set(0f, 0f, 1f) else it.normalize()
@@ -91,10 +95,10 @@ object OverheadPlanner {
         return hold
     }
 
-    /** The bars' underside over [hands] (moved there), null when the bars do not reach. */
-    fun barsAt(hands: Vector3f, probe: Probe): Vector3f? {
+    /** The bars' underside over [hands], null when the bars do not reach. */
+    fun barsAt(hands: Vector3f, probe: Probe): PhysicsHit? {
         val hit = probe.ray(Vector3f(hands).sub(0f, BAR_PROBE, 0f), Vector3f(hands).add(0f, BAR_PROBE, 0f))
-        return if (hit != null && overheadOf(hit.gameObject) == ClimbKind.BARS) Vector3f(hit.point) else null
+        return hit?.takeIf { overheadOf(it.gameObject) == ClimbKind.BARS }
     }
 
     /**

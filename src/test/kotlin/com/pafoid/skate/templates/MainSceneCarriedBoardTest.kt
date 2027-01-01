@@ -88,6 +88,9 @@ class MainSceneCarriedBoardTest {
         input.mountPressed = false
     }
 
+    private fun boneAt(name: String): Vector3f =
+        pose.globalTransforms[pose.skeleton.getBoneByName(name).orFail().index].getTranslation(Vector3f())
+
     private fun toRider(point: Vector3f): Vector3f =
         Matrix4f(skater.requireComponent<Transform>().worldMatrix).invert().transformPosition(point)
 
@@ -182,16 +185,22 @@ class MainSceneCarriedBoardTest {
         assertTrue(path.zipWithNext().all { (a, b) -> a.distance(b) < 0.14f }, "no jump: $path")
         assertTrue(path.maxOf { it.z } > 0.5f, "lands ahead: $path")
         assertEquals(before, body.linearVelocity.length(), 0.2f, "keeps its speed")
-        repeat(16) { step() }
+        val feet = (1..16).map {
+            step()
+            listOf("LeftFoot", "RightFoot").map(::boneAt)
+        }
+        val longest = feet.zipWithNext().maxOf { (a, b) -> a.zip(b).maxOf { (p, q) -> p.distance(q) } }
+        assertTrue(longest < 0.15f, "a foot moves $longest m in a frame")
         assertTrue(rider.mounted && !rider.carried && !rider.flight.active)
         assertEquals(if (speed == 0f) SkateState.IDLE else SkateState.RIDE, skate.state)
         assertTrue(body.linearVelocity.length() > before * 0.9f, "rolls on at ${body.linearVelocity.length()} m/s")
         val toBoard = Matrix4f(board.requireComponent<Transform>().worldMatrix).invert()
             .mul(skater.requireComponent<Transform>().worldMatrix)
-        val spots = mapOf("LeftFoot" to Vector3f(0f, 0.19f, 0.15f), "RightFoot" to Vector3f(0f, 0.19f, -0.2f))
+        val (front, back) = listOf("LeftFoot", "RightFoot")
+            .let { if (stance == PreferredStance.REGULAR) it else it.reversed() }
+        val spots = mapOf(front to Vector3f(0f, 0.19f, 0.15f), back to Vector3f(0f, 0.19f, -0.2f))
         spots.forEach { (foot, spot) ->
-            val bone = pose.skeleton.getBoneByName(foot).orFail().index
-            val ankle = toBoard.transformPosition(pose.globalTransforms[bone].getTranslation(Vector3f()))
+            val ankle = toBoard.transformPosition(boneAt(foot))
             assertTrue(ankle.distance(spot) < 0.05f, "$foot at $ankle, not $spot")
         }
         assertTrue(abs(board.worldPosition.y - BOARD_ORIGIN_HEIGHT) < 0.03f, "on its wheels: ${board.worldPosition.y}")

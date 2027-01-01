@@ -128,7 +128,9 @@ class TraversalSystem(
                 if (lean > 0f) characterAnimationOf(go).nextBlend = UPRIGHT_SECONDS + lean * LEAN_SECONDS
                 go.getComponent<LocomotionComponent>()?.let {
                     if (held in LETS_GO) it.pressesUsed(character.crouch)
-                    goesOn(it, moved.velocity, falls = held in LETS_GO && !traversal.grounded)
+                    val falls = held in LETS_GO && !traversal.grounded
+                    val onTop = held in ONTO_IT && !falls
+                    goesOn(it, c.exit?.takeIf { onTop } ?: moved.velocity, falls)
                     c.presses.handTo(it)
                 }
             }
@@ -320,6 +322,9 @@ class TraversalSystem(
             TraversalState.DROP, TraversalState.POLE, TraversalState.BARS, TraversalState.SWING,
             TraversalState.WALL_CLIMB, TraversalState.LADDER, TraversalState.WALL_RUN_SIDE,
         )
+
+        /** He stands on what he climbed, which may move: his speed on it is what counts. */
+        private val ONTO_IT = setOf(TraversalState.CLIMB_UP, TraversalState.STEP_UP, TraversalState.WALL_RUN)
 
         /** From the catch of a bar until the hands are on it. */
         private const val HANDS_UP_SECONDS = 0.15f

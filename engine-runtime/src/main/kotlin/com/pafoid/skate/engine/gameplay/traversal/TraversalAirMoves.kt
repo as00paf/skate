@@ -72,7 +72,8 @@ internal fun TraversalStep.onBars(
             TraversalEvent.MOVING
         }
         else -> {
-            hold.hands.set(bar)
+            hold.hands.set(bar.point)
+            hold.obstacle = bar.gameObject
             hold.along.set(stick)
             body.face(hold.yaw)
             moveTo(c, body, hold.feet(t.handReach), dt)

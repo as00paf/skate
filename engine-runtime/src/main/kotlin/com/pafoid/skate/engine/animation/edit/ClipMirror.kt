@@ -1,8 +1,6 @@
 package com.pafoid.skate.engine.animation.edit
 
-import com.pafoid.skate.engine.animation.ik.IkSolvers
 import com.pafoid.skate.engine.assets.data.models.animations.AnimationPath
-import com.pafoid.skate.engine.assets.data.models.animations.BoneMirrorUtil
 import com.pafoid.skate.engine.assets.data.models.animations.InterpolationType
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import org.joml.Matrix4f
@@ -10,46 +8,27 @@ import org.joml.Quaternionf
 import org.joml.Vector3f
 import kotlin.math.abs
 
-/**
- * Model X is the character's side axis. The mirror is computed in model space, so it does not assume the two sides
- * have mirrored local axes: `G'(b) = S·G(m)·S·C(b)`, where `S` reflects X and `C(b) = (S·R(m)·S)⁻¹·R(b)` maps the
- * rest pose of one side onto the other. A side bone without a twin in the rig keeps its own local motion, so it
- * stays attached to its mirrored parent.
- */
+/** [RigMirror] over the keys of a clip. */
 object ClipMirror {
     fun apply(clip: SkClip, skeleton: Skeleton): SkClip {
         val rig = ClipRig(skeleton)
         val n = rig.boneCount
-        val mirroredName = Array(n) { BoneMirrorUtil.getMirroredBoneName(rig.names[it]) }
-        val mirror = IntArray(n) { i -> rig.names.indexOf(mirroredName[i]).takeIf { it >= 0 } ?: i }
-        val unpaired = BooleanArray(n) { i -> mirroredName[i] != rig.names[i] && mirror[i] == i }
-        val s = Matrix4f().scaling(-1f, 1f, 1f)
-        val rest = Array(n) { IkSolvers.globalOf(rig.parents, rig.bindLocals, it) }
-        val correction = Array(n) { b -> Matrix4f(s).mul(rest[mirror[b]]).mul(s).invert().mul(rest[b]) }
+        val mirror = RigMirror(rig)
         val bindInverse = Array(n) { Matrix4f(rig.bindLocals[it]).invert() }
         val evaluator = ClipEvaluator(clip, rig)
         val cache = HashMap<Float, Array<Matrix4f>>()
 
         fun mirroredChannels(t: Float): Array<Matrix4f> = cache.getOrPut(t) {
-            val locals = evaluator.locals(t)
-            val globals = arrayOfNulls<Matrix4f>(n)
-            fun global(i: Int): Matrix4f = globals[i] ?: run {
-                val p = rig.parents[i]
-                (if (p < 0) Matrix4f(locals[i]) else Matrix4f(global(p)).mul(locals[i])).also { globals[i] = it }
-            }
-            val mirrored = Array(n) { b -> Matrix4f(s).mul(global(mirror[b])).mul(s).mul(correction[b]) }
-            Array(n) { b ->
-                val p = rig.parents[b]
-                val local = if (p < 0) Matrix4f(mirrored[b]) else Matrix4f(mirrored[p]).invert().mul(mirrored[b])
-                Matrix4f(bindInverse[b]).mul(local)
-            }
+            val out = Array(n) { Matrix4f() }
+            mirror.apply(evaluator.locals(t), out)
+            Array(n) { b -> Matrix4f(bindInverse[b]).mul(out[b]) }
         }
 
         val rigBones = rig.names.toSet()
         val out = ArrayList<SkTrack>()
         for (b in 0 until n) {
-            if (unpaired[b]) { out += clip.tracks.filter { it.bone == rig.names[b] }; continue }
-            val source = rig.names[mirror[b]]
+            if (mirror.unpaired[b]) { out += clip.tracks.filter { it.bone == rig.names[b] }; continue }
+            val source = rig.names[mirror.twin[b]]
             val sourceTracks = clip.tracks.filter { it.bone == source }
             val rotationTimes = sourceTracks.firstOrNull { it.path == AnimationPath.ROTATION }?.keys?.map { it.time }.orEmpty()
             for (track in sourceTracks) {

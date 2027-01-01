@@ -26,5 +26,7 @@ class SurroundingsTest {
         assertTrue(Surroundings.groundWidth(Vector3f(), north, 1f, Probe(world)).isNaN(), "a floor is wide")
         assertTrue(Surroundings.groundWidth(Vector3f(3f, 0.5f, 0f), north, 1f, Probe(beam)).isNaN(),
             "no ground under the feet")
+        assertTrue(Surroundings.groundWidth(Vector3f(0f, 0.5f, -4.95f), north, 1f, Probe(beam)).isNaN(),
+            "not narrow behind him yet, as at an edge or a stair")
     }
 }

@@ -127,7 +127,7 @@ class AnimationPosePreview(
     }
 
     private fun previewModel(): `3dModel`? = when (controller.rig) {
-        TargetRig.SKATER -> engine.assetsManager.getModel(EngineDefaults.Models.JAMES)
+        TargetRig.JIMBO -> engine.assetsManager.getModel(EngineDefaults.Models.JIMBO)
         TargetRig.SELECTED -> engine.sceneManager.currentScene?.selectedGameObject?.getComponent<RenderComponent>()?.model
     }
 }

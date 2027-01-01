@@ -91,10 +91,50 @@ class LocomotionStepTest {
     fun Jump_TakesOffOnTheNextFrame_AtTheSpeedThatReachesJumpHeight_Once() {
         assertEquals("TAKEOFF", step.update(c, stick(0f, 0f, jump = true), dt).state)
         val launch = step.update(c, stick(0f, 0f), dt)
-        assertEquals("AIR", launch.state)
+        assertEquals(LocomotionState.AIR, c.state)
         assertEquals(sqrt(2f * STANDARD_GRAVITY * c.jumpHeight), launch.verticalVelocity, 1e-4f)
         assertNull(launch.impulse, "a set speed, not an impulse: the same height whatever the mass")
         repeat(30) { assertTrue(step.update(c, stick(0f, 0f, grounded = false), dt).verticalVelocity.isNaN(), "launched once") }
+    }
+
+    @Test
+    fun PushOff_ShowsFromThePress_ThenHeFalls() {
+        val press = step.update(c, stick(0f, 0f, jump = true), dt)
+        assertEquals(c.pushOffTuning.clipStart, press.animationTime, 1e-4f, "past the wind-up of the clip")
+        var shown = 0
+        while (step.update(c, stick(0f, 0f, grounded = shown < 2), dt).state == "TAKEOFF") shown++
+        assertEquals(c.pushOffTuning.time, shown * dt, dt)
+        assertEquals("AIR", step.update(c, stick(0f, 0f, grounded = false), dt).state)
+    }
+
+    @Test
+    fun PushOff_OutOfARun_PlaysTheClipOfTheLeadingKnee_WhenThereIsOne() {
+        c.animations = c.animations + (PushOff.RUN_RIGHT_KNEE to "leap")
+        fun jumpAt(speed: Float): CharacterMotion {
+            c.reset()
+            repeat(60) { step.update(c, stick(0f, 0.4f, sprint = speed > c.walkSpeed), dt) }
+            return step.update(c, stick(0f, 0.4f, jump = true).copy(leftKneeLeads = false), dt)
+        }
+        assertEquals("leap", jumpAt(c.runSpeed).animation)
+        assertEquals("jump", jumpAt(c.walkSpeed).animation)
+    }
+
+    @Test
+    fun PushOff_TheKneeOnItsWayForwardLeads() {
+        fun leads(left: Vector3f, right: Vector3f) = PushOff.leftKneeLeads(left, right)
+        assertTrue(leads(Vector3f(0.1f, 0.27f, 0.4f), Vector3f(-0.1f, 0.06f, -0.42f)), "in front")
+        assertTrue(leads(Vector3f(0.1f, 0.39f, -0.2f), Vector3f(-0.1f, 0.07f, 0.09f)), "swinging past the right foot")
+        assertFalse(leads(Vector3f(0.1f, 0.06f, 0.02f), Vector3f(-0.1f, 0.26f, -0.04f)), "on the ground")
+    }
+
+    @Test
+    fun Interrupted_ByAClimbOrASwim_TheFallBeforeIsForgotten() {
+        c.animations = c.animations + (LandingMath.ROLL to "roll")
+        step.update(c, stick(0f, 1f, jump = true), dt)
+        repeat(60) { step.update(c, stick(0f, 1f, grounded = false).copy(verticalSpeed = -9f), dt) }
+        step.interrupt(c)
+        val onTop = CharacterInput(move = Vector2f(0f, 1f), horizontalVelocity = Vector2f(0f, -5f))
+        assertEquals("RUN", step.update(c, onTop, dt).state, "neither a roll nor a falling pose")
     }
 
     @Test
@@ -234,11 +274,16 @@ class LocomotionStepTest {
     }
 
     @Test
-    fun Locomotion_LandingRequiresMinAirTime() {
+    fun Locomotion_LandingRequiresMinAirTime_AfterAJumpOnly() {
         step.update(c, stick(0f, 0f, grounded = false), 0.2f)
         assertEquals(LocomotionState.AIR, c.state)
-        assertEquals("AIR", step.update(c, stick(0f, 0f, grounded = true), 0.01f).state)
-        assertEquals("IDLE", step.update(c, stick(0f, 0f, grounded = true), 0.2f).state)
+        assertEquals("IDLE", step.update(c, stick(0f, 0f), 0.01f).state, "a small drop lands at once")
+        step.update(c, stick(0f, 0f, jump = true), dt)
+        step.update(c, stick(0f, 0f), dt)
+        step.update(c, stick(0f, 0f), dt)
+        assertEquals(LocomotionState.AIR, c.state, "the ground probe still sees the ground he left")
+        step.update(c, stick(0f, 0f), 0.2f)
+        assertEquals(LocomotionState.IDLE, c.state)
     }
 
     @Test

@@ -40,6 +40,7 @@ import com.pafoid.skate.engine.ecs.components.WaterMaterials
 import com.pafoid.skate.engine.ecs.components.WaterPreset
 import com.pafoid.skate.engine.gameplay.CharacterActions
 import com.pafoid.skate.engine.gameplay.LandingMath
+import com.pafoid.skate.engine.gameplay.PushOff
 import com.pafoid.skate.engine.gameplay.WaterResponse
 import com.pafoid.skate.engine.gameplay.traversal.TraversalState
 import com.pafoid.skate.engine.getComponent
@@ -85,6 +86,7 @@ object ParkourTemplate : ProjectTemplate {
 
     private val RUNNER_EXTRA_CLIPS = setOf(
         "parkour_roll_to_run", "parkour_rope_swing", "parkour_run_slide", "parkour_crawl", "parkour_balance",
+        "parkour_push_off_left", "parkour_push_off_right",
     )
 
     val RUNNER_PARKOUR_CLIPS: List<MixamoParkourClips.Spec> = MixamoParkourClips.SPECS.filter {
@@ -500,7 +502,8 @@ object ParkourTemplate : ProjectTemplate {
             addComponent(GroundStateComponent())
             addComponent(LocomotionComponent().apply {
                 animations = animations + mapOf("IDLE" to "idle_0", LandingMath.ROLL to "roll_to_run",
-                    LandingMath.HARD_LAND to "hard landing")
+                    LandingMath.HARD_LAND to "hard landing", PushOff.RUN_LEFT_KNEE to "push_off_left",
+                    PushOff.RUN_RIGHT_KNEE to "push_off_right")
                 rotationSpeed = RUNNER_TURN_RATE
                 jumpBufferTime = PRESS_MEMORY
                 postureTuning.slideBufferTime = PRESS_MEMORY

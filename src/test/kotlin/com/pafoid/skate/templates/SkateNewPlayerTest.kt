@@ -109,7 +109,8 @@ class SkateNewPlayerTest {
         var lines = emptyMap<String, String>()
         val projectTexts = dir.walkTopDown().first { it.name == ProjectLayout.STRINGS_FILE }
         val texts = Properties()
-        listOf(File(Assets.Strings.GAME_STRINGS, "hud.properties"), projectTexts)
+        val gameTexts = listOf("bindings.properties", "hud.properties").map { File(Assets.Strings.GAME_STRINGS, it) }
+        (gameTexts + projectTexts)
             .forEach { it.reader().use(texts::load) }
         play(1f, input) { frame, scene ->
             if (frame != 40) return@play

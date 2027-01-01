@@ -49,6 +49,10 @@ class VaultPlan(
     /** The run-up's speed along the move's heading. */
     val exitVelocity: Vector3f,
 ) {
+    /** [yaw], turned with the obstacle since. */
+    var facing: Float = path.last().yaw
+        internal set
+
     /** How the clip plays along the path; null without one. */
     var pose: VaultPose? = null
         internal set

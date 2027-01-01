@@ -1,6 +1,8 @@
 package com.pafoid.skate.templates
 
 import com.pafoid.skate.engine.animation.retarget.HumanoidBone
+import com.pafoid.skate.engine.gameplay.LocomotionState
+import com.pafoid.skate.engine.gameplay.PostureMath
 import com.pafoid.skate.engine.gameplay.traversal.TraversalState
 import org.joml.Quaternionf
 import org.joml.Vector3f
@@ -17,6 +19,7 @@ object FlowMetrics {
     private const val FPS = 60f
     private const val SETTLED = 40
     private const val JOLT_FRAMES = 5
+    private const val STEADY = 6
     private const val HEAD_RADIUS = 0.2f
     private const val FOOT_LENGTH = 0.2f
     private val FEET = listOf(
@@ -105,6 +108,16 @@ object FlowMetrics {
     fun forwardSpeeds(frames: List<FlowFrame>, move: TraversalState): List<Float> =
         frames.zipWithNext().filter { (a, b) -> a.move == move && b.move == move }
             .map { (a, b) -> (a.feet.z - b.feet.z) * FPS }
+
+    fun wrongPoses(frames: List<FlowFrame>): List<String> {
+        val falling = frames.filter { it.shown == LocomotionState.AIR.name && it.grounded }
+            .map { "falls on the ground in frame ${it.index}" }
+        val spells = frames.indices.filter { it == 0 || frames[it].shown != frames[it - 1].shown }
+        val flickers = spells.zipWithNext().filter { (from, to) ->
+            frames[from].shown == PostureMath.BALANCE && to - from < STEADY
+        }
+        return falling + flickers.map { (from, _) -> "balances for a moment in frame ${frames[from].index}" }
+    }
 
     fun offPicture(f: FlowFrame): Float = maxOf(
         offCentre(f, f.bones.getValue(HumanoidBone.HEAD), HEAD_RADIUS),

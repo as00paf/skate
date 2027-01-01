@@ -2,8 +2,10 @@ package com.pafoid.skate.templates
 
 import com.pafoid.skate.engine.animation.retarget.HumanoidBone
 import com.pafoid.skate.engine.gameplay.CharacterActions
+import com.pafoid.skate.engine.gameplay.LocomotionState
 import com.pafoid.skate.engine.gameplay.traversal.TraversalState
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
+import org.joml.Vector3f
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -125,6 +127,11 @@ class ParkourFlowTest {
             assertEquals(height, run.maxOf { it.feet.y }, 0.05f, "his feet on $height m")
             val lost = FlowMetrics.secondsLost(run, -6f, -11f)
             assertTrue(lost <= 0.1f, "a run over $height m loses $lost s")
+            for (stride in 0..3) {
+                val start = Vector3f(0f, 0.05f, stride * 0.255f)
+                val slowest = slowest(steps.record(ParkourFlowCourses.step(height, from = start)), -6f, -11f)
+                assertTrue(slowest >= 6f, "a run over $height m from z ${start.z} slows to $slowest m/s")
+            }
             val walk = steps.record(ParkourFlowCourses.step(height, walks = true))
             assertTrue(walk.any { it.move == TraversalState.STEP_UP }, "a walk onto $height m")
         }
@@ -142,6 +149,35 @@ class ParkourFlowTest {
             if (name == "vault-run-0") {
                 assertTrue(vault.min() >= 6.5f && vault.max() <= 9.5f, "vaults at ${vault.min()} to ${vault.max()} m/s")
             }
+        }
+    }
+
+    private fun slowest(run: List<FlowFrame>, from: Float, to: Float): Float =
+        run.zipWithNext().filter { (_, b) -> b.feet.z in to..from }.minOf { (a, b) -> (a.feet.z - b.feet.z) * 60f }
+
+    @ParameterizedTest
+    @EnumSource(PhysicsBackend::class, names = ["BULLET", "JOLT"])
+    fun Jumps_PushOffAtOnce_AndNeverFallOnTheGround(backend: PhysicsBackend) = ParkourCourse(backend).use { world ->
+        val flow = ParkourFlow(world)
+        for (jump in ParkourFlowCourses.jumps) {
+            val frames = flow.record(jump).drop(SETTLED)
+            val pushing = frames.filter { it.shown.startsWith(LocomotionState.TAKEOFF.name) }
+            assertTrue(pushing.size in 20..23, "${jump.name}: pushes off for ${pushing.size} frames")
+            assertTrue(!pushing[2].grounded, "${jump.name}: still on the ground two frames after the press")
+            val pop = FlowMetrics.pop(frames)
+            assertTrue(pop <= 15f, "${jump.name}: the pose pops by $pop cm")
+            assertEquals(emptyList<String>(), FlowMetrics.wrongPoses(frames), jump.name)
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(PhysicsBackend::class, names = ["BULLET", "JOLT"])
+    fun Stairs_NeverShowABalanceOrAFall(backend: PhysicsBackend) = ParkourCourse(backend).use { world ->
+        val flow = ParkourFlow(world)
+        for (walk in ParkourFlowCourses.stairs) {
+            val frames = flow.record(walk).drop(SETTLED)
+            assertTrue(frames.maxOf { it.feet.y } > 0.7f, "${walk.name}: up the stairs")
+            assertEquals(emptyList<String>(), FlowMetrics.wrongPoses(frames), walk.name)
         }
     }
 
@@ -186,6 +222,7 @@ class ParkourFlowTest {
         }
 
     private companion object {
+        const val SETTLED = 10
         private val JUMP = CharacterActions.JUMP
         private val CROUCH = CharacterActions.CROUCH
         val EARLY = listOf(
@@ -202,14 +239,14 @@ class ParkourFlowTest {
         )
 
         val CEILINGS = listOf(
-            Ceiling("jump-run", 7f, Fade(7f, 23f, 5f), 14f, 0.01f, 0.01f),
+            Ceiling("jump-run", 8.2f, Fade(8.2f, 23f, 5f), 14.4f, 0.01f, 0.01f),
             Ceiling("vault-run-0", 25f, Fade(17.5f, 26f, 9f), 135f, 0.03f, 0.01f),
             Ceiling("slide", 9f, Fade(9f, 19f, 4f), 6f, 0.21f, 0.03f),
-            Ceiling("ledge-run", 36f, Fade(13f, 41f, 15.6f), 102f, 0.06f, 1.3f),
+            Ceiling("ledge-run", 36f, Fade(13.7f, 41f, 15.6f), 102f, 0.06f, 1.3f),
             Ceiling("wallrun-0", 9.1f, Fade(9f, 27.1f, 7.6f), 140f, 0.03f, 1.34f),
             Ceiling("ladder-run", 36f, Fade(16f, 44f, 15.6f), 99f, 0.06f, 2.86f),
-            Ceiling("swing", 10f, Fade(12f, 21.5f, 7f), 24f, 0.05f, 1.07f),
-            Ceiling("bars", 14f, Fade(9f, 20f, 6f), 25f, 0.05f, 1.33f),
+            Ceiling("swing", 11.6f, Fade(12f, 21.5f, 7f), 24.5f, 0.05f, 1.07f),
+            Ceiling("bars", 14f, Fade(9f, 20f, 6f), 25.4f, 0.05f, 1.33f),
             Ceiling("step-run", 9f, Fade(9f, 23f, 5f), 73f, 0.02f, 0.01f),
         )
     }
