@@ -112,6 +112,9 @@ interface GlApi {
     fun deleteRenderbuffer(renderbuffer: Int)
     fun bindRenderbuffer(target: Int, renderbuffer: Int)
     fun renderbufferStorageMultisample(target: Int, samples: Int, internalFormat: Int, width: Int, height: Int)
+
+    /** `glGetMultisamplefv(GL_SAMPLE_POSITION)` of the bound draw framebuffer: x and y in [0, 1] within the pixel. */
+    fun samplePosition(index: Int): FloatArray
     fun framebufferRenderbuffer(target: Int, attachment: Int, renderbufferTarget: Int, renderbuffer: Int)
     fun checkFramebufferStatus(target: Int): Int
     fun drawBuffers(buffers: IntArray)

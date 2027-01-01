@@ -8,6 +8,8 @@ import com.pafoid.skate.engine.render.rhi.Filter
 import com.pafoid.skate.engine.render.rhi.PixelFormat
 import com.pafoid.skate.engine.render.rhi.Topology
 import com.pafoid.skate.engine.render.rhi.Wrap
+import org.joml.Vector2f
+import org.joml.Vector2fc
 import org.lwjgl.vulkan.VK10.VK_BLEND_FACTOR_DST_ALPHA
 import org.lwjgl.vulkan.VK10.VK_BLEND_FACTOR_ONE
 import org.lwjgl.vulkan.VK10.VK_BLEND_FACTOR_ONE_MINUS_DST_ALPHA
@@ -47,6 +49,10 @@ import org.lwjgl.vulkan.VK10.VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE
 import org.lwjgl.vulkan.VK10.VK_SAMPLER_ADDRESS_MODE_REPEAT
 import org.lwjgl.vulkan.VK10.VK_SAMPLER_MIPMAP_MODE_LINEAR
 import org.lwjgl.vulkan.VK10.VK_SAMPLER_MIPMAP_MODE_NEAREST
+import org.lwjgl.vulkan.VK10.VK_SAMPLE_COUNT_1_BIT
+import org.lwjgl.vulkan.VK10.VK_SAMPLE_COUNT_2_BIT
+import org.lwjgl.vulkan.VK10.VK_SAMPLE_COUNT_4_BIT
+import org.lwjgl.vulkan.VK10.VK_SAMPLE_COUNT_8_BIT
 
 object VkTranslate {
     fun compareOp(func: CompareFunc): Int = when (func) {
@@ -115,6 +121,15 @@ object VkTranslate {
             smaller = smaller shr 1
         }
         return count
+    }
+
+    /** Sample 0 of Vulkan's standard sample locations, from the pixel's centre. */
+    fun firstSample(samples: Int): Vector2fc = when (samples) {
+        VK_SAMPLE_COUNT_1_BIT -> Vector2f()
+        VK_SAMPLE_COUNT_2_BIT -> Vector2f(0.25f, 0.25f)
+        VK_SAMPLE_COUNT_4_BIT -> Vector2f(-0.125f, -0.375f)
+        VK_SAMPLE_COUNT_8_BIT -> Vector2f(0.0625f, -0.1875f)
+        else -> Vector2f(0.0625f, 0.0625f)
     }
 
     fun imageTexelSize(format: PixelFormat): Int = when (format) {

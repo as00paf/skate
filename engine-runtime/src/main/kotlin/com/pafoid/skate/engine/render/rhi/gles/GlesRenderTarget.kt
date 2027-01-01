@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.render.rhi.TextureDesc
 import com.pafoid.skate.engine.render.rhi.glcommon.GlFramebuffer
 import com.pafoid.skate.engine.render.rhi.glcommon.GlRenderbuffers
 import com.pafoid.skate.engine.render.rhi.glcommon.GlTarget
+import org.joml.Vector2fc
 
 /**
  * A layered target attaches one layer at a time ([attachLayer], from `beginPass`). [restore] keeps the same texture
@@ -21,6 +22,7 @@ internal class GlesRenderTarget(
         private set
     override val width: Int get() = desc.width
     override val height: Int get() = desc.height
+    override val depthSample: Vector2fc get() = framebuffer.depthSample
 
     private val framebuffer = GlFramebuffer(device.api, desc.layered, desc.multisampled)
     private val samples = GlRenderbuffers(device.api) {

@@ -240,6 +240,7 @@ class FakeGlesApi(
     override fun renderbufferStorageMultisample(target: Int, samples: Int, internalFormat: Int, width: Int, height: Int) {
         calls += "renderbuffer ${samples}x $internalFormat ${width}x$height"
     }
+    override fun samplePosition(index: Int) = floatArrayOf(0.5f, 0.5f)
     override fun framebufferRenderbuffer(target: Int, attachment: Int, renderbufferTarget: Int, renderbuffer: Int) {
         use("renderbuffer", renderbuffer)
         framebuffers.getValue(boundFramebuffer)[attachment] = renderbuffer
