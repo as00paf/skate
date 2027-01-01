@@ -188,7 +188,7 @@ class ParkourLinesTest {
     }
 
     @Test
-    fun Runner_HasAClipForEverySwimStateButTheDive() {
+    fun Runner_HasAClipForEverySwimStateButTheDive() = on(PhysicsBackend.BULLET) {
         course.play(ParkourTemplate.START, 30, emptyList())
         val scene = requireNotNull(course.engine.sceneManager.currentScene)
         val runner = requireNotNull(scene.findFirstByName(ParkourTemplate.RUNNER))

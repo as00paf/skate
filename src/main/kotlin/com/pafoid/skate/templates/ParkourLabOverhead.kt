@@ -51,7 +51,7 @@ internal object ParkourLabOverhead {
         LabStation(
             "swing_ledge", listOf(metres(2f)), "swings_ledge",
             listOf(bar(FIRST_BAR), labBox(5f, 11f, 0f, 2f, LabLimit.WITHIN)), labGoal(5f, 11f, 1.95f),
-            listOf(LabDrive(230) { run(125); jump(53, 60); jump(113, 119) }), pits = pit(5f),
+            listOf(LabDrive(230) { run(125); jump(53, 60); jump(119, 125) }), pits = pit(5f),
         ),
     )
 
@@ -78,7 +78,7 @@ internal object ParkourLabOverhead {
         labGoal(1.5f, 2.2f, 0f, 1f), listOf(LabDrive(200) { run(60); jump(42); walk(190, from = 60) }), pits = pit(PIT),
     )
 
-    private fun swing(gap: Float, limit: LabLimit, letGo: Int = 113) = LabStation(
+    private fun swing(gap: Float, limit: LabLimit, letGo: Int = 90) = LabStation(
         "swing", listOf(metres(gap)), "swings", listOf(bar(FIRST_BAR)), labGoal(gap, gap + 11f, -0.1f),
         listOf(LabDrive(240) {
             run(130); jump(53, 60); jump(letGo, letGo + 6)

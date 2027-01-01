@@ -486,6 +486,13 @@ object ParkourTemplate : ProjectTemplate {
         it.addChild(text("LabExpect", "parkour.ready", 160f + 36f * 1.4f, 30f).onPanel(1000f))
     }
 
+    private val runnerClips get() = listOf(
+        EngineDefaults.Animations.IDLE_0, EngineDefaults.Animations.RUNNING, EngineDefaults.Animations.JUMP,
+        EngineDefaults.Animations.FALLING_IDLE,
+        EngineDefaults.Animations.LANDING,
+    ) + (RUNNER_PARKOUR_CLIPS + RUNNER_SWIM_CLIPS).map(MixamoParkourClips::reference) +
+        CrouchClips.SPECS.map { it.reference }
+
     fun course(prefabs: PrefabsGenerator, scripts: String? = null): Scene {
         val scene = Scene(SCENE_NAME)
         scene.addComponent(EnvironmentComponent(
@@ -504,13 +511,8 @@ object ParkourTemplate : ProjectTemplate {
         val goalMax = Vector3f(GOAL_HALF, 0.04f, GOAL_Z + GOAL_HALF)
         scene.addChild(box(CourseBox(GOAL, goalMin, goalMax, YELLOW), glow = 1.2f))
 
-        val clips = listOf(
-            EngineDefaults.Animations.IDLE_0, EngineDefaults.Animations.RUNNING, EngineDefaults.Animations.JUMP,
-            EngineDefaults.Animations.FALLING_IDLE,
-            EngineDefaults.Animations.LANDING,
-        ) + (RUNNER_PARKOUR_CLIPS + RUNNER_SWIM_CLIPS).map(MixamoParkourClips::reference) +
-            CrouchClips.SPECS.map { it.reference }
-        scene.addChild(prefabs.spawnAnimatedCharacter(RUNNER, START, EngineDefaults.Animations.WALKING, clips).apply {
+        val walking = EngineDefaults.Animations.WALKING
+        scene.addChild(prefabs.spawnAnimatedCharacter(RUNNER, START, walking, runnerClips).apply {
             getComponent<Transform>()?.rotation?.y = 180f
             addComponent(CharacterBody3D(radius = RUNNER_RADIUS, height = RUNNER_HEIGHT - 2f * RUNNER_RADIUS, mass = RUNNER_MASS))
             addComponent(InputStateComponent(source = InputSource.LOCAL))

@@ -19,8 +19,8 @@ ones past it, yellow ones are climbed and purple ones move.
 9. Moving ground (row 12, also PHY-110's test). Press **=**: walk onto the purple platform and let go. Expected: he stands still and is
    carried over the pit. Walk about and jump on it: he lands where he left it. **Page Down**: the same at 3 m/s; then a lift, and a
    platform that turns him round. **R** puts the platform back at its start; it leaves 2.5 s later.
-10. Page Down to 12.6 and 12.8, and hang from the purple ledge and bars. Expected for now, as the text says: they move on and he stays
-    in the air where he caught them (GPL-153).
+10. Page Down to 12.6 and 12.8, and hang from the purple ledge and bars. Expected, as the text says: they move on and he goes along
+    with them, holding on (GPL-153).
 11. Press **-**, Page Down to 11.10, walk in, press **Ctrl** and hold **W**. Expected: he dives and swims through the tunnel, in the
     swimming pose.
 12. Press **L**. Expected: line A, a long lane with numbered moves A1 to A8. Hold **W** and **Shift** all the way and do what the floor says:

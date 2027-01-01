@@ -232,13 +232,13 @@ internal object ParkourLabTexts {
         "expect.carried_up" to TemplateText("stands still, is carried up", "reste immobile, monte avec"),
         "expect.carried_round" to TemplateText("stands still, is carried round", "reste immobile, tourne avec"),
         "expect.pushes" to TemplateText("pushes it along", "la pousse devant lui"),
-        "expect.waits_ledge" to TemplateText(
-            "for now: the hold does not follow it",
-            "pour l'instant : la prise ne suit pas",
+        "expect.rides_ledge" to TemplateText(
+            "hangs from it, goes along with it",
+            "s'y accroche, part avec lui",
         ),
-        "expect.waits_bars" to TemplateText(
-            "for now: the hold does not follow them",
-            "pour l'instant : la prise ne suit pas",
+        "expect.rides_bars" to TemplateText(
+            "hangs from them, goes along with them",
+            "s'y accroche, part avec elles",
         ),
     ).mapKeys { "parkour.lab.${it.key}" }
 }

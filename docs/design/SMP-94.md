@@ -98,7 +98,7 @@ Found by reading the code, not by playing. The stations are built all the same, 
 
 - Row 12: PHY-110 carries a character that stands on a moving platform, on both backends. Drive platforms and the lift
   with a Kinematic body's `linearVelocity` and `angularVelocity`, not its transform; the row is also PHY-110's demo and
-  human test. GPL-153: a hang, climb or bar hold still stays at its place in the world when the object moves.
+  human test. GPL-153: a hang, climb or bar hold follows its object.
 - Row 1: GPL-155 took away the stop at steps of 0.30 to 0.45 in a run. A walk still stops at stairs with risers of
   0.30. A run up stairs taken at 45° throws him into the air, so that station is only walked.
 - Row 4, seen in step 1: he grabs a wall whose top rises 10° away from him, but cannot climb onto it (`Ledge.climb` finds
@@ -108,8 +108,9 @@ Found by reading the code, not by playing. The stations are built all the same, 
     the edge's ends.
   - 6.3, 6.4: a leaning wall is climbed straight up, so the hands lose it, and he never gets onto the top.
   - 7.6: he can catch the front end of low monkey bars as a ledge.
-  - 7.9 to 7.11: how far a swing throws him depends a lot on when he lets go: 7 to 18 m, or 8 m straight up near the top.
-  - 12.6, 12.8: the hold stays in the air when the ledge or the bars move on (GPL-153).
+  - 7.9 to 7.11: how far a swing throws him depends a lot on when he lets go: 7 to 21 m in the first
+    0.3 s of the swing forward, and under 7 m near the top.
+  - 12.6, 12.8: corrected by GPL-153, he goes along with the ledge and the bars.
   - 12.9: pushing the crate, his ground state flickers between standing, balancing and falling.
   - Row 11 and line B: with the shipped clip `swim_dive_in` the dive carries him 3 m backwards, so the Runner has the other
     swim clips but not this one. The dive follows the built-in arc and shows the jump pose until the clip is right.

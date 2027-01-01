@@ -32,11 +32,12 @@ internal object ParkourLabMoving {
             labGoal(0.5f, 10f, -0.1f), listOf(LabDrive(160) { run(90) }),
         ),
         LabStation(
-            "move_ledge", listOf(metres(0.5f)), "waits_ledge",
+            "move_ledge", listOf(metres(0.5f)), "rides_ledge",
             listOf(
-                labBox(0f, 1f, 0.01f, DECK, LabLimit.PAST).moves(LabMotion(Vector3f(1.5f, 0f, 0f), 0.5f, wait = WAIT)),
+                labBox(0f, 1f, 0.01f, DECK, LabLimit.WITHIN)
+                    .moves(LabMotion(Vector3f(1.5f, 0f, 0f), 0.5f, wait = WAIT)),
             ),
-            ParkourLabEdges.hanging(-0.3f, 0.3f), listOf(LabDrive(320) { near(); jump(100) }),
+            ParkourLabEdges.hanging(1.2f, 1.8f), listOf(LabDrive(400) { near(); jump(100) }),
         ),
         LabStation(
             "move_slide", listOf(metres(0.5f)), "slides_through",
@@ -44,12 +45,12 @@ internal object ParkourLabMoving {
             labGoal(0.6f, 11f, -0.1f), listOf(LabDrive(170) { run(80); crouch(55, 150) }),
         ),
         LabStation(
-            "move_bars", listOf(metres(0.5f)), "waits_bars",
+            "move_bars", listOf(metres(0.5f)), "rides_bars",
             listOf(
-                labBox(-1f, 3f, 2.4f, 2.48f, LabLimit.PAST, -0.4f, 0.4f).climbs(ClimbKind.BARS)
+                labBox(-1f, 3f, 2.4f, 2.48f, LabLimit.WITHIN, -0.4f, 0.4f).climbs(ClimbKind.BARS)
                     .moves(LabMotion(Vector3f(0f, 0f, -3f), 0.5f, wait = WAIT)),
             ),
-            labBox(-1.5f, 0.5f, 0.05f, 0.9f, LabLimit.PLAIN), listOf(LabDrive(300) { run(46); jump(42) }),
+            labBox(1.5f, 3.5f, 0.05f, 0.9f, LabLimit.PLAIN), listOf(LabDrive(570) { run(46); jump(42) }),
         ),
         LabStation(
             "move_crate", listOf(metres(0.9f)), "pushes",
