@@ -12,7 +12,7 @@ object LayerGraphs {
         return full.copy(
             defaultState = l.defaultState, states = l.states, transitions = l.transitions,
             layout = full.layout.filterKeys { it.startsWith(p) }.mapKeys { it.key.removePrefix(p) },
-            tilts = emptyList(), layers = emptyList(),
+            tilts = emptyList(), layers = emptyList(), turnAround = null,
         )
     }
 

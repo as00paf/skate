@@ -57,6 +57,20 @@ object TrickClip {
     private fun meetLanding(from: Float, land: Float, landingIn: Float, step: Float): Float =
         from + (land - from).coerceAtLeast(0f) * (step / maxOf(landingIn, step)).coerceIn(0f, 1f)
 
+    /**
+     * The key of the clip for [asked], [popped] seconds into an ollie (null: no ollie). Just after the pop that is the
+     * trick's own clip, which starts like an ollie; later it is the one that starts in the air.
+     */
+    fun askedInTheAir(asked: TrickType, popped: Float?, animations: Map<String, String>): String {
+        val early = popped != null && popped < STILL_POPPING && asked.name in animations
+        return if (early) asked.name else LATE + asked.name
+    }
+
+    private const val LATE = "LATE_"
+
+    /** Seconds. */
+    private const val STILL_POPPING = 0.08f
+
     /** Seconds from the pop to the catch; null for a clip that does not say. */
     fun caughtAfter(marks: List<ClipMark>): Float? =
         marks.timeOf(SkateMark.CATCH)?.minus(marks.timeOf(SkateMark.POP) ?: 0f)
