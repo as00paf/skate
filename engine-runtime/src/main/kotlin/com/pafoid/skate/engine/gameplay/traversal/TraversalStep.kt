@@ -247,7 +247,7 @@ class TraversalStep(internal val queries: ScenePhysicsQueries) {
         return standIn ?: c.animationOf(c.poseName)
     }
 
-    private fun clipFor(c: TraversalComponent, key: String, loop: Boolean): MoveClip? =
+    internal fun clipFor(c: TraversalComponent, key: String, loop: Boolean): MoveClip? =
         clipNamed(c, c.animationOf(key), loop)
 
     private fun clipNamed(c: TraversalComponent, name: String?, loop: Boolean): MoveClip? {
@@ -418,6 +418,7 @@ class TraversalStep(internal val queries: ScenePhysicsQueries) {
             c.state = TraversalState.HANG
             c.path = null
             c.time = 0f
+            brace(c, hold, input)
             val early = c.presses.recall(input)
             if (early != input) hanging(c, body, early, dt)
         }

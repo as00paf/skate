@@ -35,6 +35,10 @@ data class LedgeTuning(
     @field:Range(min = 0.0) var shimmySpeed: Float = 1.5f,
     /** The hands never go past the edge's ends. */
     @field:Range(min = 0.05, max = 1.0) var handSpread: Float = 0.25f,
+    /** How far the wrists are over the edge: the palms lie on it, and the hands are not in the wall. */
+    @field:Range(min = 0.0, max = 0.2) var palmUp: Float = 0.03f,
+    /** How far the wrists are in front of the edge. */
+    @field:Range(min = 0.0, max = 0.2) var palmOut: Float = 0.03f,
     @field:Range(min = 0.05) var climbInset: Float = 0.35f,
     /** 0..1: shimmies, climbs (forward) or drops (back). */
     @field:Range(min = 0.05, max = 1.0) var stickThreshold: Float = 0.5f,
@@ -42,13 +46,16 @@ data class LedgeTuning(
     @field:Range(min = 0.0) var dropPush: Float = 0.5f,
     /** Also their spread. */
     @field:Range(min = 0.0) var wallFootHeight: Float = 0.45f,
-    @field:Range(min = 0.0) var wallFootSpread: Float = 0.15f,
-    /** Pressed against the wall. */
-    @field:Range(min = 0.0) var hipHeight: Float = 0.95f,
+    @field:Range(min = 0.0) var wallFootSpread: Float = 0.2f,
+    /** Close to the wall. */
+    @field:Range(min = 0.0) var hipHeight: Float = 1.06f,
     /** Checked before a grab or a climb. */
     @field:Range(min = 0.05) var bodyRadius: Float = 0.25f,
     @field:Range(min = 0.1) var bodyHeight: Float = 1.7f,
-)
+) {
+    /** From the edge to the wrist of a hand that holds it. [normal] points away from the wall. */
+    fun palm(normal: Vector3f): Vector3f = Vector3f(normal).mul(palmOut).add(0f, palmUp, 0f)
+}
 
 enum class LedgeRefusal {
     EDGE_TOO_SHORT,
@@ -78,14 +85,34 @@ class LedgeHold(
 
     fun feet(tuning: LedgeTuning, out: Vector3f = Vector3f()): Vector3f = point(out).fma(tuning.wallGap, normal).sub(0f, drop, 0f)
 
-    fun leftHand(tuning: LedgeTuning) = point().fma(-tuning.handSpread, right)
-    fun rightHand(tuning: LedgeTuning) = point().fma(tuning.handSpread, right)
+    fun leftHand(tuning: LedgeTuning): Vector3f = hand(-tuning.handSpread, tuning)
+    fun rightHand(tuning: LedgeTuning): Vector3f = hand(tuning.handSpread, tuning)
+
+    /** The wrist of a hand on the edge, [aside] metres to the right of him, never past the edge's ends. */
+    internal fun hand(aside: Float, tuning: LedgeTuning): Vector3f {
+        val along = maxOf(minOffset, minOf(maxOffset, offset + aside))
+        return Vector3f(edge).fma(along, right).add(tuning.palm(normal))
+    }
 
     /** Keeps both hands on the edge. */
     fun offsetRange(tuning: LedgeTuning): ClosedFloatingPointRange<Float> =
         (minOffset + tuning.handSpread)..(maxOffset - tuning.handSpread)
 
     fun standing(tuning: LedgeTuning, out: Vector3f = Vector3f()): Vector3f = point(out).fma(-tuning.climbInset, normal)
+
+    /** There is wall under both feet: he hangs with them on it. */
+    internal fun braced(tuning: LedgeTuning, probe: Probe): Boolean {
+        val feet = feet(tuning).add(0f, tuning.wallFootHeight, 0f)
+        return listOf(-tuning.wallFootSpread, tuning.wallFootSpread).all { side ->
+            val from = Vector3f(feet).fma(side, right)
+            probe.ray(from, Vector3f(from).fma(-tuning.wallGap - FLUSH, normal)) != null
+        }
+    }
+
+    private companion object {
+        /** Metres: a wall set back farther than this from the edge is out of the feet's reach. */
+        const val FLUSH = 0.05f
+    }
 }
 
 /** Names of the `IkPreset.PARKOUR` chains, see [TraversalGoals]. */
@@ -259,8 +286,8 @@ object LedgePlanner {
 
     /**
      * [built] with the path of [clip] for the pose, so hips, hands and edge agree; null when it cannot be bent onto the
-     * top. The hips start as close to the wall as in a hang. The clip climbs out of a full hang: [low] shows only its
-     * last part, for an edge the character already stands at with his chest.
+     * top. The hips start [CLIMB_HIP_GAP] off the wall. The clip climbs out of a full hang: [low] shows only its last
+     * part, for an edge the character already stands at with his chest.
      */
     @Suppress("LongParameterList")
     fun climbOn(
@@ -271,7 +298,7 @@ object LedgePlanner {
         val move = clip.fitted(part, built.duration)
         val window = WarpWindow(MoveClips.TOP, 0f, move.duration, vertical = true)
         val top = MoveClip(move.name, move.duration, move.path, listOf(window))
-        val from = Vector3f(built.points.first().position).fma(HIP_GAP - tuning.wallGap, hold.normal)
+        val from = Vector3f(built.points.first().position).fma(CLIMB_HIP_GAP - tuning.wallGap, hold.normal)
         val points = top.warped(from, hold.yaw, mapOf(MoveClips.TOP to built.end), limits)
         if (points.last().position.distance(built.end) > CLIMB_TOLERANCE) return null
         val pace = (part.endInclusive - part.start) / built.duration
@@ -345,8 +372,9 @@ object LedgePlanner {
     private const val CLIMB_LIFT = 0.05f
     /** Metres past the wall gap the feet and hips look for the wall, and how far off it they stay. */
     private const val WALL_PROBE = 0.3f
-    private const val FOOT_GAP = 0.05f
-    private const val HIP_GAP = 0.15f
+    private const val FOOT_GAP = 0.27f
+    private const val HIP_GAP = 0.25f
+    private const val CLIMB_HIP_GAP = 0.15f
     private const val CLIMB_RISE_SHARE = 0.6f
     private const val CLIMB_TOLERANCE = 0.02f
 

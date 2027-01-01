@@ -26,7 +26,7 @@ data class JumpBackTuning(
 )
 
 /** One jump back, from the push until he lands or catches something. */
-class JumpBack(val clip: MoveClip) {
+class JumpBack(val clip: MoveClip, private val push: ClipMove) {
     /** Horizontal, from when he is off the wall. */
     val away = Vector3f()
 
@@ -38,13 +38,28 @@ class JumpBack(val clip: MoveClip) {
     var fall = 0f
         internal set
 
+    /** How far off the push's path the body was, by the push's own time: it has to get up to speed first. */
+    private val beside = ArrayList<WarpPoint>()
+
+    internal fun placed(time: Float, feet: Vector3f) {
+        beside += WarpPoint(time, Vector3f(feet).sub(push.at(time)))
+    }
+
     /** The way he is seen to face, hips and all. */
     fun yaw(time: Float): Float = wallYaw + (if (clip.turns) clip else MoveClips.JUMP_BACK).heading(time)
 
-    /** Where the pose stands off the body: the clip's hips start off their rest, and are back there as it ends. */
-    internal fun hipsOff(time: Float): Vector3f {
+    /**
+     * Where the pose stands off the body: the clip's hips start off their rest, and are back there as it ends. The body
+     * is drawn where it was [behind] seconds ago, and his feet would push from inside the wall.
+     */
+    internal fun hipsOff(time: Float, behind: Float): Vector3f {
         val off = clip.mark(MoveClips.OFF) ?: MoveClips.JUMP_BACK_OFF
-        return Vector3f(clip.hipsStart).mul(1f - MotionWarp.progress(off, clip.duration, time)).rotateY(wallYaw)
+        val start = Vector3f(clip.hipsStart).mul(1f - MotionWarp.progress(off, clip.duration, time)).rotateY(wallYaw)
+        val pushed = time.coerceAtMost(push.release)
+        val drawn = (pushed - behind).coerceAtLeast(0f)
+        val late = push.at(pushed).sub(push.at(drawn))
+        beside.lastOrNull { it.time <= drawn }?.let { late.sub(it.position) }
+        return start.fma(1f - MotionWarp.progress(off, off + CAUGHT_UP_SECONDS, time), late)
     }
 
     /** On top of the clip's IK curves; a clip without them only stands in, and lets go until he is off. */
@@ -58,6 +73,11 @@ class JumpBack(val clip: MoveClip) {
 
     /** A clip that turns him does it in the hips, and the body turns only as it ends. */
     fun bodyYaw(time: Float): Float = if (clip.turns) wallYaw else yaw(time)
+
+    private companion object {
+        /** Seconds after the push in which the pose and the body come together again. */
+        const val CAUGHT_UP_SECONDS = 0.3f
+    }
 }
 
 /** Pure over [Probe], so a fake world tests it. */
@@ -114,7 +134,7 @@ private fun TraversalStep.pushOff(
 ) {
     val clip = clipOf(c, TraversalState.JUMP_BACK.name, MoveClips.JUMP_BACK)
     val move = JumpBackPlanner.push(feet, normal, clip, c.jumpBack)
-    c.jump = JumpBack(clip).also { it.wallYaw = move.yaw }
+    c.jump = JumpBack(clip, move).also { it.wallYaw = move.yaw }
     c.move = move
     c.path = null
     c.approach = Approach(feet, feet, Vector3f(body.velocity).sub(c.carrier.velocityAt(feet)))
@@ -146,6 +166,7 @@ private fun TraversalStep.pushing(
     jump.wallYaw = move.yaw
     if (dt < left) {
         moveTo(c, body, move.at(c.time), dt)
+        jump.placed(c.time, body.feet)
     } else {
         jump.away.set(move.exit).setComponent(1, 0f)
         if (jump.away.lengthSquared() > 0f) jump.away.normalize()
@@ -177,13 +198,14 @@ private fun TraversalStep.flying(
  * Where the hands hold during the push. The clip has them on an edge, and its own IK curves let go of it. On a wall or
  * a ladder they come up from their grips to where that edge would be, as the clip's hands do.
  */
-private fun TraversalComponent.pushingHands(): List<TraversalGoal> {
-    val weight = jump?.handHold(time) ?: 0f
+private fun TraversalComponent.pushingHands(weight: Float): List<TraversalGoal> {
     val climb = climbHold
     val edge = hold?.point()
         ?: climb?.let { it.face(ledgeTuning.wallGap).add(0f, ledgeTuning.hangDrop, 0f) }
     val right = hold?.right ?: climb?.right
-    if (edge == null || right == null || weight <= 0f) return emptyList()
+    val normal = hold?.normal ?: climb?.normal
+    if (edge == null || right == null || normal == null) return emptyList()
+    edge.add(ledgeTuning.palm(normal))
     val moved = MotionWarp.progress(0f, HANDS_UP_SECONDS, time)
     val sides = mapOf(TraversalGoals.LEFT_HAND to -1f, TraversalGoals.RIGHT_HAND to 1f)
     return sides.map { (name, side) ->
@@ -202,7 +224,8 @@ internal fun TraversalComponent.turnedAfter(jump: JumpBack): Float {
 /** Nothing else is held: the feet and hips go as the clip has them. */
 internal fun TraversalComponent.holdPushing(ik: IkSetup) {
     TraversalGoals.ALL.forEach(ik::clearGoal)
-    pushingHands().forEach { ik.setGoal(it.name, it.position, weight = it.weight) }
+    val weight = jump?.handHold(time) ?: 0f
+    if (weight > 0f) pushingHands(weight).forEach { ik.setGoal(it.name, it.position, weight = it.weight) }
 }
 
 /** Out of a jump back he falls at his own speed, or lands from it, and runs on. */
