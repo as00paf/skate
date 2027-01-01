@@ -99,6 +99,19 @@ class SkateClipTrickTest {
     }
 
     @Test
+    fun heGoesStraightDownIntoTheCrouch_FromTheLowStanceAtSpeed() =
+        SkateClipStage(PreferredStance.REGULAR, 0f).use { stage ->
+            stage.body.linearVelocity = Vector3f(0f, 0f, 8f)
+            repeat(40) { stage.step(SkateIntent.NONE) }
+            val rolling = stage.at("Hips").y
+            val highest = (0 until 20).maxOf {
+                stage.step(SkateIntent.NONE, held = 1f)
+                stage.at("Hips").y
+            }
+            assertTrue(highest - rolling < 0.02f, "his hips rise ${highest - rolling} m first")
+        }
+
+    @Test
     fun rollingOffALedge_IsNoPop() = SkateClipStage(PreferredStance.REGULAR, 0f).use { stage ->
         val body = stage.body.rawBody.orFail()
         body.setLocation(body.getLocation(Vector3f()).add(0f, 2f, 0f))

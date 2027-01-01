@@ -199,13 +199,13 @@
     },
     {
       "name": "skate_crouch",
-      "motion": "skate_crouch",
+      "motion": "crouching",
       "loop": false,
       "mirrorBy": "goofy"
     },
     {
       "name": "land",
-      "motion": "skate_land",
+      "motion": "landing",
       "loop": false,
       "mirrorBy": "goofy"
     },
@@ -2444,6 +2444,7 @@
   },
   "clips": [
     "engine:Animations/Skate/skate_ride.skanim",
+    "engine:Animations/Skate/skate_ride_low.skanim",
     "engine:Animations/Skate/skate_carve_toe.skanim",
     "engine:Animations/Skate/skate_carve_heel.skanim",
     "engine:Animations/Skate/skate_push.skanim",
@@ -2455,6 +2456,7 @@
     "engine:Animations/Skate/skate_brake_out.skanim",
     "engine:Animations/Skate/skate_ollie.skanim",
     "engine:Animations/Skate/skate_crouch.skanim",
+    "engine:Animations/Skate/skate_crouch_low.skanim",
     "engine:Animations/Skate/skate_ollie_pop.skanim",
     "engine:Animations/Skate/skate_kickflip.skanim",
     "engine:Animations/Skate/skate_heelflip.skanim",
@@ -2469,6 +2471,7 @@
     "engine:Animations/Skate/skate_late_shove_it_360.skanim",
     "engine:Animations/Skate/skate_late_fs_shove_it_360.skanim",
     "engine:Animations/Skate/skate_land.skanim",
+    "engine:Animations/Skate/skate_land_low.skanim",
     "engine:Animations/Skate/skate_throw_down.skanim",
     "engine:Animations/Skate/skate_throw_down_walk.skanim",
     "engine:Animations/Skate/skate_throw_down_run.skanim",
@@ -2503,8 +2506,24 @@
         {
           "threshold": 0.0,
           "motion": {
-            "type": "clip",
-            "clip": "skate_ride"
+            "type": "blend1d",
+            "parameter": "speed",
+            "children": [
+              {
+                "threshold": 1.0,
+                "motion": {
+                  "type": "clip",
+                  "clip": "skate_ride"
+                }
+              },
+              {
+                "threshold": 7.0,
+                "motion": {
+                  "type": "clip",
+                  "clip": "skate_ride_low"
+                }
+              }
+            ]
           }
         },
         {
@@ -2512,6 +2531,46 @@
           "motion": {
             "type": "clip",
             "clip": "skate_carve_toe"
+          }
+        }
+      ]
+    },
+    "crouching": {
+      "type": "blend1d",
+      "parameter": "speed",
+      "children": [
+        {
+          "threshold": 1.0,
+          "motion": {
+            "type": "clip",
+            "clip": "skate_crouch"
+          }
+        },
+        {
+          "threshold": 7.0,
+          "motion": {
+            "type": "clip",
+            "clip": "skate_crouch_low"
+          }
+        }
+      ]
+    },
+    "landing": {
+      "type": "blend1d",
+      "parameter": "speed",
+      "children": [
+        {
+          "threshold": 1.0,
+          "motion": {
+            "type": "clip",
+            "clip": "skate_land"
+          }
+        },
+        {
+          "threshold": 7.0,
+          "motion": {
+            "type": "clip",
+            "clip": "skate_land_low"
           }
         }
       ]

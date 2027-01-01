@@ -41,6 +41,7 @@ NAMES = {"skate_push": "push"}
 
 # skate_ollie is the older clip, without a board; the tricks that turn the board by code still use it.
 FILES = {"ollie": "ollie_pop"}
+ENDS = {"ollie": "", "low": "_low"}
 MOVES = moves.MOVES | tricks.TRICKS | turns.TURNS | feet.MOVES
 
 
@@ -58,9 +59,10 @@ def write(move, skeleton, out):
     whole = move.duration
     if isinstance(move, tricks.Trick):
         pop, land = move.marks.get("pop", 0.), move.marks["land"]
-        parts = [(f"skate_{FILES.get(move.name, move.name)}", pop, land, ("pop", "flick", "catch", "land"), False)]
-        if move.name == "ollie":
-            parts += [("skate_crouch", 0., move.marks["snap"], ("crouch", "snap"), False), ("skate_land", land, whole, (), False)]
+        ends = lambda low: [(f"skate_crouch{low}", 0., move.marks["snap"], ("crouch", "snap"), False), (f"skate_land{low}", land, whole, (), False)]
+        parts = [] if move.name == "low" else [(f"skate_{FILES.get(move.name, move.name)}", pop, land, ("pop", "flick", "catch", "land"), False)]
+        if move.name in ENDS:
+            parts += ends(ENDS[move.name])
     elif move.name == "brake":
         parts = [("skate_brake_in", 0., move.DRAG, (), False), ("skate_brake", move.DRAG, move.LIFT, ("drag",), True),
                  ("skate_brake_out", move.LIFT, whole, (), False)]
