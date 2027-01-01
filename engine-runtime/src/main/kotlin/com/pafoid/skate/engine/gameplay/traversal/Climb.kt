@@ -321,7 +321,8 @@ object ClimbPlanner {
         return path.map { p -> if (p.time > end) WarpPoint(p.time, Vector3f(p.position.x, y, p.position.z), p.yaw) else p }
     }
 
-    private fun climbableOf(go: GameObject?): ClimbableComponent? = go?.getComponent<ClimbableComponent>()?.takeIf { it.enabled }
+    internal fun climbableOf(go: GameObject?): ClimbableComponent? =
+        go?.getComponent<ClimbableComponent>()?.takeIf { it.enabled }
 
     const val DROP_RELEASE = 0.3f
 
