@@ -112,6 +112,8 @@ data class PushTuning(
     @Range(min = 0.1) var cycleSeconds: Float = 1.6f,
     @Range(min = 0.0) var plant: Float = 0.5f,
     @Range(min = 0.0) var toeOff: Float = 0.7f,
+    /** Uphill, a skater who keeps pushing does not roll back between two pushes on a slope up to this steep. */
+    @Range(min = 0.0, max = 50.0) var holdSlopeDeg: Float = 15f,
 )
 
 @Serializable

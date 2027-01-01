@@ -166,7 +166,7 @@ class MainSceneBoardTiltTest {
 
     @Test
     fun Board_UpTheBank_LiesOnItAndOnItsDeck() {
-        val frames = ride(Vector3f(-17f, 0.1f, 1.5f), speed = 5f, frames = 42)
+        val frames = ride(Vector3f(-17f, 0.1f, 1.5f), speed = 5f, frames = 49)
         assertWheelsOnSlope(frames, from = 2f, to = 4.2f)
         assertSmoothAndLocked(frames, footSlip = 0.05f)
         assertEquals(21.8f, frames.first { it.z > 3.7f }.pitch, 1f)
@@ -182,7 +182,7 @@ class MainSceneBoardTiltTest {
     }
 
     @ParameterizedTest
-    @ValueSource(floats = [3f, 5f, 7f])
+    @ValueSource(floats = [5f, 6f, 7f])
     fun Board_OffTheBankOntoTheStairs_KeepsItsSpeed_AndTipsOnce(speed: Float) {
         val frames = ride(Vector3f(-17f, 0.1f, 1.5f), speed = speed, frames = 200)
         assertTrue(frames.last().z > BANK_END + 0.5f, "stopped at ${frames.last().z}")

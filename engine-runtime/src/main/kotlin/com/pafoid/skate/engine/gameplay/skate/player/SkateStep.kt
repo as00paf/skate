@@ -5,12 +5,14 @@ import com.pafoid.skate.engine.gameplay.CharacterInput
 import com.pafoid.skate.engine.gameplay.CharacterMotion
 import com.pafoid.skate.engine.gameplay.MotionMath
 import com.pafoid.skate.engine.gameplay.StateMachine
+import com.pafoid.skate.engine.gameplay.SurfaceRide
 import com.pafoid.skate.engine.gameplay.skate.skateboard.PreferredStance
 import org.joml.Vector3f
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.math.sign
+import kotlin.math.sin
 
 /**
  * All state is in the components: the [StateMachine] is restored from the component on every call and written back,
@@ -188,15 +190,18 @@ class SkateStep {
         )
 
         return when (state) {
-            SkateState.IDLE -> CharacterMotion(state.name, animation = clip, impulse = impulse)
-            SkateState.PUSH, SkateState.RIDE, SkateState.MANUAL -> {
-                val noseManual = state == SkateState.MANUAL && s.manualType == ManualType.NOSE_MANUAL
-                val braking = state != SkateState.PUSH && !noseManual && s.brakeHeld
-                val rolled =
-                    if (braking) MotionMath.approach(speed, 0f, ride.brakeDecel * dt) else ride.rolled(speed, dt)
-                val pushed = s.push.pushed(rolled, s.stroke.share, s.stroke.mongo)
-                val travel = SkateSurfaceResponse.travelYaw(steered + travelOffset, input.velocityYaw, surface, response, dt)
-                rolling(undamped(SkateSurfaceResponse.roll(pushed, surface, response, dt), input, dt), steered, travel)
+            SkateState.IDLE, SkateState.PUSH, SkateState.RIDE, SkateState.MANUAL -> {
+                val yaw = if (state == SkateState.IDLE) input.yaw else steered
+                val signed = rolled(s, input, yaw + travelOffset, dt)
+                val newSpeed = undamped(SkateSurfaceResponse.roll(abs(signed), surface, response, dt), input, dt)
+                if (signed < 0f) {
+                    s.fakie = !s.fakie
+                    rolling(newSpeed, yaw, yaw + travelOffset + PI.toFloat())
+                } else {
+                    val ahead = yaw + travelOffset
+                    val travel = SkateSurfaceResponse.travelYaw(ahead, input.velocityYaw, surface, response, dt)
+                    rolling(newSpeed, yaw, travel)
+                }
             }
             SkateState.GRIND -> rolling(speed, input.yaw, input.velocityYaw.takeIf { it.isFinite() } ?: (input.yaw + travelOffset))
             SkateState.AIR -> {
@@ -221,6 +226,23 @@ class SkateStep {
             }
             SkateState.BAIL -> rolling(MotionMath.approach(speed, 0f, s.bail.drag * dt), input.yaw)
         }
+    }
+
+    /**
+     * The speed toward [travel] after [dt] seconds of slope, wheels, brake and push; below 0 he rolls back. A brake
+     * holds a board that stands on any slope.
+     */
+    private fun rolled(s: SkateStateComponent, input: CharacterInput, travel: Float, dt: Float): Float {
+        val noseManual = s.state == SkateState.MANUAL && s.manualType == ManualType.NOSE_MANUAL
+        val braking = s.state != SkateState.PUSH && !noseManual && s.brakeHeld
+        if (braking && input.horizontalSpeed < s.ride.idleSpeed) return 0f
+        val pull = SurfaceRide.pull(input.groundNormal, travel, input.gravity)
+        val sloped = input.horizontalSpeed + pull * dt
+        val slowed = if (braking) MotionMath.approach(sloped, 0f, s.ride.brakeDecel * dt) else s.ride.rolled(sloped, dt)
+        val pushed = s.push.pushed(slowed, s.stroke.share, s.stroke.mongo)
+        val steepestHold = input.gravity * sin(Math.toRadians(s.push.holdSlopeDeg.toDouble())).toFloat()
+        val footHolds = s.state == SkateState.PUSH && -pull <= steepestHold
+        return if (footHolds) maxOf(pushed, 0f) else pushed
     }
 
     /** Only the wheels and the air slow a board: what the body loses by itself until the next step is added back. */

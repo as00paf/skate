@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.gameplay
 
 import com.pafoid.skate.engine.animation.RootAxes
+import com.pafoid.skate.engine.utils.WORLD_UP
 import org.joml.Vector2f
 import org.joml.Vector3f
 
@@ -34,6 +35,8 @@ data class CharacterInput(
     val gravity: Float = STANDARD_GRAVITY,
     /** The ground does not slow the body (a character's capsule has no friction): standing still takes braking. */
     val frictionless: Boolean = false,
+    /** Of the ground a rider stands on; straight up on foot and in the air. */
+    val groundNormal: Vector3f = Vector3f(WORLD_UP),
     /** Share of its speed the body loses per second by itself. */
     val linearDamping: Float = 0f,
     val groundTag: String? = null,
