@@ -132,6 +132,6 @@ class CharacterStepBulletTest {
         const val TOP_END = 14f
 
         /** The step is reachable this far before its face. */
-        const val REACH = 0.4f
+        const val REACH = 0.65f
     }
 }
