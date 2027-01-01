@@ -84,7 +84,7 @@ class CharacterMotionSystem : System() {
         dt: Float,
     ) {
         val velocity = CharacterBodies.velocity(body)
-        val ridden = rider?.takeIf { it.mounted }
+        val ridden = rider?.takeIf { it.mounted || it.steppingOff }
         val followed = ridden != null && ride(intent, ground, ridden, velocity)
         val vertical = if (followed) null else walk(intent, ground, velocity, dt)
         if (vertical != null) velocity.y = vertical

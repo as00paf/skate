@@ -33,7 +33,8 @@ policy), `GroundStateComponent` (`GroundProbeSystem`), `LocomotionComponent` (on
 | MANUAL | `manual` | procedural slot `manual` |
 | BAIL | `bail` | clip `falling idle` |
 | CROUCH: the trick stick is pulled back while riding | `skate_crouch` | clip `skate_crouch`; does nothing without a `crouch` mark |
-| THROW_DOWN | `jump` until the throw-down clip exists (ANI-91): add its state to the controller and map `THROW_DOWN` to it in `animations` | clip `jump` |
+| THROW_DOWN: he gets on with the board in the hand | `throw_down` | blend `throwing_down` by `footSpeed`: `skate_throw_down`, `skate_throw_down_walk`, `skate_throw_down_run` |
+| stepping off (key `STEP_OFF`) | `step_off` | blend `stepping_off` by `footSpeed`: `skate_step_off`, `skate_step_off_walk`, `skate_step_off_run` |
 
 ### Gameplay side (GPL-06)
 
@@ -48,7 +49,8 @@ request when the state changes, or on every mount and dismount. Every frame it a
   `speed`, `verticalSpeed`, `airTime`, `landImpact` (fall speed of the last landing, m/s), `manualBalance` (-1..1
   toward a bail), `turn` (steering, -1..1) and `carve` (how far he leans into the turn: 1 over his toes, -1 over his
   heels; it follows the speed and the turn rate, softly), `backward` (0 he goes over the front of the board, 1 over the
-  back, as in fakie; it turns with a spin) and `spinLead` (how far the shoulders are ahead in a spin, 1 to the left).
+  back, as in fakie; it turns with a spin), `spinLead` (how far the shoulders are ahead in a spin, 1 to the left) and
+  `footSpeed` (m/s when he threw the board down or stepped off).
 
 - **Stance:** the bool `goofy` is true for a skater whose **Stance** is GOOFY. The riding states have
   `"mirrorBy": "goofy"`, so one set of clips, drawn regular (left foot in front), serves both.
@@ -90,10 +92,32 @@ The controller's `turnAround` turns him without other clips:
 - `bone`: this bone and all above it turn with the parameter, so chest, shoulders and head look where he goes. The feet, the
   legs and the board stay as the clip has them.
 - `turning`: a state that starts while the parameter is 0.5 or more plays the other way round: left and right swapped and
-  half a turn. That is switch stance: a push in fakie pushes the board the way it rolls, with the foot that is behind.
+  half a turn. That is switch stance: a push in fakie pushes the board the way it rolls, with the foot that is behind. When
+  the body itself turns half round meanwhile, the clip stops turning in the same frame.
 - `keeping`: these keep the feet as the state before them had them, until the next push. A state in neither list never turns.
 
 The mongo push is the one with the foot in front *as he rolls*, so in fakie the two push buttons change places.
+
+### Getting on and off (ANI-104)
+
+The marks of a `THROW_DOWN` clip that has the track `Mount`:
+
+| Mark | What the game does |
+|---|---|
+| `release` | until here the board is in the hand, just where the clip has it; from here on it has the speed of the run |
+| `land` | the board is on its wheels, `MountRiderComponent.handling.throwAhead` metres ahead of him |
+| `step_on` | the feet are on the deck. From `release` to here he is carried to the board |
+| `ride`, at the end | the riding state takes over |
+
+Without these marks the throw lasts `handling.throwSeconds`: the board leaves the hand at 0, is flat on the ground at 55 %,
+and the feet lock onto it from 85 %. So a skater with `THROW_DOWN` on `jump` still gets on.
+
+Each of the two is a blend of three clips by the float `footSpeed` (m/s over the ground when he throws or steps off: 0, 2.5
+and 8). The marks of a blend are those all its clips share, at the same times.
+
+Map `STEP_OFF` in `animations` to have him step off; without it he is off the board at once. The step goes to the side of his
+toes, and the board rolls on by itself. `step_off` is in the controller's `turning`: in fakie he leaves with the same feet, and
+the body turns to where he goes without a movement on screen.
 
 ### How a push speeds you up (GPL-160)
 
@@ -179,7 +203,8 @@ What decides each state:
 | GRIND | `GRINDABLE`-tagged surface underfoot at `grind.minEntrySpeed` or faster, from RIDE or from AIR while falling. The ground probe reports the tag in `GroundStateComponent.groundTag` with a short sphere sweep, so thin rails count. |
 | MANUAL | crouch held (Left Ctrl / LB) while riding at `manual.minSpeed` or faster |
 | BAIL | landing at `air.bailImpactSpeed` or faster, landing more than `air.landingToleranceDeg` sideways, losing the manual balance, or grinding too slowly |
-| THROW_DOWN | getting on with the board in the hand. Lasts `MountRiderComponent.handling.throwSeconds` (0.5 s): the board leaves the hand at 0, is flat on the ground `throwAhead` metres ahead at 55 %, and the feet lock onto it from 85 %. The speed is kept, standing or running |
+| THROW_DOWN | getting on with the board in the hand. The marks of the clip time it (see below). The speed is kept, standing or running |
+| `step_off` | getting off a board that stands or rolls on the ground. He walks when the clip ends, or at once when he jumps or the ground is gone |
 
 `land` is controller-only. It is entered from every trick state and `skate_air` when a ground request arrives, and it exits to that request after it has played. The any-state transitions into ground states list it in `exceptFrom` so they can't cut it short.
 

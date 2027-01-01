@@ -99,7 +99,8 @@ The tuning lives in data, not in code:
 
 ## Taking the new skate clips into an older project
 
-A project made before ANI-101 has its own copy of the skater's controller, without the shove-its, the late tricks and the
+A project made before ANI-104 has its own copy of the skater's controller, without the throw-down and the step-off; one from
+before ANI-101 also lacks the shove-its, the late tricks and the
 look of fakie; one from before ANI-100 plays the old ollie for every trick. One
 from before ANI-99 also has the old riding stance, without the mongo push, the lean into a turn or the foot brake. To take the
 new ones:
@@ -112,7 +113,8 @@ new ones:
    `heelflip` and `TRICK` with `ollie`, and change `AIR` to `skate_air`.
 4. Add the shove-its: `SHOVE_IT` with `shove_it`, `FRONTSIDE_SHOVE_IT` with `fs_shove_it`, `THREE_SIXTY_SHOVE_IT` with
    `shove_it_360` and `FRONTSIDE_THREE_SIXTY_SHOVE_IT` with `fs_shove_it_360`. For the tricks asked for in the air add the
-   six again with `LATE_` and `late_` in front: `LATE_KICKFLIP` with `late_kickflip`, and so on. Save the scene.
+   six again with `LATE_` and `late_` in front: `LATE_KICKFLIP` with `late_kickflip`, and so on.
+5. Change `THROW_DOWN` to `throw_down` and add `STEP_OFF` with `step_off`. Save the scene.
 
 The clips are the engine's (`engine:Animations/Skate/`); nothing else to copy. `Assets/Animations/skate riding.fbx` is no
 longer used: delete it once no scene names it. The formats and marks are in
