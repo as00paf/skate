@@ -10,7 +10,7 @@ You need a gamepad. Make a **new** project with the **Skate** template, press **
 
 ## Check
 
-1. **Crouch.** Roll with **A**, then pull the right stick back and hold it. He goes down, deeper the further back it is, and
+1. **Crouch.** Roll with **X**, then pull the right stick back and hold it. He goes down, deeper the further back it is, and
    stays down. Let go gently: he stands up at once, without a trick.
 2. **Full kickflip.** Pull the right stick back, hold it a moment and flick it fast up-right. He pops at the flick, out of
    the crouch, with no pause. The board turns under him, he catches it, and
