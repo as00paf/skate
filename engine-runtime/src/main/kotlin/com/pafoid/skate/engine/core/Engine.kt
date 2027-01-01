@@ -550,6 +550,7 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
         publish = eventSystem::publish,
         spawner = scriptSpawner,
         looks = looks,
+        preloader = preloads,
         net = { netSession() },
         replay = { systemManager.getSystem<ReplayRequestSystem>() },
     )

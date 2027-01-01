@@ -407,6 +407,14 @@ interface ScriptScene {
     fun spawnPrimitive(
         shape: String, position: Vector3f? = null, parent: ScriptEntity? = null, body: String = "static",
     ): ScriptEntity? = null
+
+    /**
+     * Loads [prefabs] (named as for [spawn]) in the background while the game runs, so that spawning them later does
+     * not stop it. [onReady] runs once, before the scripts' next update, when everything is loaded or has failed
+     * ([ScriptPreload.failures]). A scene change cancels what is still loading, and what is loaded stays. The sounds,
+     * UI images and scripts of a prefab are not loaded ahead.
+     */
+    fun preload(prefabs: List<String>, onReady: (ScriptPreload) -> Unit = {}): ScriptPreload
 }
 
 /**

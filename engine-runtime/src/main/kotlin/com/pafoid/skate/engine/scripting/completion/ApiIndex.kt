@@ -41,6 +41,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptNetGame
 import com.pafoid.skate.engine.scripting.api.ScriptNetPlayer
 import com.pafoid.skate.engine.scripting.api.ScriptParticleEmitter
 import com.pafoid.skate.engine.scripting.api.ScriptPhysics
+import com.pafoid.skate.engine.scripting.api.ScriptPreload
 import com.pafoid.skate.engine.scripting.api.ScriptQuestReward
 import com.pafoid.skate.engine.scripting.api.ScriptQuests
 import com.pafoid.skate.engine.scripting.api.ScriptRagdoll
@@ -130,6 +131,7 @@ private val API: List<KClass<*>> = listOf(
     ScriptStats::class, ScriptStatModifier::class, ScriptWeapons::class, ScriptWeaponAmmo::class,
     ScriptControls::class, ScriptControl::class, ScriptBinding::class,
     ScriptReplay::class, ScriptReplayVideo::class,
+    ScriptPreload::class,
 )
 
 private val PACKAGE_PREFIX = Regex("\\b(?:[a-z_][a-z0-9_]*\\.)+(?=[A-Z])")
@@ -279,6 +281,12 @@ internal object Docs {
             "position, under an optional parent; null (warned) when it cannot.",
         "ScriptScene.spawnPrimitive" to "Creates a cube, sphere, cylinder or plane with a collider and a static, " +
             "dynamic or no body; null (warned) for an unknown shape.",
+        "ScriptScene.preload" to "Loads prefabs in the background so that spawning them later does not stop the " +
+            "game; the callback runs once they are loaded. Returns the progress.",
+        "ScriptPreload.progress" to "How much is loaded, 0 to 1; never falls.",
+        "ScriptPreload.ready" to "True once everything is loaded, except failures.",
+        "ScriptPreload.cancelled" to "True when the scene changed first: it never gets ready.",
+        "ScriptPreload.failures" to "What could not be loaded: its path and why.",
         "ScriptHealth.current" to "Current health (read only).",
         "ScriptHealth.max" to "Maximum health (read only).",
         "ScriptHealth.dead" to "True once current health reached 0.",
