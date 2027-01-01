@@ -769,8 +769,8 @@ default shown.
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
 | `input` | InputTuning |  | Stick dead zone and the stick push threshold while riding. |
-| `push` | PushTuning |  | How fast pushing accelerates and the speed it reaches. |
-| `ride` | RideTuning |  | Idle speed, rolling drag, braking and turn rates while rolling. |
+| `push` | PushTuning |  | How much speed one push gives, and when in the push it does. |
+| `ride` | RideTuning |  | Idle speed, rolling and air resistance, braking and turn rates while rolling. |
 | `air` | AirTuning |  | Ollie impulse, air control and the landing rules that decide a bail. |
 | `grind` | GrindTuning |  | Speeds to lock onto and stay on a grindable edge, and the longest grind. |
 | `manual` | ManualTuning |  | Speed to start a manual and how the balance drifts and is corrected. |

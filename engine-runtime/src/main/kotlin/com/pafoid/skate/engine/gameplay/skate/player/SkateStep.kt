@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.gameplay.skate.skateboard.PreferredStance
 import org.joml.Vector3f
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.pow
 import kotlin.math.sign
 
 /**
@@ -19,8 +20,13 @@ class SkateStep {
 
     private val machine = buildMachine()
 
-    fun update(s: SkateStateComponent, combo: ComboTracker, input: CharacterInput, dt: Float): CharacterMotion {
+    /** [push] moves a push on by the clip that plays, or by its own clock. */
+    fun update(
+        s: SkateStateComponent, combo: ComboTracker, input: CharacterInput, dt: Float,
+        push: (PushStroke) -> Unit,
+    ): CharacterMotion {
         fill(s, input, dt)
+        if (s.state == SkateState.PUSH) push(s.stroke) else s.stroke.drop()
         s.ollie = false
         restore(s)
         val before = machine.current
@@ -184,16 +190,13 @@ class SkateStep {
         return when (state) {
             SkateState.IDLE -> CharacterMotion(state.name, animation = clip, impulse = impulse)
             SkateState.PUSH, SkateState.RIDE, SkateState.MANUAL -> {
-                val pushed = if (state == SkateState.PUSH && SkateSurfaceResponse.canPush(surface)) {
-                    MotionMath.approach(speed, s.push.maxSpeed, s.push.acceleration * dt)
-                } else {
-                    val noseManual = state == SkateState.MANUAL && s.manualType == ManualType.NOSE_MANUAL
-                    val braking = !noseManual && s.brakeHeld
-                    val decel = if (braking) ride.brakeDecel else ride.rollingDrag
-                    MotionMath.approach(speed, 0f, decel * dt)
-                }
+                val noseManual = state == SkateState.MANUAL && s.manualType == ManualType.NOSE_MANUAL
+                val braking = state != SkateState.PUSH && !noseManual && s.brakeHeld
+                val rolled =
+                    if (braking) MotionMath.approach(speed, 0f, ride.brakeDecel * dt) else ride.rolled(speed, dt)
+                val pushed = s.push.pushed(rolled, s.stroke.share, s.stroke.mongo)
                 val travel = SkateSurfaceResponse.travelYaw(steered + travelOffset, input.velocityYaw, surface, response, dt)
-                rolling(SkateSurfaceResponse.roll(pushed, surface, response, dt), steered, travel)
+                rolling(undamped(SkateSurfaceResponse.roll(pushed, surface, response, dt), input, dt), steered, travel)
             }
             SkateState.GRIND -> rolling(speed, input.yaw, input.velocityYaw.takeIf { it.isFinite() } ?: (input.yaw + travelOffset))
             SkateState.AIR -> {
@@ -220,10 +223,14 @@ class SkateStep {
         }
     }
 
+    /** Only the wheels and the air slow a board: what the body loses by itself until the next step is added back. */
+    private fun undamped(speed: Float, input: CharacterInput, dt: Float): Float =
+        speed / (1f - input.linearDamping.coerceIn(0f, MOST_DAMPING)).pow(dt)
+
     /**
      * A grind locks only on the way down, so an ollie out of one does not lock straight back. Landing backward (fakie)
      * counts as straight, and a board across a rail locks into a boardslide instead of bailing. On deep snow or sand
-     * there is no push.
+     * there is no push. A push once begun ends at its toe-off, unless he does something else.
      */
     private fun buildMachine(): StateMachine<SkateState, SkateStateComponent> {
         val onGround = listOf(SkateState.IDLE, SkateState.PUSH, SkateState.RIDE)
@@ -268,12 +275,8 @@ class SkateStep {
             transition(SkateState.AIR, SkateState.RIDE, 10) { landed(it) && it.speed >= it.ride.idleSpeed }
             transition(SkateState.AIR, SkateState.IDLE, 5) { landed(it) }
 
-            val pushing = { c: SkateStateComponent -> c.pushHeld && SkateSurfaceResponse.canPush(c.responseSurface) }
-            transition(SkateState.IDLE, SkateState.PUSH) { pushing(it) && it.speed < it.push.maxSpeed }
+            push()
             transition(SkateState.IDLE, SkateState.RIDE) { it.speed >= it.ride.idleSpeed }
-            transition(SkateState.PUSH, SkateState.RIDE) { it.speed >= it.push.maxSpeed || (!pushing(it) && it.speed >= it.ride.idleSpeed) }
-            transition(SkateState.PUSH, SkateState.IDLE) { !pushing(it) && it.speed < it.ride.idleSpeed }
-            transition(SkateState.RIDE, SkateState.PUSH) { pushing(it) && it.speed < it.push.maxSpeed }
             transition(SkateState.RIDE, SkateState.IDLE) { !it.pushHeld && it.speed < it.ride.idleSpeed }
 
             transition(SkateState.RIDE, SkateState.MANUAL, 8) { it.grounded && it.manualHeld && it.speed >= it.manual.minSpeed }
@@ -288,9 +291,27 @@ class SkateStep {
         }
     }
 
+    private fun StateMachine<SkateState, SkateStateComponent>.push() {
+        val asked = { c: SkateStateComponent -> c.pushHeld && SkateSurfaceResponse.canPush(c.responseSurface) }
+        val goesOn = { c: SkateStateComponent ->
+            val ends = c.brakeHeld || c.manualHeld || c.nearGrindable
+            asked(c) || (c.stroke.unfinished && !ends && SkateSurfaceResponse.canPush(c.responseSurface))
+        }
+        onEnter(SkateState.PUSH) { it.stroke.begin(it.mongoAsked == true) }
+        listOf(SkateState.IDLE, SkateState.RIDE).forEach { from ->
+            transition(from, SkateState.PUSH) { asked(it) && it.speed < it.push.noGainSpeed }
+        }
+        transition(SkateState.PUSH, SkateState.RIDE) {
+            it.speed >= it.push.noGainSpeed || (!goesOn(it) && it.speed >= it.ride.idleSpeed)
+        }
+        transition(SkateState.PUSH, SkateState.IDLE) { !goesOn(it) && it.speed < it.ride.idleSpeed }
+    }
+
     private companion object {
         /** Upward share of the impulse that drops off a grind. */
         const val DROP_OFF_LIFT = 0.7f
+
+        const val MOST_DAMPING = 0.9f
 
         /** 1/s. */
         const val THROW_YAW_RATE = 12f

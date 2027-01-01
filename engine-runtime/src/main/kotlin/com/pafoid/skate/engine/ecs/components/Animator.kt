@@ -81,6 +81,10 @@ data class Animator(
     var starting: Boolean = false
         private set
 
+    /** Gameplay follows the clip: it is updated every frame, also far away and off screen. */
+    @Transient
+    var everyFrame: Boolean = false
+
     /** Called by `AnimationSystem` before each update of the running game, skipped or not. */
     fun beginUpdate() {
         starting = !started

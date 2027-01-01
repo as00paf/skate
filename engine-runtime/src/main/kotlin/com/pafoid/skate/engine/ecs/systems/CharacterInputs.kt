@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.ecs.components.GroundStateComponent
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.MotionIntent
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
+import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.gameplay.CharacterBodies
 import com.pafoid.skate.engine.gameplay.CharacterInput
 import com.pafoid.skate.engine.gameplay.MotionMath
@@ -55,6 +56,7 @@ internal object CharacterInputs {
             horizontalVelocity = Vector2f(velocity.x, velocity.z),
             gravity = gravity,
             frictionless = body is CharacterBody3D && ground.ground.walkable,
+            linearDamping = (body as? RigidBody3D)?.linearDamping ?: 0f,
             groundTag = ground.groundTag,
             landingIn = ground.landingIn,
             velocityYaw = if (speed > MIN_HEADING_SPEED) atan2(velocity.x, velocity.z) else Float.NaN,

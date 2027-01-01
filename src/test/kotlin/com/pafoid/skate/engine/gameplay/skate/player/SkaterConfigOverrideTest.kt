@@ -54,19 +54,19 @@ class SkaterConfigOverrideTest {
     @Test
     fun withoutAnOverride_TheEngineConfigIsUsed() {
         val engineValue = Json.parseToJsonElement(File("assets/Data/skater.character.json").readText())
-            .jsonObject.let { ConfigProperties.flatten(it).getValue("push.acceleration").content.toFloat() }
+            .jsonObject.let { ConfigProperties.flatten(it).getValue("push.gain").content.toFloat() }
 
-        assertEquals(engineValue, skaterConfig().push.acceleration)
+        assertEquals(engineValue, skaterConfig().push.gain)
     }
 
     @Test
     fun aProjectOverride_ChangesTheSkater() {
         EngineAssetCopier().copyEngineDefaults(project, copyAll = false).getOrThrow()
-        val copy = editCopy(Skater.CONFIG_PATH, "push.acceleration", JsonPrimitive(42.5))
+        val copy = editCopy(Skater.CONFIG_PATH, "push.gain", JsonPrimitive(42.5))
         paths.engineDefaults.invalidate()
 
         assertEquals(File(project, "Assets/Data/skater.character.json").absoluteFile, copy.absoluteFile)
-        assertEquals(42.5f, skaterConfig().push.acceleration)
+        assertEquals(42.5f, skaterConfig().push.gain)
     }
 
     @Test

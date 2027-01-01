@@ -20,7 +20,7 @@ class TrickClipTest {
 
     private fun frame(asked: SkateIntent, grounded: Boolean = true): CharacterMotion {
         skater.intent = asked
-        return step.update(skater, combo, CharacterInput(grounded = grounded, horizontalSpeed = 3f), 1f / 60f)
+        return step.update(skater, combo, CharacterInput(grounded = grounded, horizontalSpeed = 3f), 1f / 60f) {}
     }
 
     @Test

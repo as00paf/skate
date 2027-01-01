@@ -64,7 +64,7 @@ class SkateAnimationPipelineTest {
 
         assertEquals("ride_idle", r.ride(on(0f)))
         assertEquals("push", r.ride(on(1f, push = true)))
-        assertEquals("ride", r.ride(on(cfg.push.maxSpeed)))
+        assertEquals("ride", r.ride(on(cfg.push.noGainSpeed)))
         assertEquals("ollie", r.ride(on(4f, jump = true), frames = 1))
         assertEquals("ollie", r.ride(air(4f, -2f), frames = 20))
         assertEquals("land", r.ride(on(4f), frames = 3))

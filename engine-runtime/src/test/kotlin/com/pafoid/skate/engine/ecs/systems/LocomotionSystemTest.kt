@@ -209,7 +209,7 @@ class LocomotionSystemTest {
         go.skater.mounted = true
         chain.init(scene)
         go.requireComponent<InputStateComponent>().moveDirection.set(0f, 1f)
-        repeat(5) { chain.update(dt) }
+        repeat(40) { chain.update(dt) }
 
         assertEquals(com.pafoid.skate.engine.gameplay.skate.player.SkateState.PUSH, go.skater.skate.state, "the riding state is on the component")
         assertTrue(body.linearVelocity.z > 0f, "rolls along the board's heading (+Z): ${body.linearVelocity}")

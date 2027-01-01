@@ -137,7 +137,7 @@ class SkateInputContextTest {
         val rig = Rig(schemes = InputSchemeTracker())
         rig.behavior.mounted = true
         val states = LinkedHashSet<String>()
-        repeat(60) { states += rig.frame(buttons = setOf(GamepadConstants.BUTTON_A)) }
+        repeat(150) { states += rig.frame(buttons = setOf(GamepadConstants.BUTTON_A)) }
         rig.raw.mouseDx = 40f
         assertEquals("PUSH", rig.frame(buttons = setOf(GamepadConstants.BUTTON_A)), "the mouse took over the device")
         repeat(20) { states += rig.frame(trickY = -0.4f) }

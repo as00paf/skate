@@ -57,17 +57,51 @@ a `.skanim` can carry the board as the track `Mount`, and marks in its `events` 
 | `flick` | trick clip | a short hop plays faster from here on |
 | `catch` | trick clip | a landing counts from here; before it he bails |
 | `land` | trick clip, at its end | meets the real landing: the time from `catch` stretches or shrinks to fit |
-| `plant`, `toe_off` | push clip | the foot pushes between them |
+| `plant`, `toe_off` | push clip | the foot pushes between them: only then the board gains speed, see below |
 
 Each mark is also sent as an animation event. A clip without `catch` and `land` just plays, and the trick keeps its time
 from the skater's **Tricks** settings. The landing clip should start in the pose the trick clip ends in, with a blend of about
 0.02 s: a longer one holds the pose and then rushes it. On a slope the feet of such a clip lean with the board.
 
+### How a push speeds you up (GPL-160)
+
+The board gains speed only while the foot is on the ground, from the mark `plant` to `toe_off` of whatever push clip plays,
+at whatever rate it plays. Then it rolls. One push gives the same speed at any frame rate and any length of contact.
+
+| Setting (Skate State) | Value | What it does |
+|---|---|---|
+| Push: Speed per Push (`gain`) | 2.2 m/s | What a push gives from standing. At 2, 4 and 6 m/s it gives 1.65, 1.1 and 0.55 |
+| Push: No Gain Speed (`noGainSpeed`) | 8 m/s | Here a push gives nothing: the leg cannot go faster |
+| Push: Mongo Share (`mongoGain`) | 0.85 | The front foot pushes a little less |
+| Push: Push Time, Foot Down, Foot Up | 1.6, 0.5, 0.7 s | Only for a clip without the two marks, for a run without models (`skate test`) and for network prediction |
+| Ride: Rolling Resistance | 0.2 m/s² | The wheels, at any speed. The surface adds its own (concrete: 2 % of the speed per second) |
+| Ride: Air Drag | 0.0045 1/m | Times the speed squared |
+
+What comes out of it on flat concrete (`SkatePushTest`):
+
+| | In the game | Real riders |
+|---|---|---|
+| Top speed from pushes alone | 6.0 m/s, 5.4 m/s before the next push | Longboarders choose 3.7 m/s (slow), 4.5 (typical) and 5.1 (fast) [1]; the 24-hour distance record is 505 km, 5.8 m/s on average [2] |
+| Coast from 6 m/s to a stop | 52 m in 19 s | No measured coast of a skateboard was found. Estimate: a rolling coefficient of 0.02 (usual range for small urethane wheels 0.01 to 0.02) gives 0.2 m/s², and a standing adult of 80 kg with a drag area of 0.6 m² gives 0.0045 1/m |
+| Slowing down at 4.5 m/s | 0.38 m/s² | Riding costs 2.2 J/kg/m [1]; at the 20 % efficiency of muscles that is 0.44 m/s² to overcome |
+
+1. Board and Browning, *Self-selected speeds and metabolic cost of longboard skateboarding*, Eur J Appl Physiol 114, 2014
+   (<https://link.springer.com/article/10.1007/s00421-014-2959-x>; the three speeds read from a summary, not the paper itself).
+2. International Distance Skateboard Association (<https://theidsa.org/pages/distance_skateboarding_world_records>).
+
+The gain of one push has no source either: it is set so that the top speed comes out right.
+
+- The body's own damping (`RigidBody3D.linearDamping`, 0.2 on the Skater) does not slow a rolling board any more; it took
+  20 % of the speed every second. In the air and in a grind it works as before.
+- Slopes give and take no speed yet: the board keeps its speed along the surface.
+- `push.acceleration`, `push.maxSpeed` and `ride.rollingDrag` are gone. A scene or `*.character.json` that still has them
+  gets the values above.
+
 What decides each state:
 
 | State | Gameplay trigger |
 |---|---|
-| PUSH | push held (Shift / right trigger, or stick forward past `input.pushStickThreshold`) below `push.maxSpeed` |
+| PUSH | push held (Shift / right trigger, or stick forward past `input.pushStickThreshold`) below `push.noGainSpeed`. A push once begun goes on to its `toe_off` when let go; a trick, a crouch, a manual or the brake ends it at once |
 | RIDE | rolling at or above `ride.idleSpeed` without pushing |
 | AIR (`ollie`) | jump on the ground (`air.ollieImpulse`), or rolling off an edge for longer than `air.coyoteTime` |
 | `land` | the controller's own state, after touching down from AIR |

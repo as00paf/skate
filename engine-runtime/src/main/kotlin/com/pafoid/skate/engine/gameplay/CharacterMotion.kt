@@ -34,6 +34,8 @@ data class CharacterInput(
     val gravity: Float = STANDARD_GRAVITY,
     /** The ground does not slow the body (a character's capsule has no friction): standing still takes braking. */
     val frictionless: Boolean = false,
+    /** Share of its speed the body loses per second by itself. */
+    val linearDamping: Float = 0f,
     val groundTag: String? = null,
     /** Seconds until a rider in the air comes down; NaN when unknown or on the ground. */
     val landingIn: Float = Float.NaN,
