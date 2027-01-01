@@ -170,17 +170,14 @@ internal object ParkourLabTexts {
             "right or left held: goes on along the side wall",
             "droite ou gauche tenu : continue le long du mur de côté",
         ),
-        "expect.hangs_step" to TemplateText(
-            "moves right, stops at the step",
-            "va à droite, s'arrête à la marche",
+        "expect.hops_step" to TemplateText(
+            "moves right, jump: hops onto the step", "va à droite, saut : bond jusqu'à la marche",
         ),
-        "expect.hangs_break" to TemplateText(
-            "moves right, stops at the break",
-            "va à droite, s'arrête à la coupure",
+        "expect.hops_break" to TemplateText(
+            "moves right, jump: hops over the break", "va à droite, saut : bond par-dessus la coupure",
         ),
-        "expect.hangs_below" to TemplateText(
-            "hangs under the second ledge",
-            "reste accroché sous le second rebord",
+        "expect.hops_up" to TemplateText(
+            "hangs, jump: hops to the second ledge", "s'accroche, saut : bond jusqu'au second rebord",
         ),
         "expect.back_drops" to TemplateText(
             "for now: drops to the floor", "pour l'instant : tombe au sol",

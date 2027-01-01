@@ -45,7 +45,7 @@ import com.pafoid.skate.engine.gameplay.traversal.TraversalState
 import com.pafoid.skate.engine.gameplay.traversal.TraversalStep
 import com.pafoid.skate.engine.gameplay.traversal.VaultPlanner
 import com.pafoid.skate.engine.gameplay.traversal.fliesOn
-import com.pafoid.skate.engine.gameplay.traversal.holdPushing
+import com.pafoid.skate.engine.gameplay.traversal.holdFlying
 import com.pafoid.skate.engine.gameplay.traversal.leavingPole
 import com.pafoid.skate.engine.gameplay.traversal.poleCycle
 import com.pafoid.skate.engine.gameplay.traversal.turnedAfter
@@ -161,6 +161,7 @@ class TraversalSystem(
             animationTime = clip?.let { TraversalPose.clipTime(c, it) } ?: Float.NaN,
             bodyMoves = clip?.let { TraversalPose.bodyMoves(c, it, behind) } ?: RootAxes.NONE,
             blendTime = when {
+                c.state == TraversalState.HOP -> EDGE_PUSH_FADE
                 c.state != TraversalState.JUMP_BACK -> Float.NaN
                 c.hold != null -> EDGE_PUSH_FADE
                 else -> PUSH_FADE
@@ -210,10 +211,7 @@ class TraversalSystem(
             ik.setGoal(TraversalGoals.LEFT_HAND, plan.leftHand, weight = weight)
             ik.setGoal(TraversalGoals.RIGHT_HAND, plan.rightHand, weight = weight)
         }
-        if (c.state == TraversalState.JUMP_BACK) {
-            c.holdPushing(ik)
-            return
-        }
+        if (c.holdFlying(ik)) return
         if (c.state == TraversalState.STEP_UP) c.leavingPole(ik)
         val hold = c.hold
         if (hold != null) {

@@ -66,6 +66,13 @@ internal class LedgeCorner(
         return LedgeHold(edge(at, reach), normal, along, 0f, 0f, left.drop, side.obstacle, this)
     }
 
+    /** The edge that ends here and goes to [side], with his place on it; null when he is past its end. */
+    fun edgeBefore(side: Float): LedgeHold? {
+        val edge = if (side > 0f) left else right
+        val end = if (side > 0f) edge.maxOffset else edge.minOffset
+        return edge.endingAt(side, end).also { it.offset = end + at }.takeIf { outer && side * at <= 0f }
+    }
+
     /** Over his feet, at the height of the edge. */
     fun body(tuning: LedgeTuning): Vector3f = body(at, tuning)
 

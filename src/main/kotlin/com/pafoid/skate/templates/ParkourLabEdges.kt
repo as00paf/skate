@@ -48,12 +48,12 @@ internal object ParkourLabEdges {
         level(0.04f, LabLimit.AT),
         level(0.1f, LabLimit.PAST),
         LabStation(
-            "edge_break", listOf(metres(0.5f)), "hangs_break",
+            "edge_break", listOf(metres(0.5f)), "hops_break",
             listOf(
-                labBox(0f, DEPTH, 0f, TOP, LabLimit.PAST, right = 0.5f),
-                labBox(0f, DEPTH, 0f, TOP, LabLimit.PAST, 1f, 2f),
+                labBox(0f, DEPTH, 0f, TOP, LabLimit.WITHIN, right = 0.5f),
+                labBox(0f, DEPTH, 0f, TOP, LabLimit.WITHIN, 1f, 2f),
             ),
-            hanging(0f, 0.6f), listOf(RIGHT),
+            labBox(0f, DEPTH, TOP - 0.05f, TOP + 0.5f, LabLimit.PLAIN, 1f, 2f), listOf(HOP_RIGHT),
         ),
         LabStation(
             "edge_falls", listOf(degrees(10f)), "climbs",
@@ -61,11 +61,12 @@ internal object ParkourLabEdges {
             labGoal(0f, DEPTH, TOP - 0.4f, TOP + 0.4f), listOf(CLIMB),
         ),
         LabStation(
-            "edge_above", listOf(metres(1.8f)), "hangs_below",
+            "edge_above", listOf(metres(1.8f)), "hops_up",
             listOf(
-                labBox(0f, 0.25f, 0f, TOP, LabLimit.PAST), labBox(0.25f, DEPTH, 0f, TOP + 1.8f, LabLimit.PAST),
+                labBox(0f, 0.25f, 0f, TOP, LabLimit.WITHIN), labBox(0.25f, DEPTH, 0f, TOP + 1.8f, LabLimit.AT),
             ),
-            hanging(-1f, 1f), listOf(CLIMB),
+            labGoal(0.25f, DEPTH, TOP + 1.75f),
+            listOf(LabDrive(330) { near(); jump(100); jump(180); walk(300, from = 240) }),
         ),
     ) + ParkourLabBacks.backs + getDown(2.2f) + getDown(3f)
 
@@ -83,13 +84,15 @@ internal object ParkourLabEdges {
     private fun level(change: Float, limit: LabLimit): LabStation {
         val past = limit == LabLimit.PAST
         return LabStation(
-            "edge_level", listOf(metres(change)), if (past) "hangs_step" else "climbs_right",
+            "edge_level", listOf(metres(change)), if (past) "hops_step" else "climbs_right",
             listOf(
-                labBox(0f, DEPTH, 0f, TOP, limit, right = 0.4f),
+                labBox(0f, DEPTH, 0f, TOP, LabLimit.WITHIN, right = 0.4f),
                 labBox(0f, DEPTH, 0f, TOP + change, limit, 0.4f, 2f),
             ),
-            if (past) hanging(0f, 0.5f) else labBox(0f, DEPTH, TOP - 0.05f, TOP + 0.5f, LabLimit.PLAIN, 0.4f, 2f),
-            listOf(if (past) RIGHT else LabDrive(420) { near(); jump(100); right(170, 270); walk(385, from = 320) }),
+            labBox(0f, DEPTH, TOP - 0.05f, TOP + 0.5f, LabLimit.PLAIN, 0.4f, 2f),
+            listOf(
+                if (past) HOP_RIGHT else LabDrive(420) { near(); jump(100); right(170, 270); walk(385, from = 320) },
+            ),
         )
     }
 
@@ -103,6 +106,6 @@ internal object ParkourLabEdges {
     private const val AT_EDGE = 184
 
     private val CLIMB get() = LabDrive(270) { near(); jump(100); walk(235, from = 170) }
-    private val RIGHT get() = LabDrive(310) { near(); jump(100); right(170, 300) }
+    private val HOP_RIGHT get() = LabDrive(350) { near(); jump(100); right(170, 235); jump(210); walk(315, from = 255) }
     private val REFUSED get() = LabDrive(230) { near(); jump(100); back(170, 215) }
 }

@@ -16,7 +16,7 @@ internal val GAMEPLAY_FACADE_DOCS = mapOf(
         "animated.",
     "ScriptCharacter.traversal" to
         "The traversal move: NONE, VAULT, GRAB, HANG, SHIMMY, CLIMB_UP, DROP, STEP_UP, WALL_CLIMB, LADDER, WALL_RUN, " +
-        "POLE, BARS, SWING, WALL_RUN_SIDE or JUMP_BACK. The event character.traversal tells when it changes.",
+        "POLE, BARS, SWING, WALL_RUN_SIDE, JUMP_BACK or HOP. The event character.traversal tells when it changes.",
     "ScriptCharacter.posture" to
         "STAND, CROUCH, CRAWL, SLIDE or BALANCE on foot, else STAND. The event character.posture tells when it " +
         "changes.",

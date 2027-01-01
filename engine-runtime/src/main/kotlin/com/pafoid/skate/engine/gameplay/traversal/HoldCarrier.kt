@@ -113,6 +113,7 @@ internal fun TraversalComponent.follow(body: TraversalBody, dt: Float) {
         it.yaw += carrier.yaw
     }
     hold?.carry(carrier)
+    hopping?.from?.carry(carrier)
     climbHold?.carry(carrier)
     barHold?.carry(carrier)
     approach?.carry(carrier)

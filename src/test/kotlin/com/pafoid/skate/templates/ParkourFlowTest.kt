@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
+import kotlin.math.hypot
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ParkourFlowTest {
@@ -322,7 +323,51 @@ class ParkourFlowTest {
         assertEquals(emptyList<String>(), worse)
     }
 
+    private fun handsOff(frames: List<FlowFrame>, ledges: List<ParkourTemplate.CourseBox>): Float =
+        frames.maxOf { frame ->
+            HANDS.maxOf { hand ->
+                val at = frame.bones.getValue(hand)
+                ledges.minOf { box ->
+                    hypot(at.y - box.max.y - PALM, at.z - box.max.z - PALM)
+                }
+            }
+        } * 100f
+
+    @ParameterizedTest
+    @EnumSource(PhysicsBackend::class, names = ["BULLET", "JOLT"])
+    fun Hops_FollowEachOtherWithoutAStop_WithTheHandsOnTheEdges(backend: PhysicsBackend) =
+        ParkourCourse(backend).use { world ->
+            val moves = ParkourFlow(world)
+            val worse = ParkourFlowCourses.hops.flatMap { run ->
+                val frames = moves.record(run)
+                val first = frames.indexOfFirst { it.move == TraversalState.HOP }
+                assertTrue(first > 0, "${run.name}: plays ${frames.map { it.move }.distinct()}")
+                val hopping = frames.drop(first).takeWhile { it.move == TraversalState.HOP }
+                assertTrue(hopping.size > 55, "${run.name}: stops after ${hopping.size} frames")
+                val end = first + hopping.size
+                assertEquals(TraversalState.HANG, frames[end].move, run.name)
+                val last = run.boxes.last()
+                val hangs = Vector3f(frames[end].feet).sub(last.center).absolute()
+                val onLast = hangs.x < last.half.x && frames[end].feet.y > last.max.y - 2.1f
+                assertTrue(onLast, "${run.name}: ${frames[end].feet}")
+                val around = frames.subList(first - LEAD_IN, end + FADED)
+                val holds = hopping.filterIndexed { i, _ -> i >= HOP_FRAMES / 2 && i % HOP_FRAMES in HOP_HOLDS }
+                listOfNotNull(
+                    over("${run.name}: the pose pops by cm", FlowMetrics.pop(around), 15f),
+                    over("${run.name}: a fade turns by degrees", FlowMetrics.fadeTurn(around), 20f),
+                    over("${run.name}: the body's step changes by cm", FlowMetrics.jolt(around), 10f),
+                    over("${run.name}: the camera moves by m", FlowMetrics.cameraStep(around), 0.3f),
+                    over("${run.name}: a hand that holds is off its edge by cm", handsOff(holds, run.boxes), 3f),
+                )
+            }
+            assertEquals(emptyList<String>(), worse)
+        }
+
     private companion object {
+        val HANDS = listOf(HumanoidBone.LEFT_HAND, HumanoidBone.RIGHT_HAND)
+        const val PALM = 0.03f
+        const val HOP_FRAMES = 29
+        val HOP_HOLDS = (0..5) + (25..28)
         const val AFTER = 45
         const val SETTLED = 10
         const val LEAD_IN = 50

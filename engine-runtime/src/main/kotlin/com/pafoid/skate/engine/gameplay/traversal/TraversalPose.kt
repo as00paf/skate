@@ -12,6 +12,7 @@ object TraversalPose {
     private val PATH = RootAxes(up = true, forward = true)
     private val CLIMB = RootAxes(up = true)
     private val SIDE = RootAxes(side = true)
+    private val FLIES = setOf(TraversalState.JUMP_BACK, TraversalState.HOP)
     private val ALL = RootAxes(side = true, up = true, forward = true)
 
     /**
@@ -26,7 +27,7 @@ object TraversalPose {
             c.state == TraversalState.VAULT && vault != null ->
                 PATH.copy(off = MotionWarp.sample(vault, c.time - behind).position)
             climb != null -> PATH.copy(off = climb)
-            c.state == TraversalState.JUMP_BACK -> ALL.copy(off = c.jump?.hipsOff(c.time, behind))
+            c.state in FLIES -> ALL.copy(off = flying(c, behind))
             c.state == TraversalState.POLE -> ALL.copy(lean = c.climbHold?.pole?.lean ?: 0f)
             c.state == TraversalState.BARS -> RootAxes(off = underBar(c, clip))
             c.state == TraversalState.SWING -> {
@@ -37,6 +38,9 @@ object TraversalPose {
             else -> bodyMoves(c.state).copy(lean = c.climbHold?.lean ?: 0f)
         }
     }
+
+    private fun flying(c: TraversalComponent, behind: Float): Vector3f? =
+        if (c.state == TraversalState.HOP) c.hopping?.hipsOff(c.time, behind) else c.jump?.hipsOff(c.time, behind)
 
     /** Swinging about the hands, not about the hips: a shoulder that swings away takes the hand off the bar. */
     private fun underBar(c: TraversalComponent, clip: MoveClip, lean: Float = 0f): Vector3f? {
@@ -68,7 +72,7 @@ object TraversalPose {
             TraversalState.STEP_UP, TraversalState.WALL_RUN, TraversalState.DROP -> moveTime(c, clip)
             TraversalState.JUMP_BACK -> jumpBackTime(c, clip)
             TraversalState.VAULT -> vaultTime(c, clip)
-            TraversalState.GRAB, TraversalState.CLIMB_UP -> pathTime(c, clip)
+            TraversalState.GRAB, TraversalState.CLIMB_UP, TraversalState.HOP -> pathTime(c, clip)
             TraversalState.WALL_CLIMB, TraversalState.LADDER, TraversalState.POLE, TraversalState.BARS,
             TraversalState.SWING,
             -> wrapped(c.time, clip)

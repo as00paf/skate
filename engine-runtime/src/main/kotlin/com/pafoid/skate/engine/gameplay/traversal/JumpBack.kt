@@ -8,7 +8,6 @@ import com.pafoid.skate.engine.ecs.components.Range
 import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.gameplay.LocomotionState
 import com.pafoid.skate.engine.gameplay.MotionMath
-import com.pafoid.skate.engine.physics3d.ColliderShape
 import kotlinx.serialization.Serializable
 import org.joml.Vector3f
 
@@ -85,12 +84,7 @@ object JumpBackPlanner {
 
     /** Whether the body can go [JumpBackTuning.room] along [away]. */
     fun free(feet: Vector3f, away: Vector3f, tuning: JumpBackTuning, size: LedgeTuning, probe: Probe): Boolean {
-        val straight = (size.bodyHeight - 2f * size.bodyRadius).coerceAtLeast(0f)
-        val shape = ColliderShape.Capsule(size.bodyRadius, straight, 1)
-        val from = Vector3f(feet).add(0f, size.bodyHeight / 2f + VaultTuning.CHECK_LIFT, 0f)
-        val to = Vector3f(from).fma(tuning.room, away)
-        val hit = probe.queries.shapeCast(shape, from, to, probe.layerMask, probe.exclude)
-        return hit == null || hit.normal.dot(away) > 0f
+        return bodyFree(feet, Vector3f(feet).fma(tuning.room, away), size, probe)
     }
 
     /** [clip]'s push from [feet], as strong as it takes to leave at the tuning's speed. */
@@ -221,8 +215,18 @@ internal fun TraversalComponent.turnedAfter(jump: JumpBack): Float {
     return if (jump.clip.turns) MotionMath.wrapAngle(faces - jump.wallYaw) else 0f
 }
 
+/** True in a move that lets go and flies: then only its own hands hold. */
+internal fun TraversalComponent.holdFlying(ik: IkSetup): Boolean {
+    when (state) {
+        TraversalState.JUMP_BACK -> holdPushing(ik)
+        TraversalState.HOP -> holdHopping(ik)
+        else -> return false
+    }
+    return true
+}
+
 /** Nothing else is held: the feet and hips go as the clip has them. */
-internal fun TraversalComponent.holdPushing(ik: IkSetup) {
+private fun TraversalComponent.holdPushing(ik: IkSetup) {
     TraversalGoals.ALL.forEach(ik::clearGoal)
     val weight = jump?.handHold(time) ?: 0f
     if (weight > 0f) pushingHands(weight).forEach { ik.setGoal(it.name, it.position, weight = it.weight) }

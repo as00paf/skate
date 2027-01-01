@@ -189,7 +189,7 @@ private fun barsHeight(traversal: TraversalComponent): Float? =
 private fun bodyMiddle(traversal: TraversalComponent): Vector3f? = when (traversal.state) {
     TraversalState.SWING ->
         traversal.barHold?.let { it.hands.sub(it.feet(traversal.overheadTuning.handReach), Vector3f()).mul(0.5f) }
-    TraversalState.GRAB, TraversalState.HANG, TraversalState.SHIMMY ->
+    TraversalState.GRAB, TraversalState.HANG, TraversalState.SHIMMY, TraversalState.HOP ->
         Vector3f(0f, traversal.ledgeTuning.hangDrop / 2f, 0f)
     else -> null
 }

@@ -212,6 +212,41 @@ object ParkourFlowCourses {
         ),
     )
 
+    private fun FlowPilot.hangs() {
+        if (framesIn(TraversalState.HANG) == 0) hold(CharacterActions.MOVE_Y, if (z > -4.4f) 1f else 0f)
+        tapOnce(jump, whenever = z < -4.4f)
+    }
+
+    private fun FlowPilot.hopsTwice() {
+        tapOnce(jump, "first", framesIn(TraversalState.HANG) + framesIn(TraversalState.SHIMMY) > HANG_FRAMES + 20)
+        tapOnce(jump, "second", framesIn(TraversalState.HOP) > 15)
+    }
+
+    private fun above(name: String, back: Float, step: Float) = FlowRun(
+        "hop-up-$name", (0..2).map { block("Ledge $it", -9f..-5f - back * it, 0f..2f + step * it) }, 420,
+    ) {
+        hangs()
+        hopsTwice()
+    }
+
+    private fun beside(gap: Float, to: String, side: Float) = FlowRun(
+        "hop-$to-$gap", (0..2).map {
+            val near = if (it == 0) -0.5f else 0.5f + gap + (it - 1) * (0.6f + gap)
+            val far = if (it == 0) 0.5f else near + 0.6f
+            block("Ledge $it", minOf(near * side, far * side), maxOf(near * side, far * side), -7f..-5f)
+        }, 420,
+    ) {
+        hangs()
+        hopsTwice()
+        val hopped = framesIn(TraversalState.HOP)
+        hold(CharacterActions.MOVE_X, if (framesIn(TraversalState.HANG) > HANG_FRAMES && hopped < 40) side else 0f)
+    }
+
+    private const val HANG_FRAMES = 60
+
+    val hops = listOf(above("far", 0.3f, 1.8f), above("near", 0.35f, 1.4f)) +
+        listOf(0.5f, 1.4f).flatMap { listOf(beside(it, "right", 1f), beside(it, "left", -1f)) }
+
     private fun held(name: String, from: Float, drive: FlowPilot.() -> Unit) = FlowRun(name, emptyList(), 200) {
         drive()
         hold(jump, if (z <= from && now.index > 30) 1f else 0f)

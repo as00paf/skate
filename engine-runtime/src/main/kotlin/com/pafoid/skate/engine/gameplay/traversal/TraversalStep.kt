@@ -15,7 +15,7 @@ import kotlin.math.cos
 
 enum class TraversalState {
     NONE, VAULT, GRAB, HANG, SHIMMY, CLIMB_UP, DROP, STEP_UP, WALL_CLIMB, LADDER, WALL_RUN,
-    POLE, BARS, SWING, WALL_RUN_SIDE, JUMP_BACK,
+    POLE, BARS, SWING, WALL_RUN_SIDE, JUMP_BACK, HOP,
 }
 
 enum class TraversalEvent {
@@ -74,7 +74,7 @@ data class TraversalInput(
  *   close to the box for its clip, a jump press climbs onto the box instead (CLIMB_UP);
  * - a LEDGE is grabbed on a jump press, then HANGs kinematic on the edge. The stick sideways SHIMMIES, the jump or the
  *   stick toward the wall climbs up when there is room on the top, crouch or the stick away DROPs, jump with the stick
- *   away JUMPs BACK;
+ *   away JUMPs BACK; with another ledge in reach above, or beside with the stick that way, jump HOPs to it;
  * - a low step STEPs UP; a jump at a ledge at `wallRunSpeed` runs up the wall; a jump at a climbable wall or ladder
  *   climbs it (toward goes up, away down until the ground, crouch lets go, jump JUMPs BACK once `jumpBack.grace` is
  *   over, the top is climbed onto when there is room); a POLE likewise, but crouch slides down it and jump leaps off;
@@ -107,7 +107,7 @@ class TraversalStep(internal val queries: ScenePhysicsQueries) {
 
     private fun moving(c: TraversalComponent, body: TraversalBody, input: TraversalInput, dt: Float) = when (c.state) {
         TraversalState.VAULT -> advance(c, body, dt)
-        TraversalState.GRAB -> grabbing(c, body, input, dt)
+        TraversalState.GRAB, TraversalState.HOP -> grabbing(c, body, input, dt)
         TraversalState.HANG, TraversalState.SHIMMY -> hanging(c, body, input, dt)
         TraversalState.CLIMB_UP -> climbing(c, body, input, dt)
         TraversalState.DROP -> dropping(c, body, input, dt)
@@ -409,7 +409,8 @@ class TraversalStep(internal val queries: ScenePhysicsQueries) {
         return TraversalEvent.MOVING
     }
 
-    private fun grabbing(
+    /** A grab or a hop: he hangs at the end of its path. */
+    internal fun grabbing(
         c: TraversalComponent, body: TraversalBody, input: TraversalInput, dt: Float,
     ): TraversalEvent {
         val hold = c.hold
@@ -421,6 +422,8 @@ class TraversalStep(internal val queries: ScenePhysicsQueries) {
         if (caught) {
             c.state = TraversalState.HANG
             c.path = null
+            c.hopping = null
+            c.pose = ""
             c.time = 0f
             brace(c, hold, input)
             val early = c.presses.recall(input)
@@ -502,6 +505,7 @@ class TraversalStep(internal val queries: ScenePhysicsQueries) {
         c.keptWay = null
         c.behindCorner = false
         c.path = null
+        c.hopping = null
         c.climbHold = null
         c.barHold = null
         c.sideRun = null
