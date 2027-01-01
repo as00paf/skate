@@ -1,6 +1,6 @@
 id: AUD-44
 title: Music goes on, quieter, while the game is paused, and across scenes
-status: todo
+status: doing
 priority: P2
 assignee: skate-audio
 deps: 

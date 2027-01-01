@@ -2071,7 +2071,7 @@ object FeatureShowcase {
         private fun animation() {
             add(prefabs.spawnAnimatedCharacter("[Animation] Character", at("animation", 0f, 0f, 0f), EngineDefaults.Animations.WALKING).apply {
                 addChild(mesh(ATTACHED, EngineDefaults.Models.SPHERE, Vector3f(), Vector3f(0.05f), Material(baseColor = Vector4f(0.9f, 0.2f, 0.2f, 1f)))
-                    .addComponent(BoneAttachment("HEAD", offset = Vector3f(0f, 0.2f, 0f))))
+                    .addComponent(BoneAttachment("head", offset = Vector3f(0f, 0.2f, 0f))))
             })
             add(prefabs.spawnAnimatedCharacter(
                 "[Animation] Upper-body mask", ShowcaseGallery.at("mask"), EngineDefaults.Animations.WALKING, Skater.DEFAULT_ANIMATIONS,

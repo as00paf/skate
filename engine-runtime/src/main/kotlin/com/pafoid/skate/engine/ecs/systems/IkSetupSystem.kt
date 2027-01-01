@@ -1,21 +1,29 @@
 package com.pafoid.skate.engine.ecs.systems
 
+import com.pafoid.skate.engine.animation.hold.HandGrips
+import com.pafoid.skate.engine.animation.ik.IkPass
 import com.pafoid.skate.engine.animation.ik.IkSetupBinder
+import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.ecs.EcsChanges
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Nesting
 import com.pafoid.skate.engine.ecs.components.Animator
+import com.pafoid.skate.engine.ecs.components.BoneAttachment
 import com.pafoid.skate.engine.ecs.components.IkSetup
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.utils.SkeletonMath
 import org.joml.Matrix4f
 import java.util.Collections
 import java.util.IdentityHashMap
+import kotlin.reflect.KClass
 
 /**
- * Registered right before [AnimationSystem]: after gameplay and physics set goals, before the solve. In edit mode only
- * setups with [IkSetup.preview] on run. A target name means the nearest object of that name ([findIkTarget]).
+ * Runs once every object is where this frame draws it, and solves the pose of [AnimationSystem] again for the targets
+ * and goals of this frame: a hand on something that moves does not trail it. [AnimationSystem] itself solves with the
+ * goals of the frame before, for the systems between the two. In edit mode only setups with [IkSetup.preview] on run.
+ * A target name means the nearest object of that name ([findIkTarget]).
  *
  * Resolved targets are cached per setup and name: a cached target is kept while it still has that name and
  * still hangs in the same scope, checked by walking its parents. The scene is searched again only when the ECS
@@ -26,6 +34,11 @@ import java.util.IdentityHashMap
 class IkSetupSystem : System() {
     override val runsInEditMode: Boolean get() = true
 
+    override val phase: SystemPhase get() = SystemPhase.LATE_UPDATE
+    override val runsAfter: List<KClass<out System>> get() = listOf(TransformSystem::class)
+    override val runsBefore: List<KClass<out System>> get() = listOf(CameraManager::class, FootIkSystem::class)
+
+    private val worldToModel = Matrix4f()
     private val characters = query(
         IkSetup::class,
         Animator::class,
@@ -58,16 +71,40 @@ class IkSetupSystem : System() {
             val setup = go.getComponent<IkSetup>() ?: return@forEach
             if (!running && !setup.preview) return@forEach
             val animator = go.getComponent<Animator>() ?: return@forEach
-            val skeleton = go.getComponent<SkeletonComponent>()?.pose?.skeleton ?: return@forEach
+            val skeleton = go.getComponent<SkeletonComponent>() ?: return@forEach
             seen += setup
             val binding = bindings.getOrPut(setup) { Binding(IkSetupBinder(), animator) }
-            val fade = if (running && !animator.started) Float.POSITIVE_INFINITY else dt
-            binding.binder.update(setup, skeleton, animator.ik, fade, animator::ikWeight) { name ->
-                worldMatrixOf(go, binding, name)
-            }
+            val moved = aim(go, setup, binding, skeleton.pose.skeleton, dt)
+            if (moved && animator.posed && !keepsItsPose(go, animator)) solveAgain(go, animator, skeleton)
         }
         bindings.entries.removeIf { (setup, binding) ->
             (setup !in seen).also { gone -> if (gone) release(setup, binding.binder, binding.animator) }
+        }
+    }
+
+    /** Gives the chains their goals of this frame; false when none of them acts on the pose, before or now. */
+    private fun aim(go: GameObject, setup: IkSetup, binding: Binding, bones: Skeleton, dt: Float): Boolean {
+        val binder = binding.binder
+        val animator = binding.animator
+        val wasActive = binder.isActive
+        val firstPose = scene.isRunning && (animator.starting || !animator.started)
+        val fade = if (firstPose) Float.POSITIVE_INFINITY else dt
+        binder.update(setup, bones, animator.ik, fade, animator::ikWeight) { name ->
+            worldMatrixOf(go, binding, name)
+        }
+        return wasActive || binder.isActive
+    }
+
+    private fun solveAgain(go: GameObject, animator: Animator, skeleton: SkeletonComponent) {
+        val pose = skeleton.pose
+        val rig = animator.ik
+        worldToModel.set(go.worldMatrix()).invert()
+        IkPass.run(rig, pose.skeleton, pose.localTransforms, worldToModel, sourceFresh = rig.basePose == null)
+        HandGrips.apply(rig, pose.skeleton, pose.localTransforms)
+        SkeletonMath.buildSkinMatrices(pose, skeleton.matrixPalette)
+        skeleton.markPaletteDirty()
+        go.children.forEach { child ->
+            if (child.getComponent<BoneAttachment>()?.enabled == true && placeOnBone(child)) child.updateWorldMatrices()
         }
     }
 
@@ -81,16 +118,7 @@ class IkSetupSystem : System() {
         val ref = binding.targets[name]
         val cached = ref != null && isCacheGood(ref, character, name)
         val target = if (cached) ref?.target else resolve(character, binding, name)
-        return target?.getComponent<Transform>()?.let { seenFromTheBody(character, it.worldMatrix) }
-    }
-
-    /**
-     * Physics has moved the character since the world matrices were last updated, and maybe not yet what it stands
-     * on or holds: the target stays where both were last drawn together.
-     */
-    private fun seenFromTheBody(character: GameObject, target: Matrix4f): Matrix4f {
-        val drawn = character.getComponent<Transform>()?.worldMatrix ?: return target
-        return character.worldMatrix().mul(Matrix4f(drawn).invert()).mul(target)
+        return target?.getComponent<Transform>()?.worldMatrix
     }
 
     private fun isCacheGood(ref: TargetRef, character: GameObject, name: String): Boolean {

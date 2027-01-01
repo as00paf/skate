@@ -106,6 +106,7 @@ object EngineWiring {
     }
 
     /** `Equip:*` children are runtime-only, so they are never saved. */
+    @Suppress("LongParameterList")
     fun itemSystems(
         eventSystem: EventSystem,
         items: ItemDatabase,
@@ -115,10 +116,11 @@ object EngineWiring {
         packedItems: () -> List<String> = { emptyList() },
         loadTexture: (String) -> Texture? = { null },
         clothing: ClothingMeshes = ClothingMeshes.CPU_ONLY,
+        warn: (String) -> Unit = {},
     ): List<System> = listOf(
         InventorySystem(eventSystem, items, slotsOf = SkeletonConfigs::slotsOf, reload = { ItemSets.load(it, projectRoot(), packed = packedItems()) }),
         AppearanceSystem(eventSystem, items, loadTexture, clothing, loadModel = loadModel),
-        BoneAttachmentSystem(),
+        BoneAttachmentSystem(warn),
         HealthSystem(eventSystem, items),
         StatsSystem(eventSystem),
         InteractionSystem(eventSystem, pressed = interactPressed),
