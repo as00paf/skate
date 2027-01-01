@@ -17,8 +17,8 @@ internal object ParkourLabClimbs {
     val climbs: List<LabStation> = listOf(
         wall(3f, 0f, LabLimit.WITHIN, 325),
         wall(6f, 0f, LabLimit.WITHIN, 655),
-        wall(4f, 5f, LabLimit.PAST, 390),
-        wall(4f, 15f, LabLimit.PAST, 260),
+        wall(4f, 5f, LabLimit.WITHIN, 440),
+        wall(4f, 15f, LabLimit.AT, 400),
         LabStation(
             "climb_roof", listOf(metres(1.2f)), "holds_roof",
             listOf(
@@ -71,17 +71,11 @@ internal object ParkourLabClimbs {
     }
 
     private fun wall(height: Float, lean: Float, limit: LabLimit, frames: Int): LabStation {
-        val past = limit == LabLimit.PAST
         val upright = lean == 0f
         return LabStation(
             if (upright) "climb_wall" else "climb_lean", listOf(if (upright) metres(height) else degrees(lean)),
-            if (past) "holds_lean" else "climbs",
-            listOf(labBox(0f, DEPTH, 0f, height, limit).climbs(ClimbKind.WALL).pitched(-lean)),
-            if (past) {
-                labBox(-0.8f, 0.5f, 0.1f, 2.4f, LabLimit.PLAIN)
-            } else {
-                labGoal(0f, DEPTH + 1f, height - 0.8f, height + 0.4f)
-            },
+            "climbs", listOf(labBox(0f, DEPTH, 0f, height, limit).climbs(ClimbKind.WALL).pitched(-lean)),
+            labGoal(0f, DEPTH + 1f, height - 0.8f, height + 0.4f),
             listOf(up(frames)),
         )
     }

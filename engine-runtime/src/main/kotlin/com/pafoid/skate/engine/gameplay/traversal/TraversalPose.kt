@@ -34,7 +34,7 @@ object TraversalPose {
                 val off = underBar(c, clip, lean)
                 if (off == null) ALL.copy(lean = lean) else SIDE.copy(lean = lean, off = off)
             }
-            else -> bodyMoves(c.state)
+            else -> bodyMoves(c.state).copy(lean = c.climbHold?.lean ?: 0f)
         }
     }
 

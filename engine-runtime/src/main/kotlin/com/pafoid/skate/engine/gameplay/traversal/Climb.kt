@@ -10,10 +10,12 @@ import com.pafoid.skate.engine.ecs.components.Range
 import com.pafoid.skate.engine.gameplay.MotionMath
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
+import com.pafoid.skate.engine.physics3d.PhysicsHit
 import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
 import kotlinx.serialization.Serializable
 import org.joml.Vector3f
 import kotlin.math.abs
+import kotlin.math.atan
 
 /** Lengths in metres, speeds in m/s. */
 @Serializable
@@ -56,9 +58,17 @@ enum class ClimbRefusal {
     NO_ROOM,
 }
 
-/** [normal] points toward the character. */
-class ClimbHold(val kind: ClimbKind, val normal: Vector3f, feet: Vector3f, val obstacle: GameObject?) {
+/**
+ * [normal] points toward the character. [slope]: metres the face goes away from him per metre up; negative when it
+ * hangs over him.
+ */
+class ClimbHold(
+    val kind: ClimbKind, val normal: Vector3f, feet: Vector3f, val obstacle: GameObject?, val slope: Float = 0f,
+) {
     val feet = Vector3f(feet)
+
+    /** Radians: how far he leans forward to keep along the face. */
+    val lean: Float get() = atan(slope)
 
     /** By goal name ([TraversalGoals]). */
     internal val grips = HashMap<String, LimbGrip>()
@@ -73,6 +83,9 @@ class ClimbHold(val kind: ClimbKind, val normal: Vector3f, feet: Vector3f, val o
     /** Into the wall. */
     val yaw: Float get() = MotionMath.yawOfDirection(Vector3f(normal).negate())
     val right: Vector3f get() = LedgePlanner.rightOf(Vector3f(normal).negate())
+
+    /** The feet [rise] metres farther up the face. */
+    fun up(rise: Float): Vector3f = Vector3f(feet).add(0f, rise, 0f).fma(-slope * rise, normal)
 }
 
 /**
@@ -214,13 +227,18 @@ object ClimbPlanner {
         val from = Vector3f(feet).add(0f, tuning.climbProbeHeight, 0f)
         val hit = queries.raycast(from, Vector3f(from).fma(tuning.climbReach, f), layerMask, exclude) ?: return null
         val climbable = climbableOf(hit.gameObject) ?: return null
+        if (abs(hit.normal.y) >= WALL_MAX_UP) return null
+        val hold = holdAt(climbable.kind, hit, feet.y, tuning)
+        return hold.takeIf { -it.normal.dot(f) >= MIN_FACING }
+    }
+
+    /** In front of the face that a level ray [ClimbTuning.climbProbeHeight] over the feet, at the height [y], hit. */
+    internal fun holdAt(kind: ClimbKind, hit: PhysicsHit, y: Float, tuning: ClimbTuning): ClimbHold {
         val normal = Vector3f(hit.normal).setComponent(1, 0f)
-        if (normal.lengthSquared() < 1e-8f || abs(hit.normal.y) >= WALL_MAX_UP) return null
+        val slope = if (kind == ClimbKind.POLE) 0f else hit.normal.y / normal.length()
         normal.normalize()
-        if (-normal.dot(f) < MIN_FACING) return null
-        val at = Vector3f(hit.point).fma(tuning.wallGap, normal)
-        at.y = feet.y
-        return ClimbHold(climbable.kind, normal, at, hit.gameObject)
+        val feet = Vector3f(hit.point).fma(tuning.wallGap + slope * tuning.climbProbeHeight, normal).setComponent(1, y)
+        return ClimbHold(kind, normal, feet, hit.gameObject, slope)
     }
 
     /** [hold] in front of the middle of its pole. */
@@ -248,7 +266,8 @@ object ClimbPlanner {
         queries: ScenePhysicsQueries, layerMask: Int, exclude: IPhysicsBody3D?,
     ): Boolean {
         val from = Vector3f(feet).add(0f, height, 0f)
-        val hit = queries.raycast(from, Vector3f(from).fma(-(tuning.wallGap + WALL_PROBE), hold.normal), layerMask, exclude)
+        val reach = tuning.wallGap + hold.slope * height + WALL_PROBE
+        val hit = queries.raycast(from, Vector3f(from).fma(-reach, hold.normal), layerMask, exclude)
         return hit != null && climbableOf(hit.gameObject) != null
     }
 
@@ -257,13 +276,13 @@ object ClimbPlanner {
         hold: ClimbHold, feet: Vector3f, tuning: ClimbTuning,
         queries: ScenePhysicsQueries, layerMask: Int, exclude: IPhysicsBody3D?,
     ): Vector3f? {
-        val face = Vector3f(feet).fma(-tuning.wallGap, hold.normal)
-        val over = Vector3f(face).fma(-TOP_INSET, hold.normal)
+        fun face(height: Float) = Vector3f(feet).fma(-tuning.wallGap - hold.slope * height, hold.normal)
+        val over = face(tuning.handHeight).fma(-TOP_INSET, hold.normal)
         val hit = queries.raycast(
             Vector3f(over.x, feet.y + tuning.handHeight + TOP_ABOVE, over.z), Vector3f(over.x, feet.y + TOP_BELOW, over.z), layerMask, exclude,
         ) ?: return null
         if (hit.normal.y < MIN_TOP_UP) return null
-        return face.setComponent(1, hit.point.y)
+        return face(hit.point.y - feet.y).setComponent(1, hit.point.y)
     }
 
     fun groundUnder(feet: Vector3f, below: Float, queries: ScenePhysicsQueries, layerMask: Int, exclude: IPhysicsBody3D?): Vector3f? {
@@ -285,7 +304,7 @@ object ClimbPlanner {
         val right = hold.right
         val probe = WallProbe(hold.normal, tuning.wallGap + WALL_PROBE, queries, layerMask, exclude)
         fun onWall(name: String, side: Float, height: Float) =
-            probe.goal(name, Vector3f(hold.feet).fma(side, right).add(0f, height, 0f), CONTACT_GAP, 1f)
+            probe.goal(name, hold.up(height).fma(side, right), CONTACT_GAP, 1f)
         return listOf(
             onWall(TraversalGoals.LEFT_HAND, -tuning.handSpread, tuning.handHeight),
             onWall(TraversalGoals.RIGHT_HAND, tuning.handSpread, tuning.handHeight),

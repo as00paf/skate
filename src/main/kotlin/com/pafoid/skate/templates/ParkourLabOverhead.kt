@@ -9,6 +9,8 @@ internal object ParkourLabOverhead {
     private const val SWING_HEIGHT = 2.6f
     private const val PIT = 4f
     private const val FIRST_BAR = 1.5f
+    private const val STOPS = 1f
+    private const val SWING_FAR = FIRST_BAR + 10f + STOPS
 
     val overhead: List<LabStation> = listOf(
         bars("bars_height", metres(2.2f), LabLimit.WITHIN, 2.2f),
@@ -30,14 +32,14 @@ internal object ParkourLabOverhead {
         ),
         LabStation(
             "bars_slope", listOf(degrees(10f)), "crosses_hanging",
-            listOf(run(-1f, 5f, HEIGHT + 0.3f, LabLimit.WITHIN).pitched(10f)), labGoal(PIT, 7f, -0.1f),
+            listOf(run(-1f, 5f, HEIGHT + 0.2f, LabLimit.WITHIN).pitched(10f)), labGoal(PIT, 7f, -0.1f),
             listOf(across(250)), pits = pit(PIT),
         ),
         broken(0.2f),
         broken(0.5f),
-        swing(5f, LabLimit.WITHIN),
-        swing(7f, LabLimit.WITHIN),
-        swing(9f, LabLimit.AT, letGo = 95),
+        swing(5f, LabLimit.WITHIN, 88, 94, 100),
+        swing(7f, LabLimit.WITHIN, 88, 94),
+        swing(9f, LabLimit.AT, 93),
         LabStation(
             "swing_two", listOf(metres(4f)), "swings_twice", listOf(bar(FIRST_BAR), bar(FIRST_BAR + 4f)),
             labGoal(5f, 8f, -0.1f), listOf(LabDrive(235) { run(130); jump(53, 60); jump(90, 96); crouch(185, 190) }),
@@ -45,7 +47,7 @@ internal object ParkourLabOverhead {
         ),
         LabStation(
             "swing_two", listOf(metres(6f)), "swings_twice", listOf(bar(FIRST_BAR), bar(FIRST_BAR + 6f)),
-            labGoal(10f, 18f, -0.1f), listOf(LabDrive(270) { run(180); jump(53, 60); crouch(90, 94); jump(156, 162) }),
+            labGoal(10f, 20.5f, -0.1f), listOf(LabDrive(270) { run(180); jump(53, 60); jump(92, 96); jump(156, 162) }),
             pits = pit(10f),
         ),
         LabStation(
@@ -78,11 +80,14 @@ internal object ParkourLabOverhead {
         labGoal(1.5f, 2.2f, 0f, 1f), listOf(LabDrive(200) { run(60); jump(42); walk(190, from = 60) }), pits = pit(PIT),
     )
 
-    private fun swing(gap: Float, limit: LabLimit, letGo: Int = 90) = LabStation(
-        "swing", listOf(metres(gap)), "swings", listOf(bar(FIRST_BAR)), labGoal(gap, gap + 11f, -0.1f),
-        listOf(LabDrive(240) {
-            run(130); jump(53, 60); jump(letGo, letGo + 6)
-            if (limit == LabLimit.AT) back(135, 165)
-        }), pits = pit(gap),
+    private fun swing(gap: Float, limit: LabLimit, vararg letGo: Int) = LabStation(
+        "swing", listOf(metres(gap)), "swings", listOf(bar(FIRST_BAR)), labGoal(gap, SWING_FAR, -0.1f),
+        letGo.map { off ->
+            LabDrive(240) {
+                val far = limit == LabLimit.AT
+                run(if (far) 150 else 112); jump(53, 60); jump(off, off + 6)
+                if (far) back(160, 185)
+            }
+        }, pits = pit(gap),
     )
 }

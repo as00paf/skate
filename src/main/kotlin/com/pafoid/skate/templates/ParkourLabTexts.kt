@@ -199,9 +199,6 @@ internal object ParkourLabTexts {
         "expect.climbs_straight" to TemplateText(
             "for now: climbs only straight up", "pour l'instant : grimpe seulement tout droit",
         ),
-        "expect.holds_lean" to TemplateText(
-            "leans: climbs, never gets onto it", "incliné : grimpe sans arriver dessus",
-        ),
         "expect.holds_roof" to TemplateText("climbs, holds on under the roof", "grimpe, s'arrête sous le toit"),
         "expect.falls_ladder" to TemplateText("walks past it and falls", "passe devant et tombe"),
         "expect.holds_pole" to TemplateText("climbs, holds on at the top", "grimpe, s'arrête en haut"),

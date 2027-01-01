@@ -95,7 +95,7 @@ class TraversalMovingHoldTest {
         ),
         SWING(
             Vector3f(-1f, 2.4f, 0.5f), Vector3f(1f, 2.46f, 0.6f), ClimbKind.SWING, Vector3f(0f, 0f, 0.5f),
-            setOf(TraversalState.SWING), { Keys(if (it >= 0) NORTH else Vector3f(), jump = it == 40) },
+            setOf(TraversalState.SWING), { Keys(if (it in 0..39) NORTH else Vector3f(), jump = it == 40) },
         ),
         JUMP_BACK(
             LEDGE_LOW, LEDGE_HIGH, null, Vector3f(0f, 0f, 0.6f), setOf(TraversalState.DROP, TraversalState.JUMP_BACK),

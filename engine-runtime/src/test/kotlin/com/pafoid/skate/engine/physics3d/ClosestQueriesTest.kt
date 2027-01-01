@@ -12,6 +12,7 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.math.cos
 import kotlin.math.sin
@@ -57,6 +58,29 @@ class ClosestQueriesTest {
         assertEquals(listOf("Excluded", "Layer 2", "Target", "Behind"), all)
         assertSame(otherLayer, physics.raycast(from, to, layerMask = 2).orFail().gameObject)
         assertNull(physics.raycast(from, Vector3f(1f, 0f, 0f)), "a ray that ends before the first box")
+    }
+
+    @Test
+    fun raycast_ShortOntoAWideThinFloor_HardlyEverMissesIt() {
+        val floors = listOf(Vector3f(45f, 0.25f, 3f), Vector3f(45f, 0.25f, 135f), Vector3f(1.3f, 0.25f, 9f))
+        val missed = floors.associateWith { half ->
+            val middle = Vector3f(-61f, -half.y, -245f)
+            val floor = GameObject("Floor").apply {
+                addComponent(Transform(Vector3f(middle)))
+                addComponent(RigidBody3D(0f))
+                addComponent(BoxCollider3D(Vector3f(half)))
+            }
+            physics.add(floor)
+            physics.step(1f / 60f)
+            val count = (0 until 2000).count { i ->
+                val x = middle.x + half.x * 0.9f * sin(i * 0.37f)
+                val z = middle.z + half.z * 0.9f * cos(i * 0.23f)
+                physics.raycast(Vector3f(x, 0.1f, z), Vector3f(x, -0.3f, z)) == null
+            }
+            physics.remove(floor)
+            count
+        }
+        assertTrue(missed.values.all { it <= 2 }, "of 2000 rays each: $missed")
     }
 
     @Test

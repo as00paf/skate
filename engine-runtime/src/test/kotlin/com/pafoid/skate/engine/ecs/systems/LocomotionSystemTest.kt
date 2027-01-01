@@ -15,6 +15,7 @@ import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.ScenePhysicsComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.events.NoiseEvent
+import com.pafoid.skate.engine.events.Teleported
 import com.pafoid.skate.engine.gameplay.LocomotionState
 import com.pafoid.skate.engine.gameplay.ground.GroundInfo
 import com.pafoid.skate.engine.gameplay.skate.player.skater
@@ -269,6 +270,25 @@ class LocomotionSystemTest {
         ground.ground = GroundInfo(found = false)
         repeat(20) { chain.update(dt) }
         assertEquals(LocomotionState.AIR, locomotion.state, "no ground near")
+    }
+
+    @Test
+    fun Teleported_StandsStillAtOnce() {
+        val events = EventSystem()
+        val (go, _) = character()
+        val system = LocomotionSystem(cameras, null, events).also { it.init(scene) }
+        val locomotion = go.requireComponent<LocomotionComponent>()
+        val stick = go.requireComponent<InputStateComponent>().moveDirection.set(0f, 1f)
+        repeat(30) {
+            system.update(dt)
+            go.getComponent<MotionIntent>()?.pending = false
+        }
+        assertTrue(locomotion.speed > 1f)
+        stick.zero()
+        events.publish(Teleported(go))
+        system.update(dt)
+        assertEquals(0f, locomotion.speed)
+        assertEquals(LocomotionState.IDLE, locomotion.state)
     }
 
     @Test

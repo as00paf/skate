@@ -89,7 +89,7 @@ internal fun TraversalStep.swinging(
     val hold = c.barHold ?: return finish(c, body, null, null)
     val t = c.overheadTuning
     return when {
-        input.jumpPressed -> finish(c, body, c.placedFeet, OverheadPlanner.release(hold, t))
+        input.jumpPressed -> finish(c, body, c.placedFeet, SwingRelease.velocity(hold, t))
         input.dropPressed -> finish(c, body, c.placedFeet, hold.swingVelocity(t.handReach))
         else -> {
             OverheadPlanner.swing(hold, input.move.dot(hold.along), t, dt)

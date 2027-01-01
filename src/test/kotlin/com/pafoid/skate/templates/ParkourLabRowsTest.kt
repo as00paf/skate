@@ -57,6 +57,10 @@ class ParkourLabRows4To6Test : ParkourLabRows(4..6)
 
 class ParkourLabHoldsOnJoltTest : ParkourLabRows(5..6, PhysicsBackend.JOLT, endsElsewhere = setOf("6.16"))
 
+class ParkourLabOverheadOnJoltTest : ParkourLabRows(7..7, PhysicsBackend.JOLT)
+
+class ParkourLabMovingOnJoltTest : ParkourLabRows(12..12, PhysicsBackend.JOLT)
+
 class ParkourLabRows7To9Test : ParkourLabRows(7..9)
 
 class ParkourLabRowsFrom10Test : ParkourLabRows(10..ParkourLab.ROWS.size)

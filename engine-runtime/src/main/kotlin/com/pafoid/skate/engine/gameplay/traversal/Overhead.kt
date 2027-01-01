@@ -31,6 +31,12 @@ data class OverheadTuning(
     /** Added along the release velocity when jumping off a swing. */
     @field:Range(min = 0.0) var releaseBoost: Float = 1.5f,
     @field:Range(min = 0.0) var releaseUp: Float = 2.5f,
+    /** A good swing let go in front of the bar lands at least this far from it, without the stick. */
+    @field:Range(min = 0.0) var releaseNear: Float = 5f,
+    /** However hard the swing, it lands nearer than this. */
+    @field:Range(min = 0.0) var releaseFar: Float = 7f,
+    /** Degrees: the steepest he flies off. */
+    @field:Range(min = 0.0, max = 80.0) var releaseMaxRise: Float = 35f,
 )
 
 /**
@@ -121,15 +127,7 @@ object OverheadPlanner {
         }
     }
 
-    /** Leaving the swing with its velocity, boosted along it and up. */
-    fun release(hold: BarHold, t: OverheadTuning): Vector3f {
-        val v = hold.swingVelocity(t.handReach)
-        val flat = Vector3f(v.x, 0f, v.z)
-        if (flat.lengthSquared() > 1e-6f) v.fma(t.releaseBoost, flat.normalize())
-        return v.add(0f, t.releaseUp, 0f)
-    }
-
-    private fun overheadOf(go: GameObject?): ClimbKind? =
+    internal fun overheadOf(go: GameObject?): ClimbKind? =
         go?.getComponent<ClimbableComponent>()?.takeIf { it.enabled && it.kind in OVERHEAD }?.kind
 
     private val OVERHEAD = setOf(ClimbKind.BARS, ClimbKind.SWING)
