@@ -26,6 +26,7 @@ import com.pafoid.skate.engine.gameplay.ai.AiDebugDraw
 import com.pafoid.skate.engine.gameplay.ai.AiFlee
 import com.pafoid.skate.engine.gameplay.ai.AiPatrol
 import com.pafoid.skate.engine.gameplay.ai.AiPerception
+import com.pafoid.skate.engine.gameplay.ai.AiPerception.Sight
 import com.pafoid.skate.engine.gameplay.ai.AiSenses
 import com.pafoid.skate.engine.gameplay.ai.AiState
 import com.pafoid.skate.engine.gameplay.ai.AiStep
@@ -48,8 +49,9 @@ import kotlin.reflect.KClass
 
 /**
  * Sight checks are spread over the frames so the AIs do not all cast rays on one frame. A hit from an attacker it does
- * not see makes that attacker its target at once. Smoke hides what is behind or in it, and a blinded AI
- * ([AiComponent.blind]) sees nothing and stands still.
+ * not see makes that attacker its target at once. It sees past its allies, but shoots
+ * only when none is in the way. Smoke hides what is behind or in it, and a blinded AI ([AiComponent.blind]) sees
+ * nothing and stands still.
  *
  * It also drives the humanoid controller's combat parameters ([CombatAnimation]) on a character that animates: the aim
  * while a ranged attack aims, a fire or melee trigger per attack, a hit trigger per hit, and the death state when there
@@ -154,7 +156,7 @@ class AiSystem(
             brain.hasNoise = true
         }
 
-        val attack = target?.let { attackFor(go, position, it) }
+        val attack = target?.let { attackFor(go, position, it, brain.clearShot) }
         senses.targetSeen = ai.seesTarget
         senses.lostFor = brain.lostFor
         senses.inAttackRange = ai.seesTarget && attack != null
@@ -198,27 +200,33 @@ class AiSystem(
     private fun look(go: GameObject, ai: AiComponent, tuning: AiProfile, position: Vector3f) {
         val q = queries() ?: return
         val eye = Vector3f(position).add(0f, tuning.eyeHeight, 0f)
-        val yaw = yawOf(go)
-        val own = CharacterBodies.of(go)
-        fun sees(other: GameObject): Boolean {
+        val viewer = AiPerception.Viewer(eye, yawOf(go), tuning, CharacterBodies.of(go), go)
+        fun sightOf(other: GameObject): Sight {
             val feet = CharacterBodies.positionOf(other)
             val chest = chestOf(other, feet)
             val head = headOf(other, feet)
-            return !smokeHides(eye, chest, head) && AiPerception.sees(q, eye, yaw, tuning, other, chest, head, own)
+            if (smokeHides(eye, chest, head)) return Sight.HIDDEN
+            return AiPerception.sight(q, viewer, other, chest, head)
         }
         val current = ai.target
-        if (current != null && sees(current)) {
+        val ofCurrent = current?.let(::sightOf) ?: Sight.HIDDEN
+        if (current != null && ofCurrent != Sight.HIDDEN) {
             ai.seesTarget = true
+            ai.brain.clearShot = ofCurrent == Sight.CLEAR
             remember(ai, current)
             return
         }
         var best: GameObject? = null
         var bestDistance = Float.MAX_VALUE
+        var bestSight = Sight.HIDDEN
         living.forEach { other ->
             if (other === current || !isEnemy(go, other)) return@forEach
             val d = CharacterBodies.positionOf(other).distanceSquared(position)
-            if (d < bestDistance && d <= tuning.sightRange * tuning.sightRange && sees(other)) {
+            if (d >= bestDistance || d > tuning.sightRange * tuning.sightRange) return@forEach
+            val sight = sightOf(other)
+            if (sight != Sight.HIDDEN) {
                 best = other
+                bestSight = sight
                 bestDistance = d
             }
         }
@@ -226,6 +234,7 @@ class AiSystem(
         ai.seesTarget = seen != null
         if (seen != null) {
             ai.target = seen
+            ai.brain.clearShot = bestSight == Sight.CLEAR
             remember(ai, seen)
             events.publish(AiTargetSpotted(go, seen))
         }
@@ -426,11 +435,13 @@ class AiSystem(
     private fun routePoints(route: GameObject?): List<Vector3f> =
         route?.children?.mapNotNull { it.getComponent<Transform>()?.worldMatrix?.getTranslation(Vector3f()) }.orEmpty()
 
-    private fun attackFor(go: GameObject, position: Vector3f, target: GameObject): Pair<GameObject, AttackComponent>? {
+    private fun attackFor(go: GameObject, position: Vector3f, target: GameObject, clearShot: Boolean): Pair<GameObject, AttackComponent>? {
         val distance = flat(position, CharacterBodies.positionOf(target))
         var best: Pair<GameObject, AttackComponent>? = null
+        fun usable(a: AttackComponent) = a.enabled && distance <= a.range &&
+            (a.kind == AttackKind.MELEE || (a.kind == AttackKind.RANGED && clearShot))
         fun visit(owner: GameObject) {
-            owner.getComponent<AttackComponent>()?.takeIf { it.enabled && it.kind != AttackKind.AREA && distance <= it.range }?.let { a ->
+            owner.getComponent<AttackComponent>()?.takeIf(::usable)?.let { a ->
                 val chosen = best
                 val melee = a.kind == AttackKind.MELEE
                 if (chosen == null || (melee && chosen.second.kind != AttackKind.MELEE)) best = owner to a
