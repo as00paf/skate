@@ -99,14 +99,13 @@ object EngineDefaults {
         const val RIGHT_TURN_90 = "engine:Animations/right turn 90.fbx"
         const val RIGHT_STRAFE = "engine:Animations/right strafe.fbx"
         const val RIGHT_STRAFE_WALKING = "engine:Animations/right strafe walking.fbx"
-        const val SKATE_RIDING = "engine:Animations/skate riding.fbx"
 
         /** Also in the jar as `/configs/skater.controller.json`. */
         const val SKATER_CONTROLLER = "engine:Animations/skater.controller.json"
 
         val ALL = listOf(
             IDLE_0, IDLE_1, IDLE_PHONE, JUMP, FALLING, FALLING_IDLE, LANDING, WALKING, RUNNING, LEFT_TURN, LEFT_TURN_90,
-            LEFT_STRAFE, LEFT_STRAFE_WALKING, RIGHT_TURN, RIGHT_TURN_90, RIGHT_STRAFE, RIGHT_STRAFE_WALKING, SKATE_RIDING,
+            LEFT_STRAFE, LEFT_STRAFE_WALKING, RIGHT_TURN, RIGHT_TURN_90, RIGHT_STRAFE, RIGHT_STRAFE_WALKING,
         )
 
         val CONTROLLERS = listOf(SKATER_CONTROLLER)

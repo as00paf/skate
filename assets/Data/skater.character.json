@@ -135,6 +135,8 @@
     "animations": {
         "IDLE": "ride_idle",
         "PUSH": "push",
+        "PUSH_MONGO": "push_mongo",
+        "BRAKE": "brake",
         "RIDE": "ride",
         "AIR": "ollie",
         "GRIND": "grind",
@@ -146,6 +148,7 @@
     "blendTimes": {
         "ride_idle": 0.2,
         "push": 0.2,
+        "push_mongo": 0.2,
         "ride": 0.2,
         "ollie": 0.05,
         "skate_crouch": 0.1,

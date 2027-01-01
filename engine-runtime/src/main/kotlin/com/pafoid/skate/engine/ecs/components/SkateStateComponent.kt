@@ -113,6 +113,13 @@ class SkateStateComponent(
     /** The AIR state was entered with an ollie this frame. */
     @Transient var ollie: Boolean = false
     @Transient val move: Vector2f = Vector2f()
+
+    /** How far he leans into a turn: 1 = fully over his toes, -1 = over his heels. */
+    @Transient var carve: Float = 0f
+
+    /** Half way from the steering to [carve], so that a lean starts and ends softly. */
+    @Transient var carveLead: Float = 0f
+
     @Transient var requestedTrick: TrickType? = null
 
     /** What was asked with the pop: its clip plays through the jump. */
@@ -193,6 +200,8 @@ class SkateStateComponent(
         manualAngle = 0f
         ollie = false
         move.zero()
+        carve = 0f
+        carveLead = 0f
         requestedTrick = null
         popTrick = null
         popMarks = emptyList()
@@ -212,15 +221,17 @@ class SkateStateComponent(
         const val P_LAND_IMPACT = "landImpact"
         const val P_MANUAL_BALANCE = "manualBalance"
         const val P_TURN = "turn"
+        const val P_CARVE = "carve"
 
         /** A bool: riding states with this as `mirrorBy` play mirrored for a goofy rider. */
         const val P_GOOFY = "goofy"
 
         /**
-         * Units: `speed`, `verticalSpeed` (+ up) and `landImpact` in m/s, `airTime` in s, `manualBalance` and `turn` -1..1.
+         * Units: `speed`, `verticalSpeed` (+ up) and `landImpact` in m/s, `airTime` in s, `manualBalance`, `turn` and
+         * `carve` (+ toe side) -1..1.
          */
         val ANIMATION_PARAMETERS: List<ParameterDef> =
-            listOf(P_SPEED, P_VERTICAL_SPEED, P_AIR_TIME, P_LAND_IMPACT, P_MANUAL_BALANCE, P_TURN)
+            listOf(P_SPEED, P_VERTICAL_SPEED, P_AIR_TIME, P_LAND_IMPACT, P_MANUAL_BALANCE, P_TURN, P_CARVE)
                 .map { ParameterDef(it, ParameterType.FLOAT) }
 
         /** Copies: editing the component leaves [config] alone. */
