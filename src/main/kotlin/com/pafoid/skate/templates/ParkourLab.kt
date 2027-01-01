@@ -102,6 +102,7 @@ internal class LabStation(
     val pools: List<LabPool> = emptyList(),
     val labels: List<LabLabel> = emptyList(),
     val width: Float = ParkourLab.SPACING,
+    val textHeight: Float = 0f,
 ) {
     val holes: List<LabBlock> get() = pits + pools.map { it.hole }
 }
@@ -121,7 +122,7 @@ internal object ParkourLab {
     const val ROW_DEPTH = 20f
     const val SPACING = 5f
     const val RIGHT = -16f
-    const val LEFT = -96f
+    const val LEFT = -106f
     const val PIT = 3f
 
     private const val FIRST_FACE = -9f

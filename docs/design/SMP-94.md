@@ -1,10 +1,10 @@
 # SMP-94: Parkour, a course that tests every interaction with the environment
 
-Status: approved. Everything but the look is built (12 rows, 158 stations, two lines, the yard); the limits below are
+Status: approved. Everything but the look is built (12 rows, 167 stations, two lines, the yard); the limits below are
 played, on Bullet.
 
 **Proposal: keep today's course as it is and build a test area on its left, in the same scene: 12 rows, one per kind
-of move, 158 stations, plus two free lines and an open yard.** Any station is a few key presses away. Every block
+of move, 167 stations, plus two free lines and an open yard.** Any station is a few key presses away. Every block
 carries its move and size: green inside the limit, orange at it, red past it. Today's course has one comfortable size per
 move, and nothing at a limit, at an angle, at a corner, on a slope or moving.
 
@@ -19,8 +19,8 @@ measured in step 1, with a bar or wall moved a little between runs. **Bold** is 
 | 2 Slopes, feet | Foot IK, slide off | Walks up to 50°. Feet reach 0.4 up or down, hips drop 0.1, foot tilts 35° | None | Ramps 15, 35, 50, **55°**; across a 20° and a 35° slope; one foot on a block of 0.1, 0.2, 0.4, **0.5**; rubble; stop, turn and walk on each |
 | 3 Vault | VAULT | Height over 0.45 to 1.2, depth 1.0, within 45°, on its own from 4 m/s, else jump 0.56 to 1.04 before it; needs 1.5 to 2 of floor behind*. Past 45° he slides along the box and past it | 1.0 by 0.4 | Heights 0.5, 0.8, 1.15, **1.3**; depths 0.1, 1.0, **1.2**; turned 30, 45, **55°**; a beam above; a pit behind; floor 1 lower behind; two boxes **1.5**, 2 and 3 apart |
 | 4 Walls | GRAB, CLIMB_UP, WALL_RUN | Grab over 1.2 to 2.2 from 0.52 away; after a jump up to 3.15*. WALL_RUN 1.4 to 2.2, from 4 m/s, jump 1.8 to 3.2 before it*, nearer he grabs. Top needs 1.75 of headroom. A top rising 10° leaves him hanging*, 40° cannot be held | 2.0 twice, 1.8 | Heights 1.3, 1.45, 2.2, 2.3, 3.1, **3.3**; turned 30, 45, **55°**; 0.1 thin; top falling 20, rising **10** and **40°**; headroom 1.8 and **1.6** |
-| 5 Edges | HANG, SHIMMY, DROP | Edge at least 0.5 wide, level within 0.05; stops at its end; 0.8 m/s | 2.0 wall, roof open on the right | Widths **0.4**, 0.5, 1.0; roof open on the left; outer and inner corner; 0.04 and **0.10** level change; a break of 0.5; edge falling 10°; a second ledge 1.8 above |
-| 6 Climbing | WALL_CLIMB, LADDER, POLE | Found within 0.8 and 60°; wall leans up to 17°, but he climbs straight up: at 5° he sticks at the top, at 15° after 0.2*. 0.57, 0.60 and 0.92 m/s up; pole slide 6 m/s | 3.2 wall, 3.0 ladder, 6.0 pole | Walls 3 and 6, leaning **5** and **15°**, roof over the top; ladders 3 and 6, met at 45, 60, **70°**, met from the top; poles 0.05, 0.15 and 0.5 thick; pole to a ledge 1.5 and 3 away |
+| 5 Edges | HANG, SHIMMY, DROP | Edge at least 0.5 wide, level within 0.05; stops at its end; 0.8 m/s | 2.0 wall, roof open on the right | Widths **0.4**, 0.5, 1.0; roof open on the left; outer and inner corner; 0.04 and **0.10** level change; a break of 0.5; edge falling 10°; a second ledge 1.8 above; jump back off a ledge, wall and ladder to **2** and **3** behind; get down from **2.2** and **3** |
+| 6 Climbing | WALL_CLIMB, LADDER, POLE | Found within 0.8 and 60°; wall leans up to 17°, but he climbs straight up: at 5° he sticks at the top, at 15° after 0.2*. 0.57, 0.60 and 0.92 m/s up; pole slide 6 m/s | 3.2 wall, 3.0 ladder, 6.0 pole | Walls 3 and 6, leaning **5** and **15°**, roof over the top; ladders 3 and 6, met at 45, 60, **70°**, met from the top; poles 0.05, 0.15 and 0.5 thick; pole to a ledge 1.5 and 3 away; a wall 4 wide, climbed **sideways**; pole to a **deck** 1 ahead |
 | 7 Overhead | BARS, SWING | Hands at 2.1, catch 0.6 around them, so an underside up to 3.6 with a jump*; bars 2.4 m/s; a break of 0.2 already stops him*; swing up to 97°, nothing is caught for 0.5 s after letting go | Bars 2.4, swing 2.6 over 5 | Bars at 2.2, 2.7, 3.6, **3.8**; a 90° bend; a 10° slope; breaks of **0.2** and **0.5**; swing over 5, 7, 9; two swings 4 and 6 apart; swing to a ledge |
 | 8 Low | SLIDE, CROUCH, CRAWL | Body 1.1 when down, 1.82 standing; crawls under 1.3. Slide from 4.5 m/s, 1.2 s, 7.9 long* | Slide 1.4, crawl 1.2 | Openings **1.05**, 1.15, 1.25, 1.35, 1.75, 1.85; slide tunnels 1, 4, 7, **9** long; slide at 30°, down a slope, off an edge; a bend while crawling; standing up under a roof |
 | 9 Jumps | Jump, air grab, ROLL, hard landing | 1.0 high. Gap 2.2 walking, 7.75 running*; past that he falls and catches the far edge, up to 3 walking and 9 running*. Fall of 2.5 or more: roll when moving, else hard | None on their own | Gaps walking 2.0, 2.5 (caught); running 5, 7, 7.5 and 9 (caught), **11**; onto a block 0.5 and 1.0 higher; falls of 2.3, 2.6, 5, moving and standing; landing on a slope |
@@ -36,7 +36,7 @@ The start is at the bottom and running is upward (-Z). Today's course is untouch
 test falls off it.
 
 ```
- x -150              -100  -96                              -16   -10    10
+ x -160              -110 -106                              -16   -10    10
      +--------------------+ +-------------------------------+     +------+  z -248
      |                    | | 12 Moving                     |     | Goal |
      |  YARD  50 x 80     | | 11 Water                      |     |      |
@@ -51,9 +51,9 @@ test falls off it.
               |each       | |  2 Slopes, feet               |     |      |
               |     |     | |  1 Steps                      +--6--+      |
               +-----+-----+ +-------------------------------+bridge Start|  z 0
-            x -120  -110  -100
+            x -130  -120  -110
 
- One row: 80 wide, 20 deep, up to 16 stations 5 apart (water: basins 8 to 16 wide)
+ One row: 90 wide, 20 deep, up to 18 stations 5 apart (water: basins 8 to 16 wide)
 
   pad and label    o     o     o     o      facing the block
                    5 to 8 of run-up (full speed takes 1)
@@ -118,6 +118,9 @@ Found by reading the code, not by playing. The stations are built all the same, 
 - ANI-92: no shimmy round a corner, no hop to a ledge above or beside, no jump back off a ledge, wall or
   ladder, no sideways climbing, no way down onto a ledge or ladder from the top, no step off the top of a pole or the end
   of the bars (rows 5, 6, 7).
+- SMP-97: 5.12 to 5.18, 6.17 and 6.18 are ANI-92's moves that had no station. They expect today's result too.
+- On Jolt these end elsewhere than their labels say (found in SMP-97, the first time all rows were played on it): 2.3, 2.6,
+  3.14, 4.11, 6.16, 7.13, 8.6, 10.6, 11.4, 11.10 and 11.11. A project uses Bullet unless it chooses Jolt.
 - ANI-93: foot IK reads the speed only from a `RigidBody3D`, and the Runner has a `CharacterBody3D`. The speed is
   always 0, so foot IK never fades out when he runs (rows 1 and 2).
 - SCR-93: scripts cannot read the traversal, posture and swim states, nor why a move was refused. With that, the HUD
@@ -134,9 +137,9 @@ station: he ended over the block, on it or, past the limit, in front of it and a
 expect today's result, so a fix shows as a changed check. The lines have no scenario
 file: its presses are at fixed frames, so any faster or slower move would break the rest of the line, and ANI-90 will
 change most of them. `ParkourLinesTest` presses by place instead, and checks the order of the moves, the end and the
-time; it also does every move once in the yard. Today's stations keep their tests. The 12 files are about 49,000 frames,
+time; it also does every move once in the yard. Today's stations keep their tests. The 12 files are about 52,000 frames,
 and CI plays every station: `ParkourLabRowsTest.kt` has four classes, rows 1 to 3, 4 to 6, 7 to 9 and 10 to 12, which CI's
-shards share. Together in one run they took 14 to 44 s each (31 December 2026); the first ones also compile the scripts.
+shards share. `ParkourLabHoldsOnJoltTest` plays rows 5 and 6 on Jolt too; of these only 6.16 ends elsewhere. Together in one run they took 14 to 44 s each (31 December 2026); the first ones also compile the scripts.
 
 ## 7. Build order
 
