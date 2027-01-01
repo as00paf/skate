@@ -106,6 +106,52 @@ class SkateClipBalanceTest {
             watch.assertSmooth()
         }
 
+    @ParameterizedTest
+    @CsvSource(
+        "REGULAR, LEDGE, 0.4, 0, grind", "REGULAR, LEDGE, 0.55, 80, boardslide", "GOOFY, LEDGE, 0, 80, boardslide_back",
+        "REGULAR, HANDRAIL, 0, 0, grind", "REGULAR, HANDRAIL, 0.05, 80, boardslide",
+        "REGULAR, HANDRAIL, 0, -80, boardslide_back", "GOOFY, HANDRAIL, 0, -80, boardslide",
+        "REGULAR, HANDRAIL, 0, 180, grind", "REGULAR, HANDRAIL, 0, 100, boardslide",
+    )
+    fun aGrind_HoldsToTheEnd(stance: PreferredStance, type: PrefabType, x: Float, yaw: Float, clip: String) =
+        SkateClipStage(stance, 0f, obstacles = { prefabs ->
+            when (type) {
+                PrefabType.LEDGE -> (0 until RAILS).map { prefabs.spawn(type, Vector3f(0f, 0f, it.toFloat())) }
+                else -> listOf(
+                    prefabs.spawn(type, Vector3f(0f, 0f, 2f)),
+                    prefabs.spawn(PrefabType.STAIRS_5, Vector3f(1.05f, 0f, 2f)),
+                )
+            }
+        }).use { stage ->
+            val ledge = type == PrefabType.LEDGE
+            val from = if (ledge) Vector3f(x, 0.95f, -0.7f) else Vector3f(x, 2f, 0.7f)
+            val end = if (ledge) 3.5f else 3.2f
+            stage.skate.fakie = yaw > 90f
+            stage.drop(from, Vector3f(0f, 0f, 3.2f), yaw)
+            stage.skate.state = SkateState.AIR
+            val watch = Watch(stage)
+            val states = mutableListOf<SkateState>()
+            var falling = 0f
+            var played: String? = null
+            repeat(130) {
+                watch.step(SkateIntent.NONE)
+                val state = stage.skate.state
+                val before = states.lastOrNull()
+                if (state != states.lastOrNull()) states += state
+                if (state == SkateState.GRIND) played = stage.animator.stateMachine?.currentState
+                val speed = stage.body.linearVelocity.y
+                if (state == SkateState.AIR && SkateState.GRIND in states) {
+                    if (states.last() != before) assertTrue(stage.onBoard(Vector3f()).z > end - 0.1f, "off early")
+                    assertTrue(speed - falling in -1f..0f, "his fall goes from $falling to $speed m/s in a frame")
+                }
+                falling = if (state == SkateState.AIR || state == SkateState.GRIND) speed else 0f
+            }
+            assertEquals(listOf(SkateState.AIR, SkateState.GRIND, SkateState.AIR, SkateState.RIDE), states)
+            assertEquals(clip, played)
+            assertEquals(yaw > 90f, stage.skate.fakie)
+            watch.assertSmooth()
+        }
+
     private fun asked(lean: Float) = SkateIntent(move = Vector2f(0f, lean))
 
     private companion object {

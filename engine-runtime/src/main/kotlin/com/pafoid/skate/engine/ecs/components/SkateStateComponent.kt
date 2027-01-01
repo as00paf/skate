@@ -128,6 +128,9 @@ class SkateStateComponent(
     /** A boardslide that goes the way his back looks. */
     @Transient var slidesBackFirst: Boolean = false
 
+    /** Metres he sits lower for the board to lie on a rail. */
+    @Transient var railSink: Float = 0f
+
     @Transient var manualType: ManualType = ManualType.MANUAL
     /** Degrees; 0 = perfectly balanced. */
     @Transient var manualAngle: Float = 0f
@@ -170,6 +173,11 @@ class SkateStateComponent(
 
     /** Counts a backward (fakie) landing as straight: 0..90 degrees. */
     val straightErrorDeg: Float get() = minOf(landingErrorDeg, 180f - landingErrorDeg)
+
+    /** In the air off the end of a boardslide, without a pop. */
+    val leavesSliding: Boolean
+        get() = state == SkateState.AIR && !ollie &&
+            previousState == SkateState.GRIND && grindType == GrindType.BOARDSLIDE
 
     /** As for a boardslide. */
     val acrossTravel: Boolean
@@ -228,6 +236,9 @@ class SkateStateComponent(
         spinning = false
         spinWithTrick = true
         grindType = GrindType.FIFTY_FIFTY
+        grindYaw = Float.NaN
+        slidesBackFirst = false
+        railSink = 0f
         manualType = ManualType.MANUAL
         manualAngle = 0f
         ollie = false

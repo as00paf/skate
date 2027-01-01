@@ -108,6 +108,9 @@ bottom of the trucks on the rail, in a boardslide the bottom of the deck.
 A boardslide has two clips: `BOARDSLIDE` when his chest faces the way he goes, and `BOARDSLIDE_BACK` when his back does. A key
 without a clip in `animations` plays the one of `GRIND` or `MANUAL`.
 
+On a ledge wider than the board he keeps the way he came. Off the end of a boardslide the board turns straight by itself before
+he lands; when he pops off it, turning is up to the player.
+
 ### Getting on and off (ANI-104)
 
 The marks of a `THROW_DOWN` clip that has the track `Mount`:

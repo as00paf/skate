@@ -240,7 +240,8 @@ class SkateStep {
                 val rate = if (s.spinning) s.tricks.spinTurnRate else s.air.airTurnRate
                 val turn = -s.move.x * rate * dt
                 if (s.trick != null) s.spinTurn += turn
-                CharacterMotion(state.name, targetYaw = input.yaw + turn, snapYaw = true, impulse = impulse, animation = clip)
+                val yaw = input.yaw + turn + straightened(s, input, travelOffset, dt)
+                CharacterMotion(state.name, targetYaw = yaw, snapYaw = true, impulse = impulse, animation = clip)
             }
             SkateState.THROW_DOWN -> {
                 val travel = input.velocityYaw.takeIf { it.isFinite() } ?: input.yaw
@@ -264,9 +265,15 @@ class SkateStep {
         }
     }
 
+    /** Off the end of a boardslide the board turns back along his way; popped off it, turning is up to him. */
+    private fun straightened(s: SkateStateComponent, input: CharacterInput, travelOffset: Float, dt: Float): Float {
+        if (!s.leavesSliding || input.velocityYaw.isNaN()) return 0f
+        return MotionMath.wrapAngle(input.velocityYaw - travelOffset - input.yaw) * (RAIL_SQUARE * dt).coerceAtMost(1f)
+    }
+
     /**
      * Going [travel], he comes over the middle of the rail and follows it, and the board turns along it, or across it
-     * in a boardslide.
+     * in a boardslide. On a ledge wide enough to stand on he keeps the way he came.
      */
     private fun grind(s: SkateStateComponent, input: CharacterInput, travel: Float, dt: Float): CharacterMotion {
         val slides = s.grindType == GrindType.BOARDSLIDE
@@ -275,7 +282,7 @@ class SkateStep {
             val toLeft = sin(travel - input.yaw) > 0f
             s.slidesBackFirst = slides && toLeft != (s.preferredStance == PreferredStance.GOOFY)
         }
-        s.grindYaw = MotionMath.smoothAngle(s.grindYaw, travel, RAIL_TURN, dt)
+        if (input.grindEdge?.narrow != false) s.grindYaw = MotionMath.smoothAngle(s.grindYaw, travel, RAIL_TURN, dt)
         val along = MotionMath.directionOfYaw(s.grindYaw)
         val aside = Vector3f(input.grindEdge?.aside ?: Vector3f()).let { it.fma(-it.dot(along), along) }.mul(RAIL_PULL)
         if (aside.length() > MOST_PULL) aside.normalize(MOST_PULL)

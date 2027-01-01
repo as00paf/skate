@@ -36,7 +36,7 @@ class SkateFacing {
      * boardslide look that way themselves, and off one that went back first he keeps looking over his shoulder.
      */
     private fun turnedAway(s: SkateStateComponent, input: CharacterInput): Float {
-        val slides = s.state == SkateState.GRIND && s.grindType == GrindType.BOARDSLIDE ||
+        val slides = s.leavesSliding || s.state == SkateState.GRIND && s.grindType == GrindType.BOARDSLIDE ||
             s.slidesBackFirst && s.state == SkateState.AIR && s.previousState == SkateState.GRIND && !s.spinning
         val offTheGround = s.state == SkateState.AIR || s.state == SkateState.GRIND
         if (slides || !offTheGround || input.velocityYaw.isNaN()) return if (s.fakie) PI.toFloat() else 0f
