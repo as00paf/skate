@@ -16,8 +16,9 @@ One landing (in the background, its output in runs/<id>/log):
   4. merges the commits, one merge commit each; refuses a conflict, except in GENERATED docs, which their tests rewrite.
      A commit that a later one of the group contains gets no merge of its own. Refuses one that changes the task tracker
      or puts files back to what they were before a recent landing (undone, TLG-198), unless --undo names that landing
-  5. build.sh land, one job: compiles every main and test class, runs the guards and the test classes the change affects
-     (affected_tests), at most MAX_TESTS files per commit, without the slowest (times.json). Only a change to them adds a compile of :android or of the
+  5. build.sh land, one job: compiles every main and test class, runs the guards, the quick tests of generated files and
+     string tables (QUICK) and the test classes the change affects (affected_tests), at most BUDGET_S seconds of them per
+     commit and module, without the slowest (times.json). Only a change to them adds a compile of :android or of the
      online service
   6. moves landing, unless the stop was set meanwhile. When a shared check is red, each commit is checked again alone,
      so a red one is named and the others land
@@ -34,6 +35,7 @@ from __future__ import annotations
 
 import contextlib
 import fcntl
+import fnmatch
 import hashlib
 import io
 import json
@@ -67,12 +69,15 @@ exit: 0 landed, 1 not landed: a conflict, undone work or a red check (your commi
       70 the build host or land.sh failed (not your code), 75 still running"""
 
 EXIT_OK, EXIT_RED, EXIT_USAGE, EXIT_STOPPED, EXIT_DOWN, EXIT_INFRA, EXIT_RUNNING = 0, 1, 2, 3, 69, 70, 75
+EXIT_JOLT = builder.EXIT_JOLT  # of build.sh: only tests that met Windows' block of joltjni.dll failed (TLG-205)
 BRANCH, MASTER = "landing", "master"
 REF = f"refs/heads/{BRANCH}"
 SELF_ENV = "SKATE_LAND_TOOLS"  # set once landing's own copy of the tools runs
 KEEP_S = 7 * 24 * 3600
-MAX_TESTS = 40   # test files per commit (twice that for a shared check): the rest is CI's
-TESTS_CHARS = 5500  # of all class names together: Windows caps a command line at 8191
+BUDGET_S = 180   # seconds of test time, by times.json, per commit (twice that for a shared check) in each module, which runs
+                 # its tests one after another, beside the other modules': the rest is CI's
+UNKNOWN_S = 2    # of a test class that times.json does not hold
+TESTS_CHARS = 6800  # of all --tests options together: Windows caps a command line at 8191
 SLOW_S = 60      # a test class that took longer last time runs only when it changed or is <changed name>Test
 COMMON_NAME = 8  # a name more test classes than this mention says nothing: only the tests named after it count
 PLAYED = 20      # when more tests than this mention a template, a change of its script runs only those of the package templates
@@ -87,26 +92,26 @@ GENERATED = {
     "docs/ai-kit/": ("com.pafoid.skate.templates.AiKitSyncTest", True),
     "docs/scripting-api.md": ("com.pafoid.skate.engine.scripting.ScriptingApiDocTest", False),
 }
-# What the GENERATED docs are made from (TLG-188): (path, what a changed line must hold or empty for any change, the docs).
-# generated_from adds the component classes and the enums whose values the operations list.
-CLI_DOC, MCP_DOC, KIT_DOC, SCRIPT_DOC = GENERATED
-OPERATION_DOCS = (CLI_DOC, MCP_DOC, KIT_DOC)
-ENUM_VALUE = re.compile(r"^[+-](?:\s+[A-Z]\w*\s*(?:[(,;]|$)|.*\benum class )", re.M)
-OPERATIONS = "src/main/kotlin/com/pafoid/skate/editor/operations/"
-REGISTRY = "engine-runtime/src/main/kotlin/com/pafoid/skate/engine/ecs/components/ComponentRegistry.kt"
-SOURCES = [(re.compile(path), re.compile(rf"^[+-](?:{line})", re.M) if line else None, docs) for path, line, docs in (
-    (f"^{OPERATIONS}", "", OPERATION_DOCS),
-    (r"^tools/cli/src/main/.*/Cli(?:Docs|Arguments)\.kt$", "", (CLI_DOC,)),
-    (r"^tools/mcp/src/main/", "", (MCP_DOC,)),
-    (r"^src/main/.*/templates/AiKit\w*\.kt$", "", (MCP_DOC, KIT_DOC)),
-    (r"^src/main/resources/templates/ai/", "", (KIT_DOC,)),
-    (r"^src/main/.*/templates/(?:\w+Template|TemplateRegistry)\.kt$",
-     r"\s+\w+Template,|.*\bval (?:id|sceneNames|ID|\w*SCENE\w*)\b", (CLI_DOC, KIT_DOC)),
-    (r"^src/main/resources/editor/strings/(?!\w+_[a-z]{2}\.)\w+\.properties$",
-     r"(?:component|ui\.inspector|enum\.StepKind|template|lbl\.component_category)\.", (KIT_DOC,)),
-    (r"^engine-runtime/src/main/.*/(?:Component(?:Registry|Category)|TerrainSt(?:ep|amp)|NoiseSettings|SurfaceType)\.kt$", "", (KIT_DOC,)),
-    (r"^engine-runtime/src/main/.*/scripting/(?:api/|completion/(?:ApiIndex|GameplayFacadeDocs)\.kt$)", "", (KIT_DOC, SCRIPT_DOC)),
+# What no name in the code shows (TLG-203). Test sources are fnmatch patterns on their paths, where * also matches /.
+# Quick tests of generated files and tables: every landing that builds runs them, whatever changed
+QUICK = ("*/CliDocsTest.kt", "*/McpDocsTest.kt", "*/AiKitSyncTest.kt", "*/ScriptingApiDocTest.kt", "*/StringTablesTest.kt",
+         "*/SkatingDocTest.kt", "*/TemplateScenariosTest.kt")
+# (changed path, the tests that read or play it)
+READERS = [(re.compile(path), tests) for path, tests in (
+    (r"^assets/Animations/|/defaults/clips/", ("*/assets/defaults/clips/*Test.kt",)),
+    (r"^assets/Animations/Parkour/|/gameplay/traversal/|/defaults/clips/MixamoParkour|/templates/Parkour|^src/main/resources/templates/parkour/",
+     ("*/templates/Parkour*Test.kt",)),
+    (r"^assets/Animations/(?:Skate/|[^/]+$)|^assets/Data/[^/]+\.character\.json$|/gameplay/skate/",
+     ("*/engine/gameplay/skate/*Test.kt", "*/templates/MainScene*Test.kt", "*/templates/Skate*Test.kt")),
+    (r"^assets/Models/|/AppearanceSystem\.kt$|/gameplay/appearance/", ("*/Appearance*Test.kt", "*/JimboModelTest.kt")),
+    (r"^assets/Sounds/", ("*/DesktopDecodersTest.kt", "*/EngineSoundReferencesTest.kt")),
 )]
+# The Skate template's scenarios, and the changed paths after which they run, however long they take
+SCENARIOS = "*/SkateScenariosTest.kt"
+PLAYED_BY_SCENARIOS = re.compile(
+    r"^engine-runtime/src/main/.*/engine/(?:animation|gameplay|input|physics3d|ecs/(?:components|systems))/|/defaults/clips/|"
+    r"^assets/Animations/|^assets/Models/james\.glb$|^assets/Data/[^/]+\.character\.json$|/templates/SkateGameTemplate\.kt$|"
+    r"^src/main/resources/templates/skate/")
 CODE = re.compile(r"\.(?:kt|kts|java|gradle)$|^gradle/|^gradle\.properties$|^buildSrc/")
 ANDROID_READS = re.compile(r"^android/|\.gradle(?:\.kts)?$|^gradle/|^gradle\.properties$")
 ONLINE = "services/online/"
@@ -309,29 +314,23 @@ def generated_by(path: str) -> str:
     return next((g for g in GENERATED if path == g or (g.endswith("/") and path.startswith(g))), "")
 
 
-def generated_from(repo: Repo, tip: str, changed: list[str]) -> set[str]:
-    """The entries of GENERATED that what [changed] since [tip] on the landing worktree may have made stale."""
-    docs = {g for g in map(generated_by, changed) if g}
+def matching(paths, patterns) -> list[str]:
+    return sorted(p for p in paths if any(fnmatch.fnmatchcase(p, pattern) for pattern in patterns))
 
-    def touches(line: re.Pattern | None, files: list[str]) -> bool:
-        return bool(files) and (line is None or bool(line.search(
-            repo.git("diff", "-U0", "--no-renames", tip, "HEAD", "--", *files, at=repo.worktree))))
-    for path, line, made in SOURCES:
-        if not docs.issuperset(made) and touches(line, [p for p in changed if path.search(p)]):
-            docs.update(made)
-    texts = {p: (repo.worktree / p).read_text(encoding="utf-8", errors="replace") for p in changed
-             if "src/main/" in p and p.endswith(".kt") and (repo.worktree / p).is_file()}
-    enums = {p: set(re.findall(r"\benum class (\w+)", text)) for p, text in texts.items()}
-    if any(enums.values()) and not docs.issuperset(OPERATION_DOCS):
-        found = grep(repo, "-o", "-h", "-E", r"[A-Z][A-Za-z0-9]*\.entries|enumValues<[A-Za-z0-9]+", at=[OPERATIONS])
-        listed = {line.removesuffix(".entries").removeprefix("enumValues<") for line in found}
-        if touches(ENUM_VALUE, [p for p, names in enums.items() if names & listed]):
-            docs.update(OPERATION_DOCS)
-    if KIT_DOC not in docs and texts and (repo.worktree / REGISTRY).is_file():
-        components = set(re.findall(r"component<(\w+)>", (repo.worktree / REGISTRY).read_text(encoding="utf-8")))
-        if any(m.group(1) in components for text in texts.values() for m in DECLARATION.finditer(text)):
-            docs.add(KIT_DOC)
-    return docs
+
+def touches(path: re.Pattern, changed: list[str]) -> bool:
+    """Whether one of the [changed] files that are no test sources matches [path]."""
+    return any(path.search(p) for p in changed if not re.search(r"(?:^|/)src/\w*[tT]est\w*/", p))
+
+
+def readers(changed: list[str], tests) -> list[str]:
+    """The [tests] that READERS lists for what [changed]."""
+    return matching(tests, {t for path, patterns in READERS if touches(path, changed) for t in patterns})
+
+
+def always(changed: list[str], tests) -> list[str]:
+    """The [tests] to run first and whatever they take, apart from the changed ones."""
+    return matching(tests, QUICK) + matching(tests, [SCENARIOS] if touches(PLAYED_BY_SCENARIOS, changed) else [])
 
 
 def grep(repo: Repo, *args: str, at: list[str] | None = None) -> list[str]:
@@ -407,20 +406,16 @@ def template_tests(repo: Repo, changed: list[str], tests: set[str]) -> list[str]
     return found
 
 
-def affected_tests(repo: Repo, tip: str, changed: list[str], limit: int = MAX_TESTS) -> tuple[list[str], int]:
+def affected_tests(repo: Repo, tip: str, changed: list[str], budget: float = BUDGET_S) -> tuple[list[str], int]:
     """(the test classes to run for what [changed] since [tip] on the landing worktree, how many more files of them were
-    left out). In this order: the tests of the generated docs it may have made stale (generated_from), changed test
-    classes, <changed name>Test, tests that play a changed template file (template_tests), tests that mention a changed member function and a type of its file, however common that type
+    left out). In this order: QUICK and SCENARIOS, changed test classes, <changed name>Test, READERS, tests that play a changed template
+    file (template_tests), tests that mention a changed member function and a type of its file, however common that type
     is (TLG-189; a function with a common name must be called, `.name(`, and few tests may do both: TLG-190), other tests named after a changed file or a type it declares, tests that mention
-    a name a changed file declares (rare names only) or a changed resource's file name; a slow one, which starts whole
-    editors, only when it changed itself or is <changed name>Test."""
-    docs = generated_from(repo, tip, changed)
-    picked = [test for g, (test, _) in GENERATED.items() if g in docs]
+    a name a changed file declares (rare names only) or a changed resource's file name. The first three always run; the
+    others while the [budget] seconds of their module last, a slow one, which starts whole editors, never."""
+    tests = test_files(repo)
     code = [p for p in changed if p.endswith((".kt", ".java")) and (repo.worktree / p).is_file()]
     files = sorted({p.rsplit("/", 1)[-1] for p in changed if RESOURCE.search(p)})
-    if not code and not files:
-        return picked, 0
-    tests = test_files(repo)
     names: set[str] = set()
     stems: set[str] = set()
     members: list[tuple[str, set[str]]] = []
@@ -446,9 +441,14 @@ def affected_tests(repo: Repo, tip: str, changed: list[str], limit: int = MAX_TE
 
     def rare(found: list[set[str]]) -> list[str]:
         return [p for v in sorted((v for v in found if len(v) <= COMMON_NAME), key=lambda v: (len(v), sorted(v))) for p in sorted(v)]
-    order = [p for p in changed if p in tests]
+    order = always(changed, tests) + [p for p in changed if p in tests]
     order += sorted(p for p in tests if re.sub(r"Tests?$", "", p.rsplit("/", 1)[-1].rsplit(".", 1)[0]) in stems)
     sure = set(order)
+    times = read_json(repo.state / "times.json")
+
+    def seconds(path: str) -> float:
+        return sum(times.get(c, UNKNOWN_S) for c in test_classes(repo, path))
+    order += sorted(readers(changed, tests), key=seconds)
     order += template_tests(repo, changed, tests)
     common = sorted({m for m, _ in members if len(mentions.get(m, ())) > COMMON_NAME})
     calls: dict[str, set[str]] = {}
@@ -462,13 +462,17 @@ def affected_tests(repo: Repo, tip: str, changed: list[str], limit: int = MAX_TE
     order += sorted(p for p in tests if named(p))
     order += rare([v for n, v in mentions.items() if n in names or n in files])
     order = list(dict.fromkeys(order))
-    times = read_json(repo.state / "times.json")
-    ran = 0
+    picked: list[str] = []
+    ran = chars = 0
+    spent: dict[str, float] = {}
     for path in order:
         classes = test_classes(repo, path)
-        if ran < limit and sum(map(len, picked)) < TESTS_CHARS and (path in sure or sum(times.get(c, 0) for c in classes) <= SLOW_S):
+        module = path.partition("src/")[0]
+        took, length = seconds(path), sum(len(f"--tests {c} ") for c in classes)
+        if chars + length <= TESTS_CHARS and (path in sure or (took <= SLOW_S and spent.get(module, 0) + took <= budget)):
             picked += [c for c in classes if c not in picked]
-            ran += 1
+            ran, chars = ran + 1, chars + length
+            spent[module] = spent.get(module, 0) + took
     return picked, len(order) - ran
 
 
@@ -493,6 +497,7 @@ class Landing:
     """The landings [runs] that share a check; the first one's process does the work and answers for all of them."""
     def __init__(self, repo: Repo, runs: list[dict], lock: int):
         self.repo, self.runs, self.lock = repo, runs, lock
+        self.untested: list[str] = []  # the Jolt test classes that the last build could not run (TLG-205)
 
     def say(self, text: str) -> None:
         """Adds [text] to the log of each run, which its agent reads."""
@@ -533,6 +538,8 @@ class Landing:
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
         job = ""
         for line in proc.stdout:
+            if line.startswith("Jolt untested: "):
+                self.untested = line.split(": ", 1)[1].strip().split(", ")
             if line.startswith("DONE line:"):
                 continue  # for an agent's own check
             self.say("  " + line.rstrip("\n"))
@@ -544,6 +551,7 @@ class Landing:
 
     def build(self, *args: str) -> int:
         self.say(f"== build.sh {' '.join(args)}")
+        self.untested = []
         began = time.monotonic()
         code, job = self.client(*args)
         while code == EXIT_RUNNING and job:
@@ -562,6 +570,25 @@ class Landing:
         if code != EXIT_OK:
             raise Refused(code if code in (EXIT_DOWN, EXIT_INFRA) else EXIT_INFRA,
                           f"{what} could not run (build.sh exit {code}): not your code; land the same commit again later")
+
+    def checked(self, code: int) -> list[str]:
+        """Refuses a check that is not green; the Jolt test classes that Windows kept from running, which CI runs."""
+        if code == EXIT_JOLT and self.untested:
+            self.say(f"Windows blocked joltjni.dll; everything else is green. Left to CI: {', '.join(self.untested)}")
+            return self.untested
+        self.passed("the check", code)
+        return []
+
+    def with_untested(self, commit: str, classes: list[str]) -> str:
+        """[commit] with trailers that name the Jolt test [classes] its check could not run, and the commits it is for."""
+        if not classes or any(r["sha"] == commit for r in self.runs):  # master's own commit, which CI tested
+            return commit
+        git = self.repo.git
+        trailers = [f"Jolt-Untested: {c}" for c in classes] + [f"Jolt-Untested-In: {r['sha']}" for r in self.runs]
+        text = git("interpret-trailers", "--no-divider", *(a for t in trailers for a in ("--trailer", t)),
+                   stdin=git("log", "-1", "--format=%B", commit).strip() + "\n")
+        parents = git("rev-parse", f"{commit}^@").split()
+        return git("commit-tree", f"{commit}^{{tree}}", *(a for p in parents for a in ("-p", p)), "-F", "-", stdin=text).strip()
 
     def merge(self, ours: str, theirs: str, message: str, undo: str = "") -> tuple[str, set[str], list[str]]:
         """(the merge commit, the generated docs to regenerate, the conflicted paths). No worktree or branch changes.
@@ -769,25 +796,26 @@ class Landing:
             merged = self.regenerate(merged, stale)
         for again in (False, True):
             changed = repo.changed(tip, merged)
-            tests, more = affected_tests(repo, tip, changed, MAX_TESTS * min(2, len(self.runs)))
+            tests, more = affected_tests(repo, tip, changed, BUDGET_S * min(2, len(self.runs)))
             self.say(f"{len(changed)} path(s) changed, {len(tests)} affected test class(es)" + (f"; {more} more test file(s) left to CI" if more else ""))
             command = ("land", *(a for t in tests for a in ("--tests", t)))
             if again:
-                self.must_pass("the check", *command)
+                untested = self.checked(self.build(*command))
                 break
             began = time.time()
             code = self.build(*command)
-            keep_times(repo, began)
+            if code != EXIT_JOLT:  # a test that Windows blocked took no time
+                keep_times(repo, began)
             fresh = self.with_rewritten(merged, GENERATED) if code == EXIT_RED else merged
             if fresh == merged:
-                self.passed("the check", code)
+                untested = self.checked(code)
                 break
             merged = fresh
         if any(p.startswith(ONLINE) and CODE.search(p) for p in changed):
             self.must_pass("the online service's compile", "compile", "--module", "services:online")
         if (repo.worktree / "android").is_dir() and any(ANDROID_READS.search(p) for p in changed):
             self.must_pass("the android compile", "android", "compile")
-        return merged
+        return self.with_untested(merged, untested)
 
 
 def waiting(repo: Repo, lead: dict) -> list[dict]:
@@ -949,15 +977,18 @@ def clear_old(repo: Repo) -> None:
 
 def landed(repo: Repo, tip: str = REF, since: str = "") -> list[dict]:
     """The landings on [tip] and not on [since] (default: master, local or origin's), oldest first. "reverted": the
-    commit that took one off again, or empty."""
+    commit that took one off again, or empty. "untested": the Jolt test classes its check could not run (TLG-205)."""
     known = [f"^{r}" for r in ([since] if since else (f"refs/heads/{MASTER}", f"refs/remotes/origin/{MASTER}")) if repo.commit(r)]
     fields = ["%H", "%ct", "%b", *(f"%(trailers:key={k},valueonly,separator=%x20)" for k in
-                                   ("Landed-From", "Landed-Commit", "Landed-Task", "Reverted-Landing"))]
+                                   ("Landed-From", "Landed-Commit", "Landed-Task", "Reverted-Landing", "Jolt-Untested", "Jolt-Untested-In"))]
     out = repo.git("log", "--reverse", "--topo-order", "-z", "--format=" + "%x1f".join(fields), tip, *known)
     steps = set(repo.git("ls-tree", "--name-only", tip, "docs/testing/").split())
     found: dict[str, dict] = {}
+    blocked: dict[str, set[str]] = {}
     for entry in filter(None, out.split("\0")):
-        commit, at, body, branch, sha, tasks, undone = entry.split("\x1f")
+        commit, at, body, branch, sha, tasks, undone, classes, commits = entry.split("\x1f")
+        for s in commits.split():
+            blocked.setdefault(s, set()).update(classes.split())
         if undone.strip() in found:
             found[undone.strip()]["reverted"] = commit
         if sha.strip():
@@ -965,7 +996,13 @@ def landed(repo: Repo, tip: str = REF, since: str = "") -> list[dict]:
             found[commit] = {"commit": commit, "at": int(at), "branch": branch.strip(), "sha": sha.strip(), "tasks": ids,
                              "subjects": [s[2:] for s in body.splitlines() if s.startswith("- ")],
                              "testing": [p for p in (f"docs/testing/{t}.md" for t in ids) if p in steps], "reverted": ""}
+    for work in found.values():
+        work["untested"] = sorted(blocked.get(work["sha"], ()))
     return list(found.values())
+
+
+def untested(work: dict) -> str:
+    return f"; Jolt tests left to CI: {', '.join(c.rsplit('.', 1)[-1] for c in work['untested'])}" if work["untested"] else ""
 
 
 def status(repo: Repo, as_json: bool) -> int:
@@ -990,7 +1027,7 @@ def status(repo: Repo, as_json: bool) -> int:
     print(f"{len(works)} landing(s) not on {MASTER}:" if works else f"nothing on {BRANCH} that is not on {MASTER}")
     for w in works:
         print(f"  {w['commit'][:9]} {clock(w['at'])} {', '.join(w['tasks']) or 'no task ID'} from {w['branch']} ({w['sha'][:9]})"
-              + (f", reverted by {w['reverted'][:9]}" if w["reverted"] else ""))
+              + (f", reverted by {w['reverted'][:9]}" if w["reverted"] else "") + untested(w))
     return EXIT_OK
 
 

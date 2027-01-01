@@ -81,8 +81,13 @@ data class Animator(
     var starting: Boolean = false
         private set
 
+    /** False in a frame in which the level of detail left the pose as it was. */
+    @Transient
+    internal var posed: Boolean = false
+
     /** Called by `AnimationSystem` before each update of the running game, skipped or not. */
     fun beginUpdate() {
+        posed = false
         starting = !started
         if (!starting) return
         started = true

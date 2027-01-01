@@ -1,13 +1,16 @@
 package com.pafoid.skate.engine.gameplay.ik
 
+import com.pafoid.skate.engine.gameplay.ground.GroundMath
 import org.joml.Vector3f
 import kotlin.math.abs
 import kotlin.math.atan
+import kotlin.math.sqrt
+import kotlin.math.withSign
 
 /**
  * Keeps one animated foot out of the ground: pitches it toward the ground under its heel and toes as far as that
- * helps, then raises it by what is left. A foot above the ground is never moved, and one that was raised comes down no
- * faster than [FALL_SPEED].
+ * helps, then raises it by what is left. It starts to rise before the foot reaches a step, so the leg speeds up and
+ * slows down by no more than [ACCELERATION]. A foot that stays above the ground is never moved.
  */
 internal class FootLift {
     private val ground = SoleGround()
@@ -29,9 +32,18 @@ internal class FootLift {
     /** The foot was seen clear of the ground in the last frame. */
     private var clear = false
 
+    /** Its height is the one above the character. */
     private val ankleBefore = Vector3f()
-    private var shownY = 0f
+
+    /** m/s of the animated ankle: over the ground, and up from the character. */
+    private val velocity = Vector3f()
+
+    /** m/s² the swing over the ground slows down by. */
+    private var slowing = 0f
     private var known = false
+
+    /** m/s of [height]. */
+    private var speed = 0f
 
     val active: Boolean get() = strength > 0f && (height > 0f || abs(pitch) > 0f)
 
@@ -39,6 +51,7 @@ internal class FootLift {
         height = 0f
         pitch = 0f
         strength = 0f
+        speed = 0f
         clear = false
         known = false
     }
@@ -55,21 +68,51 @@ internal class FootLift {
         pitch = FootPlacement.smooth(pitch, wantedPitch(ankle, setting.config.maxPitch), dt, PITCH_SECONDS)
         if (abs(pitch) < TINY) pitch = 0f
         val least = ground.deepest(ankle, pitch).coerceAtLeast(0f)
-        val released = if (known) minOf(height, shownY - FALL_SPEED * dt - ankle.y) else 0f
-        val early = if (known && dt > 0f) minOf(stepAhead(ankle, setting, dt), height + RISE_SPEED * dt) else 0f
-        height = maxOf(least, released, early)
-        if (height < TINY) height = 0f
+        watch(ankle, setting, dt)
+        val sinking = -setting.rise(AHEAD_SECONDS / LOOKS)
+        val goal = maxOf(least, ground.deepest(ankle, pitch, sinking), needAhead(setting))
+        when {
+            dt.isInfinite() -> height = least
+            dt > 0f -> move(goal, least, dt)
+            else -> height = maxOf(height, least)
+        }
+        if (height < TINY && speed <= 0f) {
+            height = 0f
+            speed = 0f
+        }
         clear = height == 0f && pitch == 0f
-        remember(ankle)
     }
 
     /** Instead of [step] while a move with its own pose takes over: the correction fades out, the ground adds none. */
-    fun hold(ankle: Vector3f) = remember(ankle)
+    fun hold() {
+        known = false
+        speed = 0f
+    }
 
-    private fun remember(ankle: Vector3f) {
-        shownY = ankle.y + height
-        ankleBefore.set(ankle)
+    private fun watch(ankle: Vector3f, setting: LiftSetting, dt: Float) {
+        val now = Vector3f(ankle).sub(0f, setting.origin.y, 0f)
+        val before = overGround(velocity)
+        if (known && dt > 0f) {
+            velocity.set(now).sub(ankleBefore).div(dt).sub(setting.groundVelocity.x(), 0f, setting.groundVelocity.z())
+            slowing = if (before > 0f) ((before - overGround(velocity)) / dt).coerceAtLeast(0f) else 0f
+        } else {
+            velocity.zero()
+            slowing = 0f
+        }
+        ankleBefore.set(now)
         known = true
+    }
+
+    /** Towards [goal] so that it stops there, but never under [least]. */
+    private fun move(goal: Float, least: Float, dt: Float) {
+        val gap = goal - height
+        val change = ACCELERATION * dt
+        val braking = sqrt(2f * ACCELERATION * abs(gap) + change * change / 4f) - change / 2f
+        val wanted = minOf(braking, abs(gap) / dt, MAX_SPEED).withSign(gap)
+        speed += (wanted - speed).coerceIn(-change, change)
+        val moved = height + speed * dt
+        if (moved < least) speed = ((least - height) / dt).coerceIn(-MAX_SPEED, MAX_SPEED)
+        height = maxOf(moved, least)
     }
 
     /** The smallest pitch that leaves the least to raise; the sole turns no further than flat on the ground. */
@@ -100,30 +143,43 @@ internal class FootLift {
         return if (toesFree <= heelFree) (-angle).coerceIn(toesFree, heelFree) else atan(together)
     }
 
-    /** What a moving foot has to rise for the step it is about to cross; 0 on one slope. */
-    private fun stepAhead(ankle: Vector3f, setting: LiftSetting, dt: Float): Float {
-        val velocity = Vector3f(ankle).sub(ankleBefore).div(dt).sub(setting.groundVelocity)
-        val ahead = Vector3f()
+    /** What a moving foot has to be raised by to clear the ground it is about to cross; 0 on one slope. */
+    private fun needAhead(setting: LiftSetting): Float {
+        if (!ground.found) return 0f
+        var most = 0f
+        for (i in 1..LOOKS) most = maxOf(most, needIn(AHEAD_SECONDS * i / LOOKS, setting))
+        return most
+    }
+
+    private fun needIn(seconds: Float, setting: LiftSetting): Float {
         val config = setting.config
-        val moves = ground.found && FootPlacement.landingPoint(
-            ground.tip, velocity, AHEAD_SECONDS, config.maxLookahead, config.swingSpeed, ahead,
-        )
-        val hit = if (moves) ground.under(ahead, setting) else null
+        val ahead = Vector3f()
+        val pace = overGround(velocity)
+        val reached = (pace - slowing * seconds / 2f).coerceAtLeast(pace / 2f) * seconds
+        val swings = FootPlacement.landingPoint(ground.tip, velocity, seconds, reached, config.swingSpeed, ahead)
+        val hit = if (swings) ground.under(ahead, setting) else null
         val step = hit?.let(ground::aboveTip) ?: 0f
-        return if (hit == null || step < LOWEST_STEP) 0f else hit.point.y - ground.lowest
+        if (hit == null || (height <= 0f && step < LOWEST_STEP)) return 0f
+        val sole = maxOf(ground.lowest + velocity.y * seconds, minOf(ground.lowest, setting.origin.y))
+        return hit.point.y - sole - setting.rise(seconds)
     }
 
     private companion object {
         const val PITCH_ROUNDS = 3
         const val TINY = 1e-3f
 
-        /** m/s in the world. */
-        const val FALL_SPEED = 4f
-        const val RISE_SPEED = 4f
+        /** m/s, from the animated foot. */
+        const val MAX_SPEED = 4f
 
-        /** Long enough to rise a stair at [RISE_SPEED]. */
-        const val AHEAD_SECONDS = 0.05f
+        /** m/s². */
+        const val ACCELERATION = 120f
+
+        /** Long enough to rise a stair with [ACCELERATION], looked at in [LOOKS] places. */
+        const val AHEAD_SECONDS = 0.1f
+        const val LOOKS = 4
         const val PITCH_SECONDS = 0.04f
         const val SHORTEST = 0.01f
     }
 }
+
+private fun overGround(velocity: Vector3f): Float = GroundMath.horizontalLength(velocity.x, velocity.z)

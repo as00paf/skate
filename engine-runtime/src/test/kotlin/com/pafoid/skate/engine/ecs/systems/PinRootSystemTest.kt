@@ -30,7 +30,7 @@ class PinRootSystemTest {
         .loadModel("assets/Models/james.glb").skeleton.orFail()
 
     private fun skaterAnimator() = Animator(
-        listOf("idle_0", "walking", "running", "jump", "falling idle", "skate riding")
+        listOf("idle_0", "walking", "running", "jump", "falling idle")
             .map { Animation(it, emptyList(), 1f, "$it.fbx") }.toMutableList(),
     ).apply { controllerPath = EngineDefaults.Animations.SKATER_CONTROLLER }
 

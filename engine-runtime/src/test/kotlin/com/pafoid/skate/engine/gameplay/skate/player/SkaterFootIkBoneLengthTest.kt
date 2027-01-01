@@ -154,7 +154,7 @@ class SkaterFootIkBoneLengthTest {
         val walking = clip("assets/Animations/walking.fbx")
         val cases = listOf(
             Case("walk", walking, mounted = false, speed = 1.2f, ground = flat),
-            Case("skate", clip("assets/Animations/skate riding.fbx"), mounted = true, speed = 6f, ground = flat),
+            Case("ollie", clip(OLLIE), mounted = true, speed = 6f, ground = flat),
             Case("push", clip("assets/Animations/Skate/skate_push.skanim"), mounted = true, speed = 3f, ground = flat),
             Case("stairs", walking, mounted = false, speed = 1f, ground = stairsDown),
         )
@@ -177,7 +177,7 @@ class SkaterFootIkBoneLengthTest {
         val ankle = DeckFeet.ankleHeight(skeleton, "LeftFoot")
         val sockets = mapOf("LeftFoot" to Skateboard.FRONT_FOOT, "RightFoot" to Skateboard.BACK_FOOT)
         var checked = 0
-        ride(clip("assets/Animations/skate riding.fbx"), mounted = true, speed = 6f, ground = { 0f }, frames = 60) { f, run ->
+        ride(clip(OLLIE), mounted = true, speed = 6f, ground = { 0f }, frames = 60) { f, run ->
             if (f < 20) return@ride
             for ((foot, socketName) in sockets) {
                 val socket = run.board.orFail().children.single { it.name == socketName }
@@ -192,6 +192,7 @@ class SkaterFootIkBoneLengthTest {
     }
 
     private companion object {
+        const val OLLIE = "assets/Animations/Skate/skate_ollie.skanim"
         const val LENGTH_TOLERANCE = 1e-3f
         const val SOCKET_TOLERANCE = 0.02f
         const val STAIR_RISE = 0.18f

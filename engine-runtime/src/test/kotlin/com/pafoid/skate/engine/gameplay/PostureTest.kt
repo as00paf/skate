@@ -68,6 +68,21 @@ class PostureTest {
     }
 
     @Test
+    fun Slide_CrouchTappedInTheAir_SlidesOnLanding_UnlessTooEarly() {
+        fun landsAfter(seconds: Float): Posture {
+            c.reset()
+            runUp()
+            val air = input().copy(grounded = false, horizontalVelocity = Vector2f(0f, c.runSpeed))
+            step.update(c, air.copy(crouch = true), dt)
+            repeat((seconds / dt).toInt()) { step.update(c, air, dt) }
+            step.update(c, input(), dt)
+            return c.posture
+        }
+        assertEquals(Posture.SLIDE, landsAfter(c.postureTuning.slideBufferTime * 0.7f))
+        assertEquals(Posture.STAND, landsAfter(c.postureTuning.slideBufferTime * 2f))
+    }
+
+    @Test
     fun Slide_NotFromAWalk_NorWhenCrouchWasAlreadyHeld() {
         repeat(60) { step.update(c, input(sprint = false), dt) }
         step.update(c, input(sprint = false, crouch = true), dt)

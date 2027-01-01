@@ -42,7 +42,8 @@ or `UI`. Bus volumes are project settings; the pause menu's Volume row changes t
 
 ## Playing sounds from scripts
 
-A source is a `ScriptAudioSource` with `play()`, `stop()`, `pause()`, `isPlaying`, `volume` and `loops`.
+A source is a `ScriptAudioSource` with `play()`, `stop()`, `pause()`, `fadeTo(target, seconds)`,
+`isPlaying`, `volume`, `loops` and `position` (seconds into the sound).
 Lua and TypeScript get it with `getComponent("AudioSource")` and use the same names.
 
 ```kotlin
@@ -56,6 +57,31 @@ onUpdate { ctx, dt ->
 The engine already plays some sounds with no script: footsteps on animation events named `footstep...`
 (skate-animation), landing and surface contact sounds, splashes and swimming, breaking props. Do not add a second
 sound for those.
+
+## Music across a pause and a scene load
+
+- While the game is paused, sources on the Music and UI buses go on and the others stop, then resume where they were.
+  Music plays at half its volume meanwhile. The source's `whenPaused` (`AUTO`, `HOLD`, `PLAY`) and `pausedVolume` (0 to
+  1, 1 = not lowered) change that.
+- A paused game runs no `onUpdate`, but event handlers run (`game.pause_requested`, button clicks), and a source that
+  goes on can be started, stopped and faded (`fadeTo`) from them.
+- `keepAcrossScenes` on a source lets its sound go on when another scene loads or the scene restarts. In the new scene,
+  the source with `keepAcrossScenes` and the same sound takes it over when it plays (`playOnAwake` or `play()`), with its
+  own volume, and nothing is heard of the load. If none does in the first half second, the sound fades out.
+- Before `play()`, `position` tells whether a song is there to take over: above 0, go on at full volume; 0, fade in.
+- To go on with a song later instead, store its `position` in `ctx.saves.data` and set it before `play()`. This is quick
+  for OGG files; other streamed files are read up to there first.
+
+```kotlin
+onCreate { ctx ->
+    val song = ctx.entity.getComponent(ScriptAudioSource::class) ?: return@onCreate
+    if (song.position == 0f) {
+        song.volume = 0f
+        song.fadeTo(0.8f, 1f)
+    }
+    song.play()
+}
+```
 
 ## Buses and the mix
 

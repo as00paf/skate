@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.gameplay.ik
 
+import com.pafoid.skate.engine.animation.ik.IkPass
 import com.pafoid.skate.engine.animation.ik.IkSolvers
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.utils.WORLD_UP
@@ -19,6 +20,11 @@ internal class Sole(skeleton: Skeleton, leg: LegIk) {
     val mid = indexOf(skeleton, leg.midBone)
     val end = indexOf(skeleton, leg.endBone)
     private val points: List<Point>
+
+    private val pelvis = skeleton.getBoneByName(leg.rootBone)?.let { IkPass.parentsOf(skeleton)[it.index] } ?: -1
+
+    /** From the heel to the toes of the bind pose, in the frame of the bone above the leg; zero without toes. */
+    private val forward = Vector3f()
     val count: Int get() = points.size
 
     init {
@@ -36,12 +42,22 @@ internal class Sole(skeleton: Skeleton, leg: LegIk) {
             listOf(point(leg.endBone, ankle))
         } else {
             val ball = at(toes.name).getTranslation(Vector3f())
-            side.set(ball).sub(ankle).setComponent(1, 0f).cross(WORLD_UP).mul(SIDE_SHARE)
+            side.set(ball).sub(ankle).setComponent(1, 0f)
+            forward.set(side).normalize()
+            skeleton.getAllBones().firstOrNull { it.index == pelvis }
+                ?.let { at(it.name).invert().transformDirection(forward) }
+            side.cross(WORLD_UP).mul(SIDE_SHARE)
             val tip = toes.children.firstOrNull()?.let { at(it.name).getTranslation(Vector3f()) }
                 ?: Vector3f(ankle).lerp(ball, 1f + TIP_SHARE)
             val heel = Vector3f(ankle).lerp(ball, -HEEL_SHARE)
             listOf(point(leg.endBone, heel), point(toes.name, ball), point(toes.name, tip))
         }
+    }
+
+    /** Model space, the way the knee bends. */
+    fun forward(parents: IntArray, locals: Array<Matrix4f>): Vector3f {
+        val ahead = Vector3f(forward)
+        return if (pelvis < 0) ahead else IkSolvers.globalOf(parents, locals, pelvis).transformDirection(ahead)
     }
 
     fun place(parents: IntArray, locals: Array<Matrix4f>, world: Matrix4f, out: List<SolePoint>) {
