@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.gameplay.navigation
 
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.math.abs
@@ -40,6 +41,16 @@ class AvoidanceTest {
     fun NoNeighbour_ThePreferredVelocity() {
         val v = Avoidance.choose(AvoidanceAgent(Vector3f(), Vector3f(), 0.35f), Vector3f(1f, 0f, 0.5f), 2f, emptyList(), 2f)
         assertEquals(Vector3f(1f, 0f, 0.5f), v)
+    }
+
+    @Test
+    fun AFullGoal_HasNoRoom_SoItIsWaitedFor() {
+        fun standingRound(count: Int) = List(count) { i ->
+            val angle = i * 2f * Math.PI.toFloat() / 6f
+            AvoidanceAgent(Vector3f(0f, 0f, 1f).rotateY(angle), Vector3f(), 0.35f)
+        }
+        assertTrue(Avoidance.hasRoom(Vector3f(), 1f, 0.35f, standingRound(3)))
+        assertFalse(Avoidance.hasRoom(Vector3f(), 1f, 0.35f, standingRound(6)))
     }
 
     @Test

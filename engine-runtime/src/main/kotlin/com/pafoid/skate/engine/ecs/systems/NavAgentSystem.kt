@@ -108,7 +108,8 @@ class NavAgentSystem(
         val neighbors = all.filter { it !== me && flat(it.position, position) <= agent.neighborDistance }.map { it.avoidance }
         val span = grid.spanAt(position)
         val velocity = Avoidance.choose(
-            me.avoidance, preferred, maxSpeed, neighbors, agent.avoidanceTime,
+            me.avoidance.copy(goRound = hasRoom(me, all, points.last())),
+            preferred, maxSpeed, neighbors, agent.avoidanceTime,
             speeds = if (agent.mode == NavAgentMode.KINEMATIC) KINEMATIC_SPEEDS else CHARACTER_SPEEDS,
             allowed = { v -> span < 0 || reaches(grid, span, position, scratch.set(position).fma(LOOKAHEAD, v)) },
         )
@@ -117,6 +118,11 @@ class NavAgentSystem(
             NavAgentMode.CHARACTER -> drive(me, velocity, maxSpeed)
             NavAgentMode.KINEMATIC -> move(me, grid, velocity, dt)
         }
+    }
+
+    private fun hasRoom(me: Live, all: List<Live>, goal: Vector3f): Boolean {
+        val standing = all.filter { it !== me && it.avoidance.standing }.map { it.avoidance }
+        return Avoidance.hasRoom(goal, me.agent.stoppingDistance, me.agent.radius, standing)
     }
 
     private fun reaches(grid: NavGrid, span: Int, from: Vector3f, to: Vector3f): Boolean =
