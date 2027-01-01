@@ -7,7 +7,7 @@ import numpy as np
 
 import skate_clips_rig as rig
 from skate_clips_motion import Curve, Move
-from skate_clips_moves import (RIDE_BACK, RIDE_CHEST, RIDE_FRONT, RIDE_HEAD, RIDE_HIPS, RIDE_LEFT, RIDE_PELVIS, RIDE_RIGHT, STILL, Ride)
+from skate_clips_moves import RIDE_BACK, RIDE_FRONT, STILL, Ride, RideLow
 
 P, SPEED, GRAVITY = .33, 3.889, 9.81
 AIR = 2 * SPEED / GRAVITY
@@ -22,8 +22,10 @@ SETTLE_BACK = [(L - .02, 0, -.255, 0, 90, 3, -5, 0), (L + .02, *LANDED_BACK), (E
 
 class Trick(Move):
     """Crouch where the feet stand, pop off the tail, fly, land with bent knees. Each trick gives its `fly_` rows between
-    the pop and the landing, the turns of the board (pitch, yaw, roll) and how high its middle is over the jump."""
+    the pop and the landing, the turns of the board (pitch, yaw, roll) and how high its middle is over the jump.
+    It starts and ends in the pose of `STANCE`."""
     duration = END
+    STANCE = Ride
     marks = {"crouch": .21, "snap": P - .04, "pop": P, "flick": P + .13, "catch": P + .47, "land": L}
     YAW, ROLL = 0, 0
 
@@ -48,20 +50,22 @@ class Trick(Move):
         return SPEED * a - GRAVITY / 2 * a * a
 
     def __init__(self):
+        ride = self.STANCE
+        near = lambda t, share, of, *row: (t, *(v + share * (a - b) for v, a, b in zip(row, getattr(ride, of), getattr(Ride, of))))
         self.leave = P + .045
         self.hips = Curve([
-            (0, *RIDE_HIPS), (.10, .105, .79, -.05), (.21, .17, .60, -.045), (.244, .165, .628, -.047), (.279, .145, .714, -.052),
+            (0, *ride.HIPS), near(.10, .65, "HIPS", .105, .79, -.05), (.21, .17, .60, -.045), (.244, .165, .628, -.047), (.279, .145, .714, -.052),
             (.307, .115, .826, -.062), (P, .075, .945, -.076), *self.fly_hips, (L, .05, .91, -.04), (L + .11, .15, .63, -.045),
-            (L + .16, .155, .625, -.045), (L + .36, .085, .875, -.045), (END, *RIDE_HIPS)])
+            (L + .16, .155, .625, -.045), near(L + .36, 1, "HIPS", .095, .835, -.045), (END, *ride.HIPS)])
         self.pelvis = Curve([
-            (0, *RIDE_PELVIS), (.21, 80, 30, 0), (P, 80, 6, 0), *self.fly_pelvis, (L, 80, 9, 0), (L + .13, 80, 32, 0),
-            (L + .36, 78, 14, 0), (END, *RIDE_PELVIS)])
+            (0, *ride.PELVIS), (.21, 80, 30, 0), (P, 80, 6, 0), *self.fly_pelvis, (L, 80, 9, 0), (L + .13, 80, 32, 0),
+            near(L + .36, 1, "PELVIS", 73, 17, 0), (END, *ride.PELVIS)])
         self.chest = Curve([
-            (0, *RIDE_CHEST), (.12, 74, 26, 0), (.23, 80, 44, 0), (P, 74, 17, 4), *self.fly_chest, (L, 74, 20, 0),
-            (L + .14, 76, 42, 0), (L + .36, 72, 22, 0), (END, *RIDE_CHEST)])
+            (0, *ride.CHEST), near(.12, .7, "CHEST", 74, 26, 0), (.23, 80, 44, 0), (P, 74, 17, 4), *self.fly_chest, (L, 74, 20, 0),
+            (L + .14, 76, 42, 0), near(L + .36, 1, "CHEST", 60, 25, 0), (END, *ride.CHEST)])
         self.head = Curve([
-            (0, *RIDE_HEAD), (.16, 36, 30, 0), (P, 40, 34, 0), *self.fly_head, (L, 36, 34, 0), (L + .14, 26, 22, 0),
-            (L + .38, 20, 8, 0), (END, *RIDE_HEAD)])
+            (0, *ride.HEAD), (.16, 36, 30, 0), (P, 40, 34, 0), *self.fly_head, (L, 36, 34, 0), (L + .14, 26, 22, 0),
+            (L + .38, 11, 9, 0), (END, *ride.HEAD)])
         self.turned = Curve([(0, 0, 0, 0), (P - .04, 0, 0, 0), (P, 34, 0, 0), *self.fly_turned, (L, 0, self.YAW, self.ROLL), (END, 0, self.YAW, self.ROLL)])
         start = self.grounded(self.leave).centre()
         self.place = Curve([
@@ -79,15 +83,15 @@ class Trick(Move):
                       "Right": Curve([(0, *STILL), (P, *STILL), *self.knees_right, (L, 0, 0, -.1), (END, *STILL)])}
         self.arms = {
             "Left": Curve([
-                (0, *RIDE_LEFT), (.12, .5, -.85, -.1, .35, -.85, .2, 5, 26), (.225, .5, -.85, .0, .1, -.95, .3, 0, 24),
+                (0, *ride.LEFT), (.12, .5, -.85, -.1, .35, -.85, .2, 5, 26), (.225, .5, -.85, .0, .1, -.95, .3, 0, 24),
                 (.27, .56, -.8, .1, .3, -.8, .5, 0, 22), (P - .012, .72, -.55, .40, .5, .0, .8, 0, 16), *self.fly_left,
                 (L - .06, .86, -.40, .22, .72, -.12, .66, 0, 20), (L + .12, .86, -.45, .2, .68, -.2, .7, -4, 16),
-                (L + .36, .6, -.78, .12, .4, -.68, .55, 4, 24), (END, *RIDE_LEFT)]),
+                near(L + .36, 1, "LEFT", .52, -.82, .15, .34, -.68, .6, 4, 25), (END, *ride.LEFT)]),
             "Right": Curve([
-                (0, *RIDE_RIGHT), (.12, .55, -.8, -.25, .4, -.88, .1, 5, 26), (.225, .6, -.75, -.3, .3, -.9, .1, 0, 24),
+                (0, *ride.RIGHT), (.12, .55, -.8, -.25, .4, -.88, .1, 5, 26), (.225, .6, -.75, -.3, .3, -.9, .1, 0, 24),
                 (.27, .68, -.68, -.3, .5, -.75, .1, 0, 22), (P - .012, .8, -.42, -.15, .66, -.05, .45, 0, 16), *self.fly_right,
                 (L - .06, .88, -.34, .02, .76, -.04, .55, 0, 20), (L + .12, .87, -.38, -.05, .74, -.05, .6, -4, 16),
-                (L + .36, .6, -.78, .02, .45, -.72, .48, 4, 24), (END, *RIDE_RIGHT)]),
+                near(L + .36, 1, "RIGHT", .52, -.84, -.04, .36, -.78, .46, 4, 25), (END, *ride.RIGHT)]),
         }
 
     def goal(self, side, t, run, board):
@@ -137,6 +141,11 @@ class Ollie(Trick):
         (P + .27, 0, -.30, 0, 89, 16, -6, -14), (P + .40, 0, -.28, 0, 90, 10, -2, -10), (P + .55, 0, -.26, 0, 90, 7, -4, -7), *SETTLE_BACK]
     fly_front, fly_back = [], []
     knees_left = [(P + .08, -.6, 0, -.5), (P + .2, -.1, .1, .1), (P + .4, 0, .1, .15)]
+
+
+class Low(Ollie):
+    """Only its crouch and its landing become clips: those of a rider at speed."""
+    name, STANCE = "low", RideLow
 
 
 class Kickflip(Trick):
@@ -209,4 +218,4 @@ class Drop(Ride):
             "Right": Curve([(0, .86, -.38, .02, .75, -.08, .55, 0, 20), (.9, .89, -.30, .0, .78, .02, .54, -2, 19)], n)}
 
 
-TRICKS = {m.name: m for m in (Ollie, Kickflip, Heelflip, Drop)}
+TRICKS = {m.name: m for m in (Ollie, Low, Kickflip, Heelflip, Drop)}
