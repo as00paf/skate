@@ -10,6 +10,9 @@ import com.pafoid.skate.engine.render.rhi.PixelFormat
 import com.pafoid.skate.engine.render.rhi.TextureDesc
 import com.pafoid.skate.engine.render.rhi.TextureType
 import com.pafoid.skate.engine.render.rhi.Wrap
+import com.pafoid.skate.engine.render.texture.TextureQualityLevel
+import com.pafoid.skate.engine.render.texture.TextureQualitySettings
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
@@ -24,6 +27,13 @@ class TextureLoaderRhiTest {
     private val device = FakeRhiDevice()
     private val loader = TextureLoader { device }
     private val png = Paths.get("src/main/resources/textures/lightbulb.png").toAbsolutePath().toString()
+
+    private val initialQuality = TextureQualitySettings.level
+
+    @AfterEach
+    fun restoreQuality() {
+        TextureQualitySettings.level = initialQuality
+    }
 
     @Test
     fun Upload_IsAMipmappedRepeatingRgba8Texture() {
@@ -58,6 +68,38 @@ class TextureLoaderRhiTest {
         assertTrue(rhi.mipsGenerated)
         assertSame(rhi, upload.finish().rhi)
         assertSame(pixels, images.freed.single())
+    }
+
+    private fun sliced(rows: Int) = TextureData(1024, 1100, ByteBuffer.allocateDirect(1024 * rows * 4), false, png)
+
+    @Test
+    fun UploadInSteps_FollowsTheTextureQuality_LikeAWholeUpload() {
+        val loader = TextureLoader({ FakeImageDecoder() }) { device }
+        TextureQualitySettings.level = TextureQualityLevel.LOW
+        val whole = loader.upload(sliced(1100)).rhi
+        val stepped = AssetUpload { with(loader) { uploadInSteps(sliced(1100)) } }.finish().rhi
+        assertEquals(Filter.NEAREST_MIPMAP_LINEAR, stepped?.sampler?.minFilter)
+        assertEquals(whole?.sampler, stepped?.sampler)
+
+        TextureQualitySettings.level = TextureQualityLevel.HIGH
+        TextureQualitySettings.applyChanges(device)
+        assertEquals(16f, stepped?.sampler?.anisotropy)
+        assertEquals(whole?.sampler, stepped?.sampler)
+    }
+
+    @Test
+    fun AFailedUploadInSteps_IsClosed_AndNoLongerFollowsTheQuality() {
+        val loader = TextureLoader({ FakeImageDecoder() }) { device }
+        TextureQualitySettings.level = TextureQualityLevel.HIGH
+        val upload = AssetUpload { with(loader) { uploadInSteps(sliced(rows = 600)) } }
+        assertThrows<IndexOutOfBoundsException> { upload.finish() }
+        val rhi = device.textures.single()
+        val last = rhi.sampler
+
+        TextureQualitySettings.level = TextureQualityLevel.LOW
+        TextureQualitySettings.applyChanges(device)
+        assertTrue(rhi.closed)
+        assertEquals(last, rhi.sampler)
     }
 
     @Test

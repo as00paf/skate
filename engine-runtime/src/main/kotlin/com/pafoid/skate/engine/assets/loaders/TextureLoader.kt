@@ -128,11 +128,12 @@ class TextureLoader(
         val rows = SLICE_BYTES / (data.width * RGBA_BYTES)
         val blocks = data.blocks
         if (blocks == null && (desc.format.isCompressed || rows >= data.height)) return upload(data)
-        val rhi = device().createTexture(if (blocks == null) desc else blockDesc(blocks, data.settings))
+        val made = if (blocks == null) desc else blockDesc(blocks, data.settings)
+        val rhi = TextureQualitySettings.createTexture(device(), made)
         try {
             if (blocks == null) uploadSlices(rhi, data.pixels, maxOf(1, rows)) else uploadLevels(rhi, blocks)
         } catch (e: Throwable) {
-            rhi.close()
+            TextureQualitySettings.close(rhi)
             throw e
         } finally {
             discard(data)
