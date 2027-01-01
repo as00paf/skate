@@ -1,10 +1,10 @@
 id: SMP-99
 title: Retake the two showcase reference pictures from before MSAA (overview, surfaces)
-status: doing
+status: blocked
 priority: P2
 assignee: skate-samples
-deps: 
-note: 
+deps: REN-164
+note: waits for REN-164: the new pictures show white lines at the water's edges
 created: 2027-01-01
 updated: 2027-01-01
 ---
