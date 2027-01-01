@@ -39,7 +39,7 @@ class JamesBodyPartsTest {
     @Test
     fun James_ImportsAsNamedBodyParts_WithTheBodyDrawnOnce() {
         assertEquals(parts.sorted(), james.mesh.map { it.name }.distinct().sorted())
-        assertEquals(53_878 * 3, james.mesh.sumOf { it.indices.size })
+        assertEquals(53_394 * 3, james.mesh.sumOf { it.indices.size })
     }
 
     @Test

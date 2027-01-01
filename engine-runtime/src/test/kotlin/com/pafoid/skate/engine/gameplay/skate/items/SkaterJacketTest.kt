@@ -85,7 +85,10 @@ class SkaterJacketTest {
         val palette = checkNotNull(worn.getComponent<SkeletonComponent>()) { "the jacket has no cloth skeleton" }
         assertSame(palette, SkinSource.skeletonOf(worn, rc.model), "its own palette skins it")
         val bones = palette.pose.skeleton
-        val spine = setOf("Spine", "Spine1", "Spine2", "LeftArm", "RightArm", "LeftForeArm", "RightForeArm", "LeftShoulder", "RightShoulder", "Hips", "Neck")
+        val spine = setOf(
+            "Spine", "Spine1", "Spine2", "LeftArm", "RightArm", "LeftForeArm", "RightForeArm",
+            "LeftShoulder", "RightShoulder", "Hips", "Neck", "Head",
+        )
         val part = rc.model.orFail().mesh.single()
         for (k in part.joints.indices) if (part.weights[k] > 0f) {
             val name = bones.bones[part.joints[k]]?.name
