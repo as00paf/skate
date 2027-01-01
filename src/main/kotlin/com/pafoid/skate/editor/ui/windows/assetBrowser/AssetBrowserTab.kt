@@ -81,7 +81,8 @@ abstract class AssetBrowserTab(
             EmptySpaceMenu.render(stringManager, "##${label}_empty_space", EmptySpaceItem.assetTab(dir != null, hasProject = onNewShader != null && assetsManager.paths.projectRoot != null, cityImport = onCityImport != null, create = newAsset?.first)) { item ->
                 when (item) {
                     EmptySpaceItem.NEW_SHADER -> onNewShader?.invoke()
-                    EmptySpaceItem.NEW_ITEM, EmptySpaceItem.NEW_DAMAGE_TYPES -> newAsset?.second?.invoke()
+                    EmptySpaceItem.NEW_ITEM, EmptySpaceItem.NEW_DAMAGE_TYPES, EmptySpaceItem.NEW_SURFACE ->
+                        newAsset?.second?.invoke()
                     EmptySpaceItem.CITY_FROM_OSM -> onCityImport?.invoke()
                     EmptySpaceItem.REFRESH -> {
                         reloadPreviews()

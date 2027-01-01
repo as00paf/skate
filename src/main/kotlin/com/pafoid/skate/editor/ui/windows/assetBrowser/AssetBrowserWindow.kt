@@ -69,7 +69,11 @@ class AssetBrowserWindow(
         tabs[AssetFolder.MODELS]?.onCityImport = { EditorViews.windows.show(CityImportWindow.NAME) }
         tabs.forEach { (folder, tab) ->
             val asset = NewGameplayAsset.forFolder(folder) ?: return@forEach
-            val item = if (asset == NewGameplayAsset.ITEM) EmptySpaceItem.NEW_ITEM else EmptySpaceItem.NEW_DAMAGE_TYPES
+            val item = when (asset) {
+                NewGameplayAsset.ITEM -> EmptySpaceItem.NEW_ITEM
+                NewGameplayAsset.DAMAGE_TYPES -> EmptySpaceItem.NEW_DAMAGE_TYPES
+                NewGameplayAsset.SURFACE -> EmptySpaceItem.NEW_SURFACE
+            }
             tab.newAsset = item to { engine.assetsManager.paths.projectRoot?.let { asset.request(it, engine.eventSystem) }; Unit }
         }
         refreshAssets()

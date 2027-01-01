@@ -517,7 +517,7 @@ class AssetsPacker(
             registry: AssetRegistry,
             engineDefaults: EngineDefaultResolver? = null,
         ): ReferenceCollector {
-            val scanned = ReferenceCollector.SCANNED + LOADED_BY_NAME
+            val scanned = ReferenceCollector.SCANNED + LOADED_BY_NAME + SurfaceAsset.EXTENSION
             return ReferenceCollector(projectDir, registry, scanned, engineDefaults, CODE)
         }
 

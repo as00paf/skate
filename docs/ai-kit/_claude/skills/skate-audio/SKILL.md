@@ -106,6 +106,27 @@ while the listener is inside its `radius`. `sendLevel` is how much reverb, `lowP
 `priority` picks between overlapping zones (ties go to the nearest centre). Tune it with `audio.editReverbZone`.
 Use one per distinct space (a tunnel, a hall), not one per room of the same kind.
 
+## Surface sounds: replace, silence, create
+
+What moves over a surface decides which sounds it plays: a character `footstep` and `land`; a skateboard `roll`, `slide`,
+`land` and `grind`; a vehicle only `tyre` and `skid`. Silencing `roll` does nothing to a vehicle.
+
+- **Replace or silence one file**: put yours (a silent WAV to mute it) at the engine's path in the project.
+  `engine:Sounds/Surfaces/snow/tyre_01.wav` becomes `Assets/Sounds/Surfaces/snow/tyre_01.wav`, with the same file name.
+  Every `engine:Sounds/...` file works this way. Footsteps have files `_01` to `_03`, landings `_01` and `_02`: replace them all. The
+  engine gains sounds over time, so a project that copied the engine's sounds may lack some of them: they still play.
+- **Replace or silence a whole kind**: `asset.saveSurface` with the built-in's id and `sounds`. Any number of clips; one
+  is picked each time, and a loop (`roll`, `slide`, `grind`, `tyre`, `skid`) plays the first. `[]` is silent.
+- **Create a surface**: the same operation with a new id. It writes `Assets/Data/Surfaces/<id>.sksurface`. `base` gives the
+  values and sounds it starts from; then set `friction`, `rollingResistance`, `skateGrip`, `sounds`... Name its id in a
+  material's `surface`, a terrain layer's `surface` or a `SurfaceZone`. Run it again to change only the fields given;
+  `null` takes one out.
+
+```jsonl
+{"op": "asset.saveSurface", "args": {"id": "snow", "fields": {"sounds": {"tyre": [], "skid": []}}}}
+{"op": "asset.saveSurface", "args": {"id": "moon_dust", "fields": {"base": "sand", "friction": 0.4, "sounds": {"footstep": ["engine:Sounds/Surfaces/snow/footstep_01.wav", "engine:Sounds/Surfaces/snow/footstep_02.wav"], "roll": []}}}}
+```
+
 ## Surface zones
 
 Footsteps, landings and wheel loops play the set of the surface under them (the mesh material's `surface`, the
