@@ -133,7 +133,8 @@ internal class FpsRange(private val props: FpsArenaProps) {
                 ArenaBox(name, Vector3f(x, WALL / 2f, z), Vector3f(halfX, WALL / 2f, halfZ), FpsArenaLook.WALL)
             listOf(
                 ArenaBox(
-                    "Floor", Vector3f(0f, -0.5f, middle), Vector3f(HALF_WIDTH + THICK, 0.5f, length + THICK), FpsArenaLook.FLOOR,
+                    "Floor", Vector3f(0f, -0.5f, middle), Vector3f(HALF_WIDTH + THICK, 0.5f, length + THICK),
+                    FpsArenaLook.FLOOR,
                 ),
                 ArenaBox("Line", Vector3f(0f, -0.495f, 1.5f), Vector3f(HALF_WIDTH, 0.5f, 0.06f), FpsArenaLook.LINE),
                 wall("Wall_End", 0f, END + THICK, HALF_WIDTH + 2 * THICK, THICK),

@@ -32,13 +32,13 @@ private val OCHRE: Vector3fc = linear(0.95f, 0.7f, 0.28f)
 
 internal class PaintBand(val height: Float, val color: Vector3fc)
 
+internal class Finish(val surface: String, val roughness: Float, val metallic: Float = 0f)
+
 internal enum class FpsArenaLook(
     private val texture: String,
     private val normal: String? = null,
     private val tint: Vector4f = Vector4f(1f),
-    private val surface: String = SurfaceTypes.CONCRETE.id,
-    private val roughness: Float = 0.8f,
-    private val metallic: Float = 0f,
+    private val finish: Finish = Finish(SurfaceTypes.CONCRETE.id, roughness = 0.8f),
     private val tileMetres: Float = TEXTURE_METRES,
     private val bands: List<PaintBand> = emptyList(),
 ) {
@@ -53,10 +53,10 @@ internal enum class FpsArenaLook(
     ),
     PLATFORM(
         SHEET_TEXTURE, SHEET_NORMAL, tint = Vector4f(0.3f, 0.48f, 0.4f, 1f),
-        surface = SurfaceTypes.METAL.id, roughness = 0.55f,
+        finish = Finish(SurfaceTypes.METAL.id, roughness = 0.55f),
     ),
-    RAMP(EngineDefaults.Textures.METAL, surface = SurfaceTypes.METAL.id, roughness = 0.5f, metallic = 0.3f),
-    BRICK(BRICK_TEXTURE, BRICK_NORMAL, surface = SurfaceTypes.BRICK.id, roughness = 0.9f, tileMetres = 1.5f),
+    RAMP(EngineDefaults.Textures.METAL, finish = Finish(SurfaceTypes.METAL.id, roughness = 0.5f, metallic = 0.3f)),
+    BRICK(BRICK_TEXTURE, BRICK_NORMAL, finish = Finish(SurfaceTypes.BRICK.id, roughness = 0.9f), tileMetres = 1.5f),
     LINE(EngineDefaults.Textures.CONCRETE_SIMPLE, tint = Vector4f(1f, 0.85f, 0.15f, 1f)),
     ;
 
@@ -80,7 +80,8 @@ internal enum class FpsArenaLook(
     fun material(assetsPrefix: String) = Material(
         baseColorTexture = Texture(filePath = path(assetsPrefix, texture)),
         normalMap = normal?.let { Texture(filePath = path(assetsPrefix, it)) },
-        baseColor = Vector4f(tint), roughnessFactor = roughness, metallicFactor = metallic, surface = surface,
+        baseColor = Vector4f(tint), roughnessFactor = finish.roughness, metallicFactor = finish.metallic,
+        surface = finish.surface,
     )
 
     fun render(assetsPrefix: String, half: Vector3f) = RenderComponent(
@@ -134,6 +135,8 @@ internal enum class FpsArenaLook(
             Vector3f(MORTAR).lerp(Vector3f(0.66f, 0.33f, 0.24f).mul(fired), face(x, y)).mul(rough)
         }
 
-        private fun brickNormal() = MarbleRunTextures.normals { x, y -> 0.8f * face(x, y) + 0.5f * MarbleRunTextures.grain(x, y) }
+        private fun brickNormal() = MarbleRunTextures.normals { x, y ->
+            0.8f * face(x, y) + 0.5f * MarbleRunTextures.grain(x, y)
+        }
     }
 }

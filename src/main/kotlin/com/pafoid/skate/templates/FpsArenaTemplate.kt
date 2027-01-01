@@ -219,6 +219,10 @@ object FpsArenaTemplate : ProjectTemplate {
     private const val COVER_HALF_HEIGHT = 0.55f
     private const val NAV_STEP = 0.25f
 
+    private fun cover(name: String, x: Float, z: Float, halfX: Float, halfZ: Float) = ArenaBox(
+        name, Vector3f(x, COVER_HALF_HEIGHT, z), Vector3f(halfX, COVER_HALF_HEIGHT, halfZ), FpsArenaLook.COVER,
+    )
+
     internal val ARENA: List<ArenaBox> = buildList {
         val floor = HALF + WALL_THICKNESS
         add(ArenaBox(FLOOR_NAME, Vector3f(0f, -0.5f, 0f), Vector3f(floor, 0.5f, floor), FpsArenaLook.FLOOR))
@@ -238,12 +242,12 @@ object FpsArenaTemplate : ProjectTemplate {
             val half = Vector3f(halfLength, RAMP_HALF_THICKNESS, 1.5f)
             add(ArenaBox(name, at, half, FpsArenaLook.RAMP, roll = -side * angle))
         }
-        add(ArenaBox("Cover_1", Vector3f(-8f, COVER_HALF_HEIGHT, -2f), Vector3f(1.5f, COVER_HALF_HEIGHT, 0.4f), FpsArenaLook.COVER))
-        add(ArenaBox("Cover_2", Vector3f(8f, COVER_HALF_HEIGHT, -2f), Vector3f(1.5f, COVER_HALF_HEIGHT, 0.4f), FpsArenaLook.COVER))
-        add(ArenaBox("Cover_3", Vector3f(-4f, COVER_HALF_HEIGHT, -8f), Vector3f(0.4f, COVER_HALF_HEIGHT, 1.5f), FpsArenaLook.COVER))
-        add(ArenaBox("Cover_4", Vector3f(4f, COVER_HALF_HEIGHT, -8f), Vector3f(0.4f, COVER_HALF_HEIGHT, 1.5f), FpsArenaLook.COVER))
-        add(ArenaBox("Cover_5", Vector3f(0f, COVER_HALF_HEIGHT, 3f), Vector3f(2f, COVER_HALF_HEIGHT, 0.4f), FpsArenaLook.COVER))
-        add(ArenaBox(START_COVER, Vector3f(0f, COVER_HALF_HEIGHT, -6f), Vector3f(1.3f, COVER_HALF_HEIGHT, 0.3f), FpsArenaLook.COVER))
+        add(cover("Cover_1", -8f, -2f, 1.5f, 0.4f))
+        add(cover("Cover_2", 8f, -2f, 1.5f, 0.4f))
+        add(cover("Cover_3", -4f, -8f, 0.4f, 1.5f))
+        add(cover("Cover_4", 4f, -8f, 0.4f, 1.5f))
+        add(cover("Cover_5", 0f, 3f, 2f, 0.4f))
+        add(cover(START_COVER, 0f, -6f, 1.3f, 0.3f))
         add(ArenaBox("Block_1", Vector3f(-11f, 1f, -6f), Vector3f(1f, 1f, 1f), FpsArenaLook.BRICK))
         add(ArenaBox("Block_2", Vector3f(11f, 1f, -6f), Vector3f(1f, 1f, 1f), FpsArenaLook.BRICK))
         add(ArenaBox(PEN, Vector3f(PEN_X, PEN_Y - 0.5f, 0f), Vector3f(25f, 0.5f, 10f), FpsArenaLook.PLAIN))
