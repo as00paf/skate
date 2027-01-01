@@ -6,7 +6,7 @@ import javax.imageio.ImageIO
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-internal object TetrisBlockTexture {
+internal object FallingBlockTexture {
     const val CELL = 64
     private const val SEAM = 2
     private const val BEVEL = 9

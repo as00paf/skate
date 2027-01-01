@@ -1,13 +1,13 @@
 // Start menu: Play opens the open scene "Game", Quit closes the game, and the touch controls button turns the game's
-// on-screen buttons on or off (kept in the save slot "tetris" with the best score, which BestText shows).
+// on-screen buttons on or off (kept in the save slot "falling-blocks" with the best score, which BestText shows).
 // Deco_0 .. Deco_27 are the blocks of seven pieces that drift down behind the menu.
 
 import org.joml.Vector3f
 import org.joml.Vector4f
 
-val SLOT = "tetris"
-val BEST_KEY = "tetris.best"
-val TOUCH_KEY = "tetris.touch"
+val SLOT = "falling-blocks"
+val BEST_KEY = "blocks.best"
+val TOUCH_KEY = "blocks.touch"
 val PIECES = 7
 
 val SHAPES = listOf(
@@ -44,7 +44,7 @@ fun savedBest(ctx: ScriptContext): Int {
 
 fun showTouchChoice(ctx: ScriptContext) {
     ctx.scene.find("TouchButton")?.getComponent(ScriptUiButton::class)?.labelArgs =
-        listOf(if (touchOn) "@tetris.on" else "@tetris.off")
+        listOf(if (touchOn) "@blocks.on" else "@blocks.off")
     ctx.scene.find("TouchHelp")?.getComponent(ScriptUiElement::class)?.visible = touchOn
     ctx.scene.find("Instructions")?.getComponent(ScriptUiElement::class)?.visible = !touchOn
 }

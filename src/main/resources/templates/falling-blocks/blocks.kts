@@ -1,16 +1,16 @@
-// Tetris game logic as a Skate Kotlin script. Attach to one entity.
+// Falling Blocks game logic as a Skate Kotlin script. Attach to one entity.
 // The scene must contain the pooled cube entities Cell_0 .. Cell_203 (10x20 board + 4 for the falling piece).
 // Optional entities: Ghost_0..3 (landing preview), Next_0..3 (next piece), Flash_0..3 (bars over cleared rows),
 // Shade (dims the board on pause and game over), Camera (shakes on hard drops), texts ScoreText, LinesText, LevelText,
 // BestText, ClearText, LevelUpText, PausedText, PausedHintText, GameOverText, FinalScoreText, RestartText, the TouchPad
 // canvas with its TouchLeft / TouchRight / TouchDown / TouchRotate / TouchDrop / TouchPause buttons, and sounds SfxMove,
-// SfxRotate, SfxLock, SfxClear, SfxTetris, SfxLevel, SfxOver.
-// The best score is kept in the save slot "tetris" (ctx.saves), so it survives quitting the game. Game over shows the
+// SfxRotate, SfxLock, SfxClear, SfxQuad, SfxLevel, SfxOver.
+// The best score is kept in the save slot "falling-blocks" (ctx.saves), so it survives quitting the game. Game over shows the
 // final score for GAME_OVER_SECONDS, then switches to the open scene "GameOver" (if it is open) with the result in
-// ctx.saves.data["tetris.last"].
-// Controls are the project's input actions (Project Settings > Input): tetris.left / tetris.right move (hold to
-// repeat), tetris.rotate, tetris.rotate_back, tetris.soft_drop, tetris.hard_drop, tetris.pause, tetris.restart.
-// The touch pad shows when the menu's touch controls are on (ctx.saves.data["tetris.touch"]), and the Instructions panel,
+// ctx.saves.data["blocks.last"].
+// Controls are the project's input actions (Project Settings > Input): blocks.left / blocks.right move (hold to
+// repeat), blocks.rotate, blocks.rotate_back, blocks.soft_drop, blocks.hard_drop, blocks.pause, blocks.restart.
+// The touch pad shows when the menu's touch controls are on (ctx.saves.data["blocks.touch"]), and the Instructions panel,
 // which names keys, only when they are off.
 
 import java.util.Random
@@ -21,18 +21,18 @@ val COLS = 10
 val ROWS = 20
 val POOL = COLS * ROWS + 4
 val HIDDEN_Y = -1000f
-val LEFT = "tetris.left"
-val RIGHT = "tetris.right"
-val SOFT_DROP = "tetris.soft_drop"
-val HARD_DROP = "tetris.hard_drop"
-val ROTATE = "tetris.rotate"
-val ROTATE_BACK = "tetris.rotate_back"
-val PAUSE = "tetris.pause"
-val RESTART = "tetris.restart"
-val SLOT = "tetris"
-val BEST_KEY = "tetris.best"
-val TOUCH_KEY = "tetris.touch"
-val LAST_KEY = "tetris.last"
+val LEFT = "blocks.left"
+val RIGHT = "blocks.right"
+val SOFT_DROP = "blocks.soft_drop"
+val HARD_DROP = "blocks.hard_drop"
+val ROTATE = "blocks.rotate"
+val ROTATE_BACK = "blocks.rotate_back"
+val PAUSE = "blocks.pause"
+val RESTART = "blocks.restart"
+val SLOT = "falling-blocks"
+val BEST_KEY = "blocks.best"
+val TOUCH_KEY = "blocks.touch"
+val LAST_KEY = "blocks.last"
 
 // Hold a direction: one step at once, then repeats after DAS seconds every ARR seconds
 val DAS = 0.16f
@@ -146,7 +146,7 @@ fun hud(ctx: ScriptContext) {
     text(ctx, "LevelText")?.args = listOf("${level()}")
     text(ctx, "BestText")?.args = listOf("${maxOf(best, score)}")
     listOf("PausedText", "PausedHintText").forEach { text(ctx, it)?.visible = paused && !gameOver }
-    text(ctx, "PausedHintText")?.key = if (touchOn) "tetris.paused.hint.touch" else "tetris.paused.hint"
+    text(ctx, "PausedHintText")?.key = if (touchOn) "blocks.paused.hint.touch" else "blocks.paused.hint"
     listOf("GameOverText", "FinalScoreText").forEach { text(ctx, it)?.visible = gameOver }
     text(ctx, "RestartText")?.visible = gameOver && !touchOn
     text(ctx, "FinalScoreText")?.args = listOf("$score", "$lines")
@@ -169,7 +169,7 @@ fun endGame(ctx: ScriptContext) {
     ctx.saves.data[LAST_KEY] = listOf(score, lines, level(), if (newBest) 1 else 0)
     if (newBest) ctx.saves.save(SLOT)
     ctx.log.info("gameover score=$score lines=$lines best=$best")
-    ctx.events.emit("tetris.gameover", score)
+    ctx.events.emit("blocks.gameover", score)
     sfx(ctx, "SfxOver")
     shake = 0.5f
     hud(ctx)
@@ -208,7 +208,7 @@ fun reset(ctx: ScriptContext) {
 
 fun popup(ctx: ScriptContext, cleared: Int) {
     text(ctx, "ClearText")?.let {
-        it.key = "tetris.clear.$cleared"
+        it.key = "blocks.clear.$cleared"
         it.color = CLEAR_COLORS[cleared]
         it.visible = true
     }
@@ -228,8 +228,8 @@ fun lock(ctx: ScriptContext) {
         flashTimer = FLASH_SECONDS
         popup(ctx, cleared)
         ctx.log.info("score=$score lines=$lines level=${level()}")
-        ctx.events.emit("tetris.score", score)
-        sfx(ctx, if (cleared == 4) "SfxTetris" else "SfxClear")
+        ctx.events.emit("blocks.score", score)
+        sfx(ctx, if (cleared == 4) "SfxQuad" else "SfxClear")
         if (cleared == 4) shake = maxOf(shake, 0.35f)
         if (level() > levelBefore) {
             levelUpTimer = POPUP_SECONDS * 1.5f

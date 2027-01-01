@@ -19,23 +19,23 @@ class AiKitUpdateTest {
 
     private fun readManifest() = assertNotNull(AiKitUpdater.readManifest(dir))
 
-    private fun oldManifest(version: String, template: String? = TetrisTemplate.ID, files: Map<String, String>) {
+    private fun oldManifest(version: String, template: String? = FallingBlocksTemplate.ID, files: Map<String, String>) {
         val text = AiKit.manifestJson("Demo", template ?: "", files).replace(BuildConfig.ENGINE_VERSION, version)
         file(AiKit.MANIFEST).writeText(if (template == null) text.replace(Regex("\\s*\"template\": \"\",?"), "") else text)
     }
 
     @Test
     fun Update_OnACurrentKit_ChangesNothing() {
-        AiKit.write(dir, "Demo", TetrisTemplate.ID)
+        AiKit.write(dir, "Demo", FallingBlocksTemplate.ID)
         val report = AiKitUpdater.update(dir, "Demo")
         assertEquals(emptyList(), report.written + report.kept + report.deleted + report.newFiles)
-        assertEquals(AiKit.render("Demo", TetrisTemplate.ID).size, report.unchanged.size)
+        assertEquals(AiKit.render("Demo", FallingBlocksTemplate.ID).size, report.unchanged.size)
         assertEquals(BuildConfig.ENGINE_VERSION, report.previousEngineVersion)
     }
 
     @Test
     fun Update_RewritesUntouchedFiles_KeepsChangedOnes_WritesMissingOnes() {
-        AiKit.write(dir, "Demo", TetrisTemplate.ID)
+        AiKit.write(dir, "Demo", FallingBlocksTemplate.ID)
         val hashes = readManifest().files.toMutableMap()
         file("AGENTS.md").writeText("old kit hub")
         hashes["AGENTS.md"] = Hashing.sha256("old kit hub")
@@ -49,10 +49,11 @@ class AiKitUpdateTest {
         oldManifest("v0.1.0", files = hashes)
 
         val report = AiKitUpdater.update(dir, "Demo")
-        val rendered = AiKit.render("Demo", TetrisTemplate.ID)
+        val rendered = AiKit.render("Demo", FallingBlocksTemplate.ID)
         assertEquals(listOf("AGENTS.md", "CLAUDE.md"), report.written.sorted())
         assertEquals(rendered.getValue("AGENTS.md"), file("AGENTS.md").readText())
-        assertTrue("`tetris` template" in file("AGENTS.md").readText(), "the manifest's template is rendered again")
+        val agents = file("AGENTS.md").readText()
+        assertTrue("`falling-blocks` template" in agents, "the manifest's template is rendered again")
         assertEquals(listOf(skill, ".claude/skills/skate-older/SKILL.md"), report.kept)
         assertEquals("my notes", file(skill).readText())
         assertEquals(listOf("$skill.new"), report.newFiles)
@@ -64,7 +65,7 @@ class AiKitUpdateTest {
 
         val manifest = readManifest()
         assertEquals(BuildConfig.ENGINE_VERSION, manifest.engineVersion)
-        assertEquals(TetrisTemplate.ID, manifest.template)
+        assertEquals(FallingBlocksTemplate.ID, manifest.template)
         assertEquals(Hashing.sha256(rendered.getValue("AGENTS.md")), manifest.files["AGENTS.md"])
         assertEquals(hashes[skill], manifest.files[skill], "a kept file keeps its recorded hash, so it still counts as changed")
         assertFalse(".claude/skills/skate-old/SKILL.md" in manifest.files)
@@ -156,7 +157,7 @@ class AiKitUpdateTest {
     fun StaleWarning_ForTheSameVersionWithOtherContents() {
         val skill = ".claude/skills/skate-physics/SKILL.md"
         val removed = ".claude/skills/skate-old/SKILL.md"
-        AiKit.write(dir, "Demo", TetrisTemplate.ID)
+        AiKit.write(dir, "Demo", FallingBlocksTemplate.ID)
         val current = readManifest().files
         fun kit(files: Map<String, String>) = oldManifest(BuildConfig.ENGINE_VERSION, files = files)
 

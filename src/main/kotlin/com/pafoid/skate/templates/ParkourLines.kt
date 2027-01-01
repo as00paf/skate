@@ -34,7 +34,7 @@ internal class LabCourse(private val letter: String) {
     fun box(depth: Float, bottom: Float, top: Float, half: Float = DECK, climb: ClimbKind? = null, shift: Float = 0f) {
         val near = at + shift
         val block = labBox(near, near + depth, height + bottom, height + top, LabLimit.WITHIN, -half, half)
-        blocks += climbable(block, climb)
+        blocks += block.climbs(climb)
     }
 
     fun side(wall: Float, length: Float) {
@@ -60,9 +60,6 @@ internal class LabCourse(private val letter: String) {
         const val WALL_THICK = 0.5f
         const val SIDE_HEIGHT = 4f
         const val LABEL_BEFORE = 1.6f
-
-        fun climbable(block: LabBlock, climb: ClimbKind?) =
-            LabBlock(block.min, block.max, block.limit, block.rotation, climb)
     }
 }
 
