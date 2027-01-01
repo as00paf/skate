@@ -29,6 +29,13 @@ object MixamoParkourClips {
     const val HOP_BESIDE_RIGHT = "engine:Animations/Parkour/parkour_hop_beside_right.skanim"
     const val HOP_BESIDE_LEFT = "engine:Animations/Parkour/parkour_hop_beside_left.skanim"
 
+    /**
+     * By the same script, from standing with an edge 0.35 m ahead: he turns to his right, kneels and lets himself down
+     * to the hang, or to the start of the ladder clip. Their marks are `hold` (both hands on the edge) and `down`.
+     */
+    const val GET_DOWN = "engine:Animations/Parkour/parkour_get_down.skanim"
+    const val GET_DOWN_LADDER = "engine:Animations/Parkour/parkour_get_down_ladder.skanim"
+
     /** The skater's controller lists these clips. */
     const val SKATE_DIR = "engine:Animations/Skate/"
 
