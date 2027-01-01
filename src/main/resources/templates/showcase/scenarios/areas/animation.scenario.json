@@ -6,6 +6,7 @@
     "noErrors": true,
     "positions": {
       "[Animation] Area/[Animation] Character": { "at": [-70, 0, 3], "within": 0.02 },
+      "[Animation] Area/[Animation] Parkour state: JUMP_BACK": { "at": [-67.6, 0, 4.1], "within": 0.02 },
       "[Animation] Area/[Animation] Root motion (walks on the spot)": { "at": [-58, 0, 4.1], "within": 0.05 },
       "[Animation] Area/[Animation] Root motion moves the object (Play: walks forward)": {
         "min": [-75, -0.1, 10.4],
