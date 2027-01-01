@@ -18,7 +18,7 @@ class FootstepCadenceTest {
 
     private fun Run.frames(n: Int, speed: Float, footing: Footing = Footing.STANDING, vy: Float = 0f) = repeat(n) {
         clock += dt
-        cadence.update(dt, clock, footing, Vector3f(speed, vy, 0f), config)?.let { sounds += clock to it }
+        cadence.update(dt, footing, Vector3f(speed, vy, 0f), config)?.let { sounds += clock to it }
     }
 
     private fun Run.steps() = sounds.count { it.second == SurfaceSoundKind.FOOTSTEP }
@@ -61,7 +61,7 @@ class FootstepCadenceTest {
     fun AFootstepMarker_SilencesTheStride_UntilItTimesOut() {
         val run = Run()
         run.frames(1, speed = 3f)
-        run.cadence.marker(run.clock)
+        run.cadence.marker()
         run.frames((config.footstepMarkerTimeout / dt).toInt() - 1, speed = 3f)
         assertEquals(0, run.steps(), "markers drive the steps")
         run.frames(60, speed = 3f)

@@ -2,11 +2,15 @@ package com.pafoid.skate.engine.assets.loaders
 
 import com.pafoid.skate.engine.assets.cooked.Ktx2
 import com.pafoid.skate.engine.assets.cooked.TextureCooker
+import com.pafoid.skate.engine.assets.loading.AssetUpload
 import com.pafoid.skate.engine.assets.meta.TextureImportSettings
 import com.pafoid.skate.engine.render.rhi.BlockFormat
 import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
 import com.pafoid.skate.engine.render.rhi.Filter
 import com.pafoid.skate.engine.render.rhi.PixelFormat
+import com.pafoid.skate.engine.render.texture.TextureQualityLevel
+import com.pafoid.skate.engine.render.texture.TextureQualitySettings
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -24,6 +28,13 @@ class TextureLoaderBlocksTest {
 
     private val all = setOf(BlockFormat.ASTC_4X4, BlockFormat.ETC2_RGB8, BlockFormat.ETC2_RGBA8)
     private val etc2 = setOf(BlockFormat.ETC2_RGB8, BlockFormat.ETC2_RGBA8)
+
+    private val initialQuality = TextureQualitySettings.level
+
+    @AfterEach
+    fun restoreQuality() {
+        TextureQualitySettings.level = initialQuality
+    }
 
     /** A 16x8 opaque checker cooked beside a (missing or present) `grid.png`, both formats, full mip chain. */
     private fun cooked(srgb: Boolean = false, alpha: Boolean = false, keepImage: Boolean = false): String {
@@ -59,6 +70,23 @@ class TextureLoaderBlocksTest {
         assertEquals(Filter.LINEAR_MIPMAP_LINEAR, rhi.desc.sampler.minFilter)
         assertSame(rhi, texture.rhi)
         assertEquals(16 to 8, texture.width to texture.height)
+    }
+
+    @Test
+    fun CookedLevelsUploadedInSteps_FollowTheTextureQuality() {
+        val device = BlockFormatRhiDevice(all)
+        val loader = TextureLoader { device }
+        TextureQualitySettings.level = TextureQualityLevel.LOW
+        val data = loader.decodeFromFile(cooked(), forUpload = true)
+        AssetUpload { with(loader) { uploadInSteps(data) } }.finish()
+
+        val rhi = device.textures.single()
+        assertEquals(rhi.desc.mipLevels, rhi.blockUploads.size)
+        assertEquals(Filter.NEAREST_MIPMAP_LINEAR, rhi.sampler.minFilter)
+        TextureQualitySettings.level = TextureQualityLevel.HIGH
+        TextureQualitySettings.applyChanges(device)
+        assertEquals(Filter.LINEAR_MIPMAP_LINEAR, rhi.sampler.minFilter)
+        assertEquals(TextureQualityLevel.HIGH.maxAnisotropy, rhi.sampler.anisotropy)
     }
 
     @Test

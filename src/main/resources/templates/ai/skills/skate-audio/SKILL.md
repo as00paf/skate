@@ -55,8 +55,8 @@ onUpdate { ctx, dt ->
 }
 ```
 
-The engine already plays some sounds with no script: footsteps on animation events named `footstep...`
-(skate-animation), landing and surface contact sounds, splashes and swimming, breaking props. Do not add a second
+The engine already plays some sounds with no script: a footstep each time a foot of a walking
+character comes down (or on animation events named `footstep...`, skate-animation), landing and surface contact sounds, splashes and swimming, breaking props. Do not add a second
 sound for those.
 
 ## Music across a pause and a scene load

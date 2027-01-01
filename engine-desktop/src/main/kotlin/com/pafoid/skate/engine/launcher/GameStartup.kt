@@ -7,8 +7,6 @@ import com.pafoid.skate.engine.platform.PlatformLaunch
 import com.pafoid.skate.engine.platform.PlatformRuntime
 import com.pafoid.skate.engine.platform.PlatformServices
 import com.pafoid.skate.engine.project.Project
-import com.pafoid.skate.engine.render.lod.LodSettings
-import com.pafoid.skate.engine.settings.GraphicsSettings
 import com.pafoid.skate.engine.ui.FrameLimiter
 import com.pafoid.skate.engine.ui.FrameRateOption
 import com.pafoid.skate.engine.ui.FullscreenOption
@@ -61,12 +59,6 @@ object GameStartup {
         val services = runtime.start(project.steam)
         PlatformLaunch.connectLobby(args)?.let { lobby -> Platform.session?.games?.joinLobby(lobby) }
         return services
-    }
-
-    /** An empty project value clears the override, so the graphics quality's tier value applies. */
-    fun applyLod(project: Project?) {
-        LodSettings.pixelErrorScale = project?.lodErrorScale?.let(GraphicsSettings::sanitizeLodScale)
-        LodSettings.bias = project?.lodBias?.let(GraphicsSettings::sanitizeLodBias)
     }
 
     /** So the scene's foliage sidecars (`<scene>.foliage/`) load from the pack. */

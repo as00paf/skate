@@ -5,24 +5,22 @@ import com.pafoid.skate.engine.render.rhi.RhiRenderTarget
 import com.pafoid.skate.engine.render.rhi.RhiTexture
 import com.pafoid.skate.engine.render.rhi.TextureDesc
 import com.pafoid.skate.engine.render.rhi.glcommon.GlFramebuffer
+import com.pafoid.skate.engine.render.rhi.glcommon.GlRenderbuffers
 import com.pafoid.skate.engine.render.rhi.glcommon.GlTarget
 
-/**
- * MSAA uses plain 2D textures: multisampled FBOs need GL extensions this LWJGL configuration does not bind.
- * [msaaSamples] only tells the FrameBuffer when MSAA changes.
- */
+/** Multisampled attachments are renderbuffers, which have no texture to sample. */
 internal class GlRenderTarget(
     private val device: OpenGlDevice,
     desc: RenderTargetDesc,
     private val anisotropyAvailable: Boolean,
-    val msaaSamples: Int = desc.msaaSamples,
 ) : RhiRenderTarget, GlTarget {
     override var desc: RenderTargetDesc = desc
         private set
     override val width: Int get() = desc.width
     override val height: Int get() = desc.height
 
-    private val framebuffer = GlFramebuffer(device.api, desc.layered)
+    private val framebuffer = GlFramebuffer(device.api, desc.layered, desc.multisampled)
+    private val samples = GlRenderbuffers(device.api) { GlFormats.texture(it).first }
     override val fbo: Int get() = framebuffer.fbo
     private var colors: List<GlTexture> = emptyList()
     private var depth: GlTexture? = null
@@ -50,6 +48,11 @@ internal class GlRenderTarget(
     }
 
     private fun allocate() {
+        if (desc.multisampled) {
+            samples.allocate(desc)
+            framebuffer.create(samples.colors, samples.depth, desc)
+            return
+        }
         colors = desc.colors.indices.map { i -> storage(desc.colorTexture(i)) }
         depth = desc.depthTexture()?.let { storage(it) }
         framebuffer.create(IntArray(colors.size) { colors[it].id }, depth?.id ?: 0, desc)
@@ -60,6 +63,7 @@ internal class GlRenderTarget(
 
     private fun release() {
         framebuffer.delete()
+        samples.delete()
         colors.forEach { it.close() }
         depth?.close()
         colors = emptyList()

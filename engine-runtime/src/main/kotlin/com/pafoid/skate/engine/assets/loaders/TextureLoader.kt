@@ -12,8 +12,10 @@ import com.pafoid.skate.engine.render.rhi.BlockFormat
 import com.pafoid.skate.engine.render.rhi.PixelFormat
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.rhi.RhiDevice
+import com.pafoid.skate.engine.render.rhi.RhiTexture
 import com.pafoid.skate.engine.render.rhi.TextureDesc
 import com.pafoid.skate.engine.render.rhi.TextureType
+import com.pafoid.skate.engine.render.texture.TextureQualitySettings
 import java.io.File
 import java.nio.ByteBuffer
 
@@ -120,6 +122,46 @@ class TextureLoader(
         return texture
     }
 
+    /** [upload] in steps: a slice of the image, its mips or one cooked level each. */
+    suspend fun SequenceScope<Unit>.uploadInSteps(data: TextureData): Texture {
+        val desc = desc(data.width, data.height, data.settings)
+        val rows = SLICE_BYTES / (data.width * RGBA_BYTES)
+        val blocks = data.blocks
+        if (blocks == null && (desc.format.isCompressed || rows >= data.height)) return upload(data)
+        val made = if (blocks == null) desc else blockDesc(blocks, data.settings)
+        val rhi = TextureQualitySettings.createTexture(device(), made)
+        try {
+            if (blocks == null) uploadSlices(rhi, data.pixels, maxOf(1, rows)) else uploadLevels(rhi, blocks)
+        } catch (e: Throwable) {
+            TextureQualitySettings.close(rhi)
+            throw e
+        } finally {
+            discard(data)
+        }
+        return Texture(data.width, data.height, 1, RGBA_BYTES, data.flip, data.filePath).also {
+            it.rhi = rhi
+            it.texId = rhi.nativeHandle.toInt()
+        }
+    }
+
+    private suspend fun SequenceScope<Unit>.uploadSlices(rhi: RhiTexture, pixels: ByteBuffer, rows: Int) {
+        val rowBytes = rhi.desc.width * RGBA_BYTES
+        for (y in 0 until rhi.desc.height step rows) {
+            val height = minOf(rows, rhi.desc.height - y)
+            val slice = pixels.slice(pixels.position() + y * rowBytes, height * rowBytes)
+            rhi.uploadRegion(0, y, rhi.desc.width, height, slice)
+            yield(Unit)
+        }
+        if (rhi.desc.mipLevels > 1) rhi.generateMips()
+    }
+
+    private suspend fun SequenceScope<Unit>.uploadLevels(rhi: RhiTexture, image: Ktx2.Image) {
+        image.levels.indices.forEach { level ->
+            if (level > 0) yield(Unit)
+            uploadLevel(rhi, image, level)
+        }
+    }
+
     fun discard(data: TextureData) {
         if (data.blocks == null) images().free(data.pixels)
     }
@@ -135,7 +177,7 @@ class TextureLoader(
     }
 
     fun delete(texture: Texture) {
-        texture.rhi?.close()
+        texture.rhi?.let(TextureQualitySettings::close)
         texture.rhi = null
         texture.texId = -1
     }
@@ -151,29 +193,32 @@ class TextureLoader(
 
     /** GL thread only. Every cooked level as it is; the device builds no mips. */
     private fun uploadBlocks(texture: Texture, image: Ktx2.Image, settings: TextureImportSettings) {
-        texture.rhi?.close()
-        val rhi = device().createTexture(blockDesc(image, settings))
+        texture.rhi?.let(TextureQualitySettings::close)
+        val rhi = TextureQualitySettings.createTexture(device(), blockDesc(image, settings))
         try {
-            image.levels.forEachIndexed { level, bytes ->
-                val buffer = NativeMemory.alloc(bytes.size).put(bytes).flip()
-                try {
-                    rhi.uploadBlocks(level, buffer)
-                } finally {
-                    NativeMemory.free(buffer)
-                }
-            }
+            image.levels.indices.forEach { uploadLevel(rhi, image, it) }
         } catch (e: Throwable) {
-            rhi.close()
+            TextureQualitySettings.close(rhi)
             throw e
         }
         texture.rhi = rhi
         texture.texId = rhi.nativeHandle.toInt()
     }
 
+    private fun uploadLevel(rhi: RhiTexture, image: Ktx2.Image, level: Int) {
+        val bytes = image.levels[level]
+        val buffer = NativeMemory.alloc(bytes.size).put(bytes).flip()
+        try {
+            rhi.uploadBlocks(level, buffer)
+        } finally {
+            NativeMemory.free(buffer)
+        }
+    }
+
     private fun uploadToGPU(texture: Texture, pixels: ByteBuffer, settings: TextureImportSettings) { // GL thread only
         try {
-            texture.rhi?.close()
-            val rhi = device().createTexture(desc(texture.width, texture.height, settings))
+            texture.rhi?.let(TextureQualitySettings::close)
+            val rhi = TextureQualitySettings.createTexture(device(), desc(texture.width, texture.height, settings))
             rhi.upload(0, 0, pixels)
             if (rhi.desc.mipLevels > 1) rhi.generateMips()
             texture.rhi = rhi
@@ -184,6 +229,11 @@ class TextureLoader(
     }
 
     companion object {
+        private const val RGBA_BYTES = 4
+
+        /** Copied to the driver in about a millisecond on a PC. */
+        private const val SLICE_BYTES = 2 shl 20
+
         private val EMPTY: ByteBuffer = ByteBuffer.allocateDirect(0)
 
         fun blockFormat(vkFormat: Int): BlockFormat = when {

@@ -23,10 +23,12 @@ data class GameSettings(
     val graphicsNote: String? = null,
     /** Null uses the project's seed; the `-Dskate.seed` system property wins over it. See [resolveSeed]. */
     val randomSeed: Long? = null,
-    /** Overall graphics quality preset (LOW/MEDIUM/HIGH/ULTRA). Applies to shadows, post-processing and textures. */
+    /** Overall graphics quality preset (LOW/MEDIUM/HIGH/ULTRA): post-processing, LOD, terrain distance and debris. */
     val graphicsQuality: String? = null,
-    /** MSAA sample count for the window (1/2/4/8, 0 = use window default). */
+    /** Anti-aliasing samples of the 3D scene (2, 4 or 8; 0 and 1 are off). Null: the project's or the quality's. */
     val msaaSamples: Int? = null,
+    /** LOW, MEDIUM or HIGH. */
+    val shadowQuality: String? = null,
     val textureQuality: String? = null,
     /** Game-defined pause menu options ([GameOption]) by id, e.g. the control scheme. */
     val options: Map<String, String> = emptyMap(),

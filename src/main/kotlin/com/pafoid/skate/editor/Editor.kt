@@ -289,9 +289,6 @@ class Editor(
 
         engine.jobSystem.runIO {
             settingsManager.loadSettings()
-            settingsManager.onMsaaChanged = { samples ->
-                engine.renderer.resizeFrameBufferWithMsaa(engine.renderer.frameBuffer.width, engine.renderer.frameBuffer.height, samples)
-            }
             engine.stringManager.loadStrings(EditorResources.path("strings"))
             engine.stringManager.addStrings(File(EngineRoot.dir, "$GAME_STRINGS/${BindingNames.TABLE}").path)
             engine.gameStrings.addStrings(File(EngineRoot.dir, GAME_STRINGS).path)

@@ -82,6 +82,35 @@ class SurfaceRideTest {
     }
 
     @Test
+    fun SurfaceRide_OffTheTopOfAWall_GoesStraightUp_AndComesBackDownItAsFast() {
+        fun wall(deg: Float) = slope(deg).copy(walkable = true, steep = true)
+        var v = Vector3f(0f, 0f, SPEED)
+        for (deg in 0..75 step 5) {
+            val ground = if (deg > 40) wall(deg.toFloat()) else slope(deg.toFloat())
+            v = step(ground, ride.speed(v), v.y).second
+        }
+        v = Vector3f(0f, v.y, ride.speed(v))
+        assertFalse(ride.follow(GroundInfo(), HOVER, v, alongSurface = true))
+        assertEquals(0f, v.z, 1e-4f)
+        assertEquals(SPEED, v.y, 0.05f)
+
+        v.set(0f, -4f, 0f)
+        assertTrue(ride.follow(wall(75f), HOVER, v, alongSurface = false))
+        assertEquals(4f, v.length(), 0.01f)
+        assertTrue(v.z < 0f, "away from the wall")
+    }
+
+    @Test
+    fun SurfaceRide_OnASteepFace_TheBoardTurnsDownhill_OnASlopeItsWheelsHold() {
+        fun slip(deg: Float, yaw: Double) =
+            SurfaceRide.slip(slope(deg).normal, Math.toRadians(yaw).toFloat(), 3f, gravity = 10f)
+        assertEquals(0f, slip(45f, 90.0))
+        assertEquals(0f, slip(75f, 0.0), 1e-3f, "straight up")
+        assertTrue(slip(75f, 90.0) > 1f, "from across toward 180 degrees")
+        assertTrue(slip(75f, 270.0) < -1f)
+    }
+
+    @Test
     fun SurfaceRide_PullOfASlope_IsAlongTheHeading() {
         val normal = slope(30f).normal
         fun pull(yaw: Double) = SurfaceRide.pull(normal, Math.toRadians(yaw).toFloat(), gravity = 10f)

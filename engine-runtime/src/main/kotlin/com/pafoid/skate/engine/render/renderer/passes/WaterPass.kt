@@ -91,7 +91,7 @@ class WaterPass(
         val height: Int
         val copy: RhiRenderTarget
         if (useFbo) {
-            val target = frameBuffer.target
+            val target = frameBuffer.sceneTarget
             width = target.width; height = target.height
             copy = ensureCopy(width, height)
             cmd.blit(target, copy, filter = Filter.NEAREST, mask = BlitMask.COLOR_DEPTH)

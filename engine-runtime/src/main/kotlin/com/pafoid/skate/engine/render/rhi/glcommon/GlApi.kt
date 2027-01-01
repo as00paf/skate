@@ -108,6 +108,11 @@ interface GlApi {
     fun bindFramebuffer(target: Int, framebuffer: Int)
     fun framebufferTexture2D(target: Int, attachment: Int, textureTarget: Int, texture: Int, level: Int)
     fun framebufferTextureLayer(target: Int, attachment: Int, texture: Int, level: Int, layer: Int)
+    fun genRenderbuffer(): Int
+    fun deleteRenderbuffer(renderbuffer: Int)
+    fun bindRenderbuffer(target: Int, renderbuffer: Int)
+    fun renderbufferStorageMultisample(target: Int, samples: Int, internalFormat: Int, width: Int, height: Int)
+    fun framebufferRenderbuffer(target: Int, attachment: Int, renderbufferTarget: Int, renderbuffer: Int)
     fun checkFramebufferStatus(target: Int): Int
     fun drawBuffers(buffers: IntArray)
     fun readBuffer(source: Int)

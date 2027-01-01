@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.gameplay
 
+import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.gameplay.ground.GroundInfo
 import com.pafoid.skate.engine.gameplay.ground.GroundMath
 import com.pafoid.skate.engine.utils.WORLD_UP
@@ -11,14 +12,15 @@ import kotlin.math.PI
 import kotlin.math.acos
 import kotlin.math.exp
 
-/**
- * The ground under a mount. [info]'s distance is that of a round foot of [footRadius] (0: straight down); the ground
- * dips [sag] metres below the line between both axles.
- */
-class MountGround(val info: GroundInfo, val footRadius: Float, val sag: Float) {
+/** The ground under a mount. [feetHeight] is from the feet to the line the axles stand on, along its normal (m). */
+class MountGround(val info: GroundInfo, val feetHeight: Float, val on: GameObject? = null) {
 
-    /** From the feet to the line the axles stand on, along its normal. */
-    val feetHeight: Float get() = footRadius - (footRadius - info.distance + sag) * info.normal.y
+    /**
+     * [info]'s distance is that of a round foot of [footRadius] (0: straight down); the ground dips [sag] metres below
+     * the line between both axles.
+     */
+    constructor(info: GroundInfo, footRadius: Float, sag: Float) :
+        this(info, footRadius - (footRadius - info.distance + sag) * info.normal.y)
 }
 
 /**
@@ -49,11 +51,13 @@ class MountTilt {
         } else {
             turnTo(WORLD_UP, angleTo(WORLD_UP) * (1f - exp(-LEVEL_RATE * dt)))
         }
-        val target = touched?.let { (it.feetHeight - hoverHeight).coerceIn(-MAX_GAP, MAX_GAP) } ?: 0f
+        val widest = if (touched?.info?.steep == true) MAX_STEEP_GAP else MAX_GAP
+        val target = touched?.let { (it.feetHeight - hoverHeight).coerceIn(-widest, widest) } ?: 0f
         gap = MotionMath.approach(gap, target, GAP_SPEED * dt)
     }
 
     private fun leansOn(wall: GroundInfo, hoverHeight: Float): Boolean {
+        if (wall.steep) return wall.normal.y <= normal.y && wall.distance <= hoverHeight + STEEP_REACH
         val near = hoverHeight + WALL_REACH + GroundMath.footLift(wall.normal, WALL_REACH)
         return wall.normal.y in STEEPEST_Y..normal.y && wall.distance <= near
     }
@@ -103,6 +107,12 @@ class MountTilt {
         const val STEEPEST_Y = 0.17f
         const val WALL_REACH = 0.15f
         const val MAX_GAP = 0.05f
+
+        /** An upright body keeps its feet this much farther from a face that is almost vertical. */
+        const val MAX_STEEP_GAP = 0.15f
+
+        /** Metres from a face below him at which the board turns to it. */
+        const val STEEP_REACH = 0.35f
         const val GAP_SPEED = 1f
         const val SAME_ANGLE = 1e-4f
     }

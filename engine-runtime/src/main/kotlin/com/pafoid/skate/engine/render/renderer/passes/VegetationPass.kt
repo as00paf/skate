@@ -90,7 +90,10 @@ class VegetationPass(
         if (renderer.draws.isEmpty() || !sceneFrame.began) return
         val program = shader() ?: return
         val cmd = device().commandList()
-        cmd.beginPass(if (useFbo) frameBuffer.target else null, viewport = presentedViewport.of(frameBuffer, useFbo))
+        cmd.beginPass(
+            if (useFbo) frameBuffer.sceneTarget else null,
+            viewport = presentedViewport.of(frameBuffer, useFbo),
+        )
         program.start()
         sceneFrame.prepare(program)
         program.uploadFloat(Uniforms.SELECTED, 0f)

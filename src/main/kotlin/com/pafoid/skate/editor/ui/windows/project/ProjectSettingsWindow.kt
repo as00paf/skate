@@ -140,13 +140,9 @@ class ProjectSettingsWindow(
     }
 
     private fun restoreValues() {
-        val samples = projectManager.currentProject?.msaaSamples
         deadZonePanel.cancelEdit()
         onlinePanel.discardDraft()
         edits.cancel()
-        projectManager.currentProject?.msaaSamples?.takeIf { it != samples }?.let {
-            settingsManager.onMsaaChanged?.invoke(it)
-        }
     }
 
     override fun content() {
@@ -327,17 +323,23 @@ class ProjectSettingsWindow(
             }
         }
 
-        val msaaOptions = intArrayOf(1, 2, 4, 8)
-        val msaaLabels = msaaOptions.map { if (it == 1) stringManager.getString("settings.graphics.msaa.off") else "$it×" }.toTypedArray()
-        val msaaIdx = msaaOptions.indexOf(project.msaaSamples).coerceAtLeast(0)
-        val msaaSel = ImInt(msaaIdx)
+        val msaaOptions = listOf(null, 0, 2, 4, 8)
+        val msaaLabels = msaaOptions.map { samples ->
+            if (samples == null) {
+                val current = msaaLabel(GraphicsSettings.msaaDefault(project.graphicsQuality))
+                stringManager.getString("settings.project.graphics.msaa_samples.from_quality", current)
+            } else {
+                msaaLabel(samples)
+            }
+        }.toTypedArray()
+        val msaaSel = ImInt(msaaOptions.indexOf(project.msaaSamples?.let { if (it == 1) 0 else it }).coerceAtLeast(0))
         MImGui.helpedRow(
             label = stringManager.getString("settings.project.graphics.msaa_samples"),
             helpTooltip = stringManager.getString("settings.project.graphics.msaa_samples.desc"),
-            onReset = { EditorViews.project.setMsaaSamples(4) }
+            onReset = { edit(ProjectSettingsOps.setMsaaSamples, null) }
         ) {
             if (combo("##msaa_samples", msaaSel, msaaLabels, msaaLabels.size)) {
-                EditorViews.project.setMsaaSamples(msaaOptions[msaaSel.get()])
+                edit(ProjectSettingsOps.setMsaaSamples, msaaOptions[msaaSel.get()])
             }
         }
 
@@ -402,6 +404,9 @@ class ProjectSettingsWindow(
             }
         }
     }
+
+    private fun msaaLabel(samples: Int): String =
+        if (samples == 0) stringManager.getString("settings.graphics.msaa.off") else "$samples×"
 
     private val lodScaleDrag = floatArrayOf(1f)
     private val lodBiasDrag = intArrayOf(0)

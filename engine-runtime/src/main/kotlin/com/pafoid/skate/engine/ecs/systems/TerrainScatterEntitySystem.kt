@@ -22,6 +22,7 @@ import org.joml.Vector3f
 import java.io.File
 import java.util.Collections
 import java.util.IdentityHashMap
+import java.util.concurrent.ConcurrentHashMap
 
 /** Null when the prefab cannot be resolved. */
 fun interface ScatterPrefabResolver {
@@ -37,25 +38,38 @@ fun interface ScatterPrefabResolver {
     fun overridesOf(prefab: String, entity: GameObject): Map<String, String> = emptyMap()
 }
 
+/** Prefab files read once, failures included. Any thread. */
+class PrefabTemplates(serializer: Serializer, private val localPath: (String) -> String) {
+    private val store = PrefabStore(serializer)
+    private val read = ConcurrentHashMap<String, Result<PrefabAsset>>()
+    private val used = ConcurrentHashMap.newKeySet<String>()
+
+    operator fun get(prefab: String): Result<PrefabAsset> =
+        read.computeIfAbsent(prefab) { runCatching { store.load(File(localPath(it))) } }
+
+    /** True once per prefab: its assets are not loaded yet, unless something else uses them. */
+    fun firstUse(prefab: String): Boolean = used.add(prefab)
+}
+
 /**
- * Caches each template; failures are reported once per reference and the rule spawns nothing. [loadAssets] loads what
+ * Failures are reported once per reference and the rule spawns nothing. [loadAssets] loads what
  * each new object and its children reference (models, textures, clips): without it they are never drawn. An object
- * whose assets fail to load is returned as it is.
+ * whose assets fail to load is returned as it is. [decodeAssets] comes before it for the first object of each prefab.
  */
 class PrefabFileResolver(
     serializer: Serializer,
-    private val localPath: (String) -> String,
+    localPath: (String) -> String,
     private val loadAssets: (GameObject) -> Unit,
+    private val templates: PrefabTemplates = PrefabTemplates(serializer, localPath),
+    private val decodeAssets: (GameObject) -> Unit = {},
     private val onError: (String, Throwable) -> Unit = { _, _ -> },
 ) : ScatterPrefabResolver {
-    private val store = PrefabStore(serializer)
     private val service = PrefabService(serializer)
-    private val assets = HashMap<String, PrefabAsset?>()
+    private val unreadable = HashSet<String>()
     private val failedLoads = HashSet<String>()
 
-    private fun asset(prefab: String): PrefabAsset? = assets.getOrPut(prefab) {
-        runCatching { store.load(File(localPath(prefab))) }.onFailure { onError(prefab, it) }.getOrNull()
-    }
+    private fun asset(prefab: String): PrefabAsset? =
+        templates[prefab].onFailure { if (unreadable.add(prefab)) onError(prefab, it) }.getOrNull()
 
     override fun instantiate(prefab: String): GameObject? = instantiate(prefab, emptyMap())
 
@@ -63,12 +77,15 @@ class PrefabFileResolver(
         val asset = asset(prefab) ?: return null
         val parsed = overrides.mapNotNull { (k, v) -> runCatching { k to Json.parseToJsonElement(v) }.getOrNull() }.toMap()
         return service.instantiate(asset, parsed).also { go ->
-            runCatching { loadAssets(go) }.onFailure { if (failedLoads.add(prefab)) onError(prefab, it) }
+            runCatching {
+                if (templates.firstUse(prefab)) decodeAssets(go)
+                loadAssets(go)
+            }.onFailure { if (failedLoads.add(prefab)) onError(prefab, it) }
         }
     }
 
     override fun overridesOf(prefab: String, entity: GameObject): Map<String, String> {
-        val asset = assets[prefab] ?: return emptyMap()
+        val asset = templates[prefab].getOrNull() ?: return emptyMap()
         return service.liveOverrides(entity, asset)
             .filterKeys { !isRootTransform(it) && PrefabOverrideKey.changeOf(it) == PrefabOverrideKey.Change.VALUE }
             .mapValues { it.value.toString() }

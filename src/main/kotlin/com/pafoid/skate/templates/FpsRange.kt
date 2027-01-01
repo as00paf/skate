@@ -41,18 +41,15 @@ internal class FpsRange(private val props: FpsArenaProps) {
         WeaponPrefabs.WeaponPrefab("fps.${prop.prefab}", path(prop.prefab)) { prop.build(prop.prefab, Vector3f()) }
     }
 
-    fun ground(): List<GameObject> = BOXES.map(FpsArenaTemplate::solid)
+    fun ground(assetsPrefix: String): List<GameObject> = BOXES.map { FpsArenaTemplate.solid(it, assetsPrefix) }
 
-    fun contents(): List<GameObject> = respawning.map { it.build(it.name, it.at) } + panels() + ammo() + signs() + hud()
+    fun contents(assetsPrefix: String): List<GameObject> =
+        respawning.map { it.build(it.name, it.at) } + panels(assetsPrefix) + ammo() + signs() + hud()
 
-    private fun panels(): List<GameObject> = PANELS.map { (surface, look) ->
-        val material = Material(
-            baseColorTexture = look.texture?.let { Texture(filePath = it) }, baseColor = Vector4f(look.tint),
-            roughnessFactor = 0.8f, surface = surface,
-        )
+    private fun panels(assetsPrefix: String): List<GameObject> = PANELS.map { (surface, panel) ->
         GameObject(panelName(surface))
-            .addComponent(Transform(Vector3f(look.x, PANEL_HALF.y, PANEL_Z), Vector3f(PANEL_HALF)))
-            .addComponent(RenderComponent(`3dModel`(EngineDefaults.Models.CUBE), material))
+            .addComponent(Transform(Vector3f(panel.x, PANEL_HALF.y, PANEL_Z), Vector3f(PANEL_HALF)))
+            .addComponent(panel.render(assetsPrefix, surface))
             .addComponent(RigidBody3D(0f, BodyType.Static))
             .addComponent(BoxCollider3D(Vector3f(1f)))
     }
@@ -65,8 +62,8 @@ internal class FpsRange(private val props: FpsArenaProps) {
 
     private fun signs(): List<GameObject> = TARGETS.map { (metres, x) ->
         sign("Sign_$metres", "fps.range.metres", listOf("$metres"), Vector3f(x, 2.35f, metres.toFloat()))
-    } + PANELS.map { (surface, look) ->
-        sign("Sign_$surface", "fps.range.$surface", emptyList(), Vector3f(look.x, 2.7f, PANEL_Z))
+    } + PANELS.map { (surface, panel) ->
+        sign("Sign_$surface", "fps.range.$surface", emptyList(), Vector3f(panel.x, 2.7f, PANEL_Z))
     }
 
     private fun sign(name: String, key: String, args: List<String>, at: Vector3f) = GameObject(name)
@@ -90,7 +87,14 @@ internal class FpsRange(private val props: FpsArenaProps) {
         row("RangeWeapons", "fps.range.weapons", emptyList(), 240f, 26f, pale)
     }
 
-    private class Look(val x: Float, val texture: String?, val tint: Vector4f = Vector4f(1f))
+    private class Panel(val x: Float, private val texture: String?) {
+        fun render(assetsPrefix: String, surface: String): RenderComponent {
+            if (texture == null) return FpsArenaLook.BRICK.render(assetsPrefix, PANEL_HALF)
+            val material =
+                Material(baseColorTexture = Texture(filePath = texture), roughnessFactor = 0.8f, surface = surface)
+            return RenderComponent(`3dModel`(EngineDefaults.Models.CUBE), material)
+        }
+    }
 
     companion object {
         const val SCENE_NAME = "Range"
@@ -111,37 +115,35 @@ internal class FpsRange(private val props: FpsArenaProps) {
         private const val AMMO_Z = -2.6f
         private const val AMMO_STEP = 1.6f
         private const val AMMO_RESPAWN = 3f
-        private val PANEL_HALF = Vector3f(0.9f, 1.2f, 0.1f)
-        private val GREY = Vector4f(0.42f, 0.44f, 0.48f, 1f)
-        private val PALE = Vector4f(0.7f, 0.72f, 0.76f, 1f)
-        private val PAINT = Vector4f(0.95f, 0.8f, 0.15f, 1f)
+        val PANEL_HALF = Vector3f(0.9f, 1.2f, 0.1f)
 
         val TARGETS: Map<Int, Float> = linkedMapOf(5 to -2.5f, 10 to 0f, 20 to 2.5f, 35 to 5f)
 
-        private val PANELS: Map<String, Look> = linkedMapOf(
-            SurfaceTypes.WOOD.id to Look(-5f, EngineDefaults.Textures.WOOD_TAN),
-            SurfaceTypes.METAL.id to Look(-7f, EngineDefaults.Textures.METAL),
-            SurfaceTypes.CONCRETE.id to Look(-9f, EngineDefaults.Textures.CONCRETE_SIMPLE),
-            SurfaceTypes.BRICK.id to Look(-11f, null, Vector4f(0.55f, 0.24f, 0.17f, 1f)),
+        private val PANELS: Map<String, Panel> = linkedMapOf(
+            SurfaceTypes.WOOD.id to Panel(-5f, EngineDefaults.Textures.WOOD_TAN),
+            SurfaceTypes.METAL.id to Panel(-7f, EngineDefaults.Textures.METAL),
+            SurfaceTypes.CONCRETE.id to Panel(-9f, EngineDefaults.Textures.CONCRETE_SIMPLE),
+            SurfaceTypes.BRICK.id to Panel(-11f, null),
         )
 
-        private val BOXES: List<ArenaBox> = run {
+        val BOXES: List<ArenaBox> = run {
             val middle = (BACK + END) / 2f
             val length = (END - BACK) / 2f
             fun wall(name: String, x: Float, z: Float, halfX: Float, halfZ: Float) =
-                ArenaBox(name, Vector3f(x, WALL / 2f, z), Vector3f(halfX, WALL / 2f, halfZ), PALE)
+                ArenaBox(name, Vector3f(x, WALL / 2f, z), Vector3f(halfX, WALL / 2f, halfZ), FpsArenaLook.WALL)
             listOf(
                 ArenaBox(
-                    "Floor", Vector3f(0f, -0.5f, middle), Vector3f(HALF_WIDTH + THICK, 0.5f, length + THICK), GREY,
+                    "Floor", Vector3f(0f, -0.5f, middle), Vector3f(HALF_WIDTH + THICK, 0.5f, length + THICK),
+                    FpsArenaLook.FLOOR,
                 ),
-                ArenaBox("Line", Vector3f(0f, -0.495f, 1.5f), Vector3f(HALF_WIDTH, 0.5f, 0.06f), PAINT),
+                ArenaBox("Line", Vector3f(0f, -0.495f, 1.5f), Vector3f(HALF_WIDTH, 0.5f, 0.06f), FpsArenaLook.LINE),
                 wall("Wall_End", 0f, END + THICK, HALF_WIDTH + 2 * THICK, THICK),
                 wall("Wall_Back", 0f, BACK - THICK, HALF_WIDTH + 2 * THICK, THICK),
                 wall("Wall_Left", -HALF_WIDTH - THICK, middle, THICK, length),
                 wall("Wall_Right", HALF_WIDTH + THICK, middle, THICK, length),
-                ArenaBox(COVER, Vector3f(COVER_X, 1.1f, COVER_Z), Vector3f(1.5f, 1.1f, 0.2f), PALE),
-                ArenaBox("Range_Block", Vector3f(CLIMB_X, 0.55f, 8f), Vector3f(1.75f, 0.55f, 0.3f), PALE),
-                ArenaBox("Range_Ledge", Vector3f(CLIMB_X, 1.25f, 17f), Vector3f(1.75f, 1.25f, 2f), PALE),
+                ArenaBox(COVER, Vector3f(COVER_X, 1.1f, COVER_Z), Vector3f(1.5f, 1.1f, 0.2f), FpsArenaLook.PLAIN),
+                ArenaBox("Range_Block", Vector3f(CLIMB_X, 0.55f, 8f), Vector3f(1.75f, 0.55f, 0.3f), FpsArenaLook.PLAIN),
+                ArenaBox("Range_Ledge", Vector3f(CLIMB_X, 1.25f, 17f), Vector3f(1.75f, 1.25f, 2f), FpsArenaLook.PLAIN),
             )
         }
 

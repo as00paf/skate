@@ -524,14 +524,21 @@ object ProjectSettingsOps {
             session.edit(SetProjectGraphicsQualityCommand(session.project, args).takeUnless { it.isNoOp })
     }
 
-    val setMsaaSamples = object : Operation<Int>(
-        "project.setMsaaSamples", "Anti-aliasing samples (0 = window default, 1, 2, 4, 8)", OpKind.EDIT,
-        listOf(required("samples", OpParamType.INT, "Sample count")),
+    val setMsaaSamples = object : Operation<Int?>(
+        "project.setMsaaSamples",
+        "Anti-aliasing samples of the 3D scene; without 'samples' they follow the graphics quality",
+        OpKind.EDIT,
+        listOf(
+            OpParam(
+                "samples", OpParamType.INT, required = false,
+                doc = "2, 4 or 8; 0 and 1 are off (default: from the quality, Low and Medium 0, High 2, Ultra 4)",
+            ),
+        ),
     ) {
-        override fun parse(args: OpArgs) = args.int("samples", 0).also {
+        override fun parse(args: OpArgs) = args.optInt("samples")?.also {
             if (it !in MSAA_CHOICES) throw OpFailure("'samples' must be one of ${MSAA_CHOICES.joinToString()}")
         }
-        override fun run(session: EditorSession, args: Int) =
+        override fun run(session: EditorSession, args: Int?) =
             session.edit(SetProjectMsaaSamplesCommand(session.project, args).takeUnless { it.isNoOp })
     }
 

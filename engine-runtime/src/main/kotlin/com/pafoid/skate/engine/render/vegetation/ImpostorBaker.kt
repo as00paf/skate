@@ -57,7 +57,7 @@ class ImpostorBaker(
         val width = tile * views
         val argb = IntArray(width * tile * 2)
         val device = device()
-        val fbo = FrameBuffer(tile, tile, msaaSamples = 0, device = { device }).also { it.initialize() }
+        val fbo = FrameBuffer(tile, tile, device = { device }).also { it.initialize() }
         val pixels = ByteBuffer.allocateDirect(tile * tile * 4)
         val transform = Transform()
         val renderComponent = RenderComponent(model = model, castShadow = false, receiveShadow = false)

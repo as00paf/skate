@@ -33,6 +33,8 @@ data class RhiCaps(
     val texture3D: Boolean = false,
     /** Whether [RhiDevice.readPixelsAsync] works; a device without it throws. */
     val asyncReadback: Boolean = false,
+    /** The most samples a render target can have; 0 when the device has no multisampled targets. */
+    val maxSamples: Int = 0,
 ) {
     /** [default] (the size the shaders declare), or less on this device. */
     fun shaderLimit(name: String, default: Int): Int = minOf(default, shaderLimits[name] ?: default)

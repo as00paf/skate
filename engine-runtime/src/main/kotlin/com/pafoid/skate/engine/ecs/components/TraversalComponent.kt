@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.gameplay.traversal.ClimbHold
 import com.pafoid.skate.engine.gameplay.traversal.ClimbRefusal
 import com.pafoid.skate.engine.gameplay.traversal.ClimbTuning
 import com.pafoid.skate.engine.gameplay.traversal.ClipMove
+import com.pafoid.skate.engine.gameplay.traversal.EdgeHands
 import com.pafoid.skate.engine.gameplay.traversal.HeadLookTuning
 import com.pafoid.skate.engine.gameplay.traversal.HoldCarrier
 import com.pafoid.skate.engine.gameplay.traversal.JumpBack
@@ -72,6 +73,7 @@ class TraversalComponent(
     /**
      * Animation clip (controller state request) per move state name, and per variant (the defaults hold the states with
      * a shipped clip; the [UNCLIPPED] ones keep the current clip until mapped here): SHIMMY_LEFT (shimmying left),
+     * HANG_BRACED, SHIMMY_BRACED and SHIMMY_BRACED_LEFT (the same with wall under the feet, which are on it),
      * WALL_CLIMB_DOWN (climbing a wall down), POLE_SLIDE (sliding down a pole), WALL_RUN_SIDE_LEFT (the wall on the
      * left). On a pole IK places the hands and feet, and the clip only poses the rest.
      */
@@ -119,6 +121,8 @@ class TraversalComponent(
 
     /** Where the hands and feet last held a wall or a ladder: a climb onto its top takes them from there. */
     @Transient var grips: List<TraversalGoal> = emptyList()
+
+    @Transient internal val edgeHands = EdgeHands()
 
     /** How fast he left the last move, seen from the object it was played on; null when it was broken off. */
     @Transient var exit: Vector3f? = null
@@ -174,6 +178,7 @@ class TraversalComponent(
         placedFeet = null
         approach = null
         grips = emptyList()
+        edgeHands.clear()
         exit = null
         presses.clear()
         clipCache.clear()
@@ -189,6 +194,9 @@ class TraversalComponent(
             TraversalState.SHIMMY.name to "shimmy",
             TraversalState.CLIMB_UP.name to "climb_up",
             SHIMMY_LEFT to "shimmy_left",
+            HANG_BRACED to "braced_hang",
+            SHIMMY_BRACED to "braced_shimmy_right",
+            SHIMMY_BRACED_LEFT to "braced_shimmy_left",
             TraversalState.DROP.name to "ledge_drop",
             TraversalState.STEP_UP.name to "step_up",
             TraversalState.WALL_CLIMB.name to "wall_up",
@@ -204,6 +212,11 @@ class TraversalComponent(
         )
 
         const val SHIMMY_LEFT = "SHIMMY_LEFT"
+
+        /** With the feet on the wall under the edge. Without its clip he hangs free, as he does where there is none. */
+        const val HANG_BRACED = "HANG_BRACED"
+        const val SHIMMY_BRACED = "SHIMMY_BRACED"
+        const val SHIMMY_BRACED_LEFT = "SHIMMY_BRACED_LEFT"
         const val WALL_CLIMB_DOWN = "WALL_CLIMB_DOWN"
         const val POLE_SLIDE = "POLE_SLIDE"
         const val WALL_RUN_SIDE_LEFT = "WALL_RUN_SIDE_LEFT"

@@ -158,14 +158,14 @@ object ParkourFlowCourses {
         tapOnce(jump, "off", framesIn(TraversalState.WALL_CLIMB) + framesIn(TraversalState.LADDER) > 90)
     }
 
-    private val ledgeAhead = block("Ledge", -7f..-5f, 0f..2.2f)
+    val ledgeAhead = listOf(block("Ledge", -7f..-5f, 0f..2.2f))
     private val wallAhead = block("Wall", -7f..-5f, 0f..6f, ClimbKind.WALL)
     private val ladderAhead = block("Ladder", -5.1f..-5f, 0f..6f, ClimbKind.LADDER)
 
     val backs = listOf(
-        back("ledge-ledge", listOf(ledgeAhead, block("Behind", -3f..-0.5f, 2.1f..2.4f))) { backOffLedge() },
-        back("ledge-deck", listOf(ledgeAhead, block("Deck", -2f..3f, -0.2f..0.01f))) { backOffLedge() },
-        back("ledge-land", listOf(ledgeAhead, block("Deck", -3.2f..1f, -0.2f..0.8f))) { backOffLedge() },
+        back("ledge-ledge", ledgeAhead + listOf(block("Behind", -3f..-0.5f, 2.1f..2.4f))) { backOffLedge() },
+        back("ledge-deck", ledgeAhead + listOf(block("Deck", -2f..3f, -0.2f..0.01f))) { backOffLedge() },
+        back("ledge-land", ledgeAhead + listOf(block("Deck", -3.2f..1f, -0.2f..0.8f))) { backOffLedge() },
         back("wall-ledge", listOf(wallAhead, block("Behind", -3f..-0.5f, 2.9f..3.2f))) { backOffClimb() },
         back("wall-deck", listOf(wallAhead)) { backOffClimb() },
         back("ladder-ledge", listOf(ladderAhead, block("Behind", -3f..-0.5f, 2.9f..3.2f))) { backOffClimb() },

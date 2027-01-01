@@ -84,7 +84,10 @@ class SurfaceMarksPass(
         val vertices = marks.upload()
         val pipeline = pipelines.get(program, vertices.layout) ?: return
         val cmd = device().commandList()
-        cmd.beginPass(if (useFbo) frameBuffer.target else null, viewport = presentedViewport.of(frameBuffer, useFbo))
+        cmd.beginPass(
+            if (useFbo) frameBuffer.sceneTarget else null,
+            viewport = presentedViewport.of(frameBuffer, useFbo),
+        )
         program.start()
         upload()
         cmd.setPipeline(pipeline)

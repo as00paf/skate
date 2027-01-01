@@ -6,7 +6,6 @@ import com.pafoid.skate.engine.assets.project.FileType
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.video.DesktopVideoStore
 import com.pafoid.skate.engine.assets.video.replayVideosDirectory
-import com.pafoid.skate.engine.core.DebrisSettings
 import com.pafoid.skate.engine.core.DesktopPlatformHost
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService
@@ -22,20 +21,11 @@ import com.pafoid.skate.engine.platform.host.PlatformHost
 import com.pafoid.skate.engine.project.DisplaySettings
 import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.project.ProjectRuntime
-import com.pafoid.skate.engine.render.MsaaSettings
-import com.pafoid.skate.engine.render.renderer.passes.PostProcessQuality
-import com.pafoid.skate.engine.render.renderer.passes.PostProcessQualityPreset
 import com.pafoid.skate.engine.render.rhi.ClearValues
 import com.pafoid.skate.engine.render.rhi.Filter
 import com.pafoid.skate.engine.render.rhi.IntRect
-import com.pafoid.skate.engine.render.shadow.ShadowQualityLevel
-import com.pafoid.skate.engine.render.shadow.ShadowSettings
-import com.pafoid.skate.engine.render.texture.TextureQualityLevel
-import com.pafoid.skate.engine.render.texture.TextureQualitySettings
-import com.pafoid.skate.engine.settings.GraphicsQuality
-import com.pafoid.skate.engine.terrain.streaming.TerrainStreamingSettings
+import com.pafoid.skate.engine.settings.graphicsSettings
 import com.pafoid.skate.engine.ui.FrameLimiter
-import com.pafoid.skate.engine.ui.GameSettings
 import com.pafoid.skate.engine.ui.GameSettingsStore
 import com.pafoid.skate.engine.ui.PauseMenuSystem
 import com.pafoid.skate.engine.ui.PauseSource
@@ -113,6 +103,7 @@ private fun runGame(automation: GameAutomation?) {
 
     window.windowController.setFullscreen(fullscreen)
     val fullscreenSwitch = GameFullscreen(settings, fullscreen, window.windowController::setFullscreen)
+    project.graphicsSettings(settings.settings).applyToEngine()
     engine.start(window.glfwWindow, window.device)
 
     GameStartup.applyPhysicsRate(engine.systemManager, project)
@@ -125,7 +116,6 @@ private fun runGame(automation: GameAutomation?) {
     engine.gameLocale.attach(settings)
     if (projectRuntime.openPacked(project, binFile, header, headerSize)) {
         gameModule?.startPlay(engine)
-        applyGameGraphicsSettings(settings.settings, project)
         engine.runtimePlaying = true
         val savesDir = automation?.config?.savesDir
         if (savesDir != null) engine.openGameSaves(project.name, savesDir) else engine.openGameSaves(project.name)
@@ -229,14 +219,6 @@ private fun installGameUi(host: PlatformHost, settings: GameSettingsStore) {
         engine.random.restart()
     }
     engine.pauseActions.quit = host::requestClose
-    applyPostProcessQuality(settings.settings.graphicsQuality)
-}
-
-private fun applyPostProcessQuality(qualityName: String?) {
-    if (qualityName == null) return
-    val quality = PostProcessQuality.fromGraphicsQuality(qualityName)
-    val settings = engine.renderer.renderResources.renderPasses.postProcess.getSettings()
-    PostProcessQualityPreset.apply(quality, settings)
 }
 
 /** The Window's own width/height stay 1920x1080 after going fullscreen; the framebuffer has the real size. */
@@ -302,43 +284,3 @@ fun loadProjectAndIcon(binFile: PackSource, atlas: Atlas, offset: Int): Pair<Pro
 
     return project to icon
 }
-
-/** A null setting keeps the project's value, or the engine default. */
-private fun applyGameGraphicsSettings(gameSettings: GameSettings, project: Project?) {
-    GameStartup.applyLod(project)
-    TerrainStreamingSettings.applyQuality(
-        gameSettings.graphicsQuality ?: project?.graphicsQuality?.name
-    )
-    DebrisSettings.applyQuality(gameSettings.graphicsQuality ?: project?.graphicsQuality?.name)
-    if (gameSettings.graphicsQuality == null && project != null) {
-        val quality = GraphicsQuality.valueOf(project.graphicsQuality.name)
-        ShadowSettings.quality = quality.shadowQualityLevel
-        PostProcessQualityPreset.apply(
-            PostProcessQuality.fromGraphicsQuality(quality.name),
-            engine.renderer.renderResources.renderPasses.postProcess.getSettings()
-        )
-    }
-    if (gameSettings.msaaSamples == null && project != null) {
-        MsaaSettings.samples = project.msaaSamples.coerceIn(0, 8)
-    }
-    if (gameSettings.textureQuality == null && project != null) {
-        val level = TextureQualityLevel.fromName(project.textureQuality.name)
-        TextureQualitySettings.apply(level, emptyList())
-    }
-
-    gameSettings.msaaSamples?.let {
-        MsaaSettings.samples = it.coerceIn(0, 8)
-    }
-    gameSettings.textureQuality?.let {
-        val level = TextureQualityLevel.fromName(it)
-        TextureQualitySettings.apply(level, emptyList())
-    }
-    gameSettings.graphicsQuality?.let {
-        val quality = GraphicsQuality.valueOf(it)
-        ShadowSettings.quality = quality.shadowQualityLevel
-        applyPostProcessQuality(it)
-    }
-}
-
-private val GraphicsQuality.shadowQualityLevel: ShadowQualityLevel
-    get() = ShadowQualityLevel.fromName(name)

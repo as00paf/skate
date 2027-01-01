@@ -63,6 +63,9 @@ class ClimbHold(val kind: ClimbKind, val normal: Vector3f, feet: Vector3f, val o
     /** By goal name ([TraversalGoals]). */
     internal val grips = HashMap<String, LimbGrip>()
 
+    /** Seconds since he caught it. */
+    internal var time = 0f
+
     /** On a pole only. */
     var pole: PoleMotion? = null
         internal set
