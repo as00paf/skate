@@ -13,7 +13,6 @@ import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.render.MsaaSettings
 import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
 import com.pafoid.skate.engine.ui.UIImageComponent
@@ -29,6 +28,7 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 import org.joml.Vector4f
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.awt.Color
@@ -123,7 +123,7 @@ class SceneCaptureOpGpuTest {
     }
 
     @Test
-    fun SceneCapture_ShowsTheUnsavedProjectLookAndMsaa_FromTheFirstCaptureOn() {
+    fun SceneCapture_ShowsTheUnsavedProjectLook_AndTheProjectsGraphicsOnlyWhenAsked() {
         val dir = createTempDirectory("skate-cli81").toFile()
         val session = emptyHeadlessEditorSession { _, _ -> }
         try {
@@ -141,8 +141,13 @@ class SceneCaptureOpGpuTest {
                 put("halfExtents", "5,5,5")
             }
             assertTrue(EntityOps.createPrimitive.invoke(session, block) is OpResult.Ok)
-            fun shoot(name: String): Double {
-                val from = buildJsonObject { put("frames", 2); put("view", "9,12,9"); put("lookAt", "Block") }
+            fun shoot(name: String, quality: String? = null): Double {
+                val from = buildJsonObject {
+                    put("frames", 2)
+                    put("view", "9,12,9")
+                    put("lookAt", "Block")
+                    quality?.let { put("quality", it) }
+                }
                 val result = CaptureOps.capture.invoke(session, from)
                 assertTrue(result is OpResult.Ok && !result.hasErrors, "$result")
                 val file = (result as OpResult.Ok).attachments.single().file
@@ -152,17 +157,16 @@ class SceneCaptureOpGpuTest {
             }
             val dark = buildJsonObject { putJsonObject("profile") { put("sceneExposure", 0.05) } }
             assertTrue(LookOps.setPostProcessDefaults.invoke(session, dark) is OpResult.Ok)
-            assertTrue(
-                ProjectSettingsOps.setMsaaSamples.invoke(session, buildJsonObject { put("samples", 0) }) is OpResult.Ok,
-            )
+            val low = buildJsonObject { put("quality", "LOW") }
+            assertTrue(ProjectSettingsOps.setGraphicsQuality.invoke(session, low) is OpResult.Ok)
 
             val first = shoot("look-dark.png")
-            assertEquals(0, MsaaSettings.samples)
+            assertNotEquals(first, shoot("look-dark-project.png", quality = "project"), "low quality smooths no edges")
+            assertEquals(first, shoot("look-dark-again.png"), "the default is the same picture again")
             session.undo()
             session.undo()
             val second = shoot("look-default.png")
 
-            assertEquals(session.project.msaaSamples, MsaaSettings.samples)
             assertTrue(first < second - 50, "dark $first, default $second")
         } finally {
             session.close()

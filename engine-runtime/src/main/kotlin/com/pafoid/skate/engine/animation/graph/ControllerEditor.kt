@@ -146,6 +146,7 @@ class ControllerEditor(asset: AnimationControllerAsset) {
             motions = motions.mapValues { (_, m) -> ControllerParameters.renameIn(m, old, new) },
             tilts = tilts.map { if (it.parameter == old) it.copy(parameter = new) else it },
             layers = layers.map { it.copy(transitions = renamed(it.transitions)) },
+            turnAround = turnAround?.let { if (it.parameter == old) it.copy(parameter = new) else it },
         )
     }
 

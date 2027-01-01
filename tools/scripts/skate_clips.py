@@ -1,10 +1,10 @@
-"""Builds James's skate clips: the .skanim files from the keys in skate_clips_moves.py and
-skate_clips_tricks.py, and pictures of them.
+"""Builds James's skate clips: the .skanim files from the keys in skate_clips_moves.py,
+skate_clips_tricks.py and skate_clips_turns.py, and pictures of them.
 
 The board is a part of each clip, as the track `Mount`.
 
 Usage: (needs numpy and skate_clips_rig.py, skate_clips_motion.py, skate_clips_moves.py, skate_clips_tricks.py,
-skate_clips_skin.py; Blender 5.2 and skate_clips_pictures.py for pictures)
+skate_clips_turns.py, skate_clips_skin.py; Blender 5.2 and skate_clips_pictures.py for pictures)
 
     blender --background --factory-startup --python-exit-code 1 --python tools/scripts/skate_clips.py -- [names]
         [--out DIR] [--pictures DIR] [--every SECONDS] [--from T] [--to T] [--views side,front,feet]
@@ -28,6 +28,7 @@ import skate_clips_moves as moves
 import skate_clips_rig as rig
 import skate_clips_skin as skins
 import skate_clips_tricks as tricks
+import skate_clips_turns as turns
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 MODELS = os.path.join(ROOT, "assets", "Models")
@@ -39,7 +40,7 @@ NAMES = {"skate_push": "push"}
 
 # skate_ollie is the older clip, without a board; the tricks that turn the board by code still use it.
 FILES = {"ollie": "ollie_pop"}
-MOVES = moves.MOVES | tricks.TRICKS
+MOVES = moves.MOVES | tricks.TRICKS | turns.TURNS
 
 
 def check(move, skeleton):
@@ -55,7 +56,7 @@ def write(move, skeleton, out):
     """The tricks share the crouch and the landing, cut from the ollie."""
     whole = move.duration
     if isinstance(move, tricks.Trick):
-        pop, land = move.marks["pop"], move.marks["land"]
+        pop, land = move.marks.get("pop", 0.), move.marks["land"]
         parts = [(f"skate_{FILES.get(move.name, move.name)}", pop, land, ("pop", "flick", "catch", "land"), False)]
         if move.name == "ollie":
             parts += [("skate_crouch", 0., move.marks["snap"], ("crouch", "snap"), False), ("skate_land", land, whole, (), False)]

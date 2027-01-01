@@ -86,7 +86,9 @@ class SkaterControllerTest {
     @Test
     fun `SkaterController_LandsEveryTrick_WhateverIsHeldAtTheTouch`() {
         val held = listOf("ride", "ride_idle", "push", "push_mongo", "brake")
-        val skipped = listOf("skate_air", "ollie_pop", "kickflip", "heelflip", "ollie").flatMap { trick ->
+        val flips = listOf("kickflip", "heelflip", "shove_it", "fs_shove_it", "shove_it_360", "fs_shove_it_360")
+        val tricks = listOf("skate_air", "ollie_pop", "ollie") + flips + flips.map { "late_$it" }
+        val skipped = tricks.flatMap { trick ->
             held.filter { next ->
                 val animator = animator().apply { resolveController(logger, skeleton) }
                 val machine = animator.stateMachine.orFail()

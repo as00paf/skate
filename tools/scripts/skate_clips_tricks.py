@@ -25,7 +25,7 @@ class Trick(Move):
     the pop and the landing, the turns of the board (pitch, yaw, roll) and how high its middle is over the jump."""
     duration = END
     marks = {"crouch": .21, "snap": P - .04, "pop": P, "flick": P + .13, "catch": P + .47, "land": L}
-    ROLL = 0
+    YAW, ROLL = 0, 0
 
     fly_hips = [
         (P + .03, .05, 1.042, -.08), (P + .1, .035, 1.235, -.055), (P + .2, .05, 1.42, -.03), (P + .3, .06, 1.495, -.02),
@@ -62,7 +62,7 @@ class Trick(Move):
         self.head = Curve([
             (0, *RIDE_HEAD), (.16, 36, 30, 0), (P, 40, 34, 0), *self.fly_head, (L, 36, 34, 0), (L + .14, 26, 22, 0),
             (L + .38, 20, 8, 0), (END, *RIDE_HEAD)])
-        self.turned = Curve([(0, 0, 0, 0), (P - .04, 0, 0, 0), (P, 34, 0, 0), *self.fly_turned, (L, 0, 0, self.ROLL), (END, 0, 0, self.ROLL)])
+        self.turned = Curve([(0, 0, 0, 0), (P - .04, 0, 0, 0), (P, 34, 0, 0), *self.fly_turned, (L, 0, self.YAW, self.ROLL), (END, 0, self.YAW, self.ROLL)])
         start = self.grounded(self.leave).centre()
         self.place = Curve([
             (self.leave, *start), *((t, x, self.root(t) + y, z) for t, x, y, z in self.fly_place),
@@ -89,6 +89,13 @@ class Trick(Move):
                 (L - .06, .88, -.34, .02, .76, -.04, .55, 0, 20), (L + .12, .87, -.38, -.05, .74, -.05, .6, -4, 16),
                 (L + .36, .6, -.78, .02, .45, -.72, .48, 4, 24), (END, *RIDE_RIGHT)]),
         }
+
+    def goal(self, side, t, run, board):
+        """The space "caught" is the deck as it lies when the board has turned: both its ends are alike."""
+        if run[2] == "caught":
+            board = rig.Board(board.place, board.turned @ rig.rot("y", self.YAW))
+            run = (*run[:2], "deck", run[3])
+        return super().goal(side, t, run, board)
 
     def grounded(self, t):
         return rig.Board.rolling(self.tilt(t))
