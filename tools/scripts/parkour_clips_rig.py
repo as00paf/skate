@@ -39,6 +39,11 @@ def hand_turn(side, inward, up):
     return np.stack([turned[:, 2] * m, turned[:, 1], np.cross(turned[:, 2] * m, turned[:, 1])], 1)
 
 
+def flat_turn(side, inward, off):
+    """A hand on a wall, fingers up, turned to the other hand and with the fingers off the wall."""
+    return rig.rot("z", rig.SIDES[side] * inward) @ rig.rot("x", -90 - off) @ hand_turn(side, 0, 0)
+
+
 def reached(far, longest, free):
     """How far the hand gets on its way to a place `far` away. A `free` hand (1) slows down before the arm is straight, or
     the elbow would snap when the place comes back into reach; one that holds on (0) goes all the way."""
@@ -109,11 +114,15 @@ class Climb:
 
     hips (x, y, z); pelvis, chest, head (heading, pitch, roll); tip (degrees he leans away from the wall, wherever he faces);
     feet[side] and hands[side]: lists of (start, blend, space, Curve), the change of space takes `blend` up to `start`.
-    "next edge" and "next wall" are the same after a hop by `step`. Feet on the "wall": x, y of the ball, heading, pitch, roll, toes. Feet on the "hips": x, y, z of the ankle from the
-    hips, then the same turns. Hands on the "edge" or the "chest": x outward, y, z from the edge's hand place or from
-    between the shoulders, inward, up (see hand_turn), hold, curl. knees[side]: where the knee points, from the hips.
+    "next edge" and "next wall" are the same after a hop by `step`. knees[side]: where the knee points, from the hips.
     held[bone]: when (from, to) a wrist or ankle must be in its place. For the hands on whole frames: the engine turns the
     bones straight from frame to frame, so a hand that lets go between two would leave too early.
+
+    Feet, all with heading, pitch, roll, toes at the end: on the "wall" x, y of the ball and how far the shoe is off it; on
+    the "top" x, z of the ball and how far the shoe is over it; on the "hips" x, y, z of the ankle from the hips; at a
+    "place" the ankle itself. Hands, all with inward, up, hold, curl at the end: on the "edge" x outward, y, z from the
+    edge's hand place; on the "chest" the same from between the shoulders; at a "place" the wrist itself; flat on the
+    "wall" x, y of the wrist and how far it is off it, with inward and up for fingers that point up.
     """
     name, duration, loop = "", 1., False
     marks = {}
@@ -135,8 +144,13 @@ class Climb:
         return self.edge.hand(side) + np.multiply(self.step, t > self.duration / 2)
 
     def solids(self):
-        """The walls he may not go into, all with their face at the edge: (bottom, top)."""
-        return [(-9., self.edge.middle[1])]
+        """The walls he may not go into: (bottom, top, face)."""
+        return [(-9., self.edge.middle[1], self.edge.wall)]
+
+    def boxes(self):
+        """What the pictures show: (low corner, high corner)."""
+        reach = .9 + abs(self.step[0])
+        return [((-reach, max(low, self.edge.middle[1] - 2.2), face), (reach, top, face + .5)) for low, top, face in self.solids()]
 
     def root(self, t):
         """Takes out the height of the board that motion.bake lowers a rider by."""
@@ -145,11 +159,16 @@ class Climb:
     def foot(self, side, t, run, hips, pelvis):
         row = run[3](t)
         if run[2].endswith("wall"):
-            x, y, heading, pitch, roll, toes = row
+            x, y, off, heading, pitch, roll, toes = row
             turned = rig.turn(heading, pitch, roll)
-            at = on_wall(self.shoes[side], turned, toes, x, y, self.edge.wall)
+            at = on_wall(self.shoes[side], turned, toes, x, y, self.edge.wall - off)
             return at + np.multiply(self.step, run[2] == "next wall"), turned, toes
         x, y, z, heading, pitch, roll, toes = row
+        if run[2] == "top":
+            turned, flat = rig.turn(heading, pitch, roll), lambda px, pz: np.full(len(px), self.edge.middle[1])
+            return self.shoes[side].ankle(turned, toes, x, y, z, flat), turned, toes
+        if run[2] == "place":
+            return np.array([x, y, z]), rig.turn(heading, pitch, roll), toes
         return hips + pelvis @ (x, y, z), pelvis @ rig.turn(heading, pitch, roll), toes
 
     def hand(self, side, t, run, chest, shoulders):
@@ -157,6 +176,10 @@ class Climb:
         offset, turned = np.array([x * rig.SIDES[side], y, z]), hand_turn(side, inward, up)
         if run[2].endswith("edge"):
             return self.edge.hand(side) + offset + np.multiply(self.step, run[2] == "next edge"), turned, hold, curl
+        if run[2] == "place":
+            return np.array([x, y, z]), turned, hold, curl
+        if run[2] == "wall":
+            return np.array([x, y, self.edge.wall - z]), flat_turn(side, inward, up), hold, curl
         return shoulders + chest @ offset, chest @ turned, hold, curl
 
     @staticmethod
@@ -201,3 +224,53 @@ def thrown(at, place, speed, until, before=.02, step=.04):
     (x, y, z), (vx, vy, vz) = place, speed
     return [(at + s, x + vx * s, y + vy * s - GRAVITY * s * s / 2, z + vz * s)
             for s in (-before, *np.arange(0, until - at + step, step))]
+
+
+class Wrapped(Climb):
+    """Another move, seen another way: `bones` says whose turn a bone takes, `flip` changes the places and turns."""
+
+    def __init__(self, move, name, flip, moved=(0., 0., 0.)):
+        super().__init__(move.edge, move.shoes)
+        self.move, self.name, self.duration, self.loop, self.marks = move, name, move.duration, move.loop, move.marks
+        self.flip, self.moved = flip, np.array(moved, float)
+        self.held, self.step = {self.bones(b): t for b, t in move.held.items()}, flip @ np.array(move.step, float)
+
+    def bones(self, bone):
+        return bone
+
+    def there(self, place):
+        return self.flip @ place + self.moved
+
+    def grip(self, side, t):
+        return self.there(self.move.grip(self.bones(side + "Hand")[:-4], t))
+
+    def hips(self, t):
+        return self.there(self.move.hips(t))
+
+    def pose(self, body, t):
+        other = rig.Body(body.s)
+        board = self.move.pose(other, t)
+        for bone in other.turns:
+            turned = self.flip @ other.turns[self.bones(bone)] @ self.back()
+            body.put(bone, turned, self.hips(t) if bone == "Hips" else None)
+        body.short, self.missing = other.short, {self.bones(b): v for b, v in self.move.missing.items()}
+        return board
+
+    def back(self):
+        return np.eye(3)
+
+
+class Mirrored(Wrapped):
+    """Another move, the other way round."""
+
+    def __init__(self, move, name):
+        super().__init__(move, name, np.diag([-1., 1., 1.]))
+
+    def bones(self, bone):
+        return bone.replace("Left", "Right") if "Left" in bone else bone.replace("Right", "Left")
+
+    def back(self):
+        return self.flip
+
+    def solids(self):
+        return self.move.solids()
