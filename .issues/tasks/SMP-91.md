@@ -1,6 +1,6 @@
 id: SMP-91
 title: FPS arena: textured arena and dressed enemies
-status: doing
+status: done
 priority: P3
 assignee: skate-samples
 deps: 
