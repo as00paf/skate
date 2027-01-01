@@ -41,6 +41,18 @@ class GroundStateComponent(
     @Transient
     var wasGrounded = false
 
+    /** At the edge of a drop that is no stair: it falls off it and is not pulled down. */
+    @Transient
+    var atEdge = false
+
+    /** [atEdge], with the middle of the feet already over the drop. */
+    @Transient
+    var pastEdge = false
+
+    /** Sent up on purpose, until it no longer rises. */
+    @Transient
+    var jumping = false
+
     /** Has stood, or jumped, since it appeared. */
     @Transient
     var settled = false
@@ -78,6 +90,9 @@ class GroundStateComponent(
         groundSurface = null
         landingIn = Float.NaN
         climb.cancel()
+        atEdge = false
+        pastEdge = false
+        jumping = false
         settled = false
         wasGrounded = false
     }

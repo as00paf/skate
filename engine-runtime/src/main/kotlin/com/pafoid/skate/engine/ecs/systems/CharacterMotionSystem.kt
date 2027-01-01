@@ -15,9 +15,9 @@ import org.joml.Vector3f
 import kotlin.reflect.KClass
 
 /**
- * On a native `CharacterBody3D` the ground following is the character's own (it walks steps, holds slopes and sticks
- * to the floor), so only the horizontal velocity, heading and jump are applied; its jump impulse is a velocity change
- * of impulse / mass. Only a step it runs over ([GroundStateComponent.climb]) sets its vertical velocity. An intent
+ * On a native `CharacterBody3D` the ground following is the character's own (it holds slopes and sticks to them), so
+ * only the horizontal velocity, heading and jump are applied; its jump impulse is a velocity change of impulse / mass.
+ * Only the steps it walks over ([GroundStateComponent.climb]) set its vertical velocity. An intent
  * with a vertical velocity (swimming) sets it in place of the ground following, on any body. The intent's mount
  * request is left for [MountSystem], which consumes it.
  */
@@ -56,6 +56,7 @@ class CharacterMotionSystem : System() {
             velocity.y = intent.verticalVelocity
             body.linearVelocity = velocity
             ground.climb.cancel()
+            ground.jumping = true
         } else if (!CharacterBodies.isNative(body)) {
             applyGround(intent, body, ground, rider, dt)
         } else if (ground.climb.active) {
@@ -69,7 +70,10 @@ class CharacterMotionSystem : System() {
             body.setRotation(Quaternionf().rotateY(yaw))
         }
 
-        intent.impulse?.let { body.applyImpulse(it) }
+        intent.impulse?.let {
+            body.applyImpulse(it)
+            ground.jumping = true
+        }
     }
 
     private fun applyGround(
@@ -105,9 +109,12 @@ class CharacterMotionSystem : System() {
             intent.impulse != null -> null
             ground.climb.active -> {
                 val speed = GroundMath.horizontalLength(velocity.x, velocity.z)
-                ground.climb.velocity(speed, dt, config.maxSnapSpeed)
+                ground.climb.ask(speed, dt, config.maxSnapSpeed)
             }
-            else -> GroundMotion.verticalVelocity(config, ground.ground, ground.wasGrounded, velocity, dt)
+            else -> {
+                val follows = ground.wasGrounded && !ground.atEdge
+                GroundMotion.verticalVelocity(config, ground.ground, follows, velocity, dt)
+            }
         }
     }
 }
