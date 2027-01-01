@@ -15,6 +15,8 @@ import org.lwjgl.vulkan.EXTDebugUtils.VK_EXT_DEBUG_UTILS_EXTENSION_NAME
 import org.lwjgl.vulkan.EXTDebugUtils.vkCreateDebugUtilsMessengerEXT
 import org.lwjgl.vulkan.EXTDebugUtils.vkDestroyDebugUtilsMessengerEXT
 import org.lwjgl.vulkan.EXTDepthClipControl.VK_EXT_DEPTH_CLIP_CONTROL_EXTENSION_NAME
+import org.lwjgl.vulkan.KHRCreateRenderpass2.VK_KHR_CREATE_RENDERPASS_2_EXTENSION_NAME
+import org.lwjgl.vulkan.KHRDepthStencilResolve.VK_KHR_DEPTH_STENCIL_RESOLVE_EXTENSION_NAME
 import org.lwjgl.vulkan.KHRSurface.vkDestroySurfaceKHR
 import org.lwjgl.vulkan.KHRSurface.vkGetPhysicalDeviceSurfaceSupportKHR
 import org.lwjgl.vulkan.KHRSwapchain.VK_KHR_SWAPCHAIN_EXTENSION_NAME
@@ -82,6 +84,10 @@ internal class VkCore private constructor(
     val submissions = SubmissionTracker()
 
     val depthClipControl: Boolean = device.capabilities.VK_EXT_depth_clip_control
+
+    /** Mask of the sample counts a render target can have; 1 alone on a device that resolves no depth. */
+    val attachmentSamples: Int =
+        if (device.capabilities.VK_KHR_depth_stencil_resolve) attachmentSampleCounts(physical) else VK_SAMPLE_COUNT_1_BIT
 
     /** Set by the first call that reports it; a lost device finishes nothing more, but can still be closed. */
     var deviceLost = false
@@ -161,6 +167,9 @@ internal class VkCore private constructor(
     companion object {
         private const val VALIDATION_LAYER = "VK_LAYER_KHRONOS_validation"
 
+        private val DEPTH_RESOLVE_EXTENSIONS =
+            listOf(VK_KHR_CREATE_RENDERPASS_2_EXTENSION_NAME, VK_KHR_DEPTH_STENCIL_RESOLVE_EXTENSION_NAME)
+
         /** Since the JVM started, any device. */
         val validationErrors = AtomicInteger()
 
@@ -236,6 +245,7 @@ internal class VkCore private constructor(
                 val clipControl = VkPhysicalDeviceDepthClipControlFeaturesEXT.calloc(s).`sType$Default`()
                 deviceInfo.pNext(clipControl.depthClipControl(true))
             }
+            if (DEPTH_RESOLVE_EXTENSIONS.all { hasExtension(physical, it) }) deviceExtensions += DEPTH_RESOLVE_EXTENSIONS
             if (deviceExtensions.isNotEmpty()) {
                 val names = s.mallocPointer(deviceExtensions.size)
                 deviceExtensions.forEach { names.put(s.UTF8(it)) }

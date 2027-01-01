@@ -2,10 +2,12 @@ package com.pafoid.skate.engine.render.rhi.vulkan
 
 import com.pafoid.skate.engine.render.EngineStats
 import com.pafoid.skate.engine.render.rhi.BlitMask
+import com.pafoid.skate.engine.render.rhi.BlendState
 import com.pafoid.skate.engine.render.rhi.ClearValues
 import com.pafoid.skate.engine.render.rhi.Filter
 import com.pafoid.skate.engine.render.rhi.IntRect
 import com.pafoid.skate.engine.render.rhi.PipelineDesc
+import com.pafoid.skate.engine.render.rhi.PipelineState
 import com.pafoid.skate.engine.render.rhi.RhiBuffer
 import com.pafoid.skate.engine.render.rhi.RhiCommandList
 import com.pafoid.skate.engine.render.rhi.RhiPipeline
@@ -15,6 +17,7 @@ import com.pafoid.skate.engine.render.rhi.RhiTimer
 import com.pafoid.skate.engine.render.rhi.RhiVertexInput
 import com.pafoid.skate.engine.render.rhi.ShaderParams
 import com.pafoid.skate.engine.render.rhi.Topology
+import com.pafoid.skate.engine.render.rhi.VertexLayoutDesc
 import org.lwjgl.system.MemoryStack
 import org.lwjgl.system.MemoryStack.stackPush
 import org.lwjgl.vulkan.VK10.*
@@ -59,6 +62,12 @@ internal class VkRhiPipeline(override val desc: PipelineDesc) : RhiPipeline {
     }
 }
 
+/** The formats and sample count of a pass over a render target. */
+internal class VkPassAttachments(val colors: IntArray, val depth: Int?, val samples: Int)
+
+/** [topFirst]: the pass draws to the back buffer ([VkOrientation]). */
+internal class VkRenderPass(val handle: Long, val colors: Int, val samples: Int, val topFirst: Boolean)
+
 /**
  * GL-style immediate state (textures per unit, uniform buffers per slot, named parameters) is resolved into one
  * descriptor set per draw. A null target is the swapchain's back buffer.
@@ -79,7 +88,7 @@ internal class VkCommandList(
     private val dummyFor: (SpirvReflection.Descriptor) -> VkRhiTexture by lazy { device.resources::dummyFor }
 
     private var target: VkRhiRenderTarget? = null
-    private var renderPass = VK_NULL_HANDLE
+    private var renderPass: VkRenderPass? = null
     var inPass = false
         private set
 
@@ -87,7 +96,6 @@ internal class VkCommandList(
     private var passViewport: IntRect? = null
     private var passWidth = 0
     private var passHeight = 0
-    private var passColors = 0
     private var passBackbuffer = false
 
     /** No image (minimized window, offscreen device): the pass's draws are dropped. */
@@ -119,6 +127,7 @@ internal class VkCommandList(
         inPass = true
         boundPipeline = VK_NULL_HANDLE
         passBackbuffer = t == null
+        val pass: VkRenderPass
         val framebuffer: Long
         if (t == null) {
             val image = frames.acquireBackbuffer()
@@ -127,25 +136,29 @@ internal class VkCommandList(
             val sc = swapchain()
             passWidth = sc.width
             passHeight = sc.height
-            passColors = 1
-            renderPass = device.backbufferRenderPass(sc.format, clear?.color != null, frames.backbufferLayout)
-            framebuffer = sc.framebuffer(renderPass, image)
+            pass = device.backbufferRenderPass(sc.format, clear?.color != null, frames.backbufferLayout)
+            framebuffer = sc.framebuffer(pass.handle, image)
         } else {
             discarding = false
             passWidth = t.width
             passHeight = t.height
-            passColors = t.colors.size
-            renderPass = device.renderPass(t, clear?.color != null, clear?.depth != null)
-            framebuffer = t.framebuffer(renderPass, layer)
+            pass = device.renderPass(t, clear?.color != null, clear?.depth != null)
+            framebuffer = t.framebuffer(pass.handle, layer)
         }
+        renderPass = pass
         stackPush().use { s ->
             val hasDepth = t?.depth != null
-            val clears = VkClearValue.calloc(passColors + (if (hasDepth) 1 else 0), s)
+            val clears = VkClearValue.calloc(pass.colors + (if (hasDepth) 1 else 0), s)
             val color = clear?.color
-            for (i in 0 until passColors) if (color != null) clears[i].color().float32(0, color[0]).float32(1, color[1]).float32(2, color[2]).float32(3, color[3])
-            if (hasDepth) clears[passColors].depthStencil().depth(clear?.depth ?: 1f).stencil(0)
+            if (color != null) {
+                for (i in 0 until pass.colors) {
+                    clears[i].color()
+                        .float32(0, color[0]).float32(1, color[1]).float32(2, color[2]).float32(3, color[3])
+                }
+            }
+            if (hasDepth) clears[pass.colors].depthStencil().depth(clear?.depth ?: 1f).stencil(0)
             val begin = VkRenderPassBeginInfo.calloc(s).`sType$Default`()
-                .renderPass(renderPass).framebuffer(framebuffer)
+                .renderPass(pass.handle).framebuffer(framebuffer)
                 .renderArea { it.offset().set(0, 0); it.extent().set(passWidth, passHeight) }
                 .pClearValues(clears)
             vkCmdBeginRenderPass(cmd, begin, VK_SUBPASS_CONTENTS_INLINE)
@@ -236,7 +249,8 @@ internal class VkCommandList(
         val vi = input ?: return false
         val shader = p.desc.shader as VkRhiShader
         val compiled = shader.compiled
-        val built = p.built.getOrPut(renderPass) { device.buildPipeline(p, compiled, vi, renderPass, passColors, topFirst = passBackbuffer) }
+        val pass = checkNotNull(renderPass) { "a pass without a render pass" }
+        val built = p.built.getOrPut(pass.handle) { VkPipelineBuilder.build(core, p, compiled, vi, pass) }
         if (built.handle != boundPipeline) {
             vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, built.handle)
             boundPipeline = built.handle
@@ -255,6 +269,7 @@ internal class VkCommandList(
      */
     override fun blit(src: RhiRenderTarget, dst: RhiRenderTarget?, srcRect: IntRect?, dstRect: IntRect?, filter: Filter, mask: BlitMask) {
         check(!inPass) { "blit inside a pass" }
+        if (src.desc.multisampled) return resolve(src, dst, srcRect, dstRect, mask)
         if (mask.depth) {
             require(dst != null && filter == Filter.NEAREST) { "Depth blits go target to target with NEAREST" }
             copyDepth(src as VkRhiRenderTarget, dst as VkRhiRenderTarget, srcRect, dstRect)
@@ -312,6 +327,15 @@ internal class VkCommandList(
         }
     }
 
+    private fun resolve(
+        src: RhiRenderTarget, dst: RhiRenderTarget?, srcRect: IntRect?, dstRect: IntRect?, mask: BlitMask,
+    ) {
+        require(dst != null && srcRect == null && dstRect == null) { "A multisampled target resolves whole into a target" }
+        val cmd = frames.commandBuffer()
+        this.cmd = cmd
+        device.resolver.resolve(cmd, src as VkRhiRenderTarget, dst as VkRhiRenderTarget, mask)
+    }
+
     /** vkCmdCopyImage needs only transfer support of the depth format; blitting depth is optional in Vulkan. */
     private fun copyDepth(src: VkRhiRenderTarget, dst: VkRhiRenderTarget, srcRect: IntRect?, dstRect: IntRect?) {
         val from = checkNotNull(src.depth) { "Depth blit: the source target has no depth" }
@@ -357,23 +381,29 @@ internal object VkPipelineBuilder {
         create(core, s, attachments, subpass)
     }
 
-    /** Attachments rest in their sampled layouts between passes; cleared ones start undefined. */
-    fun renderPass(core: VkCore, colorFormats: IntArray, depthFormat: Int?, clearColor: Boolean, clearDepth: Boolean): Long = stackPush().use { s ->
+    /** Attachments rest in their [restingLayout] between passes; cleared ones start undefined. */
+    fun renderPass(
+        core: VkCore, target: VkPassAttachments, clearColor: Boolean, clearDepth: Boolean,
+    ): Long = stackPush().use { s ->
+        val colorFormats = target.colors
+        val depthFormat = target.depth
+        val colorLayout = restingLayout(isDepth = false, target.samples)
+        val depthLayout = restingLayout(isDepth = true, target.samples)
         val count = colorFormats.size + (if (depthFormat != null) 1 else 0)
         val attachments = VkAttachmentDescription.calloc(count, s)
         colorFormats.forEachIndexed { i, f ->
-            attachments[i].format(f).samples(VK_SAMPLE_COUNT_1_BIT)
+            attachments[i].format(f).samples(target.samples)
                 .loadOp(if (clearColor) VK_ATTACHMENT_LOAD_OP_CLEAR else VK_ATTACHMENT_LOAD_OP_LOAD).storeOp(VK_ATTACHMENT_STORE_OP_STORE)
                 .stencilLoadOp(VK_ATTACHMENT_LOAD_OP_DONT_CARE).stencilStoreOp(VK_ATTACHMENT_STORE_OP_DONT_CARE)
-                .initialLayout(if (clearColor) VK_IMAGE_LAYOUT_UNDEFINED else VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL)
-                .finalLayout(VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL)
+                .initialLayout(if (clearColor) VK_IMAGE_LAYOUT_UNDEFINED else colorLayout)
+                .finalLayout(colorLayout)
         }
         if (depthFormat != null) {
-            attachments[colorFormats.size].format(depthFormat).samples(VK_SAMPLE_COUNT_1_BIT)
+            attachments[colorFormats.size].format(depthFormat).samples(target.samples)
                 .loadOp(if (clearDepth) VK_ATTACHMENT_LOAD_OP_CLEAR else VK_ATTACHMENT_LOAD_OP_LOAD).storeOp(VK_ATTACHMENT_STORE_OP_STORE)
                 .stencilLoadOp(VK_ATTACHMENT_LOAD_OP_DONT_CARE).stencilStoreOp(VK_ATTACHMENT_STORE_OP_DONT_CARE)
-                .initialLayout(if (clearDepth) VK_IMAGE_LAYOUT_UNDEFINED else VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL)
-                .finalLayout(VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL)
+                .initialLayout(if (clearDepth) VK_IMAGE_LAYOUT_UNDEFINED else depthLayout)
+                .finalLayout(depthLayout)
         }
         val colorRefs = VkAttachmentReference.calloc(colorFormats.size, s)
         for (i in colorFormats.indices) colorRefs[i].attachment(i).layout(VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL)
@@ -411,20 +441,41 @@ internal object VkPipelineBuilder {
         pipeline: VkRhiPipeline,
         compiled: VkRhiShader.Compiled,
         input: VkRhiVertexInput,
-        renderPass: Long,
-        colorCount: Int,
-        topFirst: Boolean,
+        pass: VkRenderPass,
     ): VkRhiPipeline.Built = stackPush().use { s ->
         val state = pipeline.desc.state
         val stages = VkPipelineShaderStageCreateInfo.calloc(2, s)
         val entry = s.UTF8("main")
         stages[0].`sType$Default`().stage(VK_SHADER_STAGE_VERTEX_BIT).module(compiled.vertexModule).pName(entry)
         stages[1].`sType$Default`().stage(VK_SHADER_STAGE_FRAGMENT_BIT).module(compiled.fragmentModule).pName(entry)
-
         val layout = input.layout.desc
         val provided = layout.bindings.flatMap { b -> b.attributes.map { it.location } }.toSet()
         val missing = compiled.vertexReflection.vertexInputs.filter { it.location !in provided }
-        val consumed = compiled.vertexReflection.vertexInputs.map { it.location }.toSet()
+        val assembly = VkPipelineInputAssemblyStateCreateInfo.calloc(s).`sType$Default`().topology(VkTranslate.topology(state.topology))
+        val multisample = VkPipelineMultisampleStateCreateInfo.calloc(s).`sType$Default`()
+            .rasterizationSamples(pass.samples)
+        val depth = VkPipelineDepthStencilStateCreateInfo.calloc(s).`sType$Default`()
+            .depthTestEnable(state.depth.test).depthWriteEnable(state.depth.test && state.depth.write)
+            .depthCompareOp(VkTranslate.compareOp(state.depth.func))
+        val dynamic = VkPipelineDynamicStateCreateInfo.calloc(s).`sType$Default`()
+            .pDynamicStates(s.ints(VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR))
+        val info = VkGraphicsPipelineCreateInfo.calloc(1, s)
+        info[0].`sType$Default`().pStages(stages)
+            .pVertexInputState(vertexInput(s, layout, compiled.vertexReflection.vertexInputs, missing))
+            .pInputAssemblyState(assembly).pViewportState(viewport(core, s))
+            .pRasterizationState(raster(core, s, state, pass.topFirst)).pMultisampleState(multisample)
+            .pDepthStencilState(depth).pColorBlendState(colorBlend(s, state.blend, pass.colors)).pDynamicState(dynamic)
+            .layout(compiled.pipelineLayout).renderPass(pass.handle).subpass(0)
+        val p = s.mallocLong(1)
+        vk(vkCreateGraphicsPipelines(core.device, VK_NULL_HANDLE, info, null, p), "vkCreateGraphicsPipelines(${pipeline.desc.shader.desc.name})")
+        VkRhiPipeline.Built(p[0], BooleanArray(missing.size) { missing[it].scalar != SpirvReflection.Scalar.FLOAT })
+    }
+
+    private fun vertexInput(
+        s: MemoryStack, layout: VertexLayoutDesc,
+        inputs: List<SpirvReflection.VertexInput>, missing: List<SpirvReflection.VertexInput>,
+    ): VkPipelineVertexInputStateCreateInfo {
+        val consumed = inputs.map { it.location }.toSet()
         val bindings = VkVertexInputBindingDescription.calloc(layout.bindings.size + missing.size, s)
         val attributeCount = layout.bindings.sumOf { b -> b.attributes.count { it.location in consumed } } + missing.size
         val attributes = VkVertexInputAttributeDescription.calloc(attributeCount, s)
@@ -437,35 +488,39 @@ internal object VkPipelineBuilder {
                 attributes[a++].location(attr.location).binding(b).format(VkTranslate.attributeFormat(attr.type)).offset(attr.offset)
             }
         }
-        val dummies = BooleanArray(missing.size)
         missing.forEachIndexed { k, m ->
             val b = layout.bindings.size + k
             val isInt = m.scalar != SpirvReflection.Scalar.FLOAT
-            dummies[k] = isInt
             bindings[b].binding(b).stride(0).inputRate(VK_VERTEX_INPUT_RATE_VERTEX)
             attributes[a++].location(m.location).binding(b)
                 .format(if (isInt) VK_FORMAT_R32G32B32A32_SINT else VK_FORMAT_R32G32B32A32_SFLOAT).offset(0)
         }
-        val vertexInput = VkPipelineVertexInputStateCreateInfo.calloc(s).`sType$Default`()
+        return VkPipelineVertexInputStateCreateInfo.calloc(s).`sType$Default`()
             .pVertexBindingDescriptions(bindings).pVertexAttributeDescriptions(attributes)
-        val assembly = VkPipelineInputAssemblyStateCreateInfo.calloc(s).`sType$Default`().topology(VkTranslate.topology(state.topology))
+    }
+
+    private fun viewport(core: VkCore, s: MemoryStack): VkPipelineViewportStateCreateInfo {
         val viewport = VkPipelineViewportStateCreateInfo.calloc(s).`sType$Default`().viewportCount(1).scissorCount(1)
         if (core.depthClipControl) {
             val clipControl = VkPipelineViewportDepthClipControlCreateInfoEXT.calloc(s).`sType$Default`()
             viewport.pNext(clipControl.negativeOneToOne(true))
         }
+        return viewport
+    }
+
+    private fun raster(
+        core: VkCore, s: MemoryStack, state: PipelineState, topFirst: Boolean,
+    ): VkPipelineRasterizationStateCreateInfo {
         val offset = state.polygonOffset
-        val raster = VkPipelineRasterizationStateCreateInfo.calloc(s).`sType$Default`()
+        return VkPipelineRasterizationStateCreateInfo.calloc(s).`sType$Default`()
             .depthClampEnable(state.depth.clamp && core.depthClamp)
             .polygonMode(VK_POLYGON_MODE_FILL).cullMode(VkTranslate.cullMode(state.cull))
             .frontFace(if (VkOrientation.frontFaceCounterClockwise(topFirst)) VK_FRONT_FACE_COUNTER_CLOCKWISE else VK_FRONT_FACE_CLOCKWISE)
             .depthBiasEnable(offset != null).depthBiasSlopeFactor(offset?.factor ?: 0f).depthBiasConstantFactor(offset?.units ?: 0f)
             .lineWidth(if (state.topology == Topology.LINES && core.wideLines) state.lineWidth else 1f)
-        val multisample = VkPipelineMultisampleStateCreateInfo.calloc(s).`sType$Default`().rasterizationSamples(VK_SAMPLE_COUNT_1_BIT)
-        val depth = VkPipelineDepthStencilStateCreateInfo.calloc(s).`sType$Default`()
-            .depthTestEnable(state.depth.test).depthWriteEnable(state.depth.test && state.depth.write)
-            .depthCompareOp(VkTranslate.compareOp(state.depth.func))
-        val blend = state.blend
+    }
+
+    private fun colorBlend(s: MemoryStack, blend: BlendState, colorCount: Int): VkPipelineColorBlendStateCreateInfo {
         val blendAttachments = VkPipelineColorBlendAttachmentState.calloc(colorCount, s)
         for (i in 0 until colorCount) {
             blendAttachments[i].blendEnable(blend.enabled)
@@ -475,16 +530,6 @@ internal object VkPipelineBuilder {
                 .alphaBlendOp(VK_BLEND_OP_ADD)
                 .colorWriteMask(VK_COLOR_COMPONENT_R_BIT or VK_COLOR_COMPONENT_G_BIT or VK_COLOR_COMPONENT_B_BIT or VK_COLOR_COMPONENT_A_BIT)
         }
-        val colorBlend = VkPipelineColorBlendStateCreateInfo.calloc(s).`sType$Default`().pAttachments(blendAttachments)
-        val dynamic = VkPipelineDynamicStateCreateInfo.calloc(s).`sType$Default`()
-            .pDynamicStates(s.ints(VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR))
-        val info = VkGraphicsPipelineCreateInfo.calloc(1, s)
-        info[0].`sType$Default`().pStages(stages).pVertexInputState(vertexInput).pInputAssemblyState(assembly)
-            .pViewportState(viewport).pRasterizationState(raster).pMultisampleState(multisample)
-            .pDepthStencilState(depth).pColorBlendState(colorBlend).pDynamicState(dynamic)
-            .layout(compiled.pipelineLayout).renderPass(renderPass).subpass(0)
-        val p = s.mallocLong(1)
-        vk(vkCreateGraphicsPipelines(core.device, VK_NULL_HANDLE, info, null, p), "vkCreateGraphicsPipelines(${pipeline.desc.shader.desc.name})")
-        VkRhiPipeline.Built(p[0], dummies)
+        return VkPipelineColorBlendStateCreateInfo.calloc(s).`sType$Default`().pAttachments(blendAttachments)
     }
 }

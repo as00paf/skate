@@ -338,12 +338,14 @@ internal class VkRhiVertexInput(
 }
 
 /**
- * Rests in [sampledLayout]; uploads, mip generation, render passes and readback transition away and back.
+ * Rests in [sampledLayout]; uploads, mip generation, render passes and readback transition away and back. With several
+ * [samples] it is an attachment no shader reads, and that layout is the attachment's.
  */
 internal class VkRhiTexture(
     private val factory: VkResourceFactory,
     override val desc: TextureDesc,
     attachment: Boolean = false,
+    private val samples: Int = VK_SAMPLE_COUNT_1_BIT,
 ) : RhiTexture {
     private val core = factory.core
 
@@ -356,12 +358,13 @@ internal class VkRhiTexture(
     private var level0: ByteArray? = null
     val isDepth = desc.format.isDepth
     val aspect = if (isDepth) VK_IMAGE_ASPECT_DEPTH_BIT else VK_IMAGE_ASPECT_COLOR_BIT
-    val sampledLayout = if (isDepth) VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL else VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
+    val sampledLayout = restingLayout(isDepth, samples)
     private val allocation: VkAllocImage
     val image: Long
     val view: Long
     private val layerViews = HashMap<Int, Long>()
-    private var closed = false
+    var closed = false
+        private set
 
     /** The last submission that holds a recorded region of this texture. */
     var recordedIn = 0L
@@ -376,13 +379,18 @@ internal class VkRhiTexture(
 
     init {
         allocation = stackPush().use { s ->
-            var usage = VK_IMAGE_USAGE_SAMPLED_BIT or VK_IMAGE_USAGE_TRANSFER_DST_BIT or VK_IMAGE_USAGE_TRANSFER_SRC_BIT
+            var usage = when {
+                samples == VK_SAMPLE_COUNT_1_BIT ->
+                    VK_IMAGE_USAGE_SAMPLED_BIT or VK_IMAGE_USAGE_TRANSFER_DST_BIT or VK_IMAGE_USAGE_TRANSFER_SRC_BIT
+                isDepth -> 0
+                else -> VK_IMAGE_USAGE_TRANSFER_SRC_BIT
+            }
             if (attachment || isDepth) usage = usage or if (isDepth) VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT else VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT
             val info = VkImageCreateInfo.calloc(s).`sType$Default`()
                 .imageType(imageType(desc.type)).format(format)
                 .extent { it.width(desc.width).height(desc.height).depth(desc.depth) }
                 .mipLevels(desc.mipLevels).arrayLayers(desc.layers)
-                .samples(VK_SAMPLE_COUNT_1_BIT).tiling(VK_IMAGE_TILING_OPTIMAL)
+                .samples(samples).tiling(VK_IMAGE_TILING_OPTIMAL)
                 .usage(usage).sharingMode(VK_SHARING_MODE_EXCLUSIVE).initialLayout(VK_IMAGE_LAYOUT_UNDEFINED)
             if (desc.type == TextureType.CUBE) info.flags(VK_IMAGE_CREATE_CUBE_COMPATIBLE_BIT)
             factory.allocator.image(info)
@@ -571,6 +579,13 @@ internal class VkRhiTexture(
     }
 }
 
+internal fun restingLayout(isDepth: Boolean, samples: Int) = when {
+    samples > VK_SAMPLE_COUNT_1_BIT && isDepth -> VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL
+    samples > VK_SAMPLE_COUNT_1_BIT -> VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL
+    isDepth -> VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL
+    else -> VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
+}
+
 private fun imageViewType(type: TextureType) = when (type) {
     TextureType.TEXTURE_2D -> VK_IMAGE_VIEW_TYPE_2D
     TextureType.TEXTURE_2D_ARRAY -> VK_IMAGE_VIEW_TYPE_2D_ARRAY
@@ -587,12 +602,15 @@ internal class VkRhiRenderTarget(private val factory: VkResourceFactory, desc: R
         private set
     override val width: Int get() = desc.width
     override val height: Int get() = desc.height
+    val samples: Int =
+        if (desc.multisampled) VkTranslate.sampleCount(desc.msaaSamples, core.attachmentSamples) else VK_SAMPLE_COUNT_1_BIT
 
     var colors: List<VkRhiTexture> = emptyList()
         private set
     var depth: VkRhiTexture? = null
         private set
     private val framebuffers = HashMap<Pair<Long, Int>, Long>()
+    private val resolveFramebuffers = HashMap<VkRhiTexture, Long>()
 
     init {
         allocate()
@@ -600,35 +618,53 @@ internal class VkRhiRenderTarget(private val factory: VkResourceFactory, desc: R
     }
 
     private fun allocate() {
-        colors = desc.colors.indices.map { VkRhiTexture(factory, desc.colorTexture(it), attachment = true) }
-        depth = desc.depthTexture()?.let { VkRhiTexture(factory, it, attachment = true) }
+        colors = desc.colors.indices.map { VkRhiTexture(factory, desc.colorTexture(it), attachment = true, samples) }
+        depth = desc.depthTexture()?.let { VkRhiTexture(factory, it, attachment = true, samples) }
     }
 
-    override fun colorTexture(index: Int): RhiTexture = colors[index]
+    override fun colorTexture(index: Int): RhiTexture {
+        check(!desc.multisampled) { "A multisampled target has no textures: blit it into a single-sampled one" }
+        return colors[index]
+    }
 
     fun attaches(texture: VkRhiTexture): Boolean {
         if (texture === depth) return true
         for (i in colors.indices) if (colors[i] === texture) return true
         return false
     }
-    override fun depthTexture(): RhiTexture? = depth
+    override fun depthTexture(): RhiTexture? = depth.takeIf { !desc.multisampled }
 
     fun framebuffer(renderPass: Long, layer: Int): Long = framebuffers.getOrPut(renderPass to layer) {
-        stackPush().use { s ->
-            val views = colors.map { it.layerView(layer) } + listOfNotNull(depth?.layerView(layer))
-            val info = VkFramebufferCreateInfo.calloc(s).`sType$Default`()
-                .renderPass(renderPass).pAttachments(s.longs(*views.toLongArray()))
-                .width(width).height(height).layers(1)
-            val p = s.mallocLong(1)
-            vk(vkCreateFramebuffer(core.device, info, null, p), "vkCreateFramebuffer")
-            p[0]
-        }
+        createFramebuffer(renderPass, colors.map { it.layerView(layer) } + listOfNotNull(depth?.layerView(layer)))
     }
 
+    /** This target's depth with [to], which its samples resolve into. */
+    fun resolveFramebuffer(renderPass: Long, to: VkRhiTexture): Long = resolveFramebuffers[to] ?: run {
+        val stale = resolveFramebuffers.filterKeys { it.closed }
+        resolveFramebuffers -= stale.keys
+        destroyFramebuffers(stale.values.toList())
+        val from = checkNotNull(depth) { "no depth to resolve" }
+        createFramebuffer(renderPass, listOf(from.view, to.layerView(0))).also { resolveFramebuffers[to] = it }
+    }
+
+    private fun createFramebuffer(renderPass: Long, views: List<Long>): Long = stackPush().use { s ->
+        val attachments = s.mallocLong(views.size)
+        views.forEachIndexed { i, view -> attachments.put(i, view) }
+        val info = VkFramebufferCreateInfo.calloc(s).`sType$Default`()
+            .renderPass(renderPass).pAttachments(attachments)
+            .width(width).height(height).layers(1)
+        val p = s.mallocLong(1)
+        vk(vkCreateFramebuffer(core.device, info, null, p), "vkCreateFramebuffer")
+        p[0]
+    }
+
+    private fun destroyFramebuffers(handles: List<Long>) =
+        core.destroyLaterOrNow { handles.forEach { vkDestroyFramebuffer(core.device, it, null) } }
+
     private fun release() {
-        val fbs = framebuffers.values.toList()
+        destroyFramebuffers(framebuffers.values + resolveFramebuffers.values)
         framebuffers.clear()
-        core.destroyLaterOrNow { fbs.forEach { vkDestroyFramebuffer(core.device, it, null) } }
+        resolveFramebuffers.clear()
         colors.forEach { it.close() }
         depth?.close()
     }
