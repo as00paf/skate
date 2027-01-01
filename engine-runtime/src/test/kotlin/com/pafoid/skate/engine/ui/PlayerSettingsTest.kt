@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.ui
 
+import com.pafoid.skate.engine.audio.BusId
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.scripting.runtime.GameScriptGame
@@ -39,6 +40,22 @@ class PlayerSettingsTest {
             assertEquals("144", it.frameRate)
             assertTrue(it.fullscreen)
         }
+    }
+
+    /** Switching to a project whose player chose nothing must not keep the last one's volumes. */
+    @Test
+    fun BusVolumes_AreTheStoresOwn_WhenAnotherOneIsAttached() {
+        var store: GameSettingsStore? = null
+        val heard = HashMap<BusId, Float>()
+        val settings = PlayerSettings(store = { store }, applyBusVolume = heard::set)
+        settings.setBusVolume(BusId.SFX, 0.2f)
+        assertEquals(0.2f, settings.busVolume(BusId.SFX), "without a store, for the session")
+
+        store = store()
+        settings.applySavedVolumes()
+
+        assertEquals(1f, settings.busVolume(BusId.SFX))
+        assertEquals(mapOf(BusId.MUSIC to 1f, BusId.SFX to 1f, BusId.UI to 1f), heard)
     }
 
     @Test

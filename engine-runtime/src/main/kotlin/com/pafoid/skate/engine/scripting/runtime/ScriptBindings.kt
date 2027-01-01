@@ -408,6 +408,9 @@ private class AudioSourceFacade(private val audio: AudioComponent) : ScriptAudio
         get() = audio.loops
         set(value) = audio.applyLooping(value)
     override val isPlaying: Boolean get() = audio.isPlaying
+    override var pitch: Float
+        get() = audio.pitch
+        set(value) = audio.applyPitch(value)
     override var position: Float
         get() = audio.playbackPosition
         set(value) { audio.playbackPosition = value }

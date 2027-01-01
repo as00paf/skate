@@ -111,6 +111,15 @@ class AudioPauseAndScenesTest {
     }
 
     @Test
+    fun Pitch_IsHeardWhileTheSoundPlays() {
+        val hum = AudioComponent(engineHum, is3D = false, loops = true)
+        play(scene(hum))
+        hum.applyPitch(1.5f)
+        frames(0.1f)
+        assertEquals(1.5f, al.playing.single().pitch)
+    }
+
+    @Test
     fun Pause_MusicStartsAndFadesInThePause_AnEffectWaits() {
         val song = music(playOnAwake = false).apply { volume = 0f }
         val effect = AudioComponent(engineHum, is3D = false, playOnAwake = false)

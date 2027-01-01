@@ -27,6 +27,7 @@ Add one with `component.add --type <Type>`, set a field with `component.set`. A 
 | `whenPaused` | PausePlayback | `AUTO` | What the sound does while the game is paused. Automatic: Music and Interface sounds go on, the others stop and resume where they were. |
 | `pausedVolume` | Float | `0.5` | Share of its volume a sound that goes on keeps while the game is paused. 1 = not lowered. Interface sounds are never lowered. |
 | `keepAcrossScenes` | Boolean | `false` | When another scene loads (Restart too), the sound goes on. A source of the new scene with this on that plays the same sound takes it over where it is; otherwise it fades out. |
+| `pitch` | Float | `1` | Speed and pitch: 1 = as the file, 2 = an octave higher and twice as fast, 0.5 = an octave lower and half as fast. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"AudioComponent"` |  |
 

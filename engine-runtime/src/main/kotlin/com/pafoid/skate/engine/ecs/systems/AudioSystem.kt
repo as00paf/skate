@@ -546,7 +546,7 @@ class AudioSystem(
         pb.source.setPosition(sp.position.x, sp.position.y, sp.position.z)
         pb.source.setVelocity(sp.velocity.x, sp.velocity.y, sp.velocity.z)
         pb.source.setVolume(sp.gain)
-        pb.source.setPitch(sp.pitch)
+        pb.source.setPitch(sp.pitch * ac.pitch)
         val bus = audioEngine.mixer.bus(ac.bus)
         audioEngine.effects.applySource(
             pb.source.sourceId,
