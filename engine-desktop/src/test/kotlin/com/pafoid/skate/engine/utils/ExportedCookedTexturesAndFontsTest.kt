@@ -92,10 +92,6 @@ class ExportedCookedTexturesAndFontsTest {
         assertEquals(16 to 8, data.width to data.height)
         assertEquals(255, data.pixels.get(0).toInt() and 0xFF, "white first texel")
         assertEquals(0, data.pixels.get(4).toInt() and 0xFF, "black second texel")
-
-        val assets = AssetsManager(Serializer(paths), mockk<LoggerService>(relaxed = true))
-        assets.assetsResolver.initialize(exported.atlas, exported.bin, exported.header)
-        assertEquals(16, assets.resolveTexture(texture).orFail().width)
     }
 
     @Test
@@ -111,10 +107,6 @@ class ExportedCookedTexturesAndFontsTest {
         assertEquals(16 to 8, data.width to data.height)
         assertEquals(255, data.pixels.get(0).toInt() and 0xFF, "white first texel")
         assertEquals(0, data.pixels.get(4).toInt() and 0xFF, "black second texel")
-
-        val assets = AssetsManager(Serializer(paths), mockk<LoggerService>(relaxed = true))
-        assets.assetsResolver.initialize(exported.atlas, exported.bin, exported.header)
-        assertEquals(16, assets.resolveTexture(texture).orFail().width)
     }
 
     @Test
@@ -128,8 +120,7 @@ class ExportedCookedTexturesAndFontsTest {
             val device = BlockFormatRhiDevice(formats)
             RhiContext.device = device
             val assets = AssetsManager(Serializer(AssetPaths().apply { pack = resolver(exported) }), mockk<LoggerService>(relaxed = true))
-            assets.assetsResolver.initialize(exported.atlas, exported.bin, exported.header)
-            assertEquals(16, assets.resolveTexture(texture).orFail().width)
+            assertEquals(16, assets.getTexture(texture).width)
             val rhi = device.textures.single()
             assertEquals(expected, rhi.desc.blocks)
             assertEquals(rhi.desc.mipLevels, rhi.blockUploads.size)

@@ -154,6 +154,25 @@ class ProjectSurfacesTest {
     }
 
     @Test
+    fun Reload_ReadsTheFilesAtOnce_AndIgnoresALookThatIsNotDone() {
+        val sand = write("sand", """{ "id": "sand", "friction": 0.4 }""")
+        ProjectSurfaces.sync(editor)
+        var look = {}
+        now += 5000
+        ProjectSurfaces.sync(editor) { look = it }
+
+        sand.writeText("""{ "id": "sand", "friction": 0.45 }""")
+        ProjectSurfaces.reload(editor)
+        assertEquals(0.45f, ProjectSurfaces.find("sand").orFail().friction)
+
+        look()
+        repeat(2) {
+            now += 5000
+            assertFalse(ProjectSurfaces.sync(editor), "already read")
+        }
+    }
+
+    @Test
     fun ClosingTheProject_DropsItsSurfaces() {
         write("felt", """{ "id": "felt" }""")
         ProjectSurfaces.sync(editor)

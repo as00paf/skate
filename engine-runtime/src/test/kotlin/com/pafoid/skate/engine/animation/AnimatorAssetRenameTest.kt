@@ -239,8 +239,6 @@ class AnimatorAssetRenameTest {
 
         assertEquals("Assets/Animations/welcome.controller.json", animator.controllerPath)
         assertEquals("Assets/Animations/hello.skanim", animator.animations.single().path)
-        val packedClip = assets.resolveAnimation(animator.animations.single().path)
-        assertEquals("wave", packedClip?.name, "as the game's scene load does")
         assertPlays(animator, assets)
     }
 }

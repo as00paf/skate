@@ -91,15 +91,9 @@ class AssetsManagerReferenceOnlyTest {
         assertTrue(assets.loadModel(model).mesh.isEmpty())
         assertEquals(-1, assets.getSound(sound).bufferId)
         assertThrows<FileNotFoundException> { assets.loadAnimationSync(clip) }
-        assertNull(assets.resolveTexture("Assets/Textures/packed.png"))
-        assertNull(assets.resolveModel("Assets/Models/packed.glb"))
-        assertNull(assets.resolveAnimation("Assets/Animations/packed.fbx"))
 
-        assertEquals(
-            listOf(texture, model, sound, clip, "Assets/Textures/packed.png", "Assets/Models/packed.glb", "Assets/Animations/packed.fbx"),
-            assets.missingReferences,
-        )
-        assertEquals(7, logger.logs.count { it.level == LogLevel.WARN && it.message.startsWith("Missing asset") })
+        assertEquals(listOf(texture, model, sound, clip), assets.missingReferences)
+        assertEquals(4, logger.logs.count { it.level == LogLevel.WARN && it.message.startsWith("Missing asset") })
         assertEquals(emptyList<String>(), logger.logs.filter { it.level == LogLevel.ERROR }.map { it.message })
 
         assets.clearMissingReferences()

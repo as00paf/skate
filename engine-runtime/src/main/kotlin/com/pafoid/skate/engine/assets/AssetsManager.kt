@@ -1,12 +1,9 @@
 package com.pafoid.skate.engine.assets
 
 import com.pafoid.skate.engine.assets.ai.AiProfiles
-import com.pafoid.skate.engine.assets.cooked.CookedModel
-import com.pafoid.skate.engine.assets.cooked.CookedModelFormat
 import com.pafoid.skate.engine.assets.cooked.CookedModels
 import com.pafoid.skate.engine.assets.cooked.ImportCache
 import com.pafoid.skate.engine.assets.cooked.ModelBuilder
-import com.pafoid.skate.engine.assets.cooked.TextureCooker
 import com.pafoid.skate.engine.assets.data.Shader
 import com.pafoid.skate.engine.assets.data.SoundBuffer
 import com.pafoid.skate.engine.assets.data.Texture
@@ -37,10 +34,8 @@ import com.pafoid.skate.engine.assets.loading.ResourceCache
 import com.pafoid.skate.engine.assets.loading.SceneAssetRefs
 import com.pafoid.skate.engine.assets.loading.TexturePlaceholders
 import com.pafoid.skate.engine.assets.meta.AssetMeta
-import com.pafoid.skate.engine.assets.meta.ModelImportSettings
 import com.pafoid.skate.engine.assets.navigation.NavAssets
 import com.pafoid.skate.engine.assets.pack.PackSource
-import com.pafoid.skate.engine.assets.pack.PackedImportSettings
 import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.serialization.Serializer
@@ -54,7 +49,6 @@ import com.pafoid.skate.engine.platform.memory.NativeMemory
 import com.pafoid.skate.engine.render.VAOLoader
 import com.pafoid.skate.engine.render.material.MaterialSchema
 import com.pafoid.skate.engine.render.material.MaterialShaders
-import com.pafoid.skate.engine.render.rhi.BlockFormat
 import com.pafoid.skate.engine.render.rhi.ShaderDesc
 import com.pafoid.skate.engine.render.shader.ShaderFeature
 import com.pafoid.skate.engine.render.shader.ShaderHotReloader
@@ -410,83 +404,6 @@ class AssetsManager(
 
     inline fun <reified T> resolve(path: String): T? {
         return assetsResolver.resolve<T>(path)
-    }
-
-    /** Prefers the cooked `.skmodel` (no Assimp) when the pack has one. */
-    fun resolveModel(path: String): `3dModel`? {
-        models[path]?.let { return it }
-        if (referenceOnly) return resolveReferenceModel(path)
-        val model = resolveCooked(path)?.let { cooked ->
-            val decoded = modelBuilder.decode(CookedModels.model(cooked, path), path, ::packedBytes)
-            modelBuilder.build(decoded, path, packedModelSettings(path))
-        } ?: run {
-            val data = assetsResolver.resolveData(path) ?: return null
-            assimpLoader.loadModel(data, path)
-        }
-        models[path] = model
-        return model
-    }
-
-    private fun resolveReferenceModel(path: String): `3dModel`? {
-        val model = resolveCooked(path)?.let { modelBuilder.reference(CookedModels.model(it, path), path, packedModelSettings(path)) }
-            ?: packedBytes(path)?.let { referenceModelFrom(it, path, packedModelSettings(path)) }
-            ?: run { reportMissing(path); return null }
-        return model.also { models[path] = it }
-    }
-
-    private fun referenceModelFrom(modelData: ByteArray, filePath: String, settings: ModelImportSettings = ModelImportSettings.forPath(filePath)): `3dModel` {
-        val buffer = NativeMemory.alloc(modelData.size).put(modelData).flip()
-        return try { modelBuilder.reference(AssimpLoader.readMemory(buffer, filePath), filePath, settings) } finally { NativeMemory.free(buffer) }
-    }
-
-    private fun resolveCooked(path: String): CookedModel? =
-        packedBytes(CookedModelFormat.cookedPath(path))?.let { CookedModelFormat.decode(it, path) }
-
-    private fun packedBytes(path: String): ByteArray? =
-        assetsResolver.takeIf { it.initialized }?.find(path)?.let(assetsResolver::read)
-
-    private fun packedModelSettings(path: String): ModelImportSettings =
-        packedBytes(PackedImportSettings.sidecarPath(path))
-            ?.let { AssetMeta.decode(it.toString(Charsets.UTF_8)) }
-            ?.let { ModelImportSettings.from(it.settings) } ?: ModelImportSettings()
-
-    fun resolveTexture(path: String): Texture? {
-        textures[path]?.let { return it }
-        if (referenceOnly) {
-            val packed = assetsResolver.takeIf { it.initialized }
-                ?.let { pack -> (listOf(path) + TextureCooker.cookedPaths(path)).any { pack.find(it) != null } } == true
-            if (!packed) { reportMissing(path); return null }
-            return Texture(filePath = path).also { textures[path] = it }
-        }
-        val cooked = packedBlocks(path)
-            ?: if (assetsResolver.takeIf { it.initialized }?.find(path) == null) TextureCooker.cookedPaths(path).firstNotNullOfOrNull(::packedBytes) else null
-        val data = cooked?.let { NativeMemory.alloc(it.size).put(it).flip() } ?: assetsResolver.resolveData(path) ?: return null
-        val texture = textureLoader.loadFromBuffer(data).also { it.filePath = path }
-        textures[path] = texture
-        return texture
-    }
-
-    private fun packedBlocks(path: String): ByteArray? {
-        val formats = textureLoader.blockFormats()
-        if (formats.isEmpty() || !TextureCooker.isCookable(path)) return null
-        return packedBytes(TextureCooker.cookedPathFor(path, BlockFormat.ASTC_4X4 in formats))
-    }
-
-    /** The clip called [clip] of the packed file at [path], else its first one. */
-    fun resolveAnimation(path: String, clip: String = ""): Animation? = resolveAnimations(path)?.named(clip)
-
-    private fun resolveAnimations(path: String): List<Animation>? {
-        animations[path]?.let { return it }
-        val clips = resolveCooked(path)?.clips?.takeIf { it.isNotEmpty() } ?: readPackedAnimations(path)
-        return clips?.also { animations[path] = it }
-    }
-
-    private fun readPackedAnimations(path: String): List<Animation>? {
-        if (referenceOnly && assetsResolver.takeIf { it.initialized }?.find(path) == null) {
-            reportMissing(path)
-            return null
-        }
-        return assetsResolver.resolveData(path)?.let { animationLoader.loadAnimations(it, path) }
     }
 
     /** A file that cannot be read gives the default image under the [requested] reference. */
