@@ -73,7 +73,7 @@ internal class FootLift {
         val least = ground.deepest(ankle, pitch).coerceAtLeast(0f)
         watch(ankle, setting, dt)
         val sinking = -setting.rise(AHEAD_SECONDS / LOOKS)
-        val sinks = ground.deepest(ankle, pitch, sinking)
+        val sinks = ground.deepest(ankle, pitch, sinking).takeIf { height > 0f || it > SETTLING } ?: 0f
         val goal = maxOf(least, sinks, needAhead(setting))
         if (sinks > height) haste = faster(haste, gentle(sinks - height, speed, AHEAD_SECONDS / LOOKS))
         when {
@@ -116,7 +116,7 @@ internal class FootLift {
         val braking = sqrt(2f * most * abs(gap) + change * change / 4f) - change / 2f
         val wanted = minOf(braking, abs(gap) / dt, MAX_SPEED).withSign(gap)
         val faster = (wanted - speed).coerceIn(-change, change)
-        speed += if (haste.isNaN()) faster else minOf(faster, haste * dt)
+        speed += if (haste.isNaN()) faster else minOf(faster, maxOf(haste * dt, -change))
         val moved = height + speed * dt
         if (moved < least) speed = ((least - height) / dt).coerceIn(-MAX_SPEED, MAX_SPEED)
         height = maxOf(moved, least)
@@ -181,6 +181,9 @@ internal class FootLift {
     private companion object {
         const val PITCH_ROUNDS = 3
         const val TINY = 2e-3f
+
+        /** Metres a body sinks as it comes to rest: no reason to start to raise a foot. */
+        const val SETTLING = 5e-3f
 
         /** m/s, from the animated foot. */
         const val MAX_SPEED = 4f
