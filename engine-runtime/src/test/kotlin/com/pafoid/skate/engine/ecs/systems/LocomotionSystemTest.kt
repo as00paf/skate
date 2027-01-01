@@ -311,4 +311,17 @@ class LocomotionSystemTest {
         repeat(60) { frame() }
         assertTrue(noises.isEmpty(), "silenced")
     }
+
+    @Test
+    fun Skater_OnFoot_JumpsAsFastAsAnyWalker() {
+        fun framesToLaunch(skates: Boolean): Int {
+            val (go, body) = character()
+            if (skates) go.withSkateComponents()
+            CharacterSystemsChain(cameras).init(scene).let { systems ->
+                go.requireComponent<InputStateComponent>().jumpPressed = true
+                return (1..10).first { systems.update(dt); body.linearVelocity.y > 1f }
+            }
+        }
+        assertEquals(framesToLaunch(skates = false), framesToLaunch(skates = true))
+    }
 }
