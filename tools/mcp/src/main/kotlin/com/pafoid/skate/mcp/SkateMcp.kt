@@ -1,6 +1,5 @@
 package com.pafoid.skate.mcp
 
-import com.pafoid.skate.editor.capture.CaptureImages
 import com.pafoid.skate.editor.operations.EditorOperations
 import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.operations.OpAttachment
@@ -33,7 +32,6 @@ import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
 import java.io.PrintStream
-import java.util.Base64
 
 private const val PROJECT = "Path to a .skateproject file or its folder"
 private const val PROJECT_ARG = "project"
@@ -49,42 +47,55 @@ val SESSION_TOOLS = listOf("project_open", "project_close", "undo", "redo", "sav
 
 fun toolName(op: Operation<*>): String = op.toolName
 
+private class Tool(
+    val name: String,
+    val description: String,
+    val properties: Map<String, JsonObject>,
+    val required: List<String>,
+    val call: (JsonObject) -> ToolOutput,
+)
+
+private fun jsonTool(
+    name: String,
+    description: String,
+    properties: Map<String, JsonObject>,
+    required: List<String>,
+    handler: (JsonObject) -> JsonElement,
+) = Tool(name, description, properties, required) { ToolOutput(handler(it)) }
+
+private class ToolOutput(
+    val data: JsonElement,
+    val images: List<OpAttachment> = emptyList(),
+    val isError: Boolean = false,
+)
+
+private fun prop(type: String, description: String) = buildJsonObject {
+    put("type", type)
+    put("description", description)
+}
+
+private fun prop(param: OpParam) = if (param.orArray) {
+    buildJsonObject {
+        putJsonArray("type") { param.jsonTypes.forEach { add(JsonPrimitive(it)) } }
+        putJsonObject("items") {}
+        put("description", param.doc)
+    }
+} else {
+    prop(param.type.jsonType, param.doc)
+}
+
+private fun strings(vararg pairs: Pair<String, String>) = pairs.associate { (k, d) -> k to prop("string", d) }
+
 class SkateMcpServer(
     private val openSession: (File) -> EditorSession = { headlessEditorSession(it) },
     private val newSession: () -> EditorSession = { emptyHeadlessEditorSession() },
-) {
+) : AutoCloseable {
     private var session: EditorSession? = null
 
-    private class Tool(
-        val name: String,
-        val description: String,
-        val properties: Map<String, JsonObject>,
-        val required: List<String>,
-        val call: (JsonObject) -> ToolOutput,
-    )
-
-    private fun jsonTool(name: String, description: String, properties: Map<String, JsonObject>, required: List<String>, handler: (JsonObject) -> JsonElement) =
-        Tool(name, description, properties, required) { ToolOutput(handler(it)) }
-
-    private class ToolOutput(
-        val data: JsonElement,
-        val images: List<OpAttachment> = emptyList(),
-        val isError: Boolean = false,
-    )
-
-    private fun prop(type: String, description: String) = buildJsonObject { put("type", type); put("description", description) }
-
-    private fun prop(param: OpParam) = if (param.orArray) {
-        buildJsonObject {
-            putJsonArray("type") { param.jsonTypes.forEach { add(JsonPrimitive(it)) } }
-            putJsonObject("items") {}
-            put("description", param.doc)
-        }
-    } else {
-        prop(param.type.jsonType, param.doc)
+    override fun close() {
+        session?.close()
+        session = null
     }
-
-    private fun strings(vararg pairs: Pair<String, String>) = pairs.associate { (k, d) -> k to prop("string", d) }
 
     private fun operationTool(op: Operation<*>) = Tool(
         toolName(op),
@@ -167,14 +178,14 @@ class SkateMcpServer(
         val request = try {
             lenientJson.parseToJsonElement(line).jsonObject
         } catch (e: Exception) {
-            return error(JsonNull, -32700, "Parse error")
+            return rpcError(JsonNull, -32700, "Parse error")
         }
         val id = request["id"]
-        val method = request.string("method") ?: return error(id ?: JsonNull, -32600, "Invalid request")
+        val method = request.string("method") ?: return rpcError(id ?: JsonNull, -32600, "Invalid request")
         if (id == null) return null
         val params = request["params"] as? JsonObject ?: JsonObject(emptyMap())
         return try {
-            result(id, when (method) {
+            rpcResult(id, when (method) {
                 "initialize" -> buildJsonObject {
                     put("protocolVersion", PROTOCOL_VERSION)
                     putJsonObject("capabilities") { putJsonObject("tools") {} }
@@ -183,10 +194,10 @@ class SkateMcpServer(
                 "ping" -> JsonObject(emptyMap())
                 "tools/list" -> buildJsonObject { put("tools", toolList()) }
                 "tools/call" -> callTool(params)
-                else -> return error(id, -32601, "Method not found: $method")
+                else -> return rpcError(id, -32601, "Method not found: $method")
             })
         } catch (e: ToolException) {
-            error(id, -32602, e.message.orEmpty())
+            rpcError(id, -32602, e.message.orEmpty())
         }
     }
 
@@ -219,31 +230,6 @@ class SkateMcpServer(
             toolResult("${e::class.simpleName}: ${e.message}", isError = true)
         }
     }
-
-    private fun toolResult(text: String, isError: Boolean, images: List<OpAttachment> = emptyList()) = buildJsonObject {
-        putJsonArray("content") {
-            add(buildJsonObject { put("type", "text"); put("text", text) })
-            images.filter { it.mimeType.startsWith("image/") && it.file.isFile }.forEach { add(imageContent(it)) }
-        }
-        put("isError", isError)
-    }
-
-    private fun imageContent(image: OpAttachment) = buildJsonObject {
-        val bytes = image.file.readBytes()
-        val png = image.mimeType == OpAttachment.PNG
-        put("type", "image")
-        put("data", Base64.getEncoder().encodeToString(if (png) CaptureImages.preview(bytes, MAX_IMAGE_BYTES) else bytes))
-        put("mimeType", image.mimeType)
-    }
-
-    private fun result(id: JsonElement, result: JsonElement) = lenientJson.encodeToString(JsonElement.serializer(),
-        buildJsonObject { put("jsonrpc", "2.0"); put("id", id); put("result", result) })
-
-    private fun error(id: JsonElement, code: Int, message: String) = lenientJson.encodeToString(JsonElement.serializer(),
-        buildJsonObject {
-            put("jsonrpc", "2.0"); put("id", id)
-            putJsonObject("error") { put("code", code); put("message", message) }
-        })
 }
 
 fun main() {
@@ -256,7 +242,9 @@ fun main() {
 
 internal fun SkateMcpServer.serve(input: InputStream, output: OutputStream) {
     val replies = PrintStream(output, true, Charsets.UTF_8)
-    input.bufferedReader(Charsets.UTF_8).lineSequence().filter { it.isNotBlank() }.forEach { line ->
-        handle(line)?.let { replies.println(it) }
+    use {
+        input.bufferedReader(Charsets.UTF_8).lineSequence().filter { it.isNotBlank() }.forEach { line ->
+            handle(line)?.let { replies.println(it) }
+        }
     }
 }

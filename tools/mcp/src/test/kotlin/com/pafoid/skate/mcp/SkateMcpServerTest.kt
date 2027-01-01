@@ -1,6 +1,7 @@
 package com.pafoid.skate.mcp
 
 import com.pafoid.skate.editor.operations.EditorOperations
+import com.pafoid.skate.editor.operations.headlessEditorSession
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -8,6 +9,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -70,6 +72,27 @@ class SkateMcpServerTest {
         server.serve(request.toByteArray(Charsets.UTF_8).inputStream(), replies)
         val message = Json.parseToJsonElement(replies.toString(Charsets.UTF_8)).jsonObject.obj("error").text("message")
         assertEquals("Method not found: Café", message)
+    }
+
+    @Test
+    fun Mcp_EndOfInputAfterARun_LeavesNoSavesFolder() {
+        val dir = Files.createTempDirectory("skate-mcp").toFile()
+        try {
+            val project = createSample("falling-blocks", dir).invariantSeparatorsPath
+            var saves: File? = null
+            val server = SkateMcpServer(openSession = { file ->
+                headlessEditorSession(file) { _, _ -> }.also { saves = it.playEngine().savesDir }
+            })
+            val params = """{"name":"scene_run","arguments":{"project":"$project","frames":1}}"""
+            val request = """{"jsonrpc":"2.0","id":7,"method":"tools/call","params":$params}"""
+            val replies = ByteArrayOutputStream()
+            server.serve(request.byteInputStream(), replies)
+            val reply = replies.toString(Charsets.UTF_8)
+            assertTrue("\"isError\":false" in reply, reply)
+            assertEquals(false, saves?.exists(), "$saves")
+        } finally {
+            dir.deleteRecursively()
+        }
     }
 
     @Test
