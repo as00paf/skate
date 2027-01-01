@@ -78,7 +78,6 @@ class PoseFadeTest {
         assertEquals(0f, play(low, 1, FADE).single().angleTo(paused), 1e-3f)
     }
 
-    /** The old clip has turned him half round in the hips, the new one starts straight, and the body turns in between. */
     @Test
     fun Fade_ThroughAHalfTurnOfTheBody_DoesNotShowIt() {
         val parent = Matrix4f().translation(0.1f, 0.2f, 0.3f).rotateX(-HALF_TURN / 2f).scale(SMALL)

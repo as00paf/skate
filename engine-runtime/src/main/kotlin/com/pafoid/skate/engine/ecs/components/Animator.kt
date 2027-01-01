@@ -143,9 +143,11 @@ data class Animator(
     /**
      * Gameplay turned the body by [yaw] radians at once, because a clip that turned the character in the hips makes way
      * for one that does not. Call it in the frame the next clip is asked for. He does not turn on screen: until the
-     * turn is drawn the next clip shows it, and its fade goes on through it. Not for clips a controller plays.
+     * turn is drawn the next clip shows it, and its fade goes on through it. Does nothing while a controller
+     * plays: its `turnAround` follows the body by itself.
      */
     fun bodyTurned(yaw: Float) {
+        if (stateMachine != null) return
         turnToCome = MotionMath.wrapAngle(turnToCome + yaw)
         turnWait = TURN_WAIT_SECONDS
     }
@@ -159,13 +161,16 @@ data class Animator(
     private var turnWait = 0f
 
     @Transient
-    private var drawnYaw = 0f
+    private var drawnYaw = Float.NaN
 
     private fun seeTurn(yaw: Float) {
         val turned = MotionMath.wrapAngle(yaw - drawnYaw)
         drawnYaw = yaw
-        if (turnToCome == 0f || turned == 0f) return
-        gameObject?.getComponent<SkeletonComponent>()?.let { rootBone(it.pose.skeleton) }?.let { fade?.bodyTurned(it, turned) }
+        if (turned.isNaN() || turned == 0f) return
+        stateMachine?.bodyTurned(turned)
+        if (turnToCome == 0f) return
+        val root = gameObject?.getComponent<SkeletonComponent>()?.let { rootBone(it.pose.skeleton) }
+        root?.let { fade?.bodyTurned(it, turned) }
         turnToCome = MotionMath.wrapAngle(turnToCome - turned).takeIf { abs(it) > TURN_DRAWN } ?: 0f
     }
 

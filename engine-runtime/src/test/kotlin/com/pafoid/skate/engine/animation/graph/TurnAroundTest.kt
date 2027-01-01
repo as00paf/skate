@@ -53,8 +53,10 @@ class TurnAroundTest {
     fun aBodyThatTurnsRound_TakesOverTheHalfTurn_InTheSameFrame() {
         val machine = machine()
         val hips = skeleton.rootBone.index
+        var drawn = 0f
         fun facing(bodyYaw: Float): Quaternionf {
-            machine.bodyYaw = bodyYaw
+            machine.bodyTurned(bodyYaw - drawn)
+            drawn = bodyYaw
             machine.update(0.02f)
             return machine.pose.toMatrix(hips, Matrix4f()).getNormalizedRotation(Quaternionf()).rotateLocalY(bodyYaw)
         }

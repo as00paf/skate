@@ -104,21 +104,19 @@ class PoseFade(val boneCount: Int) {
             left <= 0f && cut -> forget()
             starting && known > 0 -> begin(pose, dt, left)
             cut -> forget()
-            phase != Phase.NONE -> goOn(pose, dt)
+            phase != Phase.NONE -> {
+                time += dt
+                if (phase == Phase.FIRST && dt > 0f) {
+                    measureSpeed(pose, dt)
+                    phase = Phase.FADING
+                }
+                if (time >= length) phase = Phase.NONE
+            }
         }
         starting = false
         this.clip = clip
         if (phase != Phase.NONE) addOffset(pose)
         remember(pose, dt)
-    }
-
-    private fun goOn(pose: Array<Matrix4f>, dt: Float) {
-        time += dt
-        if (phase == Phase.FIRST && dt > 0f) {
-            measureSpeed(pose, dt)
-            phase = Phase.FADING
-        }
-        if (time >= length) phase = Phase.NONE
     }
 
     /** The first frame carries the shown movement on; how fast the new clip moves is known only from its second. */

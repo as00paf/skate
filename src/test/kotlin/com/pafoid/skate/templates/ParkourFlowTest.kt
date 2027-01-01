@@ -284,9 +284,10 @@ class ParkourFlowTest {
             val next = first + flight.size
             val lands = run.name.endsWith("land")
             val switched = frames.subList(next - LEAD_IN, next + FADED)
+            val mayTurn = if (falls || lands) 20f else GRAB_FOOT_TURN
             listOfNotNull(
                 over("${run.name}: the next clip pops by cm", FlowMetrics.pop(switched), 15f),
-                over("${run.name}: the fade to the next clip turns by degrees", FlowMetrics.fadeTurn(switched), if (falls || lands) 20f else GRAB_FOOT_TURN),
+                over("${run.name}: the next fade turns by degrees", FlowMetrics.fadeTurn(switched), mayTurn),
                 over("${run.name}: the pose pops by cm", FlowMetrics.pop(pushed), 15f),
                 over("${run.name}: a fade turns by degrees", FlowMetrics.fadeTurn(holding), 20f),
                 over("${run.name}: the body's step changes by cm", FlowMetrics.jolt(pushed), 10f),

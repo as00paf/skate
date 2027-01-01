@@ -1,11 +1,13 @@
 package com.pafoid.skate.engine.animation.graph
 
+import com.pafoid.skate.engine.animation.RootBone
 import com.pafoid.skate.engine.animation.edit.ClipRig
 import com.pafoid.skate.engine.animation.ik.IkSolvers
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import kotlinx.serialization.Serializable
 import org.joml.Matrix4f
 import org.joml.Quaternionf
+import kotlin.math.PI
 
 /**
  * For a character that also goes backwards without turning round, like a skater who rides fakie: [parameter] is a
@@ -49,6 +51,7 @@ class PoseTurn(skeleton: Skeleton, bone: String) {
     private val mirror = PoseMirror(skeleton)
     private val spine = BoneTilts.resolve(skeleton, bone)?.index ?: -1
     private val hips = if (spine < 0) -1 else rig.parents[spine]
+    private val root = if (hips < 0) null else RootBone.resolve(skeleton, rig.names[hips])
     private val above = (0 until rig.boneCount).filter { bone ->
         bone != spine && generateSequence(bone) { rig.parents[it] }.takeWhile { it >= 0 }.any { it == spine }
     }
@@ -58,13 +61,10 @@ class PoseTurn(skeleton: Skeleton, bone: String) {
     private val from = Quaternionf()
     private val to = Quaternionf()
 
-    /** Half a turn about the model's up axis, the hips and all they carry. */
-    fun halfTurn(pose: Pose) {
-        if (hips < 0) return
-        target.rotationY(Math.PI.toFloat()).mul(global(pose, hips))
-        val parent = rig.parents[hips]
-        if (parent >= 0) global(pose, parent).invert().mul(target, target)
-        pose.setBone(hips, target)
+    /** By [yaw] radians about the model's up axis, the hips and all they carry. */
+    fun turn(pose: Pose, yaw: Float) {
+        val root = root ?: return
+        pose.setBone(hips, pose.toMatrix(hips, target).mulLocal(root.turnedBy(yaw)))
     }
 
     /** The upper body of [pose] goes [share] of the way to where it has to be to look the other way. */
@@ -72,7 +72,7 @@ class PoseTurn(skeleton: Skeleton, bone: String) {
         if (hips < 0 || share < LEAST) return
         other.set(pose)
         mirror.apply(other)
-        halfTurn(other)
+        turn(other, PI.toFloat())
         val looking = Matrix4f(global(other, spine))
         global(pose, hips).invert().mul(looking, target)
         target.getUnnormalizedRotation(to).normalize()
