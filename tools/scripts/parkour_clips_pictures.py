@@ -26,11 +26,13 @@ def box(name, low, high, color):
     bpy.context.scene.collection.objects.link(bpy.data.objects.new(name, mesh))
 
 
-def scene(model, rest, edge, width):
+def scene(model, rest, move, width):
     skin, board, ground, cam = shots.scene(model, rest, width)
     for o in (board, ground):
         bpy.data.objects.remove(o)
-    box("wall", (-.9, edge.middle[1] - 2.2, edge.wall), (.9, edge.middle[1], edge.wall + .5), (.62, .5, .4))
+    reach = .9 + abs(move.step[0])
+    for i, (low, top) in enumerate(move.solids()):
+        box(f"wall{i}", (-reach, max(low, move.edge.middle[1] - 2.2), move.edge.wall), (reach, top, move.edge.wall + .5), (.62, .5, .4))
     cam.data.lens = LENS
     bpy.context.scene.render.resolution_y = int(width * 1.3)
     return skin, cam
@@ -53,11 +55,11 @@ def strips(move, skeleton, models, worlds, times, out, width):
     rows = []
     with tempfile.TemporaryDirectory() as folder:
         for model in models.values():
-            skin, cam = scene(model, skeleton.rest, move.edge, width)
+            skin, cam = scene(model, skeleton.rest, move, width)
             for view in VIEWS:
                 row = []
                 for t in times:
-                    follow = np.array([0, .85, .85]) * (move.hips(t) - move.hips(0))
+                    follow = np.array([.6, .85, .85]) * (move.hips(t) - move.hips(0))
                     row.append(shoot(skin, cam, worlds(move, skeleton, t)[0], view, os.path.join(folder, "one.png"), follow))
                 rows.append(np.concatenate(row, 1))
     sheet = np.concatenate(rows[::-1], 0)
