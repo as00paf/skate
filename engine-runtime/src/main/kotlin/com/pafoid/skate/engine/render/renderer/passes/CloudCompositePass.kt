@@ -134,7 +134,10 @@ class CloudCompositePass(
 
     private fun draw(program: Shader, pipeline: RhiPipeline, bind: (RhiCommandList) -> Unit) {
         val cmd = device().commandList()
-        cmd.beginPass(if (useFbo) frameBuffer.target else null, viewport = presentedViewport.of(frameBuffer, useFbo))
+        cmd.beginPass(
+            if (useFbo) frameBuffer.sceneTarget else null,
+            viewport = presentedViewport.of(frameBuffer, useFbo),
+        )
         program.start()
         bind(cmd)
         cmd.setPipeline(pipeline)
@@ -146,7 +149,7 @@ class CloudCompositePass(
     }
 
     private fun copyDepth(cmd: RhiCommandList): RhiTexture? {
-        val source = frameBuffer.target
+        val source = frameBuffer.sceneTarget
         val copy = depthCopy
             ?: device().createRenderTarget(depthDesc(source.width, source.height)).also { depthCopy = it }
         if (copy.width != source.width || copy.height != source.height) copy.resize(source.width, source.height)

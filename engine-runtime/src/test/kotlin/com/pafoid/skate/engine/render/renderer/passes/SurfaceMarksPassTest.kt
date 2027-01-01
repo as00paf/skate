@@ -37,7 +37,7 @@ class SurfaceMarksPassTest {
     private var holeTexture: RhiTexture? = device.Texture(TextureDesc(TextureType.TEXTURE_2D, PixelFormat.RGBA8, 4, 4))
     private val pass = SurfaceMarksPass(
         skidShader = { shader }, holeShader = { holeShader }, holeTexture = { holeTexture },
-        frameBuffer = mockk(relaxed = true) { every { target } returns device.Target(RenderTargetDesc(8, 8)) },
+        frameBuffer = mockk(relaxed = true) { every { sceneTarget } returns device.Target(RenderTargetDesc(8, 8)) },
         sceneFrame = sceneFrame, cameraManager = cameras, device = { device },
     )
 

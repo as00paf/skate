@@ -159,7 +159,11 @@ class TraversalSystem(
             c.poseName, animation = step.shownName(c),
             animationTime = clip?.let { TraversalPose.clipTime(c, it) } ?: Float.NaN,
             bodyMoves = clip?.let { TraversalPose.bodyMoves(c, it, behind) } ?: RootAxes.NONE,
-            blendTime = if (c.state == TraversalState.JUMP_BACK) PUSH_FADE else Float.NaN,
+            blendTime = when {
+                c.state != TraversalState.JUMP_BACK -> Float.NaN
+                c.hold != null -> EDGE_PUSH_FADE
+                else -> PUSH_FADE
+            },
         ))
     }
 
@@ -218,9 +222,10 @@ class TraversalSystem(
                 ik.setGoal(TraversalGoals.RIGHT_HAND, hold.rightHand(c.ledgeTuning), weight = weight)
             } else {
                 val reach = MotionWarp.ease(c.time / HANDS_ON_EDGE)
-                LedgePlanner.goals(hold, c.state, c.time, c.ledgeTuning, queries, mask, rigid)
+                val goals = LedgePlanner.goals(hold, c.state, c.time, c.ledgeTuning, queries, mask, rigid)
+                c.edgeHands.place(c, hold, step.shownClip(c), goals, dt)
                     .map { goal -> c.grips.firstOrNull { it.name == goal.name }?.toward(goal, reach) ?: goal }
-                    .forEach { ik.setGoal(it.name, it.position, weight = it.weight) }
+                    .forEach { ik.setGoal(it.name, it.position, it.rotation, it.weight) }
             }
         }
         c.barHold?.let { bar ->
@@ -340,6 +345,9 @@ class TraversalSystem(
 
         /** Seconds: over before the hands let go, or the arms of the old pose pull them off the edge. */
         private const val PUSH_FADE = 0.12f
+
+        /** Off an edge he hangs as the push starts; slower, and the feet he draws up go through the wall. */
+        private const val EDGE_PUSH_FADE = 0.05f
 
         /** From the catch of a bar until the hands are on it. */
         private const val HANDS_UP_SECONDS = 0.15f

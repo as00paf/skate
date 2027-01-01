@@ -10,21 +10,6 @@ import kotlin.test.assertFailsWith
 
 class TextureRenderingTest {
     @Test
-    fun TextureQuality_HighClampsAnisotropyToHardware() {
-        assertEquals(8f, TextureSampling.forQuality(TextureQualityLevel.HIGH, 8f).maxAnisotropy)
-        assertEquals(16f, TextureSampling.forQuality(TextureQualityLevel.HIGH, 32f).maxAnisotropy)
-        assertEquals(1f, TextureSampling.forQuality(TextureQualityLevel.HIGH, 0f).maxAnisotropy)
-    }
-
-    @Test
-    fun TextureQuality_LowUsesNoAnisotropyAndNearestMip() {
-        val s = TextureSampling.forQuality(TextureQualityLevel.LOW, 16f)
-        assertEquals(1f, s.maxAnisotropy)
-        assertEquals(MinFilter.NEAREST_MIPMAP_LINEAR, s.minFilter)
-        assertEquals(4f, TextureSampling.forQuality(TextureQualityLevel.MEDIUM, 16f).maxAnisotropy)
-    }
-
-    @Test
     fun SpriteAtlas_RegionUvsAreInsetAndValidated() {
         val atlas = SpriteAtlas(Texture(64, 64, 1, 4, false, "a.png")).add("a", AtlasRegion(0, 0, 32, 32))
         val uv = atlas.uv("a")

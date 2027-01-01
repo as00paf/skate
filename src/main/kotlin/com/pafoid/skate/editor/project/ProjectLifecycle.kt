@@ -19,7 +19,6 @@ import com.pafoid.skate.editor.operations.OpResult
 import com.pafoid.skate.editor.operations.Operation
 import com.pafoid.skate.editor.operations.ProjectFileOps
 import com.pafoid.skate.editor.operations.ProjectLifecycleOps
-import com.pafoid.skate.editor.operations.ProjectSettingsOps
 import com.pafoid.skate.editor.operations.SaveOps
 import com.pafoid.skate.editor.operations.changed
 import com.pafoid.skate.editor.systems.CloseGuard
@@ -166,12 +165,6 @@ class ProjectLifecycle(
 
     override fun <A> edit(op: Operation<A>, args: A): OpResult? =
         if (projectManager.currentProject != null) session.run(op, args) else null
-
-    override fun setMsaaSamples(samples: Int) {
-        if (edit(ProjectSettingsOps.setMsaaSamples, samples)?.changed == true) {
-            settingsManager.onMsaaChanged?.invoke(samples)
-        }
-    }
 
     override fun createFile(path: String, isDirectory: Boolean, content: String?) {
         val args = ProjectFileOps.Create(ProjectFileOps.Target(path), isDirectory, content)

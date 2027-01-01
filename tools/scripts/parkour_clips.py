@@ -1,7 +1,8 @@
 """Builds our own parkour clips, .skanim files from the keys below, and pictures of them. He holds a given edge.
 
 Usage: (needs numpy, parkour_clips_rig.py, parkour_clips_hops.py, parkour_clips_get_down.py, parkour_clips_wall_side.py,
-skate_clips_rig.py, skate_clips_motion.py, skate_clips_skin.py; Blender 5.2 and parkour_clips_pictures.py for pictures)
+parkour_clips_hang.py, skate_clips_rig.py, skate_clips_motion.py, skate_clips_skin.py; Blender 5.2 and
+parkour_clips_pictures.py for pictures)
 
     blender --background --factory-startup --python-exit-code 1 --python tools/scripts/parkour_clips.py -- [names]
         [--out DIR] [--edge Y,Z] [--spread M] [--strips FILE.jpg] [--times T,T,...] [--width PIXELS]
@@ -19,6 +20,7 @@ sys.dont_write_bytecode = True
 import numpy as np
 
 import parkour_clips_get_down as down
+import parkour_clips_hang as hang
 import parkour_clips_hops as hops
 import parkour_clips_rig as climb
 import parkour_clips_wall_side as wall_side
@@ -43,7 +45,7 @@ class JumpBack(climb.Climb):
     def __init__(self, edge, shoes):
         super().__init__(edge, shoes)
         end = self.duration
-        self.hips = Curve([(0, 0, 1.06, .05), (.045, 0, 1.066, -.015), (self.COILED, 0, 1.078, -.065), (.11, -.004, 1.112, -.076), (.155, -.01, 1.18, -.168)]
+        self.hips = Curve([(0, 0, 1.06, .05), (.045, 0, 1.07, -.015), (self.COILED, 0, 1.092, -.06), (.11, -.004, 1.122, -.074), (.155, -.01, 1.18, -.168)]
                           + climb.thrown(self.OFF, (-.015, 1.32, -.30), (0, 3.5, -4.), end))
         self.tip = Curve([(0, 0), (self.COILED, -4), (.12, -2), (self.OFF, 22), (.34, 18), (self.READY, 8), (end, 6)])
         self.pelvis = Curve([(0, 0, 4, 0), (self.COILED, 10, -8, 0), (.14, 30, -6, 0), (self.OFF, 62, 0, 0), (.3, 125, 4, 0),
@@ -81,7 +83,8 @@ class JumpBack(climb.Climb):
         self.elbows = {"Left": Curve([(0, .55, -1, -.35)]), "Right": Curve([(0, .55, -1, -.35)])}
 
 
-MOVES = {"jump_back": JumpBack, "hop_up": hops.HopUp, "hop_beside_right": hops.HopBeside,
+MOVES = {"jump_back": JumpBack, "braced_hang": hang.Hang, "braced_shimmy_right": hang.Shimmy,
+         "braced_shimmy_left": lambda *a: climb.Mirrored(hang.Shimmy(*a), "parkour_braced_shimmy_left"), "hop_up": hops.HopUp, "hop_beside_right": hops.HopBeside,
          "hop_beside_left": lambda *a: climb.Mirrored(hops.HopBeside(*a), "parkour_hop_beside_left"),
          "get_down": lambda *a: down.GetDown(down.ToHang(*a), "parkour_get_down"),
          "get_down_ladder": lambda *a: down.GetDown(down.ToLadder(*a), "parkour_get_down_ladder"),
@@ -137,14 +140,15 @@ def ik_keys(spans, duration):
 
 
 def bake(move, skeleton):
-    """Without the board, and with the weights of the hands on the edge for the engine's IK. A loop on a wall has them on for
-    all four limbs, as the climb up has: the engine finds out by itself which one holds (LimbGrip)."""
+    """Without the board, and with the weights of the move's `limbs` for the engine's IK. A loop has them on all along: on a
+    wall the engine finds out by itself which limb holds (LimbGrip)."""
     clip = motion.bake(move, skeleton)
     clip["tracks"] = [t for t in clip["tracks"] if t["bone"] != "Mount"]
-    limbs = [side + limb for limb in ("Hand", "Foot")[:1 + move.loop] for side in rig.SIDES]
+    limbs = [side + limb for limb in move.limbs for side in rig.SIDES]
     for limb in limbs:
         keys = [(0., 1.), (move.duration, 1.)] if move.loop else ik_keys(move.held[limb], move.duration)
         clip["ikCurves"].append({"chain": limb[:-4] + " " + limb[-4:].lower(), "smooth": True, "keys": [{"time": round(float(t), 5), "weight": w} for t, w in keys]})
+    clip["ikCurves"] += [{"chain": n, "smooth": True, "keys": [{"time": t, "weight": 0.} for t in (0., move.duration)]} for n in move.own]
     return clip
 
 

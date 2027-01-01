@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.render
 
+import com.pafoid.skate.engine.render.MobileQualityTier.LodOverrides
 import com.pafoid.skate.engine.render.clouds.CloudSettings
 import com.pafoid.skate.engine.render.clouds.CloudTier
 import com.pafoid.skate.engine.render.lod.LodSettings
@@ -84,7 +85,7 @@ class MobileQualityTierTest {
 
     @Test
     fun lowerProjectSettings_AreKept() {
-        val r = tier.resolve(PostProcessQuality.LOW, ShadowQualityLevel.LOW, projectMsaaSamples = 0, projectLodErrorScale = 4f, projectLodBias = 2)
+        val r = tier.resolve(PostProcessQuality.LOW, ShadowQualityLevel.LOW, 0, LodOverrides(4f, 2))
 
         assertEquals(PostProcessQuality.LOW, r.postProcess, "the tier never raises the quality")
         assertEquals(4f, r.lodErrorScale, "a coarser project scale wins")
@@ -93,8 +94,10 @@ class MobileQualityTierTest {
 
     @Test
     fun brokenOrOutOfRangeLodScale_IsSanitised() {
-        assertEquals(2f, tier.resolve(PostProcessQuality.HIGH, ShadowQualityLevel.MEDIUM, 4, projectLodErrorScale = Float.NaN).lodErrorScale)
-        assertEquals(LodSettings.MAX_SCALE, tier.resolve(PostProcessQuality.HIGH, ShadowQualityLevel.MEDIUM, 4, projectLodErrorScale = 100f).lodErrorScale)
+        fun resolved(scale: Float) =
+            tier.resolve(PostProcessQuality.HIGH, ShadowQualityLevel.MEDIUM, 4, LodOverrides(scale)).lodErrorScale
+        assertEquals(2f, resolved(Float.NaN))
+        assertEquals(LodSettings.MAX_SCALE, resolved(100f))
     }
 
     @Test
@@ -127,7 +130,8 @@ class MobileQualityTierTest {
     @Test
     fun apply_WritesTheEngineSettings() {
         val config = PostProcessConfig()
-        MobileQualityTier.apply(tier.resolve(PostProcessQuality.HIGH, ShadowQualityLevel.HIGH, projectMsaaSamples = 4, projectLodBias = 1), config)
+        val resolved = tier.resolve(PostProcessQuality.HIGH, ShadowQualityLevel.HIGH, 4, LodOverrides(bias = 1))
+        MobileQualityTier.apply(resolved, config)
 
         assertEquals(ShadowQualityLevel.LOW, ShadowSettings.quality)
         assertEquals(PostProcessQuality.MEDIUM, config.quality)

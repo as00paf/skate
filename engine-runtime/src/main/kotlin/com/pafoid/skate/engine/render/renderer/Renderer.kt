@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.ecs.systems.CameraManager
 import com.pafoid.skate.engine.platform.memory.NativeMemory
 import com.pafoid.skate.engine.render.EngineStats
 import com.pafoid.skate.engine.render.FrameBuffer
+import com.pafoid.skate.engine.render.MsaaSettings
 import com.pafoid.skate.engine.render.RenderResources
 import com.pafoid.skate.engine.render.cache.GpuResources
 import com.pafoid.skate.engine.render.capture.CaptureCameraRig
@@ -17,6 +18,7 @@ import com.pafoid.skate.engine.render.rhi.IntRect
 import com.pafoid.skate.engine.render.rhi.PixelFormat
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.rhi.RhiDevice
+import com.pafoid.skate.engine.render.texture.TextureQualitySettings
 import com.pafoid.skate.engine.render.vegetation.ImpostorBaker
 
 class Renderer(
@@ -53,6 +55,8 @@ class Renderer(
         EngineStats.resetDrawCalls()
         EngineStats.resetStateChanges()
         device().beginFrame()
+        frameBuffer.setMsaaSamples(MsaaSettings.samples)
+        TextureQualitySettings.applyChanges(device())
         SkinningUbo.beginFrame()
 
         try {
@@ -208,15 +212,5 @@ class Renderer(
         renderResources.pickingTexture.resize(width, height)
         renderResources.renderPasses.picking.resize(width, height)
         cameraManager.resizeFrame(frameBuffer.width, frameBuffer.height)
-    }
-
-    /** True when the sample count actually changed and the target was recreated. */
-    fun resizeFrameBufferWithMsaa(width: Int, height: Int, msaaSamples: Int): Boolean {
-        val changed = renderResources.frameBuffer.setMsaaSamples(msaaSamples)
-        if (changed) renderResources.frameBuffer.initialize()
-        renderResources.pickingTexture.resize(width, height)
-        renderResources.renderPasses.picking.resize(width, height)
-        cameraManager.resizeFrame(frameBuffer.width, frameBuffer.height)
-        return changed
     }
 }

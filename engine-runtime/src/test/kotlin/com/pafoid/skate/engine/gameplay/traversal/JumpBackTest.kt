@@ -51,10 +51,14 @@ class JumpBackTest {
         return event
     }
 
-    private fun hold(from: From) {
+    private fun caught(from: From) {
         val face = world.box("Face", Vector3f(-2f, 0f, 3f), Vector3f(2f, if (from == From.LEDGE) 2.1f else 6f, 4f))
         from.kind?.let { face.addComponent(ClimbableComponent(it)) }
         frame(jump = true)
+    }
+
+    private fun hold(from: From) {
+        caught(from)
         repeat(60) { frame(move = if (from == From.LEDGE) Vector3f() else from.stick) }
         val held = setOf(TraversalState.HANG, TraversalState.WALL_CLIMB, TraversalState.LADDER)
         assertTrue(c.state in held, "$from: ${c.state}")
@@ -86,6 +90,18 @@ class JumpBackTest {
         leap(from) { !c.active && body.position.z < 0f && body.position.y <= floor }
         assertEquals(deck, body.position.y, 1e-3f, "stands on the deck: ${body.position}")
         assertEquals(PI.toFloat(), abs(body.yaw), 0.05f)
+    }
+
+    @ParameterizedTest
+    @EnumSource(From::class, names = ["WALL", "LADDER"])
+    fun JumpPressed_JustAfterTheCatch_IsDropped_AndLaterThrowsHimBack(from: From) {
+        caught(from)
+        repeat(5) { frame(move = from.stick) }
+        frame(jump = true, move = from.stick)
+        repeat(17) { frame(move = from.stick) }
+        assertFalse(TraversalState.JUMP_BACK in states, "pressed 0.1 s after the catch")
+        frame(jump = true, move = from.stick)
+        assertEquals(TraversalState.JUMP_BACK, c.state, "pressed 0.4 s after the catch")
     }
 
     @Test

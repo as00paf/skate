@@ -71,3 +71,4 @@ engine/render/water/WaterGpuTest.kt
 engine/render/water/WaterReflectionGpuTest.kt
 engine/scripting/ScriptRandomHostsTest.kt
 engine/scripting/ScriptingApiDocTest.kt
+engine/settings/GraphicsSettingsGpuTest.kt

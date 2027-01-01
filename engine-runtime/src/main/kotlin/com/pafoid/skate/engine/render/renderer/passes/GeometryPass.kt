@@ -89,7 +89,11 @@ class GeometryPass(
         sceneFrame.meshTrails?.update(scene.meshTrails.store, cameraPosition)
 
         val cmd = RhiContext.require().commandList()
-        cmd.beginPass(if (useFbo) frameBuffer.target else null, clear = clear, viewport = presentedViewport.of(frameBuffer, useFbo))
+        cmd.beginPass(
+            if (useFbo) frameBuffer.sceneTarget else null,
+            clear = clear,
+            viewport = presentedViewport.of(frameBuffer, useFbo),
+        )
 
         drawQueue.clear()
         culler.begin(camera.projection, camera.view)

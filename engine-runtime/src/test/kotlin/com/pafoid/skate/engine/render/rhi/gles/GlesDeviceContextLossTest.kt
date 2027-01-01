@@ -206,6 +206,20 @@ class GlesDeviceContextLossTest {
     }
 
     @Test
+    fun MultisampledTarget_AfterContextLoss_HasNewRenderbuffers_AndFreesThem() {
+        val target = device.createRenderTarget(RenderTargetDesc(4, 4, msaaSamples = 4)) as GlesRenderTarget
+        assertEquals(2, api.live("renderbuffer"))
+
+        restoreInNewContext()
+
+        assertEquals(2, api.live("renderbuffer"))
+        assertEquals(2, api.framebuffers.getValue(target.fbo).size)
+        target.close()
+        assertEquals(0, api.live("renderbuffer"))
+        assertEquals(emptyList<String>(), api.stale)
+    }
+
+    @Test
     fun Draw_AfterContextLoss_UsesOnlyNamesOfTheNewContext() {
         val shader = device.createShader(ShaderDesc("s", SOURCE, SOURCE))
         val layout = device.createVertexLayout(VertexLayoutDesc(listOf(VertexBinding(12, listOf(VertexAttribute(0, AttributeType.VEC3, 0))))))

@@ -17,6 +17,7 @@ import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.gameplay.MotionMath
 import com.pafoid.skate.engine.gameplay.STANDARD_GRAVITY
 import org.joml.Matrix4f
+import org.joml.Quaternionf
 import org.joml.Vector3f
 import kotlin.math.abs
 import kotlin.math.floor
@@ -181,14 +182,28 @@ private class ClipPose(private val clip: Animation, skeleton: Skeleton) {
     }
 
     fun place(bone: Int): Vector3f = IkSolvers.globalOf(parents, locals, bone).getTranslation(Vector3f())
+
+    fun turn(bone: Int): Quaternionf =
+        IkSolvers.globalOf(parents, locals, bone).getUnnormalizedRotation(Quaternionf()).normalize()
 }
+
+/** One hand of a clip, seen from the character as it faces +Z; [place] in metres. */
+internal class ClipHand(val place: Vector3f, val turn: Quaternionf)
 
 /** Where a clip's own hands are, before IK. */
 class ClipHands private constructor(
     private val pose: ClipPose,
     private val hands: List<Int>,
+    private val hips: Int?,
     private val scale: Float,
 ) {
+    private val restHips: Float
+
+    init {
+        pose.rest()
+        restHips = hips?.let { pose.place(it).x } ?: 0f
+    }
+
     /** Halfway between both hands, in metres from the character's origin, seen as it faces +Z. */
     fun middle(time: Float, out: Vector3f = Vector3f()): Vector3f {
         pose.at(time)
@@ -197,12 +212,21 @@ class ClipHands private constructor(
         return out.mul(scale / hands.size)
     }
 
+    /** The left and the right hand, from over the hips to the side and as the clip has them otherwise. */
+    internal fun both(time: Float): Pair<ClipHand, ClipHand> {
+        pose.at(time)
+        val aside = hips?.let { pose.place(it).x - restHips } ?: 0f
+        val (left, right) = hands.map { ClipHand(pose.place(it).sub(aside, 0f, 0f).mul(scale), pose.turn(it)) }
+        return left to right
+    }
+
     companion object {
         /** Null when [skeleton] lacks a hand. */
         fun of(clip: Animation, skeleton: Skeleton, scale: Float = 1f): ClipHands? {
             val bones = TraversalGoals.limbBones(skeleton)
             val hands = listOfNotNull(bones[TraversalGoals.LEFT_HAND], bones[TraversalGoals.RIGHT_HAND])
-            return if (hands.size == 2) ClipHands(ClipPose(clip, skeleton), hands, scale) else null
+            val hips = RootBone.resolve(skeleton)?.index
+            return if (hands.size == 2) ClipHands(ClipPose(clip, skeleton), hands, hips, scale) else null
         }
     }
 }

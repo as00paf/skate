@@ -43,6 +43,34 @@ class RenderTargetsTest {
     }
 
     @Test
+    fun FrameBuffer_WithMsaa_ResolvesTheSceneOnce_AndLaterPassesDrawOverTheResult() {
+        val device = FakeRhiDevice(maxSamples = 4)
+        val fb = FrameBuffer(640, 360, device = { device }).apply { initialize() }
+        val single = device.targets.single()
+        assertSame(single, fb.sceneTarget)
+
+        fb.setMsaaSamples(8)
+        val samples = device.targets.last()
+        assertEquals(4, samples.desc.msaaSamples, "capped at the device's maximum")
+        assertSame(single, fb.target)
+        assertTrue(device.events.none { it.startsWith("blit") }, "nothing was drawn")
+
+        assertSame(samples, fb.sceneTarget)
+        assertSame(single, fb.target)
+        fb.getTextureId()
+        assertSame(single, fb.target)
+        val resolve = "blit ${samples.name} -> ${single.name} NEAREST COLOR_DEPTH"
+        val blits = device.events.filter { it.startsWith("blit") }
+        assertEquals(listOf(resolve), blits, "a second one would lose post-processing")
+
+        fb.resize(800, 600)
+        assertEquals(800 to 600, samples.width to samples.height)
+        fb.setMsaaSamples(1)
+        assertTrue(samples.closed)
+        assertSame(single, fb.sceneTarget)
+    }
+
+    @Test
     fun ColorTarget_CreatedLazily_ClampedColorOnly() {
         val ct = ColorTarget(device = { device })
         assertEquals(0, ct.textureId)

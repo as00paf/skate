@@ -256,7 +256,7 @@ context, live on that thread; the activity only reports to the host from the UI 
     toggles the pause menu, going to the background opens it, Quit closes the activity;
   - engine log lines go to logcat under `SkateEngine`;
   - the project's graphics settings apply under the mobile quality tier (see *The mobile quality tier*), before
-    `Engine.start`, because the renderer reads MSAA when it creates the scene frame buffer.
+    `Engine.start`, so the scene loads with them.
 
   No pack in the APK stops the activity with `the APK carries no game pack` in logcat.
 
@@ -433,7 +433,8 @@ its own:
 | LOD pixel error | `lodErrorScale`, else the quality's default | at least 2 |
 | LOD bias | `lodBias` (-2..4) | kept |
 | Terrain rings, debris budget | `graphicsQuality` | `LOW` |
-| Textures | `textureQuality` | kept |
+| Textures | `textureQuality` | `MEDIUM`: 4x anisotropy |
+| Cloth | `graphicsQuality` | kept |
 
 The log shows the result: `Mobile quality tier: Resolved(shadow=LOW, postProcess=MEDIUM, msaaSamples=0, ...)`.
 
