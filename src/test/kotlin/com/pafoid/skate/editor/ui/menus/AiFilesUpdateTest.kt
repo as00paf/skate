@@ -13,7 +13,7 @@ import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.templates.AiKit
 import com.pafoid.skate.templates.AiKitUpdater
-import com.pafoid.skate.templates.TetrisTemplate
+import com.pafoid.skate.templates.FallingBlocksTemplate
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -48,7 +48,7 @@ class AiFilesUpdateTest {
 
     @Test
     fun Update_UpdatesTheKit_KeepsChangedFiles_AndReportsIt() {
-        AiKit.write(dir, "Demo", TetrisTemplate.ID)
+        AiKit.write(dir, "Demo", FallingBlocksTemplate.ID)
         File(dir, "CLAUDE.md").delete()
         val skill = ".claude/skills/skate-physics/SKILL.md"
         File(dir, skill).writeText("my notes")
@@ -57,7 +57,7 @@ class AiFilesUpdateTest {
         assertTrue(File(dir, "CLAUDE.md").isFile, "a missing kit file is written again")
         assertEquals("my notes", File(dir, skill).readText(), "a file the user changed is kept (no force)")
         assertTrue(File(dir, skill + AiKitUpdater.NEW_SUFFIX).isFile)
-        val unchanged = AiKit.render("Demo", TetrisTemplate.ID).size - 2
+        val unchanged = AiKit.render("Demo", FallingBlocksTemplate.ID).size - 2
         assertEquals(
             listOf(
                 strings.getString("msg.ai_files.updated", 1, unchanged, 0) to LogLevel.INFO,
@@ -71,11 +71,11 @@ class AiFilesUpdateTest {
 
     @Test
     fun Update_OnACurrentKit_ReportsNothingChanged_WithoutRefreshingTheBrowser() {
-        AiKit.write(dir, "Demo", TetrisTemplate.ID)
+        AiKit.write(dir, "Demo", FallingBlocksTemplate.ID)
         val result = update(dir).run()
 
         assertTrue(result is OpResult.Ok)
-        val all = AiKit.render("Demo", TetrisTemplate.ID).size
+        val all = AiKit.render("Demo", FallingBlocksTemplate.ID).size
         assertEquals(listOf(strings.getString("msg.ai_files.updated", 0, all, 0) to LogLevel.INFO), printed)
         assertEquals(listOf(printed.single().first to false), toasts)
         assertEquals(0, fsChanges)

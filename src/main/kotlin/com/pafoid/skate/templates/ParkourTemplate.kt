@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.defaults.clips.CrouchClips
 import com.pafoid.skate.engine.assets.defaults.clips.MixamoParkourClips
+import com.pafoid.skate.engine.assets.defaults.clips.MixamoSwimClips
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
@@ -38,6 +39,7 @@ import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.ecs.components.WaterMaterials
 import com.pafoid.skate.engine.ecs.components.WaterPreset
+import com.pafoid.skate.engine.ecs.config.FogMode
 import com.pafoid.skate.engine.gameplay.CharacterActions
 import com.pafoid.skate.engine.gameplay.LandingMath
 import com.pafoid.skate.engine.gameplay.PushOff
@@ -54,6 +56,7 @@ import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
 import com.pafoid.skate.engine.ui.ActionPlaceholders
 import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
+import com.pafoid.skate.engine.ui.UIImageComponent
 import com.pafoid.skate.engine.ui.UITextComponent
 import org.joml.Vector3f
 import org.joml.Vector4f
@@ -77,8 +80,7 @@ object ParkourTemplate : ProjectTemplate {
 
     const val RUNNER_TURN_RATE = 16f
     const val RUNNER_AUTO_VAULT_SPEED = 4f
-
-    const val VAULT_MAX_RATE = 1.57f
+    private const val PRESS_MEMORY = 0.3f
 
     const val VAULT_LANDING = 1.2f
     const val CLIMB_UP_SECONDS = 1.2f
@@ -90,6 +92,7 @@ object ParkourTemplate : ProjectTemplate {
         "parkour_push_off_left", "parkour_push_off_right",
     )
 
+    val RUNNER_SWIM_CLIPS: List<MixamoParkourClips.Spec> = MixamoSwimClips.SPECS.filterNot { it.fromApex }
     val RUNNER_PARKOUR_CLIPS: List<MixamoParkourClips.Spec> = MixamoParkourClips.SPECS.filter {
         it.state != null || MixamoParkourClips.clipName(it) in RUNNER_EXTRA_CLIPS
     }
@@ -194,6 +197,7 @@ object ParkourTemplate : ProjectTemplate {
     ) {
         val center: Vector3f get() = Vector3f(min).add(max).mul(0.5f)
         val half: Vector3f get() = Vector3f(max).sub(min).mul(0.5f)
+        internal val slab get() = ParkourTiles.Slab(name, min, max)
     }
 
     data class Station(val move: String, val obstacle: String, val faceZ: Float)
@@ -218,7 +222,8 @@ object ParkourTemplate : ProjectTemplate {
         Station("SIDE_WALL_RUN", SIDE_WALL, SIDE_WALL_Z),
     )
 
-    private val FLOOR = Vector4f(0.5f, 0.52f, 0.56f, 1f)
+    internal val FLOOR = Vector4f(0.5f, 0.52f, 0.56f, 1f)
+    private val HAZE = Vector3f(0.78f, 0.85f, 0.92f)
     private val ORANGE = Vector4f(0.85f, 0.5f, 0.2f, 1f)
     private val STONE = Vector4f(0.6f, 0.58f, 0.52f, 1f)
     private val BLUE = Vector4f(0.35f, 0.55f, 0.75f, 1f)
@@ -409,14 +414,16 @@ object ParkourTemplate : ProjectTemplate {
                 "s'accroupir, glisser, ramper, lâcher prise"),
             InstructionLine("lab", listOf(ParkourLabTexts.PREVIOUS, ParkourLabTexts.NEXT),
                 "test area, station by station", "zone de test, poste par poste"),
-            InstructionLine("lab_row", ParkourLabTexts.groups,
-                "test area: rows, lines and yard", "zone de test : rangées, lignes et cour"),
+            InstructionLine("lab_row", ParkourLabTexts.firstAndLastRow,
+                "test area: rows 1 to ${ParkourLab.ROWS.size}", "zone de test : rangées 1 à ${ParkourLab.ROWS.size}"),
+            InstructionLine("lab_open", listOf(ParkourLabTexts.OPEN),
+                "test lines, yard, start", "lignes de test, cour, départ"),
             InstructionLine("restart", listOf(RESTART_ACTION), "restart", "recommencer"),
         ),
     )
     override val ownFiles = listOf(
         "Assets/Scripts/$SCRIPT_FILE", "Assets/Scripts/${ParkourLab.SCRIPT_FILE}", ProjectActionSet.DEFAULT_PATH,
-    )
+    ) + ParkourTiles.PATHS
 
     override val inputActions = ProjectActionSet(
         actions = listOf(
@@ -425,12 +432,14 @@ object ParkourTemplate : ProjectTemplate {
     )
 
     override fun writeFiles(ctx: TemplateContext) {
-        val scripts = mapOf(SCRIPT_FILE to SCRIPT_RESOURCE, ParkourLab.SCRIPT_FILE to ParkourLab.SCRIPT_RESOURCE)
+        val scripts = mapOf(SCRIPT_FILE to SCRIPT_RESOURCE, ParkourLab.SCRIPT_FILE to ParkourLab.SCRIPT_RESOURCE,
+            ParkourLab.MOVER_FILE to ParkourLab.MOVER_RESOURCE)
         scripts.forEach { (file, resource) ->
             val script = File(ctx.assetsDir, "Scripts/$file").also { it.parentFile.mkdirs() }
             val input = ParkourTemplate::class.java.getResourceAsStream(resource) ?: error("Missing resource $resource")
             input.use { source -> script.outputStream().use { source.copyTo(it) } }
         }
+        ParkourTiles.write(ctx.assetsDir)
         TemplateStrings.write(ctx.assetsDir, strings + ParkourLabTexts.strings)
         ParkourLabScenarios.write(ctx.projectDir)
     }
@@ -472,29 +481,38 @@ object ParkourTemplate : ProjectTemplate {
             .also { t -> t.requireComponent<UITextComponent>().args = listOf("0:00.0") })
         it.addChild(text("BestText", "parkour.best", 90f, 34f, anchorX = 0f, x = 40f)
             .also { t -> t.requireComponent<UITextComponent>().args = listOf("-") })
-        it.addChild(text("HintText", "parkour.ready", 160f, 36f, Vector4f(0.85f, 0.95f, 1f, 1f)))
-        it.addChild(text("LabTitle", "parkour.ready", 160f, 36f, YELLOW))
-        it.addChild(text("LabExpect", "parkour.ready", 210f, 30f))
+        it.addChild(text("HintText", "parkour.ready", 160f, 36f, Vector4f(0.85f, 0.95f, 1f, 1f)).onPanel(1440f))
+        it.addChild(text("LabTitle", "parkour.ready", 160f, 36f, YELLOW).onPanel(1000f))
+        it.addChild(text("LabExpect", "parkour.ready", 160f + 36f * 1.4f, 30f).onPanel(1000f))
     }
+
+    private val runnerClips get() = listOf(
+        EngineDefaults.Animations.IDLE_0, EngineDefaults.Animations.RUNNING, EngineDefaults.Animations.JUMP,
+        EngineDefaults.Animations.FALLING_IDLE,
+        EngineDefaults.Animations.LANDING,
+    ) + (RUNNER_PARKOUR_CLIPS + RUNNER_SWIM_CLIPS).map(MixamoParkourClips::reference) +
+        CrouchClips.SPECS.map { it.reference }
 
     fun course(prefabs: PrefabsGenerator, scripts: String? = null): Scene {
         val scene = Scene(SCENE_NAME)
-        scene.addComponent(EnvironmentComponent(skyTexture = Texture(filePath = EngineDefaults.Textures.SKY_HDRI), renderFog = false))
+        scene.addComponent(EnvironmentComponent(
+            skyTexture = Texture(filePath = EngineDefaults.Textures.SKY_HDRI), fogColor = Vector3f(HAZE),
+            fogMode = FogMode.EXP2, fogDensity = 0.012f, fogHeightFalloff = 0.02f,
+        ))
             .addComponent(ScenePhysicsComponent())
         scene.addChild(SceneSun.create())
-        COURSE.forEach { scene.addChild(solid(it)) }
+        COURSE.forEach { box ->
+            scene.addChild(if (box.color == FLOOR) ParkourLabParts.floor(box.slab) else solid(box))
+        }
+        if (scripts != null) scene.addChild(ParkourTiles.ground())
         scene.addChild(ParkourLabScene.build(scripts?.let { File(it, ParkourLab.SCRIPT_FILE).path }))
         scene.addChild(pool())
         val goalMin = Vector3f(-GOAL_HALF, 0f, GOAL_Z - GOAL_HALF)
         val goalMax = Vector3f(GOAL_HALF, 0.04f, GOAL_Z + GOAL_HALF)
         scene.addChild(box(CourseBox(GOAL, goalMin, goalMax, YELLOW), glow = 1.2f))
 
-        val clips = listOf(
-            EngineDefaults.Animations.IDLE_0, EngineDefaults.Animations.RUNNING, EngineDefaults.Animations.JUMP,
-            EngineDefaults.Animations.FALLING_IDLE,
-            EngineDefaults.Animations.LANDING,
-        ) + RUNNER_PARKOUR_CLIPS.map(MixamoParkourClips::reference) + CrouchClips.SPECS.map { it.reference }
-        scene.addChild(prefabs.spawnAnimatedCharacter(RUNNER, START, EngineDefaults.Animations.WALKING, clips).apply {
+        val walking = EngineDefaults.Animations.WALKING
+        scene.addChild(prefabs.spawnAnimatedCharacter(RUNNER, START, walking, runnerClips).apply {
             getComponent<Transform>()?.rotation?.y = 180f
             addComponent(CharacterBody3D(radius = RUNNER_RADIUS, height = RUNNER_HEIGHT - 2f * RUNNER_RADIUS, mass = RUNNER_MASS))
             addComponent(InputStateComponent(source = InputSource.LOCAL))
@@ -506,6 +524,8 @@ object ParkourTemplate : ProjectTemplate {
                     LandingMath.HARD_LAND to "hard landing", PushOff.RUN_LEFT_KNEE to "push_off_left",
                     PushOff.RUN_RIGHT_KNEE to "push_off_right")
                 rotationSpeed = RUNNER_TURN_RATE
+                jumpBufferTime = PRESS_MEMORY
+                postureTuning.slideBufferTime = PRESS_MEMORY
             })
             addComponent(CharacterAnimationComponent())
             addComponent(FootIkComponent())
@@ -513,7 +533,6 @@ object ParkourTemplate : ProjectTemplate {
                 animations = animations + mapOf(TraversalState.SHIMMY.name to "shimmy_right",
                     TraversalState.SWING.name to "monkey_bars")
                 autoVaultSpeed = RUNNER_AUTO_VAULT_SPEED
-                vaultTuning.maxRate = VAULT_MAX_RATE
                 bands.vaultLandingDistance = VAULT_LANDING
                 ledgeTuning.climbDurationSec = CLIMB_UP_SECONDS
                 ledgeTuning.shimmySpeed = SHIMMY_SPEED
@@ -534,3 +553,8 @@ object ParkourTemplate : ProjectTemplate {
 }
 
 private infix fun ParkourTemplate.CourseBox.of(surface: String) = copy(surface = surface)
+
+private fun GameObject.onPanel(width: Float) = apply {
+    requireComponent<UIElementComponent>().width = width
+    addComponent(UIImageComponent(tint = Vector4f(0.04f, 0.05f, 0.08f, 0.78f)))
+}

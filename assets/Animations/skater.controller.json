@@ -55,7 +55,7 @@
     },
     {
       "name": "ride_idle",
-      "motion": "skate riding",
+      "motion": "skating",
       "loop": true,
       "mirrorBy": "goofy"
     },
@@ -66,9 +66,69 @@
       "mirrorBy": "goofy"
     },
     {
-      "name": "ride",
-      "motion": "skate riding",
+      "name": "push_start",
+      "motion": "skate_push_start",
+      "loop": false,
+      "mirrorBy": "goofy"
+    },
+    {
+      "name": "push_mongo",
+      "motion": "skate_push_mongo",
       "loop": true,
+      "mirrorBy": "goofy"
+    },
+    {
+      "name": "push_mongo_start",
+      "motion": "skate_push_mongo_start",
+      "loop": false,
+      "mirrorBy": "goofy"
+    },
+    {
+      "name": "ride",
+      "motion": "skating",
+      "loop": true,
+      "mirrorBy": "goofy"
+    },
+    {
+      "name": "brake_in",
+      "motion": "skate_brake_in",
+      "loop": false,
+      "mirrorBy": "goofy"
+    },
+    {
+      "name": "brake",
+      "motion": "skate_brake",
+      "loop": true,
+      "mirrorBy": "goofy"
+    },
+    {
+      "name": "brake_out",
+      "motion": "skate_brake_out",
+      "loop": false,
+      "mirrorBy": "goofy"
+    },
+    {
+      "name": "skate_air",
+      "motion": "skate_air",
+      "loop": true,
+      "mirrorBy": "goofy"
+    },
+    {
+      "name": "ollie_pop",
+      "motion": "skate_ollie_pop",
+      "loop": false,
+      "mirrorBy": "goofy"
+    },
+    {
+      "name": "kickflip",
+      "motion": "skate_kickflip",
+      "loop": false,
+      "mirrorBy": "goofy"
+    },
+    {
+      "name": "heelflip",
+      "motion": "skate_heelflip",
+      "loop": false,
       "mirrorBy": "goofy"
     },
     {
@@ -85,7 +145,7 @@
     },
     {
       "name": "land",
-      "motion": "land",
+      "motion": "skate_land",
       "loop": false,
       "mirrorBy": "goofy"
     },
@@ -194,6 +254,50 @@
       "duration": 0.05
     },
     {
+      "from": "skate_air",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "ride",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.08
+    },
+    {
+      "from": "ollie_pop",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "ride",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
+      "from": "kickflip",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "ride",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
+      "from": "heelflip",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "ride",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
       "from": "ollie",
       "to": "land",
       "conditions": [
@@ -203,6 +307,50 @@
         }
       ],
       "duration": 0.05
+    },
+    {
+      "from": "skate_air",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "ride_idle",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.08
+    },
+    {
+      "from": "ollie_pop",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "ride_idle",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
+      "from": "kickflip",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "ride_idle",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
+      "from": "heelflip",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "ride_idle",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
     },
     {
       "from": "ollie",
@@ -216,6 +364,160 @@
       "duration": 0.05
     },
     {
+      "from": "skate_air",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "push",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.08
+    },
+    {
+      "from": "ollie_pop",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "push",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
+      "from": "kickflip",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "push",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
+      "from": "heelflip",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "push",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
+      "from": "ollie",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "push_mongo",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.05
+    },
+    {
+      "from": "skate_air",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "push_mongo",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.08
+    },
+    {
+      "from": "ollie_pop",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "push_mongo",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
+      "from": "kickflip",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "push_mongo",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
+      "from": "heelflip",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "push_mongo",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
+      "from": "ollie",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "brake",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.05
+    },
+    {
+      "from": "skate_air",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "brake",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.08
+    },
+    {
+      "from": "ollie_pop",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "brake",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
+      "from": "kickflip",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "brake",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
+      "from": "heelflip",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "brake",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.02
+    },
+    {
       "from": "land",
       "to": "ride",
       "conditions": [
@@ -224,7 +526,7 @@
           "op": "TRUE"
         }
       ],
-      "duration": 0.15,
+      "duration": 0.2,
       "hasExitTime": true,
       "exitTime": 1.0
     },
@@ -237,7 +539,7 @@
           "op": "TRUE"
         }
       ],
-      "duration": 0.15,
+      "duration": 0.2,
       "hasExitTime": true,
       "exitTime": 1.0
     },
@@ -250,9 +552,469 @@
           "op": "TRUE"
         }
       ],
-      "duration": 0.15,
+      "duration": 0.2,
+      "hasExitTime": true,
+      "exitTime": 0.7
+    },
+    {
+      "from": "land",
+      "to": "push_mongo",
+      "conditions": [
+        {
+          "parameter": "push_mongo",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.2,
+      "hasExitTime": true,
+      "exitTime": 0.7
+    },
+    {
+      "from": "land",
+      "to": "brake_in",
+      "conditions": [
+        {
+          "parameter": "brake",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.2,
+      "hasExitTime": true,
+      "exitTime": 0.7
+    },
+    {
+      "from": "push",
+      "to": "ride",
+      "conditions": [
+        {
+          "parameter": "ride",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.2,
+      "hasExitTime": true,
+      "exitTime": 0.85
+    },
+    {
+      "from": "push",
+      "to": "ride_idle",
+      "conditions": [
+        {
+          "parameter": "ride_idle",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.2,
+      "hasExitTime": true,
+      "exitTime": 0.85
+    },
+    {
+      "from": "push",
+      "to": "push_mongo",
+      "conditions": [
+        {
+          "parameter": "push_mongo",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.2,
       "hasExitTime": true,
       "exitTime": 1.0
+    },
+    {
+      "from": "push",
+      "to": "brake",
+      "conditions": [
+        {
+          "parameter": "brake",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.25
+    },
+    {
+      "from": "push_start",
+      "to": "ride",
+      "conditions": [
+        {
+          "parameter": "ride",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.2,
+      "hasExitTime": true,
+      "exitTime": 0.85
+    },
+    {
+      "from": "push_start",
+      "to": "ride_idle",
+      "conditions": [
+        {
+          "parameter": "ride_idle",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.2,
+      "hasExitTime": true,
+      "exitTime": 0.85
+    },
+    {
+      "from": "push_start",
+      "to": "push",
+      "conditions": [
+        {
+          "parameter": "push",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.2,
+      "hasExitTime": true,
+      "exitTime": 1.0
+    },
+    {
+      "from": "push_start",
+      "to": "push_mongo",
+      "conditions": [
+        {
+          "parameter": "push_mongo",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.2,
+      "hasExitTime": true,
+      "exitTime": 1.0
+    },
+    {
+      "from": "push_start",
+      "to": "brake",
+      "conditions": [
+        {
+          "parameter": "brake",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.25
+    },
+    {
+      "from": "push_mongo",
+      "to": "ride",
+      "conditions": [
+        {
+          "parameter": "ride",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.2,
+      "hasExitTime": true,
+      "exitTime": 0.85
+    },
+    {
+      "from": "push_mongo",
+      "to": "ride_idle",
+      "conditions": [
+        {
+          "parameter": "ride_idle",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.2,
+      "hasExitTime": true,
+      "exitTime": 0.85
+    },
+    {
+      "from": "push_mongo",
+      "to": "push",
+      "conditions": [
+        {
+          "parameter": "push",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.2,
+      "hasExitTime": true,
+      "exitTime": 1.0
+    },
+    {
+      "from": "push_mongo",
+      "to": "brake",
+      "conditions": [
+        {
+          "parameter": "brake",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.25
+    },
+    {
+      "from": "push_mongo_start",
+      "to": "ride",
+      "conditions": [
+        {
+          "parameter": "ride",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.2,
+      "hasExitTime": true,
+      "exitTime": 0.85
+    },
+    {
+      "from": "push_mongo_start",
+      "to": "ride_idle",
+      "conditions": [
+        {
+          "parameter": "ride_idle",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.2,
+      "hasExitTime": true,
+      "exitTime": 0.85
+    },
+    {
+      "from": "push_mongo_start",
+      "to": "push",
+      "conditions": [
+        {
+          "parameter": "push",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.2,
+      "hasExitTime": true,
+      "exitTime": 1.0
+    },
+    {
+      "from": "push_mongo_start",
+      "to": "push_mongo",
+      "conditions": [
+        {
+          "parameter": "push_mongo",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.2,
+      "hasExitTime": true,
+      "exitTime": 1.0
+    },
+    {
+      "from": "push_mongo_start",
+      "to": "brake",
+      "conditions": [
+        {
+          "parameter": "brake",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.25
+    },
+    {
+      "from": "brake_in",
+      "to": "brake",
+      "conditions": [
+        {
+          "parameter": "brake",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.1,
+      "hasExitTime": true,
+      "exitTime": 1.0
+    },
+    {
+      "from": "brake_in",
+      "to": "brake_out",
+      "conditions": [
+        {
+          "parameter": "ride",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.1,
+      "hasExitTime": true,
+      "exitTime": 1.0
+    },
+    {
+      "from": "brake",
+      "to": "brake_out",
+      "conditions": [
+        {
+          "parameter": "ride",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.1
+    },
+    {
+      "from": "brake_in",
+      "to": "brake_out",
+      "conditions": [
+        {
+          "parameter": "ride_idle",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.1,
+      "hasExitTime": true,
+      "exitTime": 1.0
+    },
+    {
+      "from": "brake",
+      "to": "brake_out",
+      "conditions": [
+        {
+          "parameter": "ride_idle",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.1
+    },
+    {
+      "from": "brake_in",
+      "to": "brake_out",
+      "conditions": [
+        {
+          "parameter": "push",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.1,
+      "hasExitTime": true,
+      "exitTime": 1.0
+    },
+    {
+      "from": "brake",
+      "to": "brake_out",
+      "conditions": [
+        {
+          "parameter": "push",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.1
+    },
+    {
+      "from": "brake_in",
+      "to": "brake_out",
+      "conditions": [
+        {
+          "parameter": "push_mongo",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.1,
+      "hasExitTime": true,
+      "exitTime": 1.0
+    },
+    {
+      "from": "brake",
+      "to": "brake_out",
+      "conditions": [
+        {
+          "parameter": "push_mongo",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.1
+    },
+    {
+      "from": "brake_out",
+      "to": "brake",
+      "conditions": [
+        {
+          "parameter": "brake",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.2
+    },
+    {
+      "from": "brake_out",
+      "to": "ride",
+      "conditions": [
+        {
+          "parameter": "ride",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.2,
+      "hasExitTime": true,
+      "exitTime": 0.85
+    },
+    {
+      "from": "brake_out",
+      "to": "ride_idle",
+      "conditions": [
+        {
+          "parameter": "ride_idle",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.2,
+      "hasExitTime": true,
+      "exitTime": 0.85
+    },
+    {
+      "from": "brake_out",
+      "to": "push_start",
+      "conditions": [
+        {
+          "parameter": "push",
+          "op": "TRUE"
+        },
+        {
+          "parameter": "speed",
+          "op": "LESS",
+          "threshold": 0.8
+        }
+      ],
+      "duration": 0.2,
+      "hasExitTime": true,
+      "exitTime": 0.85
+    },
+    {
+      "from": "brake_out",
+      "to": "push",
+      "conditions": [
+        {
+          "parameter": "push",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.2,
+      "hasExitTime": true,
+      "exitTime": 0.85
+    },
+    {
+      "from": "brake_out",
+      "to": "push_mongo_start",
+      "conditions": [
+        {
+          "parameter": "push_mongo",
+          "op": "TRUE"
+        },
+        {
+          "parameter": "speed",
+          "op": "LESS",
+          "threshold": 0.8
+        }
+      ],
+      "duration": 0.2,
+      "hasExitTime": true,
+      "exitTime": 0.85
+    },
+    {
+      "from": "brake_out",
+      "to": "push_mongo",
+      "conditions": [
+        {
+          "parameter": "push_mongo",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.2,
+      "hasExitTime": true,
+      "exitTime": 0.85
     },
     {
       "from": null,
@@ -375,7 +1137,40 @@
       ],
       "duration": 0.2,
       "exceptFrom": [
-        "land"
+        "land",
+        "push",
+        "push_start",
+        "push_mongo",
+        "push_mongo_start",
+        "brake_in",
+        "brake",
+        "brake_out"
+      ]
+    },
+    {
+      "from": null,
+      "to": "push_start",
+      "conditions": [
+        {
+          "parameter": "push",
+          "op": "TRUE"
+        },
+        {
+          "parameter": "speed",
+          "op": "LESS",
+          "threshold": 0.8
+        }
+      ],
+      "duration": 0.2,
+      "exceptFrom": [
+        "land",
+        "push",
+        "push_start",
+        "push_mongo",
+        "push_mongo_start",
+        "brake_in",
+        "brake",
+        "brake_out"
       ]
     },
     {
@@ -389,7 +1184,82 @@
       ],
       "duration": 0.2,
       "exceptFrom": [
-        "land"
+        "land",
+        "push",
+        "push_start",
+        "push_mongo",
+        "push_mongo_start",
+        "brake_in",
+        "brake",
+        "brake_out"
+      ]
+    },
+    {
+      "from": null,
+      "to": "push_mongo_start",
+      "conditions": [
+        {
+          "parameter": "push_mongo",
+          "op": "TRUE"
+        },
+        {
+          "parameter": "speed",
+          "op": "LESS",
+          "threshold": 0.8
+        }
+      ],
+      "duration": 0.2,
+      "exceptFrom": [
+        "land",
+        "push",
+        "push_start",
+        "push_mongo",
+        "push_mongo_start",
+        "brake_in",
+        "brake",
+        "brake_out"
+      ]
+    },
+    {
+      "from": null,
+      "to": "push_mongo",
+      "conditions": [
+        {
+          "parameter": "push_mongo",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.2,
+      "exceptFrom": [
+        "land",
+        "push",
+        "push_start",
+        "push_mongo",
+        "push_mongo_start",
+        "brake_in",
+        "brake",
+        "brake_out"
+      ]
+    },
+    {
+      "from": null,
+      "to": "brake_in",
+      "conditions": [
+        {
+          "parameter": "brake",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.1,
+      "exceptFrom": [
+        "land",
+        "push",
+        "push_start",
+        "push_mongo",
+        "push_mongo_start",
+        "brake_in",
+        "brake",
+        "brake_out"
       ]
     },
     {
@@ -403,7 +1273,14 @@
       ],
       "duration": 0.2,
       "exceptFrom": [
-        "land"
+        "land",
+        "push",
+        "push_start",
+        "push_mongo",
+        "push_mongo_start",
+        "brake_in",
+        "brake",
+        "brake_out"
       ]
     },
     {
@@ -416,6 +1293,50 @@
         }
       ],
       "duration": 0.1
+    },
+    {
+      "from": null,
+      "to": "skate_air",
+      "conditions": [
+        {
+          "parameter": "skate_air",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.2
+    },
+    {
+      "from": null,
+      "to": "ollie_pop",
+      "conditions": [
+        {
+          "parameter": "ollie_pop",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.08
+    },
+    {
+      "from": null,
+      "to": "kickflip",
+      "conditions": [
+        {
+          "parameter": "kickflip",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.08
+    },
+    {
+      "from": null,
+      "to": "heelflip",
+      "conditions": [
+        {
+          "parameter": "heelflip",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.08
     },
     {
       "from": null,
@@ -720,47 +1641,6 @@
         }
       ]
     },
-    "land": {
-      "keys": [
-        {
-          "time": 0,
-          "pose": {
-            "hipDrop": 0.3,
-            "leanDeg": 22,
-            "armDownDeg": 35,
-            "frontFoot": {
-              "along": 0.3,
-              "side": 0,
-              "up": 0
-            },
-            "backFoot": {
-              "along": -0.3,
-              "side": 0,
-              "up": 0
-            }
-          }
-        },
-        {
-          "time": 0.4,
-          "pose": {
-            "hipDrop": 0.14,
-            "leanDeg": 14,
-            "armDownDeg": 50,
-            "armFrontDeg": 10,
-            "frontFoot": {
-              "along": 0.3,
-              "side": 0,
-              "up": 0
-            },
-            "backFoot": {
-              "along": -0.3,
-              "side": 0,
-              "up": 0
-            }
-          }
-        }
-      ]
-    },
     "grind": {
       "keys": [
         {
@@ -808,15 +1688,24 @@
       ]
     }
   },
-  "clipFits": {
-    "skate riding": {
-      "groundFeet": true
-    }
-  },
   "clips": [
+    "engine:Animations/Skate/skate_ride.skanim",
+    "engine:Animations/Skate/skate_carve_toe.skanim",
+    "engine:Animations/Skate/skate_carve_heel.skanim",
     "engine:Animations/Skate/skate_push.skanim",
+    "engine:Animations/Skate/skate_push_start.skanim",
+    "engine:Animations/Skate/skate_push_mongo.skanim",
+    "engine:Animations/Skate/skate_push_mongo_start.skanim",
+    "engine:Animations/Skate/skate_brake_in.skanim",
+    "engine:Animations/Skate/skate_brake.skanim",
+    "engine:Animations/Skate/skate_brake_out.skanim",
     "engine:Animations/Skate/skate_ollie.skanim",
     "engine:Animations/Skate/skate_crouch.skanim",
+    "engine:Animations/Skate/skate_ollie_pop.skanim",
+    "engine:Animations/Skate/skate_kickflip.skanim",
+    "engine:Animations/Skate/skate_heelflip.skanim",
+    "engine:Animations/Skate/skate_land.skanim",
+    "engine:Animations/Skate/skate_air.skanim",
     "engine:Animations/Swim/Mixamo/swim_tread.skanim",
     "engine:Animations/Swim/Mixamo/swim_surface.skanim",
     "engine:Animations/Swim/Mixamo/swim_under_idle.skanim",
@@ -830,6 +1719,33 @@
     "engine:Animations/Parkour/Mixamo/parkour_balance.skanim"
   ],
   "motions": {
+    "skating": {
+      "type": "blend1d",
+      "parameter": "carve",
+      "children": [
+        {
+          "threshold": -1.0,
+          "motion": {
+            "type": "clip",
+            "clip": "skate_carve_heel"
+          }
+        },
+        {
+          "threshold": 0.0,
+          "motion": {
+            "type": "clip",
+            "clip": "skate_ride"
+          }
+        },
+        {
+          "threshold": 1.0,
+          "motion": {
+            "type": "clip",
+            "clip": "skate_carve_toe"
+          }
+        }
+      ]
+    },
     "swim_at_surface": {
       "type": "blend1d",
       "parameter": "swimSpeed",

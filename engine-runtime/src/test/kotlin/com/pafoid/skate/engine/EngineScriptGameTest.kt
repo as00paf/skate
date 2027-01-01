@@ -1,5 +1,7 @@
 package com.pafoid.skate.engine
 
+import com.pafoid.skate.engine.audio.AudioConfig
+import com.pafoid.skate.engine.audio.BusId
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
@@ -47,6 +49,33 @@ class EngineScriptGameTest {
 
         assertEquals(0.3f, audio.masterVolume)
         assertEquals(0.3f, scriptGame.masterVolume)
+    }
+
+    /** As the exported game starts: the project's mix, the player's settings, then the first scene. */
+    @Test
+    fun BusVolumes_ReachTheMixer_AndTheNextRunHasThem_OverTheProjectsMix() {
+        val file = File(dir, "game.settings.json")
+        fun start(): Pair<Engine, GameScriptGame> {
+            val run = Engine()
+            run.systemManager.addSystem(run.createAudioSystem(mockk<PhysicsSystem>(relaxed = true)))
+            run.systemManager.addSystem(run.createPauseMenu())
+            run.audioEngine.applyConfig(AudioConfig(musicVolume = 0.8f))
+            run.gameLocale.attach(GameSettingsStore(file, run.logger))
+            run.sceneManager.openScene(Scene("Title"))
+            return run to GameScriptGame(run.scriptServices(NoOpScriptInput, NoOpScriptPhysics).game) {}
+        }
+        val (_, game) = start()
+        assertEquals(1f, game.musicVolume)
+        game.masterVolume = 0.5f
+        game.musicVolume = 0.5f
+        game.effectsVolume = 0.25f
+
+        val (next, nextGame) = start()
+
+        assertEquals(0.5f, nextGame.musicVolume)
+        assertEquals(0.25f, nextGame.effectsVolume)
+        assertEquals(0.5f * 0.5f * 0.8f, next.audioEngine.mixer.sourceGain(BusId.MUSIC, 1f), 1e-5f)
+        assertEquals(0.5f * 0.25f, next.audioEngine.mixer.sourceGain(BusId.SFX, 1f), 1e-5f)
     }
 
     @Test

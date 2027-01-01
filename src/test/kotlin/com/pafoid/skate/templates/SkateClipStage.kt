@@ -2,12 +2,10 @@ package com.pafoid.skate.templates
 
 import com.pafoid.skate.engine.animation.ik.IkPass
 import com.pafoid.skate.engine.animation.ik.IkSolvers
-import com.pafoid.skate.engine.assets.loaders.AnimationLoader
-import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.CameraComponent
-import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
+import com.pafoid.skate.engine.ecs.components.FootIkComponent
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.SkateStateComponent
@@ -25,8 +23,6 @@ import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.ecs.systems.TransformSystem
 import com.pafoid.skate.engine.gameplay.skate.input.SkateIntent
 import com.pafoid.skate.engine.gameplay.skate.input.SkateTrickInput
-import com.pafoid.skate.engine.gameplay.skate.player.DEFAULT_SKATE_ANIMATIONS
-import com.pafoid.skate.engine.gameplay.skate.player.DEFAULT_SKATE_BLEND_TIMES
 import com.pafoid.skate.engine.gameplay.skate.player.SkateCharacter
 import com.pafoid.skate.engine.gameplay.skate.skateboard.PreferredStance
 import com.pafoid.skate.engine.physics3d.ColliderShape
@@ -40,7 +36,6 @@ import io.mockk.mockk
 import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
-import java.io.File
 
 class SkateClipStage(stance: PreferredStance, slopeDegrees: Float) : AutoCloseable {
     private val dir = kotlin.io.path.createTempDirectory("skateclips").toFile()
@@ -70,19 +65,10 @@ class SkateClipStage(stance: PreferredStance, slopeDegrees: Float) : AutoCloseab
     private val parents = IkPass.parentsOf(pose.skeleton)
 
     init {
-        skate.animations = DEFAULT_SKATE_ANIMATIONS + ("KICKFLIP" to "kickflip")
         skate.preferredStance = stance
-        skater.requireComponent<CharacterAnimationComponent>().blendTimes =
-            DEFAULT_SKATE_BLEND_TIMES + mapOf("kickflip" to 0.08f, "kickflip_land" to 0.02f)
         scene.start()
         scene.isRunning = true
-        animator.controllerPath = CONTROLLER
-        check(
-            animator.resolveController(
-                LoggerService(), read = { projectFile(it).readText() },
-                loadClip = { AnimationLoader().loadAnimations(projectFile(it).path).first() },
-            ),
-        )
+        checkNotNull(animator.stateMachine) { "the skater has no controller" }
         val down = Quaternionf().rotationX(Math.toRadians(slopeDegrees.toDouble()).toFloat())
         world.createRigidBody(ColliderShape.Box(Vector3f(5f, 0.5f, 60f)), 0f).apply {
             setRotation(down)
@@ -108,6 +94,10 @@ class SkateClipStage(stance: PreferredStance, slopeDegrees: Float) : AutoCloseab
         afterwards.forEach { it.update(DT) }
     }
 
+    fun held(): List<Int> =
+        skater.requireComponent<FootIkComponent>().legStates.withIndex()
+            .filter { it.value.stride.held }.map { it.index }
+
     fun bone(name: String): Matrix4f =
         IkSolvers.globalOf(parents, pose.localTransforms, pose.skeleton.getBoneByName(name).orFail().index)
 
@@ -123,10 +113,6 @@ class SkateClipStage(stance: PreferredStance, slopeDegrees: Float) : AutoCloseab
     companion object {
         const val DT = 1f / 60f
         const val SPEED = 3f
-        private const val CONTROLLER = "Assets/Animations/skater_clips.controller.json"
         private val PLANE = Vector3f(0f, 200f, 300f)
-
-        private fun projectFile(path: String) =
-            File(if (path.startsWith("Assets/")) "docs/testing/ANI-91/$path" else path.replace("engine:", "assets/"))
     }
 }

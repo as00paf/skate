@@ -188,9 +188,14 @@ globalThis.__skateHandler = function (name) {
             get loops() { return s.getLoops(); },
             set loops(v) { s.setLoops(!!v); },
             get isPlaying() { return s.isPlaying(); },
+            get position() { return s.getPosition(); },
+            set position(v) { s.setPosition(Number(v)); },
+            get pitch() { return s.getPitch(); },
+            set pitch(v) { s.setPitch(Number(v)); },
             play: () => { s.play(); },
             stop: () => { s.stop(); },
             pause: () => { s.pause(); },
+            fadeTo: (target, seconds) => { s.fadeTo(Number(target), Number(seconds)); },
         };
     }
 
@@ -630,6 +635,12 @@ globalThis.__skateHandler = function (name) {
             game: {
                 get masterVolume() { return game.getMasterVolume(); },
                 set masterVolume(v) { game.setMasterVolume(v); },
+                get musicVolume() { return game.getMusicVolume(); },
+                set musicVolume(v) { game.setMusicVolume(Number(v)); },
+                get effectsVolume() { return game.getEffectsVolume(); },
+                set effectsVolume(v) { game.setEffectsVolume(Number(v)); },
+                get uiVolume() { return game.getUiVolume(); },
+                set uiVolume(v) { game.setUiVolume(Number(v)); },
                 get frameRate() { return game.getFrameRate(); },
                 set frameRate(v) { game.setFrameRate(String(v)); },
                 get frameRates() { return Array.from(game.getFrameRates()); },

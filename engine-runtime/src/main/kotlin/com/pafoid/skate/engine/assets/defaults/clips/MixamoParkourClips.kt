@@ -169,14 +169,6 @@ object MixamoParkourClips {
             "GoodOllieBase.fbx", "skate_ollie.skanim", name = "ollie", rootMotion = false, groundFeet = true,
             dir = SKATE_DIR, keep = 0.3f..0.65f,
         ),
-        Spec(
-            "Skateboarding.fbx", "skate_ride.skanim", name = "skate ride", loop = true, rootMotion = false,
-            groundFeet = true, dir = SKATE_DIR,
-        ),
-        Spec(
-            "Skateboarding_pushing.fbx", "skate_push.skanim", name = "push", loop = true, rootMotion = false,
-            groundFeet = true, dir = SKATE_DIR,
-        ),
     )
 
     val ALL = SPECS + SKATE_SPECS

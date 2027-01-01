@@ -87,6 +87,9 @@ class AnimationStateMachine(
     /** Normalized, in [leadState]. */
     val leadTime: Float get() = if (nextState != null) nextTime else normalizedTime
 
+    /** Playback rate of [leadState]. */
+    val leadRate: Float get() = states.getValue(leadState).speed * (playbackRates[leadState] ?: 1f)
+
     /** [leadState] plays with left and right swapped. */
     val mirrored: Boolean get() = isMirrored(states.getValue(leadState))
 

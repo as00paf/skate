@@ -508,6 +508,7 @@ default shown.
 | `fastMultiplier` | Float | `4` | Speed multiplier while Shift (gamepad LB) is held. 1 or more. |
 | `lookSensitivity` | Float | `0.1` | Degrees turned per mouse pixel while the right mouse button is held. |
 | `stickLookSpeed` | Float | `120` | Degrees turned per second with the gamepad's right stick pushed all the way. |
+| `groundClearance` | Float | `2` | Height in metres the camera keeps above the terrain while it flies. Water does not stop it. 0 lets it fly through the ground. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"FreeFlyCameraComponent"` |  |
 
@@ -896,11 +897,12 @@ default shown.
 | `autoVault` | Boolean | `true` | Running into a vaultable box vaults without pressing jump. |
 | `autoVaultSpeed` | Float | `5` | Speed in m/s from which running into a box vaults on its own. Slower, press jump to vault. |
 | `bands` | TraversalBands |  | What counts as a step, a vault or a ledge ahead: heights, depths, contact distances and tolerances. |
-| `vaultTuning` | VaultTuning |  | How the vault moves the body: duration, foot clearance over the top, speed and the body checked along the path. |
+| `vaultTuning` | VaultTuning |  | How the vault moves the body: slowest speed, foot clearance over the top and the body checked along the path. |
 | `ledge` | Boolean | `true` | Grab ledges with a jump near them, hang, shimmy sideways, climb up (jump or push toward the wall) and drop (crouch or pull away). |
 | `ledgeTuning` | LedgeTuning |  | How ledge moves move the body: grab and climb durations, hang depth, shimmy speed, stick threshold and the body checked. |
 | `airGrab` | Boolean | `true` | In the air (a jump or a fall), a ledge at hand height ahead is caught without pressing jump. |
 | `regrabDelay` | Float | `0.5` | Seconds after a move ends (a drop or a let-go) before a ledge can be caught in the air again. |
+| `pressMemory` | Float | `0.3` | A jump or crouch pressed this many seconds before a move ends (a vault, a climb) works as it ends. |
 | `stepUp` | Boolean | `true` | Walking into a knee-high step steps up onto it (between Step Up Min Height and the sensor's step height). |
 | `wallRun` | Boolean | `true` | A jump at a ledge while running (Wall Run Speed or faster) runs up the wall onto its top instead of grabbing it. |
 | `sideWallRun` | SideWallRunTuning |  | In the air beside a wall near parallel to the run, the character runs along it. Jump kicks off, crouch drops. On with Wall Run. |

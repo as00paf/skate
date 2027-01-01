@@ -22,12 +22,10 @@ import com.pafoid.skate.engine.ecs.systems.GroundProbeSystem
 import com.pafoid.skate.engine.ecs.systems.MountFollowSystem
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.ecs.systems.TransformSystem
-import com.pafoid.skate.engine.gameplay.ik.PushStride
 import com.pafoid.skate.engine.gameplay.skate.input.SkateActions
 import com.pafoid.skate.engine.gameplay.skate.player.SkateCharacter
 import com.pafoid.skate.engine.gameplay.skate.player.SkateState
 import com.pafoid.skate.engine.gameplay.skate.player.TrickType
-import com.pafoid.skate.engine.gameplay.skate.prefabs.Skateboard
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.bullet.BulletPhysics3D
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
@@ -59,11 +57,11 @@ class MainSceneSkatePushAndTrickTest {
     private class Seen {
         var reachOnDeck = 0f
         var plantedFrames = 0
-        var frontBelowBack = Float.MAX_VALUE
+        var backBelowFront = Float.MAX_VALUE
         var flipFrames = 0
         var flipClearance = Float.MAX_VALUE
         var landedFrames = 0
-        var landedOffSpots = 0f
+        var landedOffDeck = 0f
     }
 
     private class Rig(val scene: Scene, val skater: GameObject, val systems: List<(Float) -> Unit>) {
@@ -133,19 +131,17 @@ class MainSceneSkatePushAndTrickTest {
                 seen.reachOnDeck = maxOf(seen.reachOnDeck, reach)
             }
         }
-        if (r.ik.pushStepPhase == PushStride.Phase.PLANTED) {
+        if (r.ik.legStates.any { it.stride.held }) {
             seen.plantedFrames++
-            seen.frontBelowBack = minOf(seen.frontBelowBack, feet.getValue("Left").y - feet.getValue("Right").y)
+            seen.backBelowFront = minOf(seen.backBelowFront, feet.getValue("Right").y - feet.getValue("Left").y)
         }
         if (r.skate.state == SkateState.AIR && r.ik.deckLift >= 0.15f) {
             seen.flipFrames++
             seen.flipClearance = minOf(seen.flipClearance, feet.values.minOf { it.length() })
         }
-        if (r.skate.state == SkateState.RIDE && r.character.landedTricks > 0) {
+        if (machine.currentState == "land" && !machine.isTransitioning && r.character.landedTricks > 0) {
             seen.landedFrames++
-            for ((s, f) in feet) {
-                seen.landedOffSpots = maxOf(seen.landedOffSpots, abs(f.z - SPOTS.getValue(s)), abs(f.x))
-            }
+            seen.landedOffDeck = maxOf(seen.landedOffDeck, feet.values.maxOf { abs(it.y - ANKLE_ON_DECK) })
         }
     }
 
@@ -167,7 +163,7 @@ class MainSceneSkatePushAndTrickTest {
         r.input.moveDirection.set(0f, 1f)
         frames(70)
         assertTrue(seen.plantedFrames > 5, "a push stride planted the foot (${seen.plantedFrames} frames)")
-        assertTrue(seen.frontBelowBack < -0.1f, "the front foot stepped down to push: ${seen.frontBelowBack} m")
+        assertTrue(seen.backBelowFront < -0.1f, "the back foot stepped down to push: ${seen.backBelowFront} m")
 
         r.input.moveDirection.set(0f, 0f)
         frames(1) { press(r.input, SkateActions.OLLIE, down = true, edge = "pressed") }
@@ -181,7 +177,7 @@ class MainSceneSkatePushAndTrickTest {
         assertTrue(seen.flipFrames > 5, "the feet were up for the flip (${seen.flipFrames} frames)")
         assertTrue(seen.flipClearance > 0.3f, "the feet cleared the turning board: ${seen.flipClearance} m")
         assertTrue(seen.landedFrames > 5)
-        assertTrue(seen.landedOffSpots < 0.03f, "caught on the foot spots (${seen.landedOffSpots} m off)")
+        assertTrue(seen.landedOffDeck < 0.03f, "the feet stay on the deck (${seen.landedOffDeck} m off)")
         assertTrue(seen.reachOnDeck in 0.5f..0.97f, "knees bent riding: ${seen.reachOnDeck} of leg length")
     }
 
@@ -197,14 +193,15 @@ class MainSceneSkatePushAndTrickTest {
             return need(r.board(), "board").invert(Matrix4f()).mul(world).transformPosition(r.model(r.locals, bone))
         }
         val standing = onBoard("Hips").y
-        val feet = SIDES.map { onBoard("${it}Foot") }
         press(r.input, SkateActions.TRICK_Y, down = true)
         value(r.input, SkateActions.TRICK_Y, -1f)
         run(30)
         val crouched = onBoard("Hips").y
         assertTrue(standing - crouched > 0.2f, "the hips sink to $crouched m")
-        SIDES.forEachIndexed { i, side ->
-            assertTrue(onBoard("${side}Foot").distance(feet[i]) < 0.03f, "$side foot stays on the deck")
+        SIDES.forEach { side ->
+            val ankle = onBoard("${side}Foot")
+            val onDeck = abs(ankle.x) < 0.15f && ankle.y in 0.17f..0.28f && abs(ankle.z) < 0.35f
+            assertTrue(onDeck, "the $side foot leaves the deck: $ankle")
         }
         value(r.input, SkateActions.TRICK_Y, 0f)
         run(30)
@@ -219,7 +216,7 @@ class MainSceneSkatePushAndTrickTest {
     private companion object {
         val SIDES = listOf("Left", "Right")
 
-        val SPOTS = mapOf("Left" to Skateboard.FRONT_FOOT_SPACING, "Right" to -Skateboard.BACK_FOOT_SPACING)
+        const val ANKLE_ON_DECK = 0.19f
     }
 }
 

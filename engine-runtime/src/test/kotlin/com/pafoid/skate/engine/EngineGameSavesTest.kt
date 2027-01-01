@@ -35,7 +35,7 @@ class EngineGameSavesTest {
     @Test
     fun AFailedSave_IsLoggedAsAnError(@TempDir dir: File) {
         val notAFolder = File(dir, "file").apply { writeText("x") }
-        val saves = engine.openGameSaves("Tetris", notAFolder)
+        val saves = engine.openGameSaves("FallingBlocks", notAFolder)
 
         assertFails { saves.save("slot1", Scene()) }
 
@@ -51,9 +51,9 @@ class EngineGameSavesTest {
         engine.openGameSaves("Marble Run")
         assertSame(first, engine.gameSaves, "reopening the same game keeps its instance and registered participants")
 
-        engine.openGameSaves("Tetris")
+        engine.openGameSaves("FallingBlocks")
         assertNotSame(first, engine.gameSaves)
-        assertEquals(defaultSaveDirectory("Tetris"), engine.gameSaves.orFail().store.directory)
+        assertEquals(defaultSaveDirectory("FallingBlocks"), engine.gameSaves.orFail().store.directory)
 
         engine.closeGameSaves()
         assertNull(engine.scriptServices(NoOpScriptInput, NoOpScriptPhysics).saves())

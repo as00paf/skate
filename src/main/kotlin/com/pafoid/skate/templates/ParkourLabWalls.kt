@@ -35,7 +35,7 @@ internal object ParkourLabWalls {
 
     val walls: List<LabStation> = listOf(
         wall(1.3f, LabLimit.WITHIN, listOf(CLIMB)),
-        wall(1.4f, LabLimit.WITHIN, listOf(CLIMB, RUN_UP)),
+        wall(1.45f, LabLimit.WITHIN, listOf(CLIMB, RUN_UP)),
         wall(2.2f, LabLimit.AT, listOf(CLIMB, RUN_UP)),
         wall(2.3f, LabLimit.WITHIN, listOf(CLIMB)),
         wall(3.1f, LabLimit.AT, listOf(CLIMB)),
@@ -69,17 +69,10 @@ internal object ParkourLabWalls {
         val past = limit == LabLimit.PAST
         return LabStation(
             "vault_turned", listOf(degrees(angle)), if (past) "slides_past" else "vaults",
-            listOf(turned(angle, BOX_DEPTH, BOX, limit)),
+            listOf(labBox(0f, BOX_DEPTH, 0f, BOX, limit).turned(angle)),
             if (past) labBox(-2f, 6f, -0.1f, 0.5f, LabLimit.PLAIN, 0.5f, 4f) else labGoal(0.8f, 11f, -0.1f, side = 6f),
             if (past) listOf(VAULT_REFUSED) else listOf(VAULT_RUNNING),
         )
-    }
-
-    private fun turned(angle: Float, depth: Float, height: Float, limit: LabLimit): LabBlock {
-        val center = Vector3f(0f, 0f, -depth / 2f).rotateY(Math.toRadians(angle.toDouble()).toFloat())
-            .add(0f, height / 2f, 0f)
-        val half = Vector3f(LAB_HALF, height / 2f, depth / 2f)
-        return LabBlock(Vector3f(center).sub(half), Vector3f(center).add(half), limit, Vector3f(0f, angle, 0f))
     }
 
     private fun twoBoxes(gap: Float, limit: LabLimit): LabStation {
@@ -107,7 +100,7 @@ internal object ParkourLabWalls {
         val past = limit == LabLimit.PAST
         return LabStation(
             "wall_turned", listOf(degrees(angle)), if (past) "stops_angle" else "climbs",
-            listOf(turned(angle, WALL_DEPTH, WALL, limit)),
+            listOf(labBox(0f, WALL_DEPTH, 0f, WALL, limit).turned(angle)),
             if (past) STOPPED else labGoal(-1f, 3f, WALL - 0.05f), listOf(if (past) REFUSED else CLIMB),
         )
     }
@@ -156,7 +149,7 @@ internal object ParkourLabWalls {
     private val VAULT_WALKING get() = LabDrive(300) { walk(250); jump(176) }
     private val VAULT_REFUSED get() = LabDrive(190) { run(110); back(120, 170) }
     private val VAULT_TWICE get() = LabDrive(180) { run(115) }
-    private val CLIMB get() = LabDrive(420) { walk(210); jump(215); walk(340, from = 270) }
+    private val CLIMB get() = LabDrive(300) { near(125); jump(128); walk(260, from = 190) }
     private val RUN_UP get() = LabDrive(260) { run(80); jump(58) }
-    private val REFUSED get() = LabDrive(360) { walk(210); jump(215); back(290, 340) }
+    private val REFUSED get() = LabDrive(250) { near(125); jump(128); back(195, 235) }
 }

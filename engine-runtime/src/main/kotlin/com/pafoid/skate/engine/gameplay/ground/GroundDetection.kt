@@ -125,10 +125,11 @@ class GroundDetector(private val config: GroundConfig, private val caster: RayCa
             ?.let { StepAhead(it, face * config.stepProbeDistance) }
     }
 
+    /** Level rays meet a face squarely; one from above grazes its edge on Bullet, at any height. */
     private fun isUpright(feet: Vector3f, ahead: Vector3f, face: Float): Boolean {
-        val before = (face - FACE_RUN / config.stepProbeDistance).coerceAtLeast(0f)
-        val foot = heightAt(feet, Vector3f(ahead).mul(before)) ?: 0f
-        return Math.toDegrees(atan2(LOW_RAY - foot, FACE_RUN).toDouble()) >= MIN_STEP_FACE_DEG
+        val lower = castFrom(feet, LOWER_RAY, ahead) ?: return false
+        val lean = (face - lower) * config.stepProbeDistance
+        return Math.toDegrees(atan2(LOW_RAY - LOWER_RAY, lean).toDouble()) >= MIN_STEP_FACE_DEG
     }
 
     /** Surface above the feet at a horizontal [offset] from them, up to the step height. */
@@ -153,9 +154,9 @@ class GroundDetector(private val config: GroundConfig, private val caster: RayCa
 
     private companion object {
         const val LOW_RAY = 0.05f
+        const val LOWER_RAY = 0.03f
         const val MIN_STEP = 0.01f
         const val MIN_STEP_FACE_DEG = 65.0
-        const val FACE_RUN = 0.01f
     }
 }
 

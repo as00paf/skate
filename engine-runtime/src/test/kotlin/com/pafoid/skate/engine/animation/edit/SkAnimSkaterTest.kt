@@ -2,7 +2,6 @@ package com.pafoid.skate.engine.animation.edit
 
 import com.pafoid.skate.engine.animation.graph.AnimParameters
 import com.pafoid.skate.engine.animation.graph.ClipMotion
-import com.pafoid.skate.engine.animation.graph.FittedMotion
 import com.pafoid.skate.engine.animation.graph.Pose
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.loaders.AnimationLoader
@@ -19,7 +18,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import kotlin.math.abs
 
-/** The real riding clip, saved as `.skanim` and loaded back, plays the same on the skater rig. */
+/** The real walking clip, saved as `.skanim` and loaded back, plays the same on the skater rig. */
 class SkAnimSkaterTest {
     private fun skeleton() = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true))
         .loadModel(JAMES).skeleton.orFail()
@@ -31,9 +30,10 @@ class SkAnimSkaterTest {
     }
 
     @Test
-    fun `SkAnim_RidingClipRoundTripsAndPlaysOnTheSkater`(@TempDir dir: File) {
-        val original = AnimationLoader().loadAnimations(RIDING)[0]
-        val file = File(dir, "skate riding.skanim").apply { writeText(SkAnimFormat.encode(SkAnimFormat.fromAnimation(original))) }
+    fun `SkAnim_WalkingClipRoundTripsAndPlaysOnTheSkater`(@TempDir dir: File) {
+        val original = AnimationLoader().loadAnimations(WALKING)[0]
+        val file = File(dir, "walking.skanim")
+        file.writeText(SkAnimFormat.encode(SkAnimFormat.fromAnimation(original)))
         val loaded = AnimationLoader().loadAnimations(file.path).single()
 
         assertEquals(original.name, loaded.name)
@@ -48,16 +48,17 @@ class SkAnimSkaterTest {
             assertTrue(worstT < 1e-4f && worstR < 1e-4f, "sample $i: translation $worstT, rotation $worstR")
         }
 
-        val stubs = listOf("idle_0", "walking", "running", "jump", "falling idle").map { Animation(it, emptyList(), 1f, "$it.fbx") }
+        val stubs = listOf("idle_0", "running", "jump", "falling idle")
+            .map { Animation(it, emptyList(), 1f, "$it.fbx") }
         val animator = Animator(animations = (stubs + loaded).toMutableList()).apply { controllerPath = Skater.CONTROLLER_PATH }
         assertTrue(animator.resolveController(LoggerService(), skeleton()))
-        val ride = animator.stateMachine.orFail().motionOf("ride")
-        assertTrue(ride is FittedMotion && ride.inner is ClipMotion, "ride plays $ride")
-        assertEquals("skate riding", ((ride as FittedMotion).inner as ClipMotion).name)
+        val walk = animator.stateMachine.orFail().motionOf("walking")
+        assertTrue(walk is ClipMotion, "walking plays $walk")
+        assertEquals("walking", (walk as ClipMotion).name)
     }
 
     private companion object {
         const val JAMES = "assets/Models/james.glb"
-        const val RIDING = "assets/Animations/skate riding.fbx"
+        const val WALKING = "assets/Animations/walking.fbx"
     }
 }

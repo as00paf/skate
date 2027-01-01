@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.assets.data.SoundBuffer
 import com.pafoid.skate.engine.audio.AudioEngine
+import com.pafoid.skate.engine.audio.BusId
 import com.pafoid.skate.engine.audio.FakeAudioBackend
 import com.pafoid.skate.engine.audio.SurfaceAudioConfig
 import com.pafoid.skate.engine.audio.WaterAudioConfig
@@ -163,6 +164,39 @@ class AudioSurfaceSoundsTest {
         events.publish(SurfaceLanded(walker(Vector3f()), Vector3f(-7f, 0f, -4f), speed = 3f, surface = "coping"))
         frame()
         assertEquals(1, playing("surface.coping.land").size)
+    }
+
+    @Test
+    fun SlidingRunnersAndLandings_FollowThePlayersEffectsVolume() {
+        val at = Vector3f(-7f, 0f, -4f)
+        val sled = walker(at)
+        fun slide() = repeat(60) {
+            events.publish(SurfaceContact(sled, at, rollSpeed = 0f, slideSpeed = 8f, grounded = true))
+            frame()
+        }
+        fun land(): Float {
+            events.publish(SurfaceLanded(sled, at, speed = 9f))
+            frame()
+            val landing = playing("surface.sand.land").single()
+            landing.state = AL_STOPPED
+            return landing.gain
+        }
+        slide()
+        val loud = playing("surface.sand.slide").single().gain
+        val loudLanding = land()
+
+        val effects = system.audioEngine.mixer.bus(BusId.SFX)
+        effects.playerVolume = 0.25f
+        slide()
+        assertEquals(loud * 0.25f, playing("surface.sand.slide").single().gain, 1e-4f)
+        assertEquals(loudLanding * 0.25f, land(), 1e-4f)
+
+        effects.playerVolume = 0f
+        slide()
+        assertEquals(0f, playing("surface.sand.slide").single().gain)
+        effects.playerVolume = 1f
+        slide()
+        assertEquals(loud, playing("surface.sand.slide").single().gain, 1e-4f)
     }
 
     private class Runner(val go: GameObject, val ground: GroundStateComponent, val body: FakeBodyHandle) {

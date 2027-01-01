@@ -332,6 +332,10 @@ internal object Docs {
         "ScriptAudioSource.play" to "Plays the clip from the start, or resumes it when paused.",
         "ScriptAudioSource.stop" to "Stops playback and rewinds to the start.",
         "ScriptAudioSource.pause" to "Pauses playback; play() resumes it.",
+        "ScriptAudioSource.position" to "Seconds into the clip; set it to jump, or before play() to start there.",
+        "ScriptAudioSource.pitch" to
+            "Speed and pitch: 1 as the file, 2 an octave up and twice as fast; clamped to [0.1, 4].",
+        "ScriptAudioSource.fadeTo" to "Moves volume evenly to target (0 to 1) in seconds; setting volume ends it.",
         "ScriptInput.isKeyDown" to "True while the key (GLFW key code) is held.",
         "ScriptInput.isKeyPressed" to "True on the frame the key was pressed.",
         "ScriptInput.isKeyReleased" to "True on the frame the key was released.",
@@ -412,10 +416,15 @@ internal object Docs {
             "The game's own values (numbers, text, booleans, Vector3f, lists, maps), kept in every save and put " +
             "back by load; event saves.loaded follows a load. Shared by all scripts, emptied when Play starts.",
         "ScriptContext.game" to
-            "The game's saved player settings, pause and quitting: masterVolume, frameRate, " +
-            "fullscreen, language, paused, quit.",
+            "The game's saved player settings, pause and quitting: masterVolume, musicVolume, " +
+            "effectsVolume, uiVolume, frameRate, fullscreen, language, paused, quit.",
         "ScriptGame.masterVolume" to
             "Volume of everything the game plays, 0 to 1 (the pause menu's slider); clamped, NaN ignored, saved.",
+        "ScriptGame.musicVolume" to
+            "The player's volume of the Music bus, 0 to 1 on top of the project's mix; clamped, NaN ignored, saved.",
+        "ScriptGame.effectsVolume" to
+            "As musicVolume, for the Sound Effects bus: its sources and the engine's own sounds (steps, landings).",
+        "ScriptGame.uiVolume" to "As musicVolume, for the UI bus.",
         "ScriptGame.frameRate" to
             "The player's frame rate limit, one of frameRates (the pause menu's row); applied now and saved.",
         "ScriptGame.frameRates" to "The values frameRate takes: project, 30, 60, 120, 144, uncapped.",

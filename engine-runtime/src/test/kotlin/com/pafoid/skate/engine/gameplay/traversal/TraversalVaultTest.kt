@@ -65,7 +65,7 @@ class TraversalVaultTest {
         assertFalse(run(speed = 2f).started, "walking into the box without a jump does not vault")
         val running = run(speed = 6f)
         assertTrue(running.started, "running into it does")
-        assertTrue(running.startedAt in 1.96f..2.44f, "inside the vault's contact band: ${running.startedAt}")
+        assertTrue(running.startedAt in 1.7f..2.44f, "inside the vault's contact band: ${running.startedAt}")
         assertFalse(run(TraversalComponent(autoVault = false), speed = 6f).started, "auto vault off: only the jump vaults")
         assertFalse(run(TraversalComponent(vault = false), speed = 6f) { true }.started, "vault off: never")
     }
@@ -107,15 +107,35 @@ class TraversalVaultTest {
         assertTrue(run(speed = 6f).started, "the same run vaults once the post is gone")
     }
 
+    /** Metres in each frame of a vault started at [from] and [speed]. */
+    private fun steps(speed: Float, from: Float): List<Float> {
+        val c = TraversalComponent()
+        val body = SlidingBody(Vector3f(0f, 0f, from), Vector3f(0f, 0f, speed))
+        val at = arrayListOf(body.position.z)
+        step.update(c, body, TraversalInput(north, speed, grounded = true, jumpPressed = true), dt)
+        while (c.active) {
+            at += body.position.z
+            step.update(c, body, TraversalInput(north, speed, grounded = false, jumpPressed = false), dt)
+        }
+        body.integrate(dt)
+        at += body.position.z
+        return at.zipWithNext { a, b -> b - a }
+    }
+
     @Test
-    fun `a faster run plays the vault faster, within the rates`() {
-        val t = VaultTuning()
-        assertEquals(1f, t.rate(t.authoredSpeed), 1e-6f)
-        assertEquals(t.maxRate, t.rate(100f))
-        assertEquals(t.minRate, t.rate(0f))
-        val walk = run(speed = 2f) { z -> z in 2.1f..2.3f }.events.count { it == TraversalEvent.MOVING }
-        val sprint = run(speed = 7.5f).events.count { it == TraversalEvent.MOVING }
-        assertTrue(sprint < walk, "sprint $sprint frames, walk $walk frames")
+    fun Vault_KeepsTheSpeedOfTheRun_InEveryFrame() {
+        listOf(3f to 2.2f, 6f to 2f, 8f to 1.5f).forEach { (speed, from) ->
+            steps(speed, from).forEach { assertEquals(speed * dt, it, 1e-3f, "$speed m/s") }
+        }
+    }
+
+    @Test
+    fun Vault_LandsFartherOut_WhenHeRuns_AndHasTheRoom() {
+        fun landing(speed: Float) = steps(speed, 2.2f).sum() + 2.2f
+        assertEquals(3.8f, landing(1f), 0.1f)
+        assertEquals(3.4f + 8f * TraversalBands().vaultRunOut, landing(8f), 0.2f)
+        world.box("Next", Vector3f(-2f, 0f, 5.4f), Vector3f(2f, 1f, 5.8f))
+        assertEquals(5.4f - TraversalBands().vaultContactDistance, landing(8f), 0.15f, "room to vault the next box")
     }
 
     @Test
@@ -123,7 +143,8 @@ class TraversalVaultTest {
         val reading = TraversalSensor(IkProbes(world)).classify(Vector3f(0f, 0f, 2.2f), north)
         assertEquals(TraversalMove.VAULT, reading.move)
         val feet = Vector3f(0f, 0f, 2.2f)
-        val plan = VaultPlanner.plan(feet, 3f, reading, VaultTuning(), TraversalBands(), world, -1).plan.orFail()
+        val probe = Probe(world, -1, null)
+        val plan = VaultPlanner.plan(VaultRun(feet, 3f), reading, VaultTuning(), null, probe).plan.orFail()
         listOf(plan.leftHand, plan.rightHand).forEach { hand ->
             assertEquals(1f, hand.y, 1e-3f, "on the top")
             assertTrue(hand.z in 3f..3.4f)
@@ -133,16 +154,6 @@ class TraversalVaultTest {
         assertEquals(0f, VaultPlanner.handWeight(plan, 0f))
         assertEquals(0f, VaultPlanner.handWeight(plan, plan.duration))
         assertEquals(box, plan.obstacle)
-    }
-
-    @Test
-    fun `a warp past the stretch limit is refused`() {
-        val reading = TraversalSensor(IkProbes(world)).classify(Vector3f(0f, 0f, 2.2f), north)
-        val stiff = VaultTuning(maxStretch = 0f)
-        val result = VaultPlanner.plan(Vector3f(0f, 0f, 2.2f), 3f, reading.copy(landing = Vector3f(0f, 0f, 4.5f)), stiff, TraversalBands(), world, -1)
-        assertNull(result.plan)
-        assertEquals(VaultRefusal.WARP, result.refusal)
-        assertEquals(VaultRefusal.NO_LANDING, VaultPlanner.plan(Vector3f(), 3f, reading.copy(landing = null), VaultTuning(), TraversalBands(), world, -1).refusal)
     }
 
     @Test

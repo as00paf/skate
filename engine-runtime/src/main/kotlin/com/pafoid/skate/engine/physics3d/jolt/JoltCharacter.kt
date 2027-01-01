@@ -2,7 +2,6 @@ package com.pafoid.skate.engine.physics3d.jolt
 
 import com.github.stephengold.joltjni.CharacterVirtual
 import com.github.stephengold.joltjni.CharacterVirtualSettings
-import com.github.stephengold.joltjni.ExtendedUpdateSettings
 import com.github.stephengold.joltjni.IgnoreMultipleBodiesFilter
 import com.github.stephengold.joltjni.PhysicsSystem
 import com.github.stephengold.joltjni.Quat
@@ -17,35 +16,36 @@ import com.pafoid.skate.engine.physics3d.CharacterDescription
 import com.pafoid.skate.engine.physics3d.CharacterGround
 import com.pafoid.skate.engine.physics3d.GroundCarry
 import com.pafoid.skate.engine.physics3d.ICharacterHandle
+import com.pafoid.skate.engine.physics3d.IPhysics3D
 import com.pafoid.skate.engine.physics3d.IRigidBodyHandle
 import com.pafoid.skate.engine.physics3d.ShapePart
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import org.joml.Vector3fc
-import kotlin.math.max
+
+/** What a [JoltCharacter] lives in. */
+internal class JoltCharacterSpace(val world: IPhysics3D, val system: PhysicsSystem, val allocator: TempAllocator)
+
+internal class JoltCapsules(val standing: ShapeRefC, val crouching: ShapeRefC)
 
 /**
  * Its capsules are raised by their centre height, so positions are the feet. The inner kinematic body is what rays,
  * shape casts and contacts see.
  */
 internal class JoltCharacter private constructor(
-    private val system: PhysicsSystem,
-    private val allocator: TempAllocator,
+    space: JoltCharacterSpace,
     val owner: GameObject,
     val desc: CharacterDescription,
     val character: CharacterVirtual,
-    private val standingShape: ShapeRefC,
-    private val crouchingShape: ShapeRefC,
+    private val capsules: JoltCapsules,
     objectLayer: Int,
 ) : ICharacterHandle {
-    private val broadPhaseFilter = system.getDefaultBroadPhaseLayerFilter(objectLayer)
-    private val objectLayerFilter = system.getDefaultLayerFilter(objectLayer)
+    private val allocator = space.allocator
+    private val broadPhaseFilter = space.system.getDefaultBroadPhaseLayerFilter(objectLayer)
+    private val objectLayerFilter = space.system.getDefaultLayerFilter(objectLayer)
     private val bodyFilter = IgnoreMultipleBodiesFilter()
     private val shapeFilter = ShapeFilter()
-    private val stickDown = Vec3(0f, -max(desc.stepHeight, MIN_STICK_DOWN), 0f)
-    private val updateSettings = ExtendedUpdateSettings()
-        .setStickToFloorStepDown(stickDown)
-        .setWalkStairsStepUp(Vec3(0f, desc.stepHeight, 0f))
+    private val floor = JoltFloorHold(space.world, owner, desc)
     private val tempR = RVec3()
     private val tempV = Vec3()
     val carry = GroundCarry()
@@ -69,7 +69,10 @@ internal class JoltCharacter private constructor(
 
     /** Native objects this character owns (freed by [close]). */
     val ownedNativeObjects
-        get() = listOf(character, standingShape, crouchingShape, broadPhaseFilter, objectLayerFilter, bodyFilter, shapeFilter, updateSettings)
+        get() = listOf(
+            character, capsules.standing, capsules.crouching, broadPhaseFilter, objectLayerFilter, bodyFilter,
+            shapeFilter, floor.settings,
+        )
 
     override val body: IRigidBodyHandle? get() = inner
 
@@ -102,6 +105,8 @@ internal class JoltCharacter private constructor(
 
     override var gravityScale: Float = 1f
 
+    override var guided by floor::guided
+
     override var linearVelocity: Vector3f
         get() {
             character.getLinearVelocity(tempV)
@@ -127,7 +132,7 @@ internal class JoltCharacter private constructor(
 
     override fun setCrouching(crouch: Boolean): Boolean {
         if (crouch == crouching) return true
-        val shape = if (crouch) crouchingShape else standingShape
+        val shape = if (crouch) capsules.crouching else capsules.standing
         if (!character.setShape(shape, MAX_PENETRATION, broadPhaseFilter, objectLayerFilter, bodyFilter, shapeFilter, allocator)) {
             return false
         }
@@ -138,21 +143,22 @@ internal class JoltCharacter private constructor(
     }
 
     /** The capsule in use, standing on its origin (the feet). */
-    val currentShape: ShapeRefC get() = if (crouching) crouchingShape else standingShape
+    val currentShape: ShapeRefC get() = if (crouching) capsules.crouching else capsules.standing
 
     val descends: Boolean get() = carry.body != null && carry.descends(getPosition(scratch))
 
     /**
      * As Jolt's `CharacterVirtualTest`: on the ground and not leaving it, vertical velocity follows the ground. The
      * character keeps its velocity relative to the ground; Jolt gets the sum for the update only. One that [descends]
-     * is [updated][update] after the bodies, or the platform it goes down with would still be in its way.
+     * is [updated][update] after the bodies, or the platform it goes down with would still be in its way. Without
+     * gravity nothing pulls it onto a floor below.
      */
     fun update(dt: Float, gravity: Vector3f, bodiesMoved: Boolean) {
         val carried = carry.active && carry.beforeStep(getPosition(scratch), dt, ahead = !bodiesMoved)
         character.getLinearVelocity(tempV)
         velocity.set(tempV.x, tempV.y, tempV.z)
         val leaving = velocity.y >= MOVING_AWAY_SPEED
-        if (!leaving && standing) velocity.y = 0f
+        if (!leaving && standing && !guided) velocity.y = 0f
         val g = gravityScale
         velocity.fma(g * dt, gravity)
         if (carried) {
@@ -161,12 +167,15 @@ internal class JoltCharacter private constructor(
         }
         linearVelocity = velocity
         val jumpsOffDescent = carried && leaving && velocity.y <= 0f
-        if (jumpsOffDescent) updateSettings.setStickToFloorStepDown(Vec3(0f, 0f, 0f))
-        character.extendedUpdate(
-            dt, Vec3(gravity.x * g, gravity.y * g, gravity.z * g), updateSettings,
-            broadPhaseFilter, objectLayerFilter, bodyFilter, shapeFilter, allocator,
-        )
-        if (jumpsOffDescent) updateSettings.setStickToFloorStepDown(stickDown)
+        floor.prepare(getPosition(scratch), velocity, dt, standing, floats = jumpsOffDescent || g == 0f)
+        character.setMaxSlopeAngle(floor.maxSlope)
+        val parts = floor.parts
+        repeat(parts) {
+            character.extendedUpdate(
+                dt / parts, Vec3(gravity.x * g, gravity.y * g, gravity.z * g), floor.settings,
+                broadPhaseFilter, objectLayerFilter, bodyFilter, shapeFilter, allocator,
+            )
+        }
         if (carried) linearVelocity = carry.takeOff(linearVelocity, getPosition(scratch), gravityScale == 0f)
     }
 
@@ -180,34 +189,32 @@ internal class JoltCharacter private constructor(
             groundId = id
             groundBody = if (grounded) bodyOf(id) else null
         }
-        val lift = carry.afterStep(grounded, groundBody)
+        val lift = carry.afterStep(grounded, groundBody, linearVelocity)
         if (lift != 0f) linearVelocity = linearVelocity.add(0f, lift, 0f)
     }
 
     /** Frees the character (Jolt removes and destroys its inner body with it) and what it owns. */
     fun close() {
         character.close()
-        standingShape.close()
-        crouchingShape.close()
+        capsules.standing.close()
+        capsules.crouching.close()
         broadPhaseFilter.close()
         objectLayerFilter.close()
         bodyFilter.close()
         shapeFilter.close()
-        updateSettings.close()
+        floor.close()
     }
 
     companion object {
         /** Jolt's sample: 1.5 × the default penetration slop (0.02 m). */
         private const val MAX_PENETRATION = 0.03f
         private const val MOVING_AWAY_SPEED = 0.1f
-        private const val MIN_STICK_DOWN = 0.1f
 
         /** Jolt's invalid `BodyID`. */
         private const val NO_BODY = -1
 
         fun create(
-            system: PhysicsSystem,
-            allocator: TempAllocator,
+            space: JoltCharacterSpace,
             desc: CharacterDescription,
             owner: GameObject,
             objectLayer: Int,
@@ -225,9 +232,9 @@ internal class JoltCharacter private constructor(
                 val p = desc.position
                 val q = desc.rotation
                 val character = CharacterVirtual(
-                    settings, RVec3(p.x.toDouble(), p.y.toDouble(), p.z.toDouble()), Quat(q.x, q.y, q.z, q.w), 0L, system,
+                    settings, RVec3(p.x.toDouble(), p.y.toDouble(), p.z.toDouble()), Quat(q.x, q.y, q.z, q.w), 0L, space.system,
                 )
-                return JoltCharacter(system, allocator, owner, desc, character, standing, crouching, objectLayer)
+                return JoltCharacter(space, owner, desc, character, JoltCapsules(standing, crouching), objectLayer)
             } finally {
                 settings.close()
             }

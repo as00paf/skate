@@ -74,7 +74,7 @@ class SkaterConfigOverrideTest {
         EngineAssetCopier().copyEngineDefaults(project, copyAll = false).getOrThrow()
         editCopy(Skater.CONTROLLER_PATH, "defaultState", JsonPrimitive("walking"))
         paths.engineDefaults.invalidate()
-        val clips = listOf("idle_0", "walking", "running", "jump", "falling idle", "skate riding")
+        val clips = listOf("idle_0", "walking", "running", "jump", "falling idle")
         val animator = Animator(animations = clips.map { Animation(it, emptyList(), 1f, "$it.fbx") }.toMutableList())
             .apply { controllerPath = Skater.CONTROLLER_PATH }
 

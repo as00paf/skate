@@ -54,6 +54,14 @@ interface ICharacterHandle {
         get() = 1f
         set(@Suppress("UNUSED_PARAMETER") value) {}
 
+    /**
+     * While true, the vertical velocity it is given leads it over steps: the character does not hold itself on the
+     * ground.
+     */
+    var guided: Boolean
+        get() = false
+        set(@Suppress("UNUSED_PARAMETER") value) {}
+
     val mass: Float
 
     val groundState: CharacterGround

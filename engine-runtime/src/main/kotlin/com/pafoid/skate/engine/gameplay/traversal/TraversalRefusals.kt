@@ -45,7 +45,6 @@ internal fun TraversalComponent.refuse(move: TraversalState, reason: MoveRefusal
 
 internal val VaultRefusal.reason: MoveRefusalReason get() = when (this) {
     VaultRefusal.NO_LANDING -> MoveRefusalReason.NO_LANDING
-    VaultRefusal.WARP -> MoveRefusalReason.OUT_OF_REACH
     VaultRefusal.BLOCKED -> MoveRefusalReason.BLOCKED
 }
 

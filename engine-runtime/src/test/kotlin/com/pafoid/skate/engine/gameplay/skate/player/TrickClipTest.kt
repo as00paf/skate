@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test
 class TrickClipTest {
     private val step = SkateStep()
     private val combo = ComboTracker(SkateComboComponent())
-    private val skater = SkateStateComponent(animations = DEFAULT_SKATE_ANIMATIONS + ("KICKFLIP" to "kickflip"))
+    private val skater = SkateStateComponent(animations = DEFAULT_SKATE_ANIMATIONS)
         .also { it.state = SkateState.RIDE }
 
     private fun frame(asked: SkateIntent, grounded: Boolean = true): CharacterMotion {
@@ -33,11 +33,19 @@ class TrickClipTest {
     }
 
     @Test
-    fun aFlipAskedAfterThePop_KeepsTheOlliesClip() {
-        assertNotNull(frame(SkateIntent(olliePressed = true)).impulse)
+    fun aFlipAskedAfterThePop_LeavesTheClipThatHoldsTheBoard() {
+        assertEquals("ollie_pop", frame(SkateIntent(olliePressed = true)).animation)
 
         assertEquals("ollie", frame(SkateIntent(airTrick = TrickType.KICKFLIP), grounded = false).animation)
         assertEquals(TrickType.KICKFLIP, skater.trick)
+    }
+
+    @Test
+    fun aShortOllie_IsNoBail() {
+        frame(SkateIntent(olliePressed = true))
+        skater.popMarks = FLIP
+
+        assertFalse(skater.trickUnfinished)
     }
 
     /** The clip's time at each step until the ground, [flight] seconds after the pop. */

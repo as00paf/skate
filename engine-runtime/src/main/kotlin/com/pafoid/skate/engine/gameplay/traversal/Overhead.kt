@@ -13,6 +13,7 @@ import org.joml.Vector3f
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 /** Monkey bars and swing bars. Lengths in metres, speeds in m/s, angles in radians. */
 @Serializable
@@ -36,7 +37,11 @@ data class OverheadTuning(
  * Hands on a bar at [hands]. BARS: the hands move along the bars. SWING: the body turns about [hands] in the vertical
  * plane through [along] by [angle] (0 hangs straight down, + swings toward [along]).
  */
-class BarHold(val kind: ClimbKind, hands: Vector3f, along: Vector3f, val obstacle: GameObject?) {
+class BarHold(val kind: ClimbKind, hands: Vector3f, along: Vector3f, obstacle: GameObject?) {
+    /** The bar the hands are on now. */
+    var obstacle: GameObject? = obstacle
+        internal set
+
     val hands = Vector3f(hands)
     val along: Vector3f = Vector3f(along).setComponent(1, 0f).let {
         if (it.lengthSquared() < 1e-8f) it.set(0f, 0f, 1f) else it.normalize()
@@ -90,21 +95,25 @@ object OverheadPlanner {
         return hold
     }
 
-    /** The bars' underside over [hands] (moved there), null when the bars do not reach. */
-    fun barsAt(hands: Vector3f, probe: Probe): Vector3f? {
+    /** The bars' underside over [hands], null when the bars do not reach. */
+    fun barsAt(hands: Vector3f, probe: Probe): PhysicsHit? {
         val hit = probe.ray(Vector3f(hands).sub(0f, BAR_PROBE, 0f), Vector3f(hands).add(0f, BAR_PROBE, 0f))
-        return if (hit != null && overheadOf(hit.gameObject) == ClimbKind.BARS) Vector3f(hit.point) else null
+        return hit?.takeIf { overheadOf(it.gameObject) == ClimbKind.BARS }
     }
 
     /**
-     * One pendulum step: gravity, the stick's [push] (-1..1 along the swing), damping; held within the max angle. The
-     * stick only pumps along the swing's motion and fades out toward the horizontal, so it never holds the body up.
+     * One pendulum step: gravity, the stick's [push] (-1..1 along the swing), damping; slowed down to a stop at the
+     * max angle. The stick only pumps along the swing's motion and fades out toward the horizontal, so it never holds
+     * the body up.
      */
     fun swing(hold: BarHold, push: Float, t: OverheadTuning, dt: Float, gravity: Float = STANDARD_GRAVITY) {
         val p = push.coerceIn(-1f, 1f)
         val drive = if (p * hold.rate >= 0f) t.swingPump * p * cos(hold.angle).coerceAtLeast(0f) else 0f
         val accel = -(gravity / t.handReach) * sin(hold.angle) + drive
         hold.rate = (hold.rate + accel * dt) * (1f - t.swingDamping * dt).coerceIn(0f, 1f)
+        val room = if (hold.rate > 0f) t.swingMaxAngle - hold.angle else t.swingMaxAngle + hold.angle
+        val most = sqrt(2f * MAX_BRAKE * room.coerceAtLeast(0f))
+        hold.rate = hold.rate.coerceIn(-most, most)
         hold.angle += hold.rate * dt
         if (hold.angle > t.swingMaxAngle || hold.angle < -t.swingMaxAngle) {
             hold.angle = hold.angle.coerceIn(-t.swingMaxAngle, t.swingMaxAngle)
@@ -128,4 +137,7 @@ object OverheadPlanner {
     /** Three rays, so a thin bar is not missed between two frames of a jump. */
     private val AHEAD_HEIGHTS = floatArrayOf(0f, -0.2f, 0.2f).toList()
     private const val BAR_PROBE = 0.3f
+
+    /** rad/s². */
+    private const val MAX_BRAKE = 25f
 }

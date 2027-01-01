@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.scripting.runtime
 
+import com.pafoid.skate.engine.audio.BusId
 import com.pafoid.skate.engine.scripting.api.ScriptGame
 import com.pafoid.skate.engine.ui.FrameRateOption
 import com.pafoid.skate.engine.ui.PlayerSettings
@@ -32,6 +33,26 @@ class GameScriptGame(private val controls: ScriptGameControls, private val warn:
             if (!value.isFinite()) return warn("Master volume $value ignored: use a number from 0 to 1")
             player.masterVolume = value
         }
+
+    override var musicVolume: Float
+        get() = busVolume(BusId.MUSIC)
+        set(value) = setBusVolume(BusId.MUSIC, "music", value)
+
+    override var effectsVolume: Float
+        get() = busVolume(BusId.SFX)
+        set(value) = setBusVolume(BusId.SFX, "effects", value)
+
+    override var uiVolume: Float
+        get() = busVolume(BusId.UI)
+        set(value) = setBusVolume(BusId.UI, "UI", value)
+
+    private fun busVolume(bus: BusId) = controls.player?.busVolume(bus) ?: 1f
+
+    private fun setBusVolume(bus: BusId, name: String, value: Float) {
+        val player = controls.player ?: return warn("The $name volume cannot be changed here")
+        if (!value.isFinite()) return warn("The $name volume $value ignored: use a number from 0 to 1")
+        player.setBusVolume(bus, value)
+    }
 
     override val frameRates: List<String> get() = controls.player?.frameRates ?: FrameRateOption.VALUES
 

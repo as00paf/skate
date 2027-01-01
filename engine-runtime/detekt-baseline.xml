@@ -3724,7 +3724,6 @@
     <ID>MaxLineLength:ProjectStrings.kt$ProjectStrings$.</ID>
     <ID>MaxLineLength:ProjectStrings.kt$ProjectStrings$return</ID>
     <ID>MaxLineLength:ProjectStringsTest.kt$ProjectStringsTest$assertEquals(listOf("strings/game/strings.properties", "strings/game/strings_fr.properties"), inputs.map { it.relativePath })</ID>
-    <ID>MaxLineLength:ProjectStringsTest.kt$ProjectStringsTest$assertTrue(packer.pack(Project(name = "Tetris", projectPath = file.absolutePath, defaultScene = "", scenesPath = emptyList()), onlyReferenced = false))</ID>
     <ID>MaxLineLength:ProjectStringsTest.kt$ProjectStringsTest$val project = Project(name = "Marble", projectPath = File(projectDir, "Marble.skateproject").path, defaultScene = "", scenesPath = emptyList())</ID>
     <ID>MaxLineLength:ProjectSurfaceTypesTest.kt$ProjectSurfaceTypesTest$for (j in 0 until TrailStore.TILE_TEXELS) for (i in 0 until TrailStore.TILE_TEXELS) t.surfaceAt(i, j)?.let { seen += it.id }</ID>
     <ID>MaxLineLength:ProjectSurfaces.kt$ProjectSurfaces$else -&gt; { stamps = emptyMap(); val had = current.isNotEmpty() || failures.isNotEmpty(); if (had) load(emptyList()); had }</ID>

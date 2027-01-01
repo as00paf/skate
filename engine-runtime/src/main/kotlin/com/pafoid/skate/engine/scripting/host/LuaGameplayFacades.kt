@@ -128,12 +128,15 @@ internal class LuaGameplayFacades(
             fn("play") { s.play(); LuaValue.NIL }
             fn("stop") { s.stop(); LuaValue.NIL }
             fn("pause") { s.pause(); LuaValue.NIL }
+            fn("fadeTo") { a -> s.fadeTo(a.checkdouble(1).toFloat(), a.checkdouble(2).toFloat()); LuaValue.NIL }
         }
 
         override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
             "volume" -> num(s.volume)
             "loops" -> bool(s.loops)
             "isPlaying" -> bool(s.isPlaying)
+            "position" -> num(s.position)
+            "pitch" -> num(s.pitch)
             else -> super.get(key)
         }
 
@@ -141,6 +144,8 @@ internal class LuaGameplayFacades(
             when (key.tojstring()) {
                 "volume" -> s.volume = value.checkdouble().toFloat()
                 "loops" -> s.loops = value.checkboolean()
+                "position" -> s.position = value.checkdouble().toFloat()
+                "pitch" -> s.pitch = value.checkdouble().toFloat()
                 else -> super.set(key, value)
             }
         }

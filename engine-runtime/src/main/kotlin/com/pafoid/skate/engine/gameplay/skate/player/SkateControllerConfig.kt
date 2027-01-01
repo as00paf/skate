@@ -12,12 +12,21 @@ import org.joml.Vector3f
 
 enum class SkateState { IDLE, PUSH, RIDE, AIR, GRIND, MANUAL, BAIL, THROW_DOWN }
 
-/** The state requests of configs/skater.controller.json. A trick with its own clip adds its [TrickType] name. */
+/**
+ * The state requests of configs/skater.controller.json. A [TrickType] name is the clip of a trick that has its own and
+ * turns the board itself; `TRICK` is the look of every other one, over the board that the game turns.
+ */
 val DEFAULT_SKATE_ANIMATIONS: Map<String, String> = mapOf(
     "IDLE" to "ride_idle",
     "PUSH" to "push",
+    "PUSH_MONGO" to "push_mongo",
+    "BRAKE" to "brake",
     "RIDE" to "ride",
-    "AIR" to "ollie",
+    "AIR" to "skate_air",
+    "OLLIE" to "ollie_pop",
+    "KICKFLIP" to "kickflip",
+    "HEELFLIP" to "heelflip",
+    "TRICK" to "ollie",
     "GRIND" to "grind",
     "MANUAL" to "manual",
     "BAIL" to "bail",
@@ -25,14 +34,17 @@ val DEFAULT_SKATE_ANIMATIONS: Map<String, String> = mapOf(
     "CROUCH" to "skate_crouch",
 )
 
-/** Plus the controller-only `land`. */
 val DEFAULT_SKATE_BLEND_TIMES: Map<String, Float> = mapOf(
     "ride_idle" to 0.2f,
     "push" to 0.2f,
+    "push_mongo" to 0.2f,
     "ride" to 0.2f,
+    "skate_air" to 0.2f,
+    "ollie_pop" to 0.08f,
+    "kickflip" to 0.08f,
+    "heelflip" to 0.08f,
     "ollie" to 0.05f,
     "skate_crouch" to 0.1f,
-    "land" to 0.05f,
     "grind" to 0.15f,
     "manual" to 0.2f,
     "bail" to 0.1f,

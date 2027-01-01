@@ -194,7 +194,8 @@ class SkateCharacter(
         rider.mountSpin = mountSpin
         boardFlick(rider.mountFlickOffset, rider.mountFlickRotation)
         trickFeet()
-        return crouch(motion, dt).copy(mount = request)
+        SkateRideLook.carve(skate, input.horizontalSpeed, dt)
+        return crouch(SkateRideLook.of(skate, motion, input.horizontalSpeed, mounted), dt).copy(mount = request)
     }
 
     /** As deep into its clip as the trick stick is pulled back. */
@@ -251,6 +252,7 @@ class SkateCharacter(
         setFloat(SkateStateComponent.P_LAND_IMPACT, landingImpact)
         setFloat(SkateStateComponent.P_MANUAL_BALANCE, (manualAngle / manual.bailAngleDeg).coerceIn(-1f, 1f))
         setFloat(SkateStateComponent.P_TURN, move.x.takeIf { it.isFinite() } ?: 0f)
+        setFloat(SkateStateComponent.P_CARVE, carve)
     }
 
     companion object {

@@ -149,6 +149,7 @@ class AnimationSystem(
     }
 
     private fun solveIkOnHeldPose(ago: AnimatedGameObject) {
+        ago.animator.posed = true
         ago.animator.applyPose(ago.skeleton)
         applyIk(ago, sourceFresh = true)
         SkeletonMath.buildSkinMatrices(ago.skeleton.pose, ago.skeleton.matrixPalette)
@@ -244,6 +245,7 @@ class AnimationSystem(
         val animator = ago.animator
         val pose = ago.skeleton.pose
         val skeleton = pose.skeleton
+        animator.posed = true
 
         animator.inspectorClip?.let { clip ->
             if ((editMode || !animator.controllerPaused) && clip.duration > 0f) {

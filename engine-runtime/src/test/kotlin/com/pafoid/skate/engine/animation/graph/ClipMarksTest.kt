@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test
 /** The marks of a clip, from its file to the events of the state that plays it. */
 class ClipMarksTest {
     private fun marks(clip: String): List<ClipMark> =
-        AnimationLoader().loadAnimations("docs/testing/ANI-91/Assets/Animations/$clip.skanim").single().marks
+        AnimationLoader().loadAnimations("assets/Animations/Skate/$clip.skanim").single().marks
 
     private fun fired(loop: Boolean, seconds: Float): List<String> {
         val marks = listOf(ClipMark(0f, "pop"), ClipMark(0.2f, "catch"), ClipMark(0.5f, "land"))
@@ -25,12 +25,17 @@ class ClipMarksTest {
     }
 
     @Test
-    fun theSampleClips_CarryEveryMarkTheGameFollows() {
-        assertEquals(listOf("crouch", "snap"), marks("skate_kickflip_crouch").map { it.name })
-        assertEquals(listOf("pop", "flick", "catch", "land"), marks("skate_kickflip").map { it.name })
-        assertEquals(listOf("plant", "toe_off"), marks("skate_push_regular").map { it.name })
-        assertEquals(0f, marks("skate_kickflip").timeOf("pop"))
-        assertTrue(marks("skate_kickflip").zipWithNext().all { (a, b) -> a.time < b.time })
+    fun theSkateClips_CarryEveryMarkTheGameFollows() {
+        assertEquals(listOf("crouch", "snap"), marks("skate_crouch").map { it.name })
+        for (trick in listOf("skate_ollie_pop", "skate_kickflip", "skate_heelflip")) {
+            val flip = marks(trick)
+            assertEquals(listOf("pop", "flick", "catch", "land"), flip.map { it.name }, trick)
+            assertEquals(0f, flip.timeOf("pop"))
+            assertTrue(flip.zipWithNext().all { (a, b) -> a.time < b.time })
+        }
+        for (push in listOf("skate_push", "skate_push_start", "skate_push_mongo", "skate_push_mongo_start")) {
+            assertEquals(listOf("step_off", "plant", "toe_off", "step_on"), marks(push).map { it.name }, push)
+        }
     }
 
     @Test

@@ -62,15 +62,18 @@ class CommandAliasesTest {
         assertNull(CliCommand.Create("A", "x").requiredOperation().project, "create runs on a session with no project")
         assertNull(CliCommand.Ops().operationCall())
 
-        val sample = CliCommand.Sample(dir.path, "tetris").requiredOperation().args
-        assertEquals("tetris", sample.getValue("template").jsonPrimitive.content)
+        val sample = CliCommand.Sample(dir.path, "falling-blocks").requiredOperation().args
+        assertEquals("falling-blocks", sample.getValue("template").jsonPrimitive.content)
         val copied = sample.getValue("copyEngineDefaults").jsonPrimitive.boolean
         assertFalse(copied, "samples reference the engine defaults")
     }
 
     @Test
     fun CreateArgs_CarryEverySetting() {
-        val settings = NewProjectSettings(template = "tetris", targetFps = 30, includeAiFiles = true, versionControl = true, splashImage = File("s.png"))
+        val settings = NewProjectSettings(
+            template = "falling-blocks", targetFps = 30, includeAiFiles = true, versionControl = true,
+            splashImage = File("s.png"),
+        )
         val args = createArgs("Demo", dir, settings)
         assertEquals(dir.absolutePath, args.getValue("folder").jsonPrimitive.content)
         assertEquals(30, args.getValue("targetFps").jsonPrimitive.int)
@@ -131,7 +134,7 @@ class CommandAliasesTest {
 
     @Test
     fun PackStats_PrintsTheIndexStatsOfAPackedSample() {
-        val project = TestProjects.sample("tetris", dir)
+        val project = TestProjects.sample("falling-blocks", dir)
         val pack = CliCommand.Pack(project.path, stats = true).requiredOperation()
         assertEquals(0, runner.call(pack), err.joinToString())
         val result = json(out.single())

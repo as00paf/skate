@@ -78,8 +78,20 @@ class LocomotionComponent(
     var jumpBuffer: Float = 0f
 
     /** Rising from a jump that releasing the button may still cut short. */
+    /** This frame's jump press let go of something, so it does not jump. */
+    @Transient
+    var jumpUsed: Boolean = false
+
+    /** Seconds left of a crouch pressed in the air or during a climb. */
+    @Transient
+    var crouchBuffer: Float = 0f
+
     @Transient
     var jumpRising: Boolean = false
+
+    /** The walking rules ran this frame, whichever system called them: the pending motion is their own. */
+    @Transient
+    var stepped: Boolean = false
 
     /** In the air from a jump, not from an edge. */
     @Transient
@@ -163,7 +175,10 @@ class LocomotionComponent(
         heading.zero()
         airborneTime = 0f
         jumpBuffer = 0f
+        crouchBuffer = 0f
+        jumpUsed = false
         jumpRising = false
+        stepped = false
         launched = false
         pushOffTime = Float.NaN
         pushOffPose = ""

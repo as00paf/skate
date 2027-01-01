@@ -56,13 +56,13 @@ class SkateStep {
             .add(0f, s.grind.dropOffImpulse * DROP_OFF_LIFT, 0f)
     }
 
-    /** A trick with a clip of its own plays it from the pop. One asked later keeps the ollie's. */
+    /** A trick with a clip of its own plays it from the pop. One asked later turns the board by code. */
     private fun popLook(s: SkateStateComponent, motion: CharacterMotion): CharacterMotion {
         if (s.state != SkateState.AIR) return motion
-        val own = s.popTrick?.name?.takeIf { it in s.animations }
+        val own = s.trick?.name?.takeIf { s.trick == s.popTrick && it in s.animations }
+        val look = own ?: TRICK.takeIf { s.trick != null && it in s.animations } ?: SkateState.AIR.name
         return motion.copy(
-            state = own ?: SkateState.AIR.name,
-            animation = s.animations[own ?: SkateState.AIR.name],
+            animation = s.animations[look],
             animationTime = if (own != null && s.popMarks.isNotEmpty()) s.popClipTime else Float.NaN,
         )
     }
@@ -330,6 +330,8 @@ class SkateStep {
     }
 
     private companion object {
+        const val TRICK = "TRICK"
+
         /** Upward share of the impulse that drops off a grind. */
         const val DROP_OFF_LIFT = 0.7f
 

@@ -1,28 +1,28 @@
-# SMP-40 — Tetris: commercial look, start menu, saved best score, touch controls
+# SMP-40 — Falling Blocks: commercial look, start menu, saved best score, touch controls
 
-Tetris now opens on a start menu, keeps its best score between runs (save slot `tetris`), has a polished look
+Falling Blocks now opens on a start menu, keeps its best score between runs (save slot `falling-blocks`), has a polished look
 (bevelled blocks, a grid in the well, score cards, line-clear flash and popups, level-up chime, camera nudge on drops)
 and an optional on-screen touch pad for phones. It is the template the Android player is tested with.
 
 ## Setup
 
-1. Create a fresh sample: **File > New Project > Tetris** (or `skate sample tetris --dir C:\temp\smp40`).
+1. Create a fresh sample: **File > New Project > Falling Blocks** (or `skate sample falling-blocks --dir C:\temp\smp40`).
    Its scenes are `Menu` (default), `Game` and `GameOver`; keep all three open.
-2. To start from no best score, delete the `tetris.sksave` slot. Editor Play keeps it in the project's run saves. An
-   exported game keeps it in its save folder, `%APPDATA%\Tetris\Saves` on Windows or the app's files on Android.
+2. To start from no best score, delete the `falling-blocks.sksave` slot. Editor Play keeps it in the project's run saves. An
+   exported game keeps it in its save folder, `%APPDATA%\FallingBlocks\Saves` on Windows or the app's files on Android.
 
 ## A. Exported game (desktop): the path a phone takes
 
-1. `skate pack C:\temp\smp40\Tetris`, then run `Builds\game.bin` with the game jar (or the run lane:
+1. `skate pack C:\temp\smp40\FallingBlocks`, then run `Builds\game.bin` with the game jar (or the run lane:
    `tools/herdr/build.sh run game --bin <project>/Builds/game.bin --seconds 60`).
-2. **Menu**: a large yellow TETRIS title with a drop shadow, "A Skate engine sample", a magenta rule, three dark
+2. **Menu**: a large yellow FALLING BLOCKS title with a drop shadow, "A Skate engine sample", a magenta rule, three dark
    buttons (PLAY outlined in yellow: it has the focus), `BEST SCORE  0` in cyan. Coloured bevelled pieces drift down and
    turn slowly on the right. The how-to-play panel is in the bottom-right corner (H hides it).
 3. Press **Enter** (or click PLAY): a short chime, then the game.
 4. **Game**: dark violet backdrop; a dark well with a faint grid, a thin cyan frame on a magenta floor; bevelled pieces
    in their colours (I cyan, O yellow, T purple, S green, Z red, J blue, L orange). Left: a card with SCORE (yellow),
    LEVEL, LINES. Right: NEXT above a magenta-framed box with the next piece centred in it, then a BEST card.
-5. Space hard-drops: the camera nudges. Clear a line: the row flashes white and SINGLE (DOUBLE, TRIPLE, TETRIS!) pops
+5. Space hard-drops: the camera nudges. Clear a line: the row flashes white and SINGLE (DOUBLE, TRIPLE, QUAD!) pops
    over the board and fades. Four lines shake the camera harder. Every 10 lines: `LEVEL n` in cyan with a rising chime.
 6. P dims the board and shows PAUSED; nothing falls until P again.
 7. Stack to the top: a low sound, the board dims, GAME OVER with the score and lines for 3 s, then the **GameOver**
@@ -55,9 +55,9 @@ and an optional on-screen touch pad for phones. It is the template the Android p
 
 ## Automated
 
-- `TetrisTemplateTest` and `TetrisMenuTest` (`tools/herdr/build.sh test --module tools:cli --tests
-  "com.pafoid.skate.cli.Tetris*"`): the whole game with keyboard and gamepad, the line-clear popup and flash, the level-up
+- `FallingBlocksTemplateTest` and `FallingBlocksMenuTest` (`tools/herdr/build.sh test --module tools:cli --tests
+  "com.pafoid.skate.cli.FallingBlocks*"`): the whole game with keyboard and gamepad, the line-clear popup and flash, the level-up
   sound; the menu (default scene, Play, moving pieces), the best score saved and read back by a new run on every
   scene, the game-over screen and its buttons, the touch pad (off by default, on from the menu, each button).
-- `TetrisBlockTextureTest`, `TemplateInputActionsTest` (the menu script reads no raw input) and the templates package
+- `FallingBlockTextureTest`, `TemplateInputActionsTest` (the menu script reads no raw input) and the templates package
   (`--tests "com.pafoid.skate.templates.*"`).

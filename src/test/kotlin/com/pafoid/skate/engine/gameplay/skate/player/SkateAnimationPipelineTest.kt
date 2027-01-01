@@ -30,7 +30,7 @@ class SkateAnimationPipelineTest {
 
     companion object {
         fun animator(): Animator = Animator(
-            animations = listOf("idle_0", "walking", "running", "jump", "falling idle", "skate riding")
+            animations = listOf("idle_0", "walking", "running", "jump", "falling idle")
                 .map { Animation(it, emptyList(), 1f, "$it.fbx") }.toMutableList(),
         ).apply {
             controllerPath = Skater.CONTROLLER_PATH
@@ -65,8 +65,8 @@ class SkateAnimationPipelineTest {
         assertEquals("ride_idle", r.ride(on(0f)))
         assertEquals("push", r.ride(on(1f, push = true)))
         assertEquals("ride", r.ride(on(cfg.push.noGainSpeed)))
-        assertEquals("ollie", r.ride(on(4f, jump = true), frames = 1))
-        assertEquals("ollie", r.ride(air(4f, -2f), frames = 20))
+        assertEquals("ollie_pop", r.ride(on(4f, jump = true), frames = 1))
+        assertEquals("ollie_pop", r.ride(air(4f, -2f), frames = 20))
         assertEquals("land", r.ride(on(4f), frames = 3))
         assertEquals("ride", r.ride(on(4f), frames = 60))
         assertEquals("manual", r.ride(on(4f, manual = true), frames = 5))

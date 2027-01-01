@@ -25,7 +25,7 @@ import org.junit.jupiter.api.Test
 class SkaterControllerTest {
     private val logger = LoggerService()
     private val skeleton = TestHumanoid.skeleton()
-    private val onFootClips = listOf("idle_0", "walking", "running", "jump", "falling idle", "skate riding")
+    private val onFootClips = listOf("idle_0", "walking", "running", "jump", "falling idle")
 
     private fun animator(clips: List<String> = onFootClips) =
         Animator(animations = clips.map { Animation(it, emptyList(), 1f, "$it.fbx") }.toMutableList()).apply {
@@ -57,7 +57,7 @@ class SkaterControllerTest {
         val states = asset.states.map { it.name }.toSet()
 
         assertEquals(emptyList<String>(), requested.filter { it !in states })
-        listOf("push", "ollie", "land", "grind", "manual").forEach { assertTrue(it in asset.poses, "missing pose slot $it") }
+        listOf("ollie", "grind", "manual").forEach { assertTrue(it in asset.poses, "missing pose slot $it") }
         assertEquals(emptyList<String>(), asset.issues(onFootClips.toSet() + asset.clips.map { java.io.File(it).nameWithoutExtension }))
     }
 
@@ -79,8 +79,26 @@ class SkaterControllerTest {
         assertEquals("land", machine.currentState)
         machine.update(0.1f)
         assertEquals("land", machine.currentState)
-        repeat(5) { machine.update(0.1f) }
+        repeat(12) { machine.update(0.1f) }
         assertEquals("ride", machine.currentState)
+    }
+
+    @Test
+    fun `SkaterController_LandsEveryTrick_WhateverIsHeldAtTheTouch`() {
+        val held = listOf("ride", "ride_idle", "push", "push_mongo", "brake")
+        val skipped = listOf("skate_air", "ollie_pop", "kickflip", "heelflip", "ollie").flatMap { trick ->
+            held.filter { next ->
+                val animator = animator().apply { resolveController(logger, skeleton) }
+                val machine = animator.stateMachine.orFail()
+                listOf(trick, next).forEach { request ->
+                    animator.play(request)
+                    repeat(3) { machine.update(0.1f) }
+                }
+                machine.currentState != "land"
+            }.map { "$trick then $it" }
+        }
+
+        assertEquals(emptyList<String>(), skipped)
     }
 
     @Test

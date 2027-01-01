@@ -58,14 +58,12 @@ class MoveClip(
     fun window(name: String): WarpWindow? = windows.firstOrNull { it.name == name }
 
     /**
-     * The part of the clip that shows [state], in seconds: a vault without its run-up and its run-out, the jump and the
-     * catch of a ledge grab; the whole clip for the other moves, and for a clip without the windows that say it.
+     * The part of the clip that shows [state], in seconds: the jump and the catch of a ledge grab; the whole clip for
+     * the other moves, and for a clip without the window that says it.
      */
     fun part(state: TraversalState): ClosedFloatingPointRange<Float> {
-        val first = window(if (state == TraversalState.VAULT) VaultPlanner.PLANT else MoveClips.LEDGE)
-        val last = if (state == TraversalState.VAULT) window(VaultPlanner.LAND) else first
-        val cut = state == TraversalState.VAULT || state == TraversalState.GRAB
-        return if (cut && first != null && last != null) first.start..last.end else 0f..duration
+        val catch = window(MoveClips.LEDGE)?.takeIf { state == TraversalState.GRAB }
+        return if (catch != null) catch.start..catch.end else 0f..duration
     }
 
     /** From where the clip has only [metres] left to climb; the whole clip when it never climbs that much. */

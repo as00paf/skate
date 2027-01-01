@@ -98,14 +98,14 @@ class EngineDestructionSavesTest {
         marble.capture(Scene())
         assertEquals(1, writes.size, "registered once with the saves already open")
 
-        val tetris = engine.openGameSaves("Tetris", File(saveDir, "tetris"))
+        val blocks = engine.openGameSaves("FallingBlocks", File(saveDir, "falling-blocks"))
         marble.capture(Scene())
         assertEquals(1, writes.size, "the previous project's saves no longer write it")
-        tetris.capture(Scene())
+        blocks.capture(Scene())
         assertEquals(2, writes.size, "the new project's saves do")
 
         engine.closeGameSaves()
-        tetris.capture(Scene())
+        blocks.capture(Scene())
         assertEquals(2, writes.size, "closing unregisters it")
     }
 }

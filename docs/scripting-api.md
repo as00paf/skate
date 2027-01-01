@@ -22,7 +22,7 @@ popup (EDT-26) and the AI kit's `script-api.md`.
 | `ctx.random` (`nextInt(until)`, `nextInt(from, until)`, `nextFloat`, `range(min, max)`, `chance(p)`, `seed`, `stream(name)`, `reseed(seed)`) | Seeded random (ECS-14). `ctx.random` itself is this script's own stream (named `script.<FileName>`); `stream(name)` is a named stream shared by every script and independent of all others. The same seed (Project Settings > Random, `-Dskate.seed`, or `randomSeed` in `game.settings.json`) replays the same values on every Play run |
 | `ctx.saves` (`save(slot)`, `load(slot)`, `exists(slot)`, `slots()`, `delete(slot)`) | Save slots of the running game (AST-60 `GameSaves`: terrain state, game clock, registered save sections). Slot names are 1 to 64 letters, digits, `-` or `_`. An exported game's slots live in the player's save folder (`%APPDATA%\<project name>\Saves` on Windows, else `~/.<project name>/saves`), the slots of Play in the editor in the project's `.skate/user/saves`; both are shared with the pause menu (SCR-17). `load` applies the slot at once. Failures (empty slot, another engine version's save, bad name) return false and log a warning; they never stop the script (SCR-15) |
 | `ctx.saves.data` (Lua and TypeScript: `ctx.saves.get(key)`, `set(key, value)`, `remove(key)`) | The game's own values (coins, unlocked levels, the player's position), shared by every script across scenes, kept in every slot `save` writes and put back by `load` and the pause menu's Load; event `saves.loaded` follows each load. Values: null, booleans, numbers, text, `Vector3f` (Lua: a table with `x`, `y`, `z`), lists and string-keyed maps of these; another type is left out of the save with a warning. Emptied when Play starts (SCR-40) |
-| `ctx.game` (`masterVolume`, `frameRate`, `frameRates`, `fullscreen`, `language`, `setLanguage(code)`, `paused`, `quit()`) | What the pause menu changes, for a game's own menus: `masterVolume` 0 to 1 (clamped, NaN ignored), `frameRate` (one of `frameRates`) and `fullscreen` are the pause menu's own saved settings, see [Player settings](#player-settings-volume-frame-rate-display-scr-69); `setLanguage("fr")` switches the UI text at once and is kept for the next run (`game.settings.json`); `quit()` quits once the frame is done (the exported game closes, editor Play stops) and returns false where quitting is unavailable (SCR-40); `paused = true` freezes the game as the pause menu does (physics, animation and script updates stop) and `false` resumes it; while paused, scripts still get their events (`game.pause_requested` with `source` `key`, `back` or `background`, `ui.clicked`) but not `onUpdate`, so a script's own pause screen can resume; outside Play and in an online game (it must not stop for the others) it stays false (SCR-49, NET-40) |
+| `ctx.game` (`masterVolume`, `musicVolume`, `effectsVolume`, `uiVolume`, `frameRate`, `frameRates`, `fullscreen`, `language`, `setLanguage(code)`, `paused`, `quit()`) | What the pause menu changes, for a game's own menus: `masterVolume` 0 to 1 (clamped, NaN ignored), `musicVolume`, `effectsVolume` and `uiVolume` the same for each mixer bus, `frameRate` (one of `frameRates`) and `fullscreen` are the pause menu's own saved settings, see [Player settings](#player-settings-volume-frame-rate-display-scr-69); `setLanguage("fr")` switches the UI text at once and is kept for the next run (`game.settings.json`); `quit()` quits once the frame is done (the exported game closes, editor Play stops) and returns false where quitting is unavailable (SCR-40); `paused = true` freezes the game as the pause menu does (physics, animation and script updates stop) and `false` resumes it; while paused, scripts still get their events (`game.pause_requested` with `source` `key`, `back` or `background`, `ui.clicked`) but not `onUpdate`, so a script's own pause screen can resume; outside Play and in an online game (it must not stop for the others) it stays false (SCR-49, NET-40) |
 | `ctx.controls` (`actions`, `action(id)`, `listen(device, timeout, onDone)`, `listening`, `cancel()`, `conflicts(action, binding)`, `rebind(action, binding, onConflict, slot)`, `add(action, binding, onConflict, scale)`, `remove(action, slot)`, `reset(action)`, `resetAll()`) | Lets players rebind the game's actions at run time, on the keyboard, the mouse and the gamepad. See [Rebinding controls](#rebinding-controls-inp-40) (INP-40) |
 | `ctx.leaderboards` (`submit(board, score, details, onDone)`, `top(board, count, onResult)`, `aroundMe(board, range, onResult)`, `setName(name, onDone)`, `isOnline`, `name`) | The game's online leaderboards on the Skate online service, declared in the project's Online settings; a local board on the player's computer answers (`online = false`) when the service is unreachable or not configured, and offline scores are sent when it answers again. Calls return at once; the callback runs later on the game's thread, and is dropped if the script was destroyed or reloaded meanwhile. Undeclared boards and out-of-bounds scores answer `ok = false` with a console line (SCR-46) |
 | `ctx.net` (`host(options)`, `join(code, options)`, `joinAddress(address, options)`, `leave()`, `failureCause`, `players`, `localPlayer`, `shared`, `send(name, payload, to)`, `on(name, handler)`, `input(playerId)`, `spawn(prefab, owner, position, rotation)`, `isMine(entity)`, `loadScene(name)`) | The game's online session, started with each Play run and each exported game. Offline the game is its own host with one local player, so the same script runs in single player. Results and changes arrive on `ctx.events` as `net.*` events. Message handlers run like leaderboard callbacks: dropped once the script is gone. Names and shared keys starting with `skate.` belong to the engine and are refused (SCR-47) |
@@ -488,6 +488,10 @@ These work the same in Kotlin Script, Lua and TypeScript.
 - **Audio source (SCR-77):** `getComponent<ScriptAudioSource>()` / `getComponent("AudioSource")` on an entity with an
   Audio Source. `volume` (clamped to 0..1) and `loops` read and write, `isPlaying` reads. `play()` starts the sound or
   resumes a paused one, `pause()` and `stop()` do what they say; they apply at the next audio update.
+  `position` is how many seconds into the sound it is: set it to jump, or before `play()` to start there.
+  `pitch` is the speed and pitch, 1 as the file and clamped to 0.1..4: an engine or a sliding runner goes up with speed.
+  `fadeTo(target, seconds)` moves the volume by itself, so a fade needs no `onUpdate`. See
+  [Music across a pause and a scene load](#music-across-a-pause-and-a-scene-load).
 - **Material (SCR-77):** `getComponent<ScriptMaterial>()` / `getComponent("Material")` on an entity whose Render
   component has its own material (null when it draws the model's materials). `color` is an RGBA `{ x, y, z, w }` and
   `emissive` an RGB `{ x, y, z }`. In Lua and TypeScript a field write such as `color.w = 0.5` stores it, and a colour
@@ -753,6 +757,31 @@ function onUpdate(ctx, dt)
 end
 ```
 
+## Music across a pause and a scene load
+
+- While the game is paused, sources on the Music and UI buses go on and the others stop, then resume where they were.
+  Music plays at half its volume meanwhile. The source's `whenPaused` (`AUTO`, `HOLD`, `PLAY`) and `pausedVolume` (0 to
+  1, 1 = not lowered) change that.
+- A paused game runs no `onUpdate`, but event handlers run (`game.pause_requested`, button clicks), and a source that
+  goes on can be started, stopped and faded (`fadeTo`) from them.
+- `keepAcrossScenes` on a source lets its sound go on when another scene loads or the scene restarts. In the new scene,
+  the source with `keepAcrossScenes` and the same sound takes it over when it plays (`playOnAwake` or `play()`), with its
+  own volume, and nothing is heard of the load. If none does in the first half second, the sound fades out.
+- Before `play()`, `position` tells whether a song is there to take over: above 0, go on at full volume; 0, fade in.
+- To go on with a song later instead, store its `position` in `ctx.saves.data` and set it before `play()`. This is quick
+  for OGG files; other streamed files are read up to there first.
+
+```kotlin
+onCreate { ctx ->
+    val song = ctx.entity.getComponent(ScriptAudioSource::class) ?: return@onCreate
+    if (song.position == 0f) {
+        song.volume = 0f
+        song.fadeTo(0.8f, 1f)
+    }
+    song.play()
+}
+```
+
 ## Player settings: volume, frame rate, display (SCR-69)
 
 `ctx.game.masterVolume`, `ctx.game.frameRate` and `ctx.game.fullscreen` are the settings of the pause menu's Volume,
@@ -762,10 +791,14 @@ a change made in one shows in the other, and the next run starts with it.
 | Member | Values |
 |---|---|
 | `masterVolume` | 0 to 1 |
+| `musicVolume`, `effectsVolume`, `uiVolume` | 0 to 1, on top of the project's mix (Audio Mixer): 1, the default, is the mix as it is |
 | `frameRate` | One of `frameRates`: `project` (the project's own limit, the default), `30`, `60`, `120`, `144`, `uncapped`. Text, not a number; another value is ignored with a warning |
 | `fullscreen` | `true` for fullscreen, `false` for a window |
 
-- An exported game applies all three at once. Before the player chooses, `fullscreen` is the project's setting.
+- `effectsVolume` is the Sound Effects bus: the sources on it, and the sounds the engine plays itself (footsteps,
+  rolling, sliding and landing on a surface, water, vehicles, weapons, breaking). The pause menu has a row for the
+  master volume only; it lowers every bus.
+- An exported game applies them all at once. Before the player chooses, `fullscreen` is the project's setting.
 - Editor Play plays the volume, but has no game window and keeps the editor's own frame rate: `frameRate` and
   `fullscreen` are only saved, and `fullscreen` is false until chosen. The export starts players with the frame rate and
   display saved in editor Play, as with the pause menu's options.
@@ -782,6 +815,8 @@ onCreate { ctx ->
         val game = ctx.game
         when ((click as ScriptUiClick).entity.name) {
             "VolumeUp" -> game.masterVolume += 0.1f
+            "MusicDown" -> game.musicVolume -= 0.1f
+            "EffectsDown" -> game.effectsVolume -= 0.1f
             "FrameRate" -> game.frameRate = game.frameRates[(game.frameRates.indexOf(game.frameRate) + 1) % game.frameRates.size]
             "Display" -> game.fullscreen = !game.fullscreen
         }
@@ -1384,7 +1419,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `currency` | `val currency: ScriptCurrency` | The player's wallet: balance, add, spend, canAfford, onChanged. |
 | `entity` | `val entity: ScriptEntity` | The entity this script is attached to. |
 | `events` | `val events: ScriptEvents` | String-keyed event bus shared by all scripts. |
-| `game` | `val game: ScriptGame` | The game's saved player settings, pause and quitting: masterVolume, frameRate, fullscreen, language, paused, quit. |
+| `game` | `val game: ScriptGame` | The game's saved player settings, pause and quitting: masterVolume, musicVolume, effectsVolume, uiVolume, frameRate, fullscreen, language, paused, quit. |
 | `input` | `val input: ScriptInput` | Keyboard, mouse and named-action input. |
 | `leaderboards` | `val leaderboards: ScriptLeaderboards` | Online leaderboards (local board when offline): submit, top, aroundMe, setName; isOnline, name. |
 | `log` | `val log: ScriptLog` | Writes to the editor console (Engine tab). |
@@ -1495,10 +1530,13 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 
 | Member | Signature | Description |
 |--------|-----------|-------------|
+| `fadeTo` | `fun fadeTo(target: Float, seconds: Float): Unit` | Moves volume evenly to target (0 to 1) in seconds; setting volume ends it. |
 | `isPlaying` | `val isPlaying: Boolean` | True while the clip plays (false when stopped or paused). |
 | `loops` | `var loops: Boolean` | True to restart the clip when it ends. |
 | `pause` | `fun pause(): Unit` | Pauses playback; play() resumes it. |
+| `pitch` | `var pitch: Float` | Speed and pitch: 1 as the file, 2 an octave up and twice as fast; clamped to [0.1, 4]. |
 | `play` | `fun play(): Unit` | Plays the clip from the start, or resumes it when paused. |
+| `position` | `var position: Float` | Seconds into the clip; set it to jump, or before play() to start there. |
 | `stop` | `fun stop(): Unit` | Stops playback and rewinds to the start. |
 | `volume` | `var volume: Float` | Playback volume, clamped to [0, 1]. |
 
@@ -1648,14 +1686,17 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 
 | Member | Signature | Description |
 |--------|-----------|-------------|
+| `effectsVolume` | `var effectsVolume: Float` | As musicVolume, for the Sound Effects bus: its sources and the engine's own sounds (steps, landings). |
 | `frameRate` | `var frameRate: String` | The player's frame rate limit, one of frameRates (the pause menu's row); applied now and saved. |
 | `frameRates` | `val frameRates: List<String>` | The values frameRate takes: project, 30, 60, 120, 144, uncapped. |
 | `fullscreen` | `var fullscreen: Boolean` | Fullscreen (true) or window (false), saved; an exported game switches now, editor Play only keeps it. |
 | `language` | `val language: String` | Language of the game's UI text, e.g. en or fr. |
 | `masterVolume` | `var masterVolume: Float` | Volume of everything the game plays, 0 to 1 (the pause menu's slider); clamped, NaN ignored, saved. |
+| `musicVolume` | `var musicVolume: Float` | The player's volume of the Music bus, 0 to 1 on top of the project's mix; clamped, NaN ignored, saved. |
 | `paused` | `var paused: Boolean` | Freezes (true) or resumes (false) the game; scripts then get events, not onUpdate. Never freezes online. |
 | `quit` | `fun quit(): Boolean` | Quits after this frame like the pause menu's Quit (game closes, Play stops); false when unavailable. |
 | `setLanguage` | `fun setLanguage(language: String): Boolean` | Switches the UI text to a language (en, fr, pt-BR) now and for the next runs; false for a bad code. |
+| `uiVolume` | `var uiVolume: Float` | As musicVolume, for the UI bus. |
 
 ## `ScriptHealth`
 

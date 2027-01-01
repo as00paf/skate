@@ -20,7 +20,7 @@ class ProjectWizardNameTest {
         val names = TemplateRegistry.all().associate { it.id to ProjectWizard.defaultName(it.id) }
         assertEquals("SkateGame", names["skate-game"])
         assertEquals("MyGame", names["empty"])
-        assertEquals("Tetris", names["tetris"])
+        assertEquals("FallingBlocks", names["falling-blocks"])
         assertEquals("MarbleRun", names["marble-run"])
         assertEquals(names.size, names.values.toSet().size, "one name per template: $names")
         for ((id, name) in names) {
@@ -35,27 +35,27 @@ class ProjectWizardNameTest {
         assertEquals("SkateGame", w.nameSuggestion(), "the default template on open")
         assertEquals("SkateGame", w.projectName)
         assertNull(w.nameSuggestion(), "unchanged: nothing to set")
-        w.templateId = "tetris"
-        assertEquals("Tetris", w.nameSuggestion())
+        w.templateId = "falling-blocks"
+        assertEquals("FallingBlocks", w.nameSuggestion())
         assertTrue(w.canCreate())
     }
 
     @Test
     fun TheName_IsUniqueInTheLocation() {
-        File(dir, "Tetris").mkdirs()
-        File(dir, "Tetris2").mkdirs()
-        val w = wizard().apply { templateId = "tetris" }
-        assertEquals("Tetris3", w.nameSuggestion())
+        File(dir, "FallingBlocks").mkdirs()
+        File(dir, "FallingBlocks2").mkdirs()
+        val w = wizard().apply { templateId = "falling-blocks" }
+        assertEquals("FallingBlocks3", w.nameSuggestion())
         assertFalse(w.projectFileExists())
 
-        File(dir, "Tetris3").mkdirs() // created with that name; the wizard opens again
+        File(dir, "FallingBlocks3").mkdirs() // created with that name; the wizard opens again
         assertNull(w.nameSuggestion(), "not re-checked every frame")
         w.recheckSuggestion()
-        assertEquals("Tetris4", w.nameSuggestion())
+        assertEquals("FallingBlocks4", w.nameSuggestion())
 
         val elsewhere = File(dir, "other").apply { mkdirs() }
         w.setProjectLocation(elsewhere.path)
-        assertEquals("Tetris", w.nameSuggestion(), "another location: re-checked")
+        assertEquals("FallingBlocks", w.nameSuggestion(), "another location: re-checked")
     }
 
     @Test

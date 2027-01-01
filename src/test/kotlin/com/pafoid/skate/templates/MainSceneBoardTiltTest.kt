@@ -130,8 +130,10 @@ class MainSceneBoardTiltTest {
         frames.zipWithNext().forEach { (a, b) ->
             assertTrue(abs(b.pitch - a.pitch) < 8f, "${a.pitch} to ${b.pitch} at z ${b.z}")
         }
-        frames.drop(1).forEach { f ->
-            ANKLES_ON_DECK.zip(f.ankles).forEach { (spot, ankle) ->
+        val riding = frames.drop(STANCE_FRAMES).takeWhile { f -> f.wheelHeights.all { it != null && abs(it) < 0.04f } }
+        assertTrue(riding.size > 5, "rode ${riding.size} frames")
+        riding.forEach { f ->
+            riding.first().ankles.zip(f.ankles).forEach { (spot, ankle) ->
                 assertTrue(ankle.distance(spot) < footSlip, "z ${f.z}: $ankle off $spot")
             }
         }
@@ -210,7 +212,6 @@ class MainSceneBoardTiltTest {
         const val FIRST_STEP_DOWN = 6.3f
 
         const val DT = 1f / 60f
-
-        val ANKLES_ON_DECK = listOf(Vector3f(0f, 0.19f, 0.15f), Vector3f(0f, 0.19f, -0.2f))
+        const val STANCE_FRAMES = 13
     }
 }

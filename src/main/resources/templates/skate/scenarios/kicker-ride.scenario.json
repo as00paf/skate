@@ -1,7 +1,7 @@
 {
   "name": "MainScene kicker ride: at pushing speed the board rides up the kicker and flies off its lip",
   "scene": "MainScene",
-  "frames": 1100,
+  "frames": 1120,
   "input": [
     {"frame": 10, "action": "moveX", "value": 1},
     {"frame": 226, "action": "moveX", "value": 0},

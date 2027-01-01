@@ -23,7 +23,7 @@ Add one with `component.add --type <Type>`, set a field with `component.set`. A 
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `socket` | String | `""` | Socket of the parent's skeleton config this object sits on, e.g. head or eyes. |
+| `socket` | String | `""` | Socket of the parent's skeleton config this object sits on: head, eyes, neck, torso, hips, leftHand, rightHand, or one of its own. |
 | `offset` | Vector3f | `(0, 0, 0)` | Position on the socket, in metres in the bone's space. |
 | `rotationDeg` | Vector3f | `(0, 0, 0)` | Rotation on the socket, Euler XYZ in degrees. |
 | `scale` | Vector3f | `(1, 1, 1)` | Size of the attached object. |

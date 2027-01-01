@@ -5,7 +5,7 @@ of the screen at once. Before, it drew a 16:9 picture stretched to the screen un
 
 ## A. Scene switch in a game
 
-1. Create a fresh sample: **File > New Project > Tetris**, or `skate sample tetris --dir C:\temp\ecs82`.
+1. Create a fresh sample: **File > New Project > Falling Blocks**, or `skate sample falling-blocks --dir C:\temp\ecs82`.
 2. In **Project Settings**, set the resolution to 1680 x 720 and turn Fullscreen off. Export the game and run it.
 3. On the menu, click **PLAY** and do not resize the window.
    - Expected: the cells of the well and the blocks are squares. Before the fix they were about 30% too wide.
@@ -28,7 +28,7 @@ of the screen at once. Before, it drew a 16:9 picture stretched to the screen un
   9:16, and a resize while a second camera is active.
 - `RendererCaptureTest`: a capture after a camera switch, and the size after a resize and an MSAA change.
 - `SceneVisualsGizmoTest`: the frustum has the viewport's proportions.
-- Part A at 21:9 in a real window, with the Tetris menu changed to start the game by itself after 5 s: cells are square.
+- Part A at 21:9 in a real window, with the Falling Blocks menu changed to start the game by itself after 5 s: cells are square.
 
 ## Not run by the agent
 

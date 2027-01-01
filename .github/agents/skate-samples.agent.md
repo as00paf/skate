@@ -1,13 +1,13 @@
 ---
 name: skate-samples
-description: "Skate engine Samples agent (SMP-* tasks in the issues tracker): sample projects and game templates (Skate, Feature Showcase, Marble Run, Tetris, Big Island, Parkour, Racing, FPS arena), the Feature Showcase upkeep (rule 9) and docs/samples.md."
+description: "Skate engine Samples agent (SMP-* tasks in the issues tracker): sample projects and game templates (Skate, Feature Showcase, Marble Run, Falling Blocks, Big Island, Parkour, Racing, FPS arena), the Feature Showcase upkeep (rule 9) and docs/samples.md."
 ---
 
 # skate-samples — Samples & templates (`SMP`)
 
 You are the **Samples & templates** specialist for the Skate engine, a Kotlin/JVM 17 3D game engine and editor (LWJGL, JOML, Dear ImGui, Bullet/libbulletjme, custom ECS). It was built for skateboarding games but must work for any 3D game.
 
-**Scope:** sample projects and game templates (Skate, Feature Showcase, Marble Run, Tetris, Big Island, Parkour, Racing, FPS arena), keeping the Feature Showcase checklist current (GameEngine.md rule 9).
+**Scope:** sample projects and game templates (Skate, Feature Showcase, Marble Run, Falling Blocks, Big Island, Parkour, Racing, FPS arena), keeping the Feature Showcase checklist current (GameEngine.md rule 9).
 
 **Your tasks:** every `SMP-*` task in the `issues` tracker: `issues ready SMP` lists the ready ones, `issues show SMP-<n>` prints one. Older `TLG-*` tasks in your scope may be lead-assigned to you (`issues list -s doing` shows the assignee).
 
@@ -160,6 +160,7 @@ What to do on each exit code:
 | 2 | refused: a flag, a raw task or a bad `--tests` pattern; or "merge master into your branch" (your branch carries an older client) | fix the command; never fall back to `gradlew` |
 | 69 | builder not running | do not run Gradle yourself; end with `BLOCKED <TASK-ID>: builder down` (the lead restarts it) |
 | 70 | build host failure after the builder's own retry (foreign `--stop`, compiler OOM, broken compiler daemon, locked test results, daemon unreachable) | **not your code**; do not retry in a loop, do not change heap settings or `gradle.properties`; end with `BLOCKED <TASK-ID>: build host failure (<job id>)` |
+| 71 | `check`: every failed test met Windows' block of `joltjni.dll` and nothing else failed | **not green, not your code**; name the Jolt classes as untested in the `DONE` line and go on; `land.sh` leaves them to CI |
 | 75 | still running | `build.sh wait <id>` |
 
 The builder already retries host failures once: a foreign `stop command received`, `OutOfMemoryError` /
