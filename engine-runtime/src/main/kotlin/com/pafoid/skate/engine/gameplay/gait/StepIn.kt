@@ -12,8 +12,8 @@ import org.joml.Vector3f
 import kotlin.math.ceil
 
 /**
- * Finds where to start a walk or run [clip] so that the legs carry on from the step they are in: it plays the fade
- * from every part of the clip and takes the one in which the legs are jerked least.
+ * Finds where to start a walk or run [clip] so that the legs carry on from the step they are in: of the parts of the
+ * clip that [QuickFade] finds best, it takes the one from which the whole fade jerks the legs least.
  */
 internal class StepIn private constructor(
     private val clip: Animation,
@@ -35,23 +35,28 @@ internal class StepIn private constructor(
     /** By phase. */
     private val poses: List<Array<Matrix4f>>
 
+    private val quick: QuickFade
+
     /** How low each joint gets in the clip: lower is in the ground. */
     private val lowest: FloatArray
 
     init {
-        val all = skeleton.getAllBones()
-        val kept = all.map { Matrix4f(it.localTransform) }
+        val own = bones.mapNotNull { skeleton.bones[it] }
+        val kept = own.map { Matrix4f(it.localTransform) }
+        val moving = clip.channels.filter { skeleton.getBoneByName(it.targetNodeName)?.index in bones }
+        val legs = Animation(clip.name, moving, clip.duration, clip.path)
         poses = List(PHASES) { phase ->
-            clip.update(clip.duration * phase / PHASES, skeleton)
-            Array(bones.size) { Matrix4f(skeleton.bones[bones[it]]?.localTransform ?: Matrix4f()) }
+            legs.update(clip.duration * phase / PHASES, skeleton)
+            Array(bones.size) { Matrix4f(own[it].localTransform) }
         }
-        all.forEachIndexed { i, bone -> bone.localTransform.set(kept[i]) }
-        val heights = poses.map { own ->
-            for (i in bones.indices) pose[i].set(own[i])
+        own.forEachIndexed { i, bone -> bone.localTransform.set(kept[i]) }
+        val joints = poses.map { at ->
+            for (i in bones.indices) pose[i].set(at[i])
             place()
-            FloatArray(bones.size) { places[2][it].y }
+            places[2].map { Vector3f(it) }
         }
-        lowest = FloatArray(bones.size) { i -> heights.minOf { it[i] } }
+        lowest = FloatArray(bones.size) { i -> joints.minOf { it[i].y } }
+        quick = QuickFade(joints, clip.duration)
     }
 
     /** Seconds into the clip, which plays at [rate] after [shown]; the fade is asked to take [blend] seconds. */
@@ -59,7 +64,16 @@ internal class StepIn private constructor(
         see(shown)
         val stands = bones.indices.all { places[2][it].distance(places[1][it]) < STILL * shown.seconds }
         if (stands) return 0f
-        return clip.duration * (0 until PHASES).minBy { jerk(it, shown, rate, blend) } / PHASES
+        var best = 0
+        var least = Float.POSITIVE_INFINITY
+        for (phase in quick.best(places[1], places[2], QuickFade.Pace(shown.seconds, rate, blend), TRIES)) {
+            val sum = jerk(phase, shown, rate, blend, least)
+            if (sum < least) {
+                least = sum
+                best = phase
+            }
+        }
+        return clip.duration * best / PHASES
     }
 
     private fun see(shown: PoseFade.Movement) {
@@ -71,7 +85,8 @@ internal class StepIn private constructor(
         }
     }
 
-    private fun jerk(phase: Int, shown: PoseFade.Movement, rate: Float, blend: Float): Float {
+    /** Stops early at a sum of [most]. */
+    private fun jerk(phase: Int, shown: PoseFade.Movement, rate: Float, blend: Float, most: Float): Float {
         see(shown)
         for (i in bones.indices) {
             val step = places[2][i].sub(places[1][i], Vector3f()).mul(FRAME / shown.seconds)
@@ -87,6 +102,7 @@ internal class StepIn private constructor(
             fade.show(pose, clip, FRAME, maxOf(blend - frame * FRAME, TINY))
             place()
             sum += jerkNow()
+            if (sum >= most) break
         }
         return sum
     }
@@ -119,6 +135,9 @@ internal class StepIn private constructor(
 
     companion object {
         private const val PHASES = 64
+
+        /** Phases the whole fade is played from. */
+        private const val TRIES = 4
         private const val FRAME = 1f / 60f
 
         /** Metres per second. */
@@ -126,7 +145,7 @@ internal class StepIn private constructor(
         private const val TINY = 1e-4f
 
         /** Blends looked at: one just past the end, where the clip is on its own again. */
-        private const val AHEAD = 1.1f
+        const val AHEAD = 1.1f
 
         /** How much a metre in the ground counts against a metre of jerk. */
         private const val IN_THE_GROUND = 0.1f

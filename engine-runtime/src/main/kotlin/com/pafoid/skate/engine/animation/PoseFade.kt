@@ -8,6 +8,15 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
 
+/** Times as long as asked that a [PoseFade] may take. */
+internal const val LONGEST = 1.8f
+
+/** How much of an old pose is left at [t], 0..1 of a fade: 1 to 0, starting and ending without speed. */
+internal fun fadeOut(t: Float): Float = 1f - t * t * (3f - 2f * t)
+
+/** How far an old movement goes on: from speed 1 back to 0, ending without a change of speed, which is a jerk. */
+internal fun slowDown(t: Float): Float = t * (1f - t) * (1f - t) * (1f - t)
+
 /**
  * Fades one character's single clip in from the pose on screen, even in the middle of another fade. Only the new clip
  * plays: how far each bone stands off it, and how fast it moves against it, fades to nothing. A pose with a limb
@@ -219,19 +228,11 @@ class PoseFade(val boneCount: Int) {
         /** Radians per second. */
         const val MAX_TURN_SPEED = 30f
 
-        const val LONGEST = 1.8f
-
         /** Radians per second squared a bone may turn with before its fade gets longer. */
         const val GENTLE = 160f
 
         const val TWO_PI = (2.0 * Math.PI).toFloat()
         const val TINY = 1e-6f
-
-        /** 1 to 0, starting and ending without speed. */
-        fun fadeOut(t: Float) = 1f - t * t * (3f - 2f * t)
-
-        /** 0 to 0, starting at speed 1 and ending without speed or a change of it, which would show as a jerk. */
-        fun slowDown(t: Float) = t * (1f - t) * (1f - t) * (1f - t)
 
         /** How much longer than [length] to fade [turn] radians at [speed] so that the bone stays [GENTLE]. */
         fun longer(turn: Float, speed: Float, length: Float): Float {
