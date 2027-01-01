@@ -696,7 +696,7 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
             RagdollSystem(),
             destructionDust,
             ImpactEffectsSystem(eventSystem),
-            VehicleDriverSystem(),
+            VehicleDriverSystem(physicsSystem::teleport),
             TyreEffectsSystem(),
             ExplosionEffectsSystem(eventSystem, impactSurface, weapons::all, projectilePrefabs::instantiate) {
                 physicsSystem.queries

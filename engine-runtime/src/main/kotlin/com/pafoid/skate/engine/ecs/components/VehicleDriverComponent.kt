@@ -1,6 +1,8 @@
 package com.pafoid.skate.engine.ecs.components
 
 import com.pafoid.skate.engine.gameplay.vehicle.DrivingLine
+import com.pafoid.skate.engine.gameplay.vehicle.VehicleRecovery
+import com.pafoid.skate.engine.gameplay.vehicle.VehicleTraffic
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import kotlin.jvm.Transient as JvmTransient
@@ -12,6 +14,14 @@ enum class VehicleDriverState {
 
     DRIVING,
 
+    /** Behind a slower vehicle. */
+    FOLLOWING,
+
+    PASSING,
+
+    /** Reversing out after it got stuck, or waiting for room to be put back on the path. */
+    RECOVERING,
+
     /** At the end of a path that is no loop. */
     ARRIVED,
 }
@@ -19,6 +29,9 @@ enum class VehicleDriverState {
 /**
  * Drives the [VehicleComponent] on the same object along a [DrivingPathComponent]: it sets the inputs a player would,
  * every fixed step. Disabled, it leaves them alone. The vehicle needs an automatic gearbox.
+ *
+ * It follows or passes the vehicles ahead on the path, the player's too. Stuck, it reverses out; when that fails, or on
+ * its side or far off the road, it is put back on the path, as soon as the place is free.
  */
 @Serializable
 class VehicleDriverComponent(
@@ -54,6 +67,12 @@ class VehicleDriverComponent(
     @Transient @JvmTransient
     internal var grip = 0f
 
+    @Transient @JvmTransient
+    internal val traffic = VehicleTraffic()
+
+    @Transient @JvmTransient
+    internal val recovery = VehicleRecovery()
+
     override fun reset() {
         state = VehicleDriverState.NO_PATH
         lap = 0
@@ -61,5 +80,7 @@ class VehicleDriverComponent(
         followed = null
         line = null
         grip = 0f
+        traffic.reset()
+        recovery.reset()
     }
 }

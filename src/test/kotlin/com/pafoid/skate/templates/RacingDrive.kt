@@ -44,7 +44,7 @@ internal class RacingDrive(
     private val followCamera = FollowCameraSystem(eventSystem = events, playerSettings = { CameraSettings.DEFAULT })
     private val view = requireNotNull(scene.children.single { it.name == "Camera" }.getComponent<Transform>())
     private val transforms = TransformSystem()
-    private val drivers = VehicleDriverSystem()
+    private val drivers = VehicleDriverSystem(physics::teleport)
     private val tyreEffects = TyreEffectsSystem()
 
     val body = requireNotNull(car.getComponent<RigidBody3D>())
@@ -116,7 +116,7 @@ internal class RacingDrive(
     }
 }
 
-private object RacingCollision : CollisionMeshSource {
+internal object RacingCollision : CollisionMeshSource {
     private val meshes: Map<String, ColliderShape.TriangleMesh> by lazy {
         val folder = Files.createTempDirectory("racing").toFile()
         try {
