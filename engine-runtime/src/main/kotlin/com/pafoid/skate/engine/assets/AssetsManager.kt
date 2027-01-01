@@ -1,12 +1,9 @@
 package com.pafoid.skate.engine.assets
 
 import com.pafoid.skate.engine.assets.ai.AiProfiles
-import com.pafoid.skate.engine.assets.cooked.CookedModel
-import com.pafoid.skate.engine.assets.cooked.CookedModelFormat
 import com.pafoid.skate.engine.assets.cooked.CookedModels
 import com.pafoid.skate.engine.assets.cooked.ImportCache
 import com.pafoid.skate.engine.assets.cooked.ModelBuilder
-import com.pafoid.skate.engine.assets.cooked.TextureCooker
 import com.pafoid.skate.engine.assets.data.Shader
 import com.pafoid.skate.engine.assets.data.SoundBuffer
 import com.pafoid.skate.engine.assets.data.Texture
@@ -30,16 +27,15 @@ import com.pafoid.skate.engine.assets.loading.AssetLoadService
 import com.pafoid.skate.engine.assets.loading.AssetReloader
 import com.pafoid.skate.engine.assets.loading.AssetTicket
 import com.pafoid.skate.engine.assets.loading.AssetsAhead
+import com.pafoid.skate.engine.assets.loading.FileCheck
 import com.pafoid.skate.engine.assets.loading.HeldTexts
 import com.pafoid.skate.engine.assets.loading.LoaderAssetCodec
 import com.pafoid.skate.engine.assets.loading.ResourceCache
 import com.pafoid.skate.engine.assets.loading.SceneAssetRefs
 import com.pafoid.skate.engine.assets.loading.TexturePlaceholders
 import com.pafoid.skate.engine.assets.meta.AssetMeta
-import com.pafoid.skate.engine.assets.meta.ModelImportSettings
 import com.pafoid.skate.engine.assets.navigation.NavAssets
 import com.pafoid.skate.engine.assets.pack.PackSource
-import com.pafoid.skate.engine.assets.pack.PackedImportSettings
 import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.serialization.Serializer
@@ -53,7 +49,6 @@ import com.pafoid.skate.engine.platform.memory.NativeMemory
 import com.pafoid.skate.engine.render.VAOLoader
 import com.pafoid.skate.engine.render.material.MaterialSchema
 import com.pafoid.skate.engine.render.material.MaterialShaders
-import com.pafoid.skate.engine.render.rhi.BlockFormat
 import com.pafoid.skate.engine.render.rhi.ShaderDesc
 import com.pafoid.skate.engine.render.shader.ShaderFeature
 import com.pafoid.skate.engine.render.shader.ShaderHotReloader
@@ -144,6 +139,7 @@ class AssetsManager(
     private var jobSystem: JobSystem? = null
     private var eventSystem: EventSystem? = null
     private val reloader = AssetReloader { key, e -> logger.log("Hot reload failed for $key: ${e.message}", LogLevel.ERROR) }
+    private val loadedFiles = FileCheck<Map<String, AssetReloader.Stamp>>()
     private var lastPollNanos = 0L
 
     private val missing = Collections.synchronizedList(ArrayList<String>())
@@ -166,38 +162,54 @@ class AssetsManager(
     }
 
     /**
-     * Call every frame from the main thread; checks files at most once per [intervalMs]. Reloads in place (same object,
-     * new GPU payload). Returns the keys whose reload was started. An exported game does not watch: its loaded files are
-     * copies it took out of its pack.
+     * Call every frame from the main thread; a worker looks at the files at most once per [intervalMs]. Reloads in place
+     * (same object, new GPU payload). Returns the keys whose reload was started. An exported game does not watch: its
+     * loaded files are copies it took out of its pack.
      */
     fun pollHotReload(intervalMs: Long = 500, nowNanos: Long = System.nanoTime()): List<String> {
-        if (nowNanos - lastPollNanos < intervalMs * 1_000_000) return emptyList()
-        lastPollNanos = nowNanos
-        if (!referenceOnly && !exported) syncWatches()
+        if (nowNanos - lastPollNanos >= intervalMs * 1_000_000) {
+            lastPollNanos = nowNanos
+            checkFiles()
+        }
+        return loadedFiles.take()?.let(reloader::apply).orEmpty()
+    }
+
+    private fun checkFiles() {
+        if (!referenceOnly && !exported) {
+            syncWatches()
+            val files = reloader.watchedFiles()
+            loadedFiles.start(::onWorker) { AssetReloader.stampsOf(files) }
+        }
         FractureAssets.poll()
         FoliageAssets.poll(paths)
         NavAssets.poll(paths)
         AiProfiles.poll(paths)
-        if (ProjectSurfaces.sync(paths)) ProjectSurfaces.failures.forEach { logger.log("Surface ${it.path}: ${it.reason}", LogLevel.WARN) }
-        return if (exported) emptyList() else reloader.poll()
+        if (ProjectSurfaces.sync(paths, ::onWorker)) {
+            ProjectSurfaces.failures.forEach { logger.log("Surface ${it.path}: ${it.reason}", LogLevel.WARN) }
+        }
+    }
+
+    private fun onWorker(work: () -> Unit) {
+        jobSystem?.runIO { work() } ?: work()
     }
 
     private val exported: Boolean get() = paths.pack?.initialized == true
 
     private fun syncWatches() {
         val live = HashSet<String>()
+        val watched = reloader.watchedKeys
         fun track(keys: Set<String>, reload: (String, File) -> Unit) {
             for (key in keys) {
-                val file = File(key)
-                if (!file.isAbsolute || !file.isFile) continue
                 live += key
-                reloader.watch(key, file) { reload(key, it) }
+                if (key in watched) continue
+                val file = File(key)
+                if (file.isAbsolute) reloader.watchFromNextCheck(key, file) { reload(key, it) }
             }
         }
         track(textures.keys, ::reloadTexture)
         track(models.keys, ::reloadModel)
         track(sounds.keys, ::reloadSound)
-        reloader.watchedKeys.filter { it !in live }.forEach { reloader.unwatch(it) }
+        watched.filter { it !in live }.forEach { reloader.unwatch(it) }
     }
 
     /** Reloads in place so new import settings apply to every user of the texture. False when it is not loaded. */
@@ -394,83 +406,6 @@ class AssetsManager(
         return assetsResolver.resolve<T>(path)
     }
 
-    /** Prefers the cooked `.skmodel` (no Assimp) when the pack has one. */
-    fun resolveModel(path: String): `3dModel`? {
-        models[path]?.let { return it }
-        if (referenceOnly) return resolveReferenceModel(path)
-        val model = resolveCooked(path)?.let { cooked ->
-            val decoded = modelBuilder.decode(CookedModels.model(cooked, path), path, ::packedBytes)
-            modelBuilder.build(decoded, path, packedModelSettings(path))
-        } ?: run {
-            val data = assetsResolver.resolveData(path) ?: return null
-            assimpLoader.loadModel(data, path)
-        }
-        models[path] = model
-        return model
-    }
-
-    private fun resolveReferenceModel(path: String): `3dModel`? {
-        val model = resolveCooked(path)?.let { modelBuilder.reference(CookedModels.model(it, path), path, packedModelSettings(path)) }
-            ?: packedBytes(path)?.let { referenceModelFrom(it, path, packedModelSettings(path)) }
-            ?: run { reportMissing(path); return null }
-        return model.also { models[path] = it }
-    }
-
-    private fun referenceModelFrom(modelData: ByteArray, filePath: String, settings: ModelImportSettings = ModelImportSettings.forPath(filePath)): `3dModel` {
-        val buffer = NativeMemory.alloc(modelData.size).put(modelData).flip()
-        return try { modelBuilder.reference(AssimpLoader.readMemory(buffer, filePath), filePath, settings) } finally { NativeMemory.free(buffer) }
-    }
-
-    private fun resolveCooked(path: String): CookedModel? =
-        packedBytes(CookedModelFormat.cookedPath(path))?.let { CookedModelFormat.decode(it, path) }
-
-    private fun packedBytes(path: String): ByteArray? =
-        assetsResolver.takeIf { it.initialized }?.find(path)?.let(assetsResolver::read)
-
-    private fun packedModelSettings(path: String): ModelImportSettings =
-        packedBytes(PackedImportSettings.sidecarPath(path))
-            ?.let { AssetMeta.decode(it.toString(Charsets.UTF_8)) }
-            ?.let { ModelImportSettings.from(it.settings) } ?: ModelImportSettings()
-
-    fun resolveTexture(path: String): Texture? {
-        textures[path]?.let { return it }
-        if (referenceOnly) {
-            val packed = assetsResolver.takeIf { it.initialized }
-                ?.let { pack -> (listOf(path) + TextureCooker.cookedPaths(path)).any { pack.find(it) != null } } == true
-            if (!packed) { reportMissing(path); return null }
-            return Texture(filePath = path).also { textures[path] = it }
-        }
-        val cooked = packedBlocks(path)
-            ?: if (assetsResolver.takeIf { it.initialized }?.find(path) == null) TextureCooker.cookedPaths(path).firstNotNullOfOrNull(::packedBytes) else null
-        val data = cooked?.let { NativeMemory.alloc(it.size).put(it).flip() } ?: assetsResolver.resolveData(path) ?: return null
-        val texture = textureLoader.loadFromBuffer(data).also { it.filePath = path }
-        textures[path] = texture
-        return texture
-    }
-
-    private fun packedBlocks(path: String): ByteArray? {
-        val formats = textureLoader.blockFormats()
-        if (formats.isEmpty() || !TextureCooker.isCookable(path)) return null
-        return packedBytes(TextureCooker.cookedPathFor(path, BlockFormat.ASTC_4X4 in formats))
-    }
-
-    /** The clip called [clip] of the packed file at [path], else its first one. */
-    fun resolveAnimation(path: String, clip: String = ""): Animation? = resolveAnimations(path)?.named(clip)
-
-    private fun resolveAnimations(path: String): List<Animation>? {
-        animations[path]?.let { return it }
-        val clips = resolveCooked(path)?.clips?.takeIf { it.isNotEmpty() } ?: readPackedAnimations(path)
-        return clips?.also { animations[path] = it }
-    }
-
-    private fun readPackedAnimations(path: String): List<Animation>? {
-        if (referenceOnly && assetsResolver.takeIf { it.initialized }?.find(path) == null) {
-            reportMissing(path)
-            return null
-        }
-        return assetsResolver.resolveData(path)?.let { animationLoader.loadAnimations(it, path) }
-    }
-
     /** A file that cannot be read gives the default image under the [requested] reference. */
     fun getTexture(requested: String): Texture {
         val path = paths.localPath(requested)
@@ -553,7 +488,7 @@ class AssetsManager(
     fun getShaderVariant(path: String, features: Collection<ShaderFeature>): Shader =
         shaders.get(path, features.mapTo(sortedSetOf()) { it.name })
 
-    /** Call once per frame on the GL thread; file checks run at most every 500 ms. An exported game does not watch. */
+    /** Call once per frame on the GL thread; a worker checks the files. An exported game does not watch. */
     fun pollShaderChanges() {
         if (exported) return
         if (watchedShaderVersion != shaders.dependencyVersion || watchedFailedVersion != failedVersion) {
@@ -563,7 +498,7 @@ class AssetsManager(
             watchedShaderVersion = shaders.dependencyVersion
             watchedFailedVersion = failedVersion
         }
-        shaderReloader.poll()
+        shaderReloader.poll(::onWorker)
     }
 
     /** A broken engine shader override falls back to the engine's version; a missing or broken project shader throws. */

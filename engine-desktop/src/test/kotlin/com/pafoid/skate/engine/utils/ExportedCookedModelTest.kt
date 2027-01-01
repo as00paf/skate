@@ -16,7 +16,6 @@ import com.pafoid.skate.engine.render.VAOLoader
 import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.rhi.RhiDevice
-import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -94,18 +93,13 @@ class ExportedCookedModelTest {
     }
 
     @Test
-    fun ExportedGame_ResolvesPackedModelsAndClipsFromTheCookedEntries() {
+    fun ExportedGame_LoadsEachClipOfAPackedFileByItsName() {
         val exported = export()
         val assets = AssetsManager(Serializer(gamePaths(exported)), mockk<LoggerService>(relaxed = true))
         assets.assetsResolver.initialize(exported.atlas, exported.bin, exported.header)
 
-        val table = assets.resolveModel("Assets/Models/table/table.gltf").orFail()
-        assertEquals(GltfFixture.TEXTURE_SIZE, table.mesh.single().material.baseColorTexture?.width, "texture read from the pack")
-        assertEquals("table_part", table.mesh.single().name)
-        assertTrue(assets.resolveModel("Assets/Models/tree.glb").orFail().mesh.isNotEmpty())
-        assertTrue(assets.resolveAnimation("Assets/Animations/cooked_hop.fbx").orFail().channels.isNotEmpty())
         listOf("Crouch_Fwd_Loop", "Crouch_Idle_Loop").forEach { name ->
-            assertEquals(name, assets.resolveAnimation("Assets/Animations/two_clips.glb", name)?.name)
+            assertEquals(name, assets.loadAnimationSync("Assets/Animations/two_clips.glb", name).name)
         }
     }
 }

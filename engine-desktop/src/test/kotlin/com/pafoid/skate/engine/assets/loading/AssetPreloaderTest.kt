@@ -159,4 +159,19 @@ class AssetPreloaderTest {
         assertFalse(preload.isReady)
         assertTrue(codec.ops("decodeTexture").size < 30)
     }
+
+    @Test
+    fun APrefabEditedAfterItsFirstSpawn_SpawnsAsEdited() {
+        val rider = prefab("rider")
+        spawn(rider)
+        prefab("skier")
+        val edited = GameObject("Edited rider").addComponent(RenderComponent(`3dModel`("Assets/skier.obj")))
+        PrefabStore(serializer).save(PrefabService(serializer).createAsset("rider", edited), File(project, rider))
+
+        val spawned = spawn(rider)
+
+        assertEquals("Edited rider", spawned?.name)
+        val model = spawned?.getComponent<RenderComponent>()?.model
+        assertEquals(File(project, "Assets/skier.obj").absolutePath, model?.path)
+    }
 }
