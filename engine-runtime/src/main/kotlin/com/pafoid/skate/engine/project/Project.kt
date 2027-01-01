@@ -39,7 +39,8 @@ data class Project(
     /** See `resolveSeed`. */
     var randomSeed: Long = DEFAULT_RANDOM_SEED,
     var graphicsQuality: GraphicsQuality = GraphicsQuality.HIGH,
-    var msaaSamples: Int = 4,
+    /** 0, 2, 4 or 8. Null follows the graphics quality. */
+    var msaaSamples: Int? = null,
     var textureQuality: TextureQuality = TextureQuality.HIGH,
     var shadowQuality: ShadowQuality = ShadowQuality.MEDIUM,
     /** Above 1 coarsens sooner, below 1 keeps detail further. Null follows the graphics quality. */

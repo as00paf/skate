@@ -1,8 +1,8 @@
 package com.pafoid.skate.engine.render.rhi.vulkan
 
 import com.pafoid.skate.engine.render.EngineStats
-import com.pafoid.skate.engine.render.rhi.BlitMask
 import com.pafoid.skate.engine.render.rhi.BlendState
+import com.pafoid.skate.engine.render.rhi.BlitMask
 import com.pafoid.skate.engine.render.rhi.ClearValues
 import com.pafoid.skate.engine.render.rhi.Filter
 import com.pafoid.skate.engine.render.rhi.IntRect
@@ -304,20 +304,12 @@ internal class VkCommandList(
             swapchain().transition(cmd, image, frames.backbufferLayout, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL)
         }
         stackPush().use { s ->
-            val region = VkImageBlit.calloc(1, s)
-            region[0].srcSubresource { it.aspectMask(VK_IMAGE_ASPECT_COLOR_BIT).mipLevel(0).baseArrayLayer(0).layerCount(1) }
-            val o = VkOrientation.blitOffsets(
-                c[0], c[1], c[2], c[3], src.height, srcTopFirst = false,
-                c[4], c[5], c[6], c[7], dstHeight, dstTopFirst = to == null,
+            val region = blitRegion(s, src.height, dstHeight, dstTopFirst = to == null)
+            vkCmdBlitImage(
+                cmd, from.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                to?.image ?: swapchain().images[image], VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                region, VkTranslate.filter(filter),
             )
-            region[0].srcOffsets(0).set(o[0], o[1], 0)
-            region[0].srcOffsets(1).set(o[2], o[3], 1)
-            region[0].dstSubresource { it.aspectMask(VK_IMAGE_ASPECT_COLOR_BIT).mipLevel(0).baseArrayLayer(0).layerCount(1) }
-            region[0].dstOffsets(0).set(o[4], o[5], 0)
-            region[0].dstOffsets(1).set(o[6], o[7], 1)
-            val dstImage = to?.image ?: swapchain().images[image]
-            vkCmdBlitImage(cmd, from.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, dstImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                region, if (filter == Filter.LINEAR) VK_FILTER_LINEAR else VK_FILTER_NEAREST)
         }
         from.transition(cmd, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, from.sampledLayout, 0, 1)
         if (to != null) to.transition(cmd, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, to.sampledLayout, 0, 1)
@@ -327,10 +319,28 @@ internal class VkCommandList(
         }
     }
 
+    private fun blitRegion(s: MemoryStack, srcHeight: Int, dstHeight: Int, dstTopFirst: Boolean): VkImageBlit.Buffer {
+        val c = blitClip
+        val region = VkImageBlit.calloc(1, s)
+        region[0].srcSubresource { it.aspectMask(VK_IMAGE_ASPECT_COLOR_BIT).mipLevel(0).baseArrayLayer(0).layerCount(1) }
+        val o = VkOrientation.blitOffsets(
+            c[0], c[1], c[2], c[3], srcHeight, srcTopFirst = false,
+            c[4], c[5], c[6], c[7], dstHeight, dstTopFirst,
+        )
+        region[0].srcOffsets(0).set(o[0], o[1], 0)
+        region[0].srcOffsets(1).set(o[2], o[3], 1)
+        region[0].dstSubresource { it.aspectMask(VK_IMAGE_ASPECT_COLOR_BIT).mipLevel(0).baseArrayLayer(0).layerCount(1) }
+        region[0].dstOffsets(0).set(o[4], o[5], 0)
+        region[0].dstOffsets(1).set(o[6], o[7], 1)
+        return region
+    }
+
     private fun resolve(
         src: RhiRenderTarget, dst: RhiRenderTarget?, srcRect: IntRect?, dstRect: IntRect?, mask: BlitMask,
     ) {
-        require(dst != null && srcRect == null && dstRect == null) { "A multisampled target resolves whole into a target" }
+        require(dst != null && srcRect == null && dstRect == null) {
+            "A multisampled target resolves whole into another target"
+        }
         val cmd = frames.commandBuffer()
         this.cmd = cmd
         device.resolver.resolve(cmd, src as VkRhiRenderTarget, dst as VkRhiRenderTarget, mask)

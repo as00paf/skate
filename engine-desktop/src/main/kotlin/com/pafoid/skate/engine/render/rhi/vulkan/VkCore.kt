@@ -87,7 +87,11 @@ internal class VkCore private constructor(
 
     /** Mask of the sample counts a render target can have; 1 alone on a device that resolves no depth. */
     val attachmentSamples: Int =
-        if (device.capabilities.VK_KHR_depth_stencil_resolve) attachmentSampleCounts(physical) else VK_SAMPLE_COUNT_1_BIT
+        if (device.capabilities.VK_KHR_depth_stencil_resolve) {
+            attachmentSampleCounts(physical)
+        } else {
+            VK_SAMPLE_COUNT_1_BIT
+        }
 
     /** Set by the first call that reports it; a lost device finishes nothing more, but can still be closed. */
     var deviceLost = false
@@ -245,7 +249,9 @@ internal class VkCore private constructor(
                 val clipControl = VkPhysicalDeviceDepthClipControlFeaturesEXT.calloc(s).`sType$Default`()
                 deviceInfo.pNext(clipControl.depthClipControl(true))
             }
-            if (DEPTH_RESOLVE_EXTENSIONS.all { hasExtension(physical, it) }) deviceExtensions += DEPTH_RESOLVE_EXTENSIONS
+            if (DEPTH_RESOLVE_EXTENSIONS.all { hasExtension(physical, it) }) {
+                deviceExtensions += DEPTH_RESOLVE_EXTENSIONS
+            }
             if (deviceExtensions.isNotEmpty()) {
                 val names = s.mallocPointer(deviceExtensions.size)
                 deviceExtensions.forEach { names.put(s.UTF8(it)) }

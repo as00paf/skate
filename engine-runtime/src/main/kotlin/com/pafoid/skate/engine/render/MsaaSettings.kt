@@ -7,7 +7,7 @@ object MsaaSettings {
 
     @Volatile
     var samples: Int = System.getProperty(SAMPLES_PROPERTY)?.toIntOrNull()?.coerceIn(0, 8)
-        ?: 4
+        ?: 2
 
     /** Returns the new sample count. */
     fun cycle(): Int {

@@ -69,6 +69,34 @@ class GraphicsSettingsApplyTest {
         assertEquals(expected, project.graphicsSettings(player), "an unknown name keeps the project's")
     }
 
+    private fun samples(project: Project, player: GameSettings? = null): Int {
+        (if (player == null) project.graphicsSettings() else project.graphicsSettings(player)).applyToEngine()
+        return MsaaSettings.samples
+    }
+
+    @Test
+    fun `MSAA follows the quality until the project or the player sets a number`() {
+        val project = Project(name = "P", projectPath = "P", defaultScene = "", scenesPath = emptyList())
+        assertEquals(2, samples(project), "a new project")
+        val levels = GraphicsQuality.entries.associateWith { samples(project.copy(graphicsQuality = it)) }
+        val expected = mapOf(
+            GraphicsQuality.LOW to 0,
+            GraphicsQuality.MEDIUM to 0,
+            GraphicsQuality.HIGH to 2,
+            GraphicsQuality.ULTRA to 4,
+        )
+        assertEquals(expected, levels)
+        val chosen = GraphicsQuality.entries.associateWith { samples(project, GameSettings(graphicsQuality = it.name)) }
+        assertEquals(expected, chosen, "the player's quality")
+
+        val own = project.copy(msaaSamples = 8)
+        assertEquals(8, samples(own))
+        assertEquals(8, samples(own, GameSettings(graphicsQuality = "LOW")), "the project's number stays")
+        assertEquals(0, samples(project.copy(graphicsQuality = GraphicsQuality.ULTRA, msaaSamples = 0)))
+        assertEquals(4, samples(project, GameSettings(graphicsQuality = "LOW", msaaSamples = 4)))
+        assertEquals(2, samples(own, GameSettings(msaaSamples = 2)), "the player's number wins")
+    }
+
     @Test
     fun `LOD overrides are clamped, and an empty one follows the quality`() {
         try {

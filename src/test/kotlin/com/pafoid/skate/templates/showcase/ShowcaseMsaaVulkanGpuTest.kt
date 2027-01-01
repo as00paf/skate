@@ -1,4 +1,4 @@
-package com.pafoid.skate.engine.render.rhi.vulkan
+package com.pafoid.skate.templates.showcase
 
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.getComponent
@@ -8,8 +8,13 @@ import com.pafoid.skate.engine.render.clouds.CloudTier
 import com.pafoid.skate.engine.render.renderer.passes.CloudCompositePass
 import com.pafoid.skate.engine.render.renderer.passes.CloudMarchPass
 import com.pafoid.skate.engine.render.rhi.opengl.OpenGlDevice
+import com.pafoid.skate.engine.render.rhi.vulkan.BackendParityHarness
 import com.pafoid.skate.engine.render.rhi.vulkan.BackendParityHarness.Companion.SHOWCASE
-import com.pafoid.skate.templates.showcase.FeatureShowcase
+import com.pafoid.skate.engine.render.rhi.vulkan.ParityView
+import com.pafoid.skate.engine.render.rhi.vulkan.ShowcaseParityViews
+import com.pafoid.skate.engine.render.rhi.vulkan.VulkanDevice
+import com.pafoid.skate.engine.render.rhi.vulkan.focus
+import com.pafoid.skate.engine.render.rhi.vulkan.settleTerrain
 import com.pafoid.skate.testing.GpuTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -17,7 +22,7 @@ import org.junit.jupiter.api.Test
 import java.io.File
 
 @GpuTest
-class VulkanMsaaParityGpuTest {
+class ShowcaseMsaaVulkanGpuTest {
     private val showcase = ShowcaseParityViews()
 
     private val scenes = showcase.views.filter { it.name in SCENES } +

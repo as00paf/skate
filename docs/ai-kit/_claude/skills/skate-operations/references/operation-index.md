@@ -133,7 +133,7 @@
 | `project.setLanguages` | edit | skate-project | Languages the exported game offers (supportedLanguages) and the one it starts in |
 | `project.setLod` | edit | skate-project | Terrain and water LOD overrides; a missing value follows the graphics quality |
 | `project.setMetadata` | edit | skate-project | Name, version and description of the project |
-| `project.setMsaaSamples` | edit | skate-project | Anti-aliasing samples of the 3D scene (2, 4 or 8; 0 and 1 are off) |
+| `project.setMsaaSamples` | edit | skate-project | Anti-aliasing samples of the 3D scene; without 'samples' they follow the graphics quality |
 | `project.setNetConfig` | edit | skate-project, skate-online | Multiplayer settings: tick rate, snapshots, interpolation, players, owner limits, net actions |
 | `project.setOnlineSettings` | edit | skate-project, skate-online | Skate online service: service URL, game id, leaderboards and the leaderboard backend; refused with its problems when not usable |
 | `project.setPauseMenuEntryShown` | edit | skate-project, skate-game-ui | Shows or hides a built-in pause menu row (game.settings.json) |

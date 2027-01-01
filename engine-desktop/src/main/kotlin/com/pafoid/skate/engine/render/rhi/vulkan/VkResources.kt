@@ -603,7 +603,11 @@ internal class VkRhiRenderTarget(private val factory: VkResourceFactory, desc: R
     override val width: Int get() = desc.width
     override val height: Int get() = desc.height
     val samples: Int =
-        if (desc.multisampled) VkTranslate.sampleCount(desc.msaaSamples, core.attachmentSamples) else VK_SAMPLE_COUNT_1_BIT
+        if (desc.multisampled) {
+            VkTranslate.sampleCount(desc.msaaSamples, core.attachmentSamples)
+        } else {
+            VK_SAMPLE_COUNT_1_BIT
+        }
 
     var colors: List<VkRhiTexture> = emptyList()
         private set
@@ -635,7 +639,8 @@ internal class VkRhiRenderTarget(private val factory: VkResourceFactory, desc: R
     override fun depthTexture(): RhiTexture? = depth.takeIf { !desc.multisampled }
 
     fun framebuffer(renderPass: Long, layer: Int): Long = framebuffers.getOrPut(renderPass to layer) {
-        createFramebuffer(renderPass, colors.map { it.layerView(layer) } + listOfNotNull(depth?.layerView(layer)))
+        val views = colors.map { it.layerView(layer) } + listOfNotNull(depth?.layerView(layer))
+        createFramebuffer(core, desc, renderPass, views)
     }
 
     /** This target's depth with [to], which its samples resolve into. */
@@ -644,18 +649,8 @@ internal class VkRhiRenderTarget(private val factory: VkResourceFactory, desc: R
         resolveFramebuffers -= stale.keys
         destroyFramebuffers(stale.values.toList())
         val from = checkNotNull(depth) { "no depth to resolve" }
-        createFramebuffer(renderPass, listOf(from.view, to.layerView(0))).also { resolveFramebuffers[to] = it }
-    }
-
-    private fun createFramebuffer(renderPass: Long, views: List<Long>): Long = stackPush().use { s ->
-        val attachments = s.mallocLong(views.size)
-        views.forEachIndexed { i, view -> attachments.put(i, view) }
-        val info = VkFramebufferCreateInfo.calloc(s).`sType$Default`()
-            .renderPass(renderPass).pAttachments(attachments)
-            .width(width).height(height).layers(1)
-        val p = s.mallocLong(1)
-        vk(vkCreateFramebuffer(core.device, info, null, p), "vkCreateFramebuffer")
-        p[0]
+        val views = listOf(from.view, to.layerView(0))
+        createFramebuffer(core, desc, renderPass, views).also { resolveFramebuffers[to] = it }
     }
 
     private fun destroyFramebuffers(handles: List<Long>) =
@@ -681,3 +676,15 @@ internal class VkRhiRenderTarget(private val factory: VkResourceFactory, desc: R
         release()
     }
 }
+
+private fun createFramebuffer(core: VkCore, target: RenderTargetDesc, renderPass: Long, views: List<Long>): Long =
+    stackPush().use { s ->
+        val attachments = s.mallocLong(views.size)
+        views.forEachIndexed { i, view -> attachments.put(i, view) }
+        val info = VkFramebufferCreateInfo.calloc(s).`sType$Default`()
+            .renderPass(renderPass).pAttachments(attachments)
+            .width(target.width).height(target.height).layers(1)
+        val p = s.mallocLong(1)
+        vk(vkCreateFramebuffer(core.device, info, null, p), "vkCreateFramebuffer")
+        p[0]
+    }
