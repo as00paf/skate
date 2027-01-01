@@ -30,6 +30,7 @@ import com.pafoid.skate.engine.gameplay.MotionMath
 import com.pafoid.skate.engine.gameplay.combat.isCorpse
 import com.pafoid.skate.engine.gameplay.traversal.AnimationClipSource
 import com.pafoid.skate.engine.gameplay.traversal.ClimbPlanner
+import com.pafoid.skate.engine.gameplay.traversal.JumpBack
 import com.pafoid.skate.engine.gameplay.traversal.LedgePlanner
 import com.pafoid.skate.engine.gameplay.traversal.PoleGrip
 import com.pafoid.skate.engine.gameplay.traversal.Probe
@@ -37,6 +38,7 @@ import com.pafoid.skate.engine.gameplay.traversal.Surroundings
 import com.pafoid.skate.engine.gameplay.traversal.TraversalBody
 import com.pafoid.skate.engine.gameplay.traversal.TraversalDebugDraw
 import com.pafoid.skate.engine.gameplay.traversal.TraversalEvent
+import com.pafoid.skate.engine.gameplay.traversal.TraversalGoal
 import com.pafoid.skate.engine.gameplay.traversal.TraversalGoals
 import com.pafoid.skate.engine.gameplay.traversal.TraversalInput
 import com.pafoid.skate.engine.gameplay.traversal.TraversalLook
@@ -44,6 +46,7 @@ import com.pafoid.skate.engine.gameplay.traversal.TraversalPose
 import com.pafoid.skate.engine.gameplay.traversal.TraversalState
 import com.pafoid.skate.engine.gameplay.traversal.TraversalStep
 import com.pafoid.skate.engine.gameplay.traversal.VaultPlanner
+import com.pafoid.skate.engine.gameplay.traversal.handHold
 import com.pafoid.skate.engine.gameplay.traversal.poleCycle
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
@@ -108,6 +111,7 @@ class TraversalSystem(
             if (c.clipSource == null) c.clipSource = animatorClips(go)
             sense(c, go, moved.feet, traversal, Probe(queries, mask, rigid))
             val held = c.state
+            val jump = c.jump
             val lean = abs(c.barHold?.angle ?: 0f)
             val swim = go.getComponent<SwimComponent>()?.takeIf { it.active }
             val event = when {
@@ -131,6 +135,7 @@ class TraversalSystem(
                     val falls = held in LETS_GO && !traversal.grounded
                     val onTop = held in ONTO_IT && !falls
                     goesOn(it, c.exit?.takeIf { onTop } ?: moved.velocity, falls)
+                    if (jump != null) fliesOn(it, moved.velocity, jump)
                     c.presses.handTo(it)
                 }
             }
@@ -139,7 +144,7 @@ class TraversalSystem(
     }
 
     private fun lookGoal(c: TraversalComponent, ik: IkSetup, feet: Vector3f, forward: Vector3f) {
-        if (c.headLook.enabled) {
+        if (c.headLook.enabled && c.state != TraversalState.JUMP_BACK) {
             ik.setGoal(TraversalGoals.LOOK, TraversalLook.target(feet, forward, c))
         } else {
             ik.clearGoal(TraversalGoals.LOOK)
@@ -150,7 +155,7 @@ class TraversalSystem(
         val clip = step.shownClip(c)
         val behind = dt + DEFAULT_FIXED_TIME_STEP
         characterAnimationOf(go).request(CharacterMotion(
-            c.poseName, animation = c.animationOf(c.poseName),
+            c.poseName, animation = step.shownName(c),
             animationTime = clip?.let { TraversalPose.clipTime(c, it) } ?: Float.NaN,
             bodyMoves = clip?.let { TraversalPose.bodyMoves(c, it, behind) } ?: RootAxes.NONE,
         ))
@@ -180,6 +185,17 @@ class TraversalSystem(
         locomotion.stateTime = 0f
     }
 
+    /** Out of a jump back he falls at his own speed, or lands from it, and runs on. */
+    private fun fliesOn(locomotion: LocomotionComponent, velocity: Vector3f, jump: JumpBack) {
+        locomotion.speed = MotionMath.flatLength(velocity)
+        locomotion.heading.set(jump.away)
+        locomotion.fallSpeed = jump.fall
+        locomotion.launched = false
+        if (locomotion.state == LocomotionState.AIR) return
+        locomotion.state = LocomotionState.AIR
+        locomotion.stateTime = 0f
+    }
+
     /** What is over the head and how wide the ground underfoot is, for the on-foot posture and balance. */
     private fun sense(c: TraversalComponent, go: GameObject, feet: Vector3f, traversal: TraversalInput, probe: Probe) {
         c.overhead = if (c.active) Float.NaN else Surroundings.overhead(feet, OVERHEAD_REACH, probe)
@@ -197,6 +213,10 @@ class TraversalSystem(
             val weight = VaultPlanner.handWeight(plan, c.time)
             ik.setGoal(TraversalGoals.LEFT_HAND, plan.leftHand, weight = weight)
             ik.setGoal(TraversalGoals.RIGHT_HAND, plan.rightHand, weight = weight)
+        }
+        if (c.state == TraversalState.JUMP_BACK) {
+            pushingHands(c, ik)
+            return
         }
         val hold = c.hold
         if (hold != null) {
@@ -226,6 +246,22 @@ class TraversalSystem(
             }
             goals.forEach { ik.setGoal(it.name, it.position, weight = it.weight) }
             c.grips = goals
+        }
+    }
+
+    /** The hands stay where they hold until the push takes them off; the feet and hips go as the clip has them. */
+    private fun pushingHands(c: TraversalComponent, ik: IkSetup) {
+        val ledge = c.hold?.let {
+            mapOf(
+                TraversalGoals.LEFT_HAND to TraversalGoal(TraversalGoals.LEFT_HAND, it.leftHand(c.ledgeTuning), 1f),
+                TraversalGoals.RIGHT_HAND to TraversalGoal(TraversalGoals.RIGHT_HAND, it.rightHand(c.ledgeTuning), 1f),
+            )
+        }
+        val held = ledge ?: c.grips.associateBy { it.name }
+        TraversalGoals.ALL.forEach { ik.clearGoal(it) }
+        for (hand in listOf(TraversalGoals.LEFT_HAND, TraversalGoals.RIGHT_HAND)) {
+            val weight = handHold(hand, c.time)
+            held[hand]?.takeIf { weight > 0f }?.let { ik.setGoal(hand, it.position, weight = it.weight * weight) }
         }
     }
 
@@ -321,6 +357,7 @@ class TraversalSystem(
         private val LETS_GO = setOf(
             TraversalState.DROP, TraversalState.POLE, TraversalState.BARS, TraversalState.SWING,
             TraversalState.WALL_CLIMB, TraversalState.LADDER, TraversalState.WALL_RUN_SIDE,
+            TraversalState.JUMP_BACK,
         )
 
         /** He stands on what he climbed, which may move: his speed on it is what counts. */

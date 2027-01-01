@@ -93,6 +93,10 @@ class TraversalMovingHoldTest {
             Vector3f(-1f, 2.4f, 0.5f), Vector3f(1f, 2.46f, 0.6f), ClimbKind.SWING, Vector3f(0f, 0f, 0.5f),
             setOf(TraversalState.SWING), { Keys(if (it >= 0) NORTH else Vector3f(), jump = it == 40) },
         ),
+        JUMP_BACK(
+            LEDGE_LOW, LEDGE_HIGH, null, Vector3f(0f, 0f, 0.6f), setOf(TraversalState.DROP, TraversalState.JUMP_BACK),
+            { Keys(if (it in 60..66) Vector3f(0f, 0f, -1f) else Vector3f(), jump = it == 66) },
+        ),
         VAULT(
             Vector3f(-3f, 0.02f, 3f), Vector3f(3f, 1f, 3.4f), null, Vector3f(),
             setOf(TraversalState.VAULT), { Keys(NORTH) },
@@ -175,7 +179,7 @@ class TraversalMovingHoldTest {
             repeat(motion.fps) { if (!traversal.active) approach(it) }
             val run = Run()
             var frame = 0
-            while (traversal.active && frame < 3 * motion.fps) {
+            while (holds && frame < 3 * motion.fps) {
                 run.states += traversal.state
                 run.seen += onObject(feet)
                 val turned = MotionMath.yawOfRotation(handle.getRotation(Quaternionf()))
@@ -185,12 +189,15 @@ class TraversalMovingHoldTest {
                 manager.update(motion.dt)
             }
             run.exit = when {
-                traversal.active || move == Move.VAULT -> Vector3f()
+                holds || move == Move.VAULT -> Vector3f()
                 turns && move != Move.CLIMB_UP -> exitSpeed()
                 else -> way(if (move == Move.CLIMB_UP) 0.5f else 0.2f)
             }
             return run
         }
+
+        private val holds: Boolean
+            get() = traversal.active && (traversal.jump == null || traversal.move != null)
 
         private fun approach(frame: Int) {
             press(move.keys(-1))

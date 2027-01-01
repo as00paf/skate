@@ -1,5 +1,6 @@
 package com.pafoid.skate.templates
 
+import com.pafoid.skate.engine.ecs.components.ClimbKind
 import com.pafoid.skate.engine.gameplay.CharacterActions
 import com.pafoid.skate.engine.gameplay.traversal.TraversalState
 import org.joml.Vector3f
@@ -124,6 +125,46 @@ object ParkourFlowCourses {
             tapOnce(jump, whenever = this.z < z + 2f)
         }
     }
+
+    private fun block(name: String, near: Float, far: Float, bottom: Float, top: Float, climb: ClimbKind? = null) =
+        ParkourTemplate.COURSE.first { it.name == ParkourTemplate.LADDER_PLATFORM }.copy(
+            name = name, min = Vector3f(-2f, bottom, far), max = Vector3f(2f, top, near), climb = climb,
+        )
+
+    private fun back(name: String, boxes: Boxes, drive: FlowPilot.() -> Unit) = FlowRun("back-$name", boxes, 420) {
+        val held = framesIn(TraversalState.HANG) + framesIn(TraversalState.WALL_CLIMB) + framesIn(TraversalState.LADDER)
+        if (held == 0) {
+            walk()
+            tapOnce(jump, whenever = z < -4.4f)
+        } else {
+            drive()
+        }
+    }
+
+    private fun FlowPilot.backOffLedge() {
+        val hung = framesIn(TraversalState.HANG)
+        hold(CharacterActions.MOVE_Y, if (hung > 30 && framesIn(TraversalState.CLIMB_UP) < 40) -1f else 0f)
+        tapOnce(jump, "off", framesIn(TraversalState.DROP) > 4)
+    }
+
+    private fun FlowPilot.backOffClimb() {
+        val gone = framesIn(TraversalState.JUMP_BACK) > 0
+        if (!gone) walk() else if (now.move == TraversalState.HANG || now.grounded) hold(CharacterActions.MOVE_Y, 0f)
+        tapOnce(jump, "off", framesIn(TraversalState.WALL_CLIMB) + framesIn(TraversalState.LADDER) > 90)
+    }
+
+    private val ledgeAhead = block("Ledge", -5f, -7f, 0f, 2.2f)
+    private val wallAhead = block("Wall", -5f, -7f, 0f, 6f, ClimbKind.WALL)
+    private val ladderAhead = block("Ladder", -5f, -5.1f, 0f, 6f, ClimbKind.LADDER)
+
+    val backs = listOf(
+        back("ledge-ledge", listOf(ledgeAhead, block("Behind", -0.5f, -3f, 2.1f, 2.4f))) { backOffLedge() },
+        back("ledge-deck", listOf(ledgeAhead, block("Deck", 3f, -2f, -0.2f, 0.01f))) { backOffLedge() },
+        back("wall-ledge", listOf(wallAhead, block("Behind", -0.5f, -3f, 2.9f, 3.2f))) { backOffClimb() },
+        back("wall-deck", listOf(wallAhead)) { backOffClimb() },
+        back("ladder-ledge", listOf(ladderAhead, block("Behind", -0.5f, -3f, 2.9f, 3.2f))) { backOffClimb() },
+        back("ladder-deck", listOf(ladderAhead)) { backOffClimb() },
+    )
 
     private fun held(name: String, from: Float, drive: FlowPilot.() -> Unit) = FlowRun(name, emptyList(), 200) {
         drive()

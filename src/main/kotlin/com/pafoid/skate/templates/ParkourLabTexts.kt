@@ -83,6 +83,9 @@ internal object ParkourLabTexts {
         "edge_break" to TemplateText("%s  Edge with a break of %s m", "%s  Rebord coupé sur %s m"),
         "edge_falls" to TemplateText("%s  Edge falling %s°", "%s  Rebord penché de %s°"),
         "edge_above" to TemplateText("%s  Second ledge %s m above", "%s  Second rebord %s m plus haut"),
+        "back_ledge" to TemplateText("%s  Back off a ledge, %s m", "%s  En arrière du rebord, %s m"),
+        "back_wall" to TemplateText("%s  Back off a wall, %s m", "%s  En arrière du mur, %s m"),
+        "back_ladder" to TemplateText("%s  Back off a ladder, %s m", "%s  En arrière de l'échelle, %s m"),
         "climb_wall" to TemplateText("%s  Climb a wall, %s m", "%s  Escalader un mur, %s m"),
         "climb_lean" to TemplateText("%s  Climb, leaning %s°", "%s  Escalader, incliné de %s°"),
         "climb_roof" to TemplateText("%s  Climb, roof %s m above", "%s  Escalader, toit %s m au-dessus"),
@@ -175,6 +178,10 @@ internal object ParkourLabTexts {
             "hangs under the second ledge",
             "reste accroché sous le second rebord",
         ),
+        "expect.back_catches" to TemplateText(
+            "jumps back, catches the ledge, climbs", "saute en arrière, attrape le rebord, grimpe",
+        ),
+        "expect.back_lands" to TemplateText("jumps back onto the deck", "saute en arrière sur la plateforme"),
         "expect.holds_lean" to TemplateText(
             "leans: climbs, never gets onto it", "incliné : grimpe sans arriver dessus",
         ),

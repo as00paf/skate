@@ -182,10 +182,14 @@ object LedgePlanner {
 
     class Grab(val hold: LedgeHold?, val path: MovePath?, val refusal: LedgeRefusal?)
 
-    /** Probes the edge both ways for its ends and checks the hanging body touches nothing but the ledge. */
+    /**
+     * Probes the edge both ways for its ends and checks the hanging body touches nothing but the ledge. He hangs with
+     * his feet over [floor], a height.
+     */
+    @Suppress("LongParameterList")
     fun grab(
         feet: Vector3f, reading: TraversalResult, tuning: LedgeTuning,
-        queries: ScenePhysicsQueries, layerMask: Int, exclude: IPhysicsBody3D? = null,
+        queries: ScenePhysicsQueries, layerMask: Int, exclude: IPhysicsBody3D? = null, floor: Float = feet.y,
     ): Grab {
         val normal = Vector3f(reading.wallNormal).setComponent(1, 0f)
         if (normal.lengthSquared() < 1e-8f) return Grab(null, null, LedgeRefusal.BLOCKED)
@@ -195,7 +199,7 @@ object LedgePlanner {
         val edge = Vector3f(reading.edge)
         val toRight = edgeLength(edge, normal, right, queries, layerMask, exclude)
         val toLeft = edgeLength(edge, normal, Vector3f(right).negate(), queries, layerMask, exclude)
-        val height = edge.y - feet.y
+        val height = edge.y - floor
         val drop = minOf(tuning.hangDrop, height - tuning.minFootClearance).coerceAtLeast(0f)
         val hold = LedgeHold(edge, normal, right, -toLeft, toRight, drop, reading.gameObject)
         val range = hold.offsetRange(tuning)

@@ -22,6 +22,7 @@ import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.gameplay.CharacterActions
+import com.pafoid.skate.engine.gameplay.MotionMath
 import com.pafoid.skate.engine.gameplay.traversal.TraversalState
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.ScriptedActions
@@ -51,6 +52,7 @@ class FlowFrame(val index: Int, scene: Scene) {
     val clipTime = animator.currentTime
     val fade = animator.blendTime
     val grounded = runner.requireComponent<GroundStateComponent>().ground.grounded
+    val facing = MotionMath.yawOfRotation(world.getNormalizedRotation(Quaternionf()))
     val feet: Vector3f = world.getTranslation(Vector3f())
     val eye = Vector3f(camera.translation)
     val view = Vector3f(camera.rotation)

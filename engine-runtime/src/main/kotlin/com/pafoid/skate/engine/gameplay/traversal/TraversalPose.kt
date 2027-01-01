@@ -52,6 +52,7 @@ object TraversalPose {
         TraversalState.STEP_UP, TraversalState.WALL_RUN, TraversalState.WALL_CLIMB,
         -> PATH
         TraversalState.LADDER -> CLIMB
+        TraversalState.JUMP_BACK -> ALL
         TraversalState.SHIMMY -> SIDE
         else -> RootAxes.NONE
     }
@@ -65,6 +66,7 @@ object TraversalPose {
         if (clip.duration <= 0f) return Float.NaN
         return when (c.state) {
             TraversalState.STEP_UP, TraversalState.WALL_RUN, TraversalState.DROP -> held(c.time, clip)
+            TraversalState.JUMP_BACK -> jumpBackTime(c, clip)
             TraversalState.VAULT -> vaultTime(c, clip)
             TraversalState.GRAB, TraversalState.CLIMB_UP -> pathTime(c, clip)
             TraversalState.WALL_CLIMB, TraversalState.LADDER, TraversalState.POLE, TraversalState.BARS,
@@ -92,6 +94,12 @@ object TraversalPose {
 
     private val LOOPS =
         setOf(TraversalState.WALL_CLIMB, TraversalState.LADDER, TraversalState.POLE, TraversalState.SHIMMY)
+}
+
+/** A clip without the mark only stands in: it shows his hands let go as he is off the wall. */
+private fun jumpBackTime(c: TraversalComponent, clip: MoveClip): Float {
+    val letsGo = clip.window(MoveClips.LAND)?.start?.takeIf { clip.mark(MoveClips.OFF) == null }
+    return held(c.time + if (letsGo == null) 0f else letsGo - MoveClips.JUMP_BACK_OFF, clip)
 }
 
 private const val END_MARGIN = 1e-3f

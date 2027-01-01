@@ -52,7 +52,7 @@ internal object ParkourLabEdges {
             ),
             hanging(-1f, 1f), listOf(CLIMB),
         ),
-    )
+    ) + ParkourLabBacks.backs
 
     fun hanging(left: Float, right: Float) = labBox(-0.8f, 0.05f, 0.05f, 0.9f, LabLimit.PLAIN, left, right)
 

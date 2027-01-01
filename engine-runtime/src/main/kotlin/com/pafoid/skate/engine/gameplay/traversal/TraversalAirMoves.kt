@@ -22,9 +22,9 @@ internal fun TraversalStep.caughtInAir(
     val bar = if (c.climb) OverheadPlanner.find(feet, input.forward, input.speed, c.overheadTuning, probe) else null
     val run = if (c.wallRun) SideWallRunPlanner.find(feet, input.forward, input.speed, c.sideWallRun, probe) else null
     return when {
-        pole?.kind == ClimbKind.POLE -> startClimb(c, body, pole, input)
-        bar != null -> startOverhead(c, body, bar)
-        run != null -> startSideRun(c, body, run)
+        pole?.kind == ClimbKind.POLE && !c.justLeft(pole.obstacle) -> startClimb(c, body, pole, input)
+        bar != null && !c.justLeft(bar.obstacle) -> startOverhead(c, body, bar)
+        run != null && !c.justLeft(run.obstacle, run.face, run.normal) -> startSideRun(c, body, run)
         else -> null
     }
 }

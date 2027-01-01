@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.gameplay.traversal
 
+import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Range
 import com.pafoid.skate.engine.gameplay.MotionMath
 import com.pafoid.skate.engine.physics3d.ColliderShape
@@ -35,6 +36,12 @@ class SideRun(val normal: Vector3f, val along: Vector3f, var speed: Float, val t
     val body = Vector3f(0.25f, 0.85f, 0.25f)
     var time = 0f
 
+    var obstacle: GameObject? = null
+        internal set
+
+    /** Where the wall was met, hip high. */
+    val face = Vector3f()
+
     /** The wall is on the character's left. */
     val leftSide: Boolean get() = Vector3f(along).cross(UP).dot(normal) > 0f
     val yaw: Float get() = MotionMath.yawOfDirection(along)
@@ -58,10 +65,15 @@ object SideWallRunPlanner {
         if (!t.enabled || speed < t.minSpeed || dir.lengthSquared() < 1e-8f) return null
         dir.normalize()
         val right = LedgePlanner.rightOf(dir)
-        val normal = SIDES.asSequence().mapNotNull { wallAt(feet, Vector3f(right).mul(it), t.reach, probe) }
-            .map { Vector3f(it.normal).setComponent(1, 0f).normalize() }
-            .firstOrNull { abs(it.dot(dir)) <= MAX_FACING }
-        return normal?.let { SideRun(it, Vector3f(dir).fma(-dir.dot(it), it).normalize(), speed, t) }
+        return SIDES.asSequence().mapNotNull { wallAt(feet, Vector3f(right).mul(it), t.reach, probe) }
+            .map { it to Vector3f(it.normal).setComponent(1, 0f).normalize() }
+            .firstOrNull { (_, normal) -> abs(normal.dot(dir)) <= MAX_FACING }
+            ?.let { (wall, normal) ->
+                SideRun(normal, Vector3f(dir).fma(-dir.dot(normal), normal).normalize(), speed, t).also {
+                    it.obstacle = wall.gameObject
+                    it.face.set(wall.point)
+                }
+            }
     }
 
     /**

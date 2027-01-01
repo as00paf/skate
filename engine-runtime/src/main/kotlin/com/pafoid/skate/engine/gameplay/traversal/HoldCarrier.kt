@@ -94,6 +94,10 @@ class HoldCarrier {
 internal val TraversalComponent.obstacle: GameObject?
     get() = plan?.obstacle ?: hold?.obstacle ?: climbHold?.obstacle ?: barHold?.obstacle ?: move?.obstacle
 
+/** Radians: how the current move faces, 0 = +Z. */
+internal val TraversalComponent.facing: Float?
+    get() = plan?.facing ?: hold?.yaw ?: climbHold?.yaw ?: barHold?.yaw ?: sideRun?.yaw ?: move?.yaw
+
 /** The move goes where the object went that it is played on, and [body] faces it as before. */
 internal fun TraversalComponent.follow(body: TraversalBody, dt: Float) {
     if (!active) return
@@ -117,7 +121,7 @@ internal fun TraversalComponent.follow(body: TraversalBody, dt: Float) {
         grip.bend?.let(carrier::carry)
     }
     placedFeet = carrier.carry(Vector3f(feet))
-    (plan?.facing ?: hold?.yaw ?: climbHold?.yaw ?: barHold?.yaw ?: move?.yaw)?.let(body::face)
+    facing?.let(body::face)
 }
 
 private fun HoldCarrier.carry(points: List<WarpPoint>, hips: List<WarpPoint>?) {
