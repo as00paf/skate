@@ -1764,7 +1764,7 @@ Moves each object straight down (or up, when sunk in) until its bottom rests on 
 
 #### `scene.duplicateAsTest` (file)
 
-Saves an open scene and copies its file as <name>_Test, listed in the project and flagged as a test scene (exports leave it out); returns the copy's file
+Saves an open scene and copies its file as <name>_Test, listed in the project and flagged as a test scene (exports leave it out), and opens the copy: later calls edit it under the returned scene name
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
