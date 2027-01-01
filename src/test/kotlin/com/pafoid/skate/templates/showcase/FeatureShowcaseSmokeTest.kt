@@ -789,9 +789,10 @@ open class FeatureShowcaseSmokeTest {
     @Order(13)
     fun Showcase_Animation_EachTraversalStatePlaysItsOwnClip() {
         val states = MixamoParkourClips.SPECS.filter { it.state != null }
+        val jumpBack = TraversalState.JUMP_BACK.name
         val ladderClipWithIk = setOf(TraversalState.POLE.name, TraversalComponent.POLE_SLIDE)
         val ownClip = TraversalComponent.DEFAULT_ANIMATIONS.keys - ladderClipWithIk
-        assertEquals(ownClip, states.map { it.state }.toSet(), "every state but the pole's has its own clip")
+        assertEquals(ownClip, states.map { it.state }.toSet() + jumpBack, "every state but the pole's has its own clip")
         val walker = obj(FeatureShowcase.WALKER)
         val requests = walker.requireComponent<TraversalComponent>().animations
         val clips = walker.requireComponent<Animator>().animations.map { it.path.replace('\\', '/') }
@@ -800,14 +801,13 @@ open class FeatureShowcaseSmokeTest {
             val found = clips.find { File(it).nameWithoutExtension.contains(request, ignoreCase = true) }
             assertTrue(found != null && found.endsWith(file), "the Walker plays $file for $state: $found")
         }
-        for (spec in states) {
-            if (spec.state in FeatureShowcase.PARKOUR_STATE_ROW) {
-                val animator = obj(FeatureShowcase.PARKOUR_STATE_PREFIX + spec.state).requireComponent<Animator>()
-                val path = animator.currentAnimation.orFail().path.replace('\\', '/')
-                assertTrue(path.endsWith("Parkour/Mixamo/${spec.file}"), "${spec.state}: $path")
-            }
-            assertWalkerPlays(spec.file, spec.state.orFail())
+        for ((state, clip) in FeatureShowcase.PARKOUR_STATE_CLIPS) {
+            val animator = obj(FeatureShowcase.PARKOUR_STATE_PREFIX + state).requireComponent<Animator>()
+            val path = animator.currentAnimation.orFail().path.replace('\\', '/')
+            assertTrue(path.endsWith(clip.substringAfter(':')), "$state: $path")
         }
+        states.forEach { assertWalkerPlays(it.file, it.state.orFail()) }
+        assertWalkerPlays(File(MixamoParkourClips.JUMP_BACK).name, jumpBack)
         val ladder = states.single { it.state == TraversalState.LADDER.name }
         ladderClipWithIk.forEach { assertWalkerPlays(ladder.file, it) }
     }
