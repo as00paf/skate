@@ -1,5 +1,7 @@
 package com.pafoid.skate.engine.ecs.systems
 
+import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.components.CapsuleCollider3D
 import com.pafoid.skate.engine.ecs.components.CharacterBody3D
 import com.pafoid.skate.engine.ecs.components.GroundStateComponent
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
@@ -28,13 +30,17 @@ class GroundProbeSystem(private val queries: GroundQueries) : System() {
             val state = go.getComponent<GroundStateComponent>() ?: return@forEach
             val body = CharacterBodies.of(go) ?: return@forEach
             val rider = go.getComponent<MountRiderComponent>()?.takeIf { it.enabled && it.mounted }
-            val feet = probe(state, body, rider, fixedDt)
+            val feet = probe(go, state, body, rider, fixedDt)
             if (rider == null && state.stepUp) steps.track(go, state, body, feet) else state.climb.cancel()
             (body as? CharacterBody3D)?.rawCharacter?.guided = state.climb.active
         }
     }
 
+    private fun roundEnd(go: GameObject, otherwise: Float): Float =
+        go.getComponent<CapsuleCollider3D>()?.radius ?: otherwise
+
     private fun probe(
+        go: GameObject,
         state: GroundStateComponent,
         body: IPhysicsBody3D,
         rider: MountRiderComponent?,
@@ -46,7 +52,9 @@ class GroundProbeSystem(private val queries: GroundQueries) : System() {
         val feet = CharacterBodies.feet(body, config.footOffset)
 
         state.wasGrounded = state.ground.standing
-        val mountGround = rider?.let { MountGroundProbe(queries, config, mask, body).probe(feet) }
+        val mountGround = rider?.let {
+            MountGroundProbe(queries, config, mask, body).probe(feet, it, roundEnd(go, config.sampleRadius))
+        }
         rider?.let { it.tilt.step(mountGround, it.surface.following, it.hoverHeight, dt) }
         val probedGround = mountGround?.info ?: detector.probe(feet)
         state.ground = if (body is CharacterBody3D && CharacterBodies.isNative(body)) {
@@ -65,7 +73,7 @@ class GroundProbeSystem(private val queries: GroundQueries) : System() {
             mask, body,
         )?.takeIf { it.normal.y > TAG_MIN_NORMAL_Y }?.gameObject
         state.groundTag = underfoot?.tag?.takeIf { it.isNotEmpty() }
-        state.groundSurface = underfoot?.takeIf { it.getComponent<TerrainComponent>() == null }
+        state.groundSurface = (underfoot ?: mountGround?.on)?.takeIf { it.getComponent<TerrainComponent>() == null }
             ?.let { SurfaceQueries.surfaceOfMesh(it).id }
 
         return feet

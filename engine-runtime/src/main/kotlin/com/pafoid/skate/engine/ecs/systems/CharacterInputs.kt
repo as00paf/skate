@@ -54,7 +54,7 @@ internal object CharacterInputs {
             crouch = input.crouchPressed,
             crouched = (body as? CharacterBody3D)?.isCrouched == true,
             grounded = (!mounted && ground.isSettling) || stands,
-            horizontalSpeed = if (mounted) rider.surface.speed(speed) else speed,
+            horizontalSpeed = if (mounted) rider.surface.speed(velocity) else speed,
             verticalSpeed = velocity.y,
             horizontalVelocity = Vector2f(velocity.x, velocity.z),
             gravity = gravity,
