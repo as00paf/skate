@@ -3,6 +3,7 @@ import com.jme3.bullet.PhysicsSpace
 import com.jme3.bullet.RayTestFlag
 import com.jme3.bullet.RotationOrder
 import com.jme3.bullet.collision.ManifoldPoints
+import com.jme3.bullet.collision.PersistentManifolds
 import com.jme3.bullet.collision.PhysicsCollisionListener
 import com.jme3.bullet.collision.PhysicsCollisionObject
 import com.jme3.bullet.collision.PhysicsRayTestResult
@@ -54,6 +55,7 @@ import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
 import com.pafoid.skate.engine.physics3d.ShapePart
 import com.pafoid.skate.engine.physics3d.ShapeWireframe
 import com.pafoid.skate.engine.physics3d.SolverIterations
+import com.pafoid.skate.engine.physics3d.SqueezeLimit
 import com.pafoid.skate.engine.physics3d.WorldPose
 import com.pafoid.skate.engine.physics3d.constraints.ConeTwistConstraint3D
 import com.pafoid.skate.engine.physics3d.constraints.FixedConstraint3D
@@ -593,6 +595,31 @@ class BulletPhysics3D(
         physicsSpace.add(body)
         contactBodies.add(body)
         return handle
+    }
+
+    override fun squeezing(capsule: IRigidBodyHandle): List<GameObject> {
+        val self = (capsule as? BulletRigidBodyHandle)?.body ?: return emptyList()
+        val manifolds = physicsSpace.listManifoldIds().toList()
+        val loose = manifolds.filter { PersistentManifolds.countPoints(it) > 0 }
+            .mapNotNull { acrossFrom(self, it) }
+            .filter { it.isDynamic && !isWalker(ownerOf(it)) }
+        return loose.flatMap { body ->
+            manifolds.mapNotNull { acrossFrom(body, it) }
+                .filter { it !== self && SqueezeLimit.passesPush(body.mass, self.mass, it.mass) }
+                .mapNotNull { other -> ownerOf(other)?.takeIf(::isWalker) }
+        }
+    }
+
+    /** The other body of a manifold, which two share while their bounds overlap; null when [body] is not in it. */
+    private fun acrossFrom(body: PhysicsRigidBody, manifoldId: Long): PhysicsRigidBody? {
+        val a = PersistentManifolds.getBodyAId(manifoldId)
+        val b = PersistentManifolds.getBodyBId(manifoldId)
+        val other = when (body.nativeId()) {
+            a -> b
+            b -> a
+            else -> return null
+        }
+        return PhysicsCollisionObject.findInstance(other) as? PhysicsRigidBody
     }
 
     override fun createStaticAnchor(location: JomlVector3f): IRigidBodyHandle {
