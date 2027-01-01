@@ -39,6 +39,8 @@ data class AudioComponent(
      * takes it over, where it is, when it plays the same clip. Nobody took it over: it fades out.
      */
     var keepAcrossScenes: Boolean = false,
+    /** Speed and pitch, times the Doppler shift; see [applyPitch]. */
+    var pitch: Float = 1f,
 ) : Component() {
 
     @Transient
@@ -134,9 +136,19 @@ data class AudioComponent(
         volume = vol.coerceIn(0f, 1f)
     }
 
+    /** Clamps to [MIN_PITCH]..[MAX_PITCH] and ignores NaN and infinity. */
+    fun applyPitch(value: Float) {
+        if (value.isFinite()) pitch = value.coerceIn(MIN_PITCH, MAX_PITCH)
+    }
+
     fun applyLooping(loop: Boolean) {
         this.loops = loop
     }
 
     override fun destroy() = Unit
+
+    companion object {
+        const val MIN_PITCH = 0.1f
+        const val MAX_PITCH = 4f
+    }
 }

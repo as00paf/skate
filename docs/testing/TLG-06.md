@@ -7,31 +7,31 @@ Branch: `agents/tooling`.
 
 1. `.\gradlew.bat test :tools:cli:test :tools:mcp:test --console=plain`
    Expected: `BUILD SUCCESSFUL`, no `FAILED` lines.
-2. `.\gradlew.bat :tools:cli:test --tests "com.pafoid.skate.cli.TetrisProjectBuilderTest" --console=plain`
+2. `.\gradlew.bat :tools:cli:test --tests "com.pafoid.skate.cli.FallingBlocksProjectBuilderTest" --console=plain`
    Expected: 6 tests pass (pool/script generated, spawn and fall, hard drop, game over + restart,
    game over requests the `GameOver` scene and plays `SfxOver`, locking updates HUD args, `SfxLock` and cell colours).
 
-## B. Generate the Tetris sample from a clean state
+## B. Generate the Falling Blocks sample from a clean state
 
-3. Pick an empty folder, e.g. `C:\temp\skate-tests` (delete any existing `C:\temp\skate-tests\Tetris`).
-4. Run `.\gradlew.bat :tools:cli:run --args="sample tetris --dir C:\temp\skate-tests" --console=plain`
+3. Pick an empty folder, e.g. `C:\temp\skate-tests` (delete any existing `C:\temp\skate-tests\FallingBlocks`).
+4. Run `.\gradlew.bat :tools:cli:run --args="sample falling-blocks --dir C:\temp\skate-tests" --console=plain`
    Expected: a message that the sample was created; no exception.
-5. Check the files exist in `C:\temp\skate-tests\Tetris`:
-   - `Tetris.skateproject`
+5. Check the files exist in `C:\temp\skate-tests\FallingBlocks`:
+   - `FallingBlocks.skateproject`
    - `Scenes\Game.scene` and `Scenes\GameOver.scene`
-   - `Assets\Scripts\tetris.kts` and `Assets\Scripts\gameover.kts`
-   - `Assets\strings.properties` (contains `tetris.score=Score  %s`; TLG-30 replaced `tetris.hud`)
+   - `Assets\Scripts\blocks.kts` and `Assets\Scripts\gameover.kts`
+   - `Assets\strings.properties` (contains `blocks.score=Score  %s`; TLG-30 replaced `blocks.hud`)
    - `Assets\SfxLock.wav`, `Assets\SfxClear.wav`, `Assets\SfxOver.wav`
-6. `.\gradlew.bat :tools:cli:run --args="validate C:\temp\skate-tests\Tetris" --console=plain`
+6. `.\gradlew.bat :tools:cli:run --args="validate C:\temp\skate-tests\FallingBlocks" --console=plain`
    Expected: validation succeeds, no errors.
-7. `.\gradlew.bat :tools:cli:run --args="run C:\temp\skate-tests\Tetris --scene Game --frames 600" --console=plain`
+7. `.\gradlew.bat :tools:cli:run --args="run C:\temp\skate-tests\FallingBlocks --scene Game --frames 600" --console=plain`
    Expected: stats line for scene `Game` (about 215 objects); no script error. (Headless run has no input or
    scene switching; it only proves the script loads.)
 
 ## C. Play it in the editor
 
 8. Launch the editor: `.\gradlew.bat run`. Expected: the editor window opens.
-9. Menu **File > Open Project** (or **Recent Projects**), choose `C:\temp\skate-tests\Tetris\Tetris.skateproject`.
+9. Menu **File > Open Project** (or **Recent Projects**), choose `C:\temp\skate-tests\FallingBlocks\FallingBlocks.skateproject`.
    Expected: the project loads; the scene list shows `Game` and `GameOver`.
 10. Open scene `Game` (double-click it in the scene tab/asset browser; or File > Open Scene). Expected: a 10-wide
     frame with walls and floor, plus the `Hud` canvas with `ScoreText` in the hierarchy.

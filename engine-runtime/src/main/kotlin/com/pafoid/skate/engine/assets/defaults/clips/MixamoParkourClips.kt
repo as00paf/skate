@@ -14,6 +14,13 @@ object MixamoParkourClips {
     /** Relative to the project, git-ignored. */
     const val BUILD_DIR = "build/mixamo/parkour"
 
+    /**
+     * Our own keys, not Mixamo's: `tools/scripts/parkour_clips.py` writes it. It starts in the hang, facing the
+     * wall, and its hips turn half round by themselves. Its marks are `push`, `off` (the last foot leaves the wall)
+     * and `ready`.
+     */
+    const val JUMP_BACK = "engine:Animations/Parkour/parkour_jump_back.skanim"
+
     /** The skater's controller lists these clips. */
     const val SKATE_DIR = "engine:Animations/Skate/"
 

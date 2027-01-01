@@ -28,7 +28,7 @@ Use a gamepad with the Xbox layout. Projects made before this change have no pan
    Play: the jump line reads `J   jump`. The game-over hint (*Press R to play again*) also follows `marble.restart`.
 6. Repeat step 1 (keyboard), step 2 (gamepad) and step 3 (hide, H) with a new project from each other template.
    Check that the goal and lines match:
-   - **Tetris**: *Fill rows to clear them; keep the stack below the top*. Lines: move (`Left Arrow / Right Arrow`,
+   - **Falling Blocks**: *Fill rows to clear them; keep the stack below the top*. Lines: move (`Left Arrow / Right Arrow`,
      pad `D-pad Left / D-pad Right`), rotate, rotate back, soft drop, hard drop, pause (`P`, pad `Back`), restart. The
      old controls text under the score is gone. The pause text reads *PAUSED (P to resume)*, and *(Back to resume)* on
      the gamepad.

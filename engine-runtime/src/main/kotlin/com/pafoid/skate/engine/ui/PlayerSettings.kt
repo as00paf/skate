@@ -1,7 +1,9 @@
 package com.pafoid.skate.engine.ui
 
+import com.pafoid.skate.engine.audio.BusId
+
 /**
- * The player's volume, frame rate, display mode and game options: the one place that reads, applies and saves them,
+ * The player's volumes, frame rate, display mode and game options: the one place that reads, applies and saves them,
  * shared by the pause menu and the scripts' `ctx.game`. Choices go to [store]; without one they last for the session.
  */
 class PlayerSettings(
@@ -10,9 +12,11 @@ class PlayerSettings(
     /** The volume being played; null where there is no audio (a headless run), which then reads the saved one. */
     private val volume: () -> Float? = { null },
     private val setVolume: (Float) -> Unit = {},
+    private val applyBusVolume: (BusId, Float) -> Unit = { _, _ -> },
 ) {
     private val sessionOptions = HashMap<String, String>()
     private var sessionVolume: Float? = null
+    private val sessionBusVolumes = HashMap<BusId, Float>()
 
     /** 0 to 1; a change is applied at once and saved. */
     var masterVolume: Float
@@ -24,9 +28,27 @@ class PlayerSettings(
             store()?.takeIf { it.settings.masterVolume != level }?.update { it.copy(masterVolume = level) }
         }
 
-    /** Leaves the volume alone while the player never chose one, so the game's own level stays. */
-    fun applySavedVolume() {
+    /**
+     * The player's volume of a [bus] under the master, 0 to 1, on top of the project's mix: 1, the mix as the project
+     * has it, until the player changes it.
+     */
+    fun busVolume(bus: BusId): Float =
+        ((store()?.settings?.busVolumes ?: sessionBusVolumes)[bus] ?: 1f).coerceIn(0f, 1f)
+
+    /** Applied at once and saved. */
+    fun setBusVolume(bus: BusId, value: Float) {
+        val level = value.coerceIn(0f, 1f)
+        applyBusVolume(bus, level)
+        sessionBusVolumes[bus] = level
+        store()?.takeIf { it.settings.busVolumes[bus] != level }?.update {
+            it.copy(busVolumes = it.busVolumes + (bus to level))
+        }
+    }
+
+    /** Leaves the master alone while the player never chose one, so the game's own level stays. */
+    fun applySavedVolumes() {
         store()?.settings?.masterVolume?.let { setVolume(it.coerceIn(0f, 1f)) }
+        for (bus in BusId.entries) if (bus != BusId.MASTER) applyBusVolume(bus, busVolume(bus))
     }
 
     /** The choices of [frameRate]. */

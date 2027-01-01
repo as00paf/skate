@@ -8,7 +8,7 @@ Each New Project template now writes the pause menu it needs into the new projec
 | Empty | Resume, Restart, Save / Load, Language, Frame rate, Quit, Volume |
 | Skate Game | Resume, Restart, Save / Load, Language, Frame rate, Control scheme, Input device, Control hints, Quit, Volume |
 | Feature Showcase | same as Skate Game |
-| Tetris | Resume, Restart, Language, Quit, Volume |
+| Falling Blocks | Resume, Restart, Language, Quit, Volume |
 | Marble Run | Resume, Restart, Language, Frame rate, Quit, Volume |
 | Big Island | Resume, Restart, Language, Frame rate, Quit |
 | Parkour | Resume, Restart, Language, Frame rate, Quit, Volume |
@@ -26,7 +26,7 @@ Projects created before this change keep their old `game.settings.json` and so s
 4. Stop. Project Settings > Game > Pause menu options: Frame rate is ticked, the three skate options are unticked.
 5. Repeat steps 1-2 with **Skate Game**: all rows show, including Save / Load and the three skate options.
 6. Repeat steps 1-2 with **Big Island**: no Save / Load and no volume slider.
-7. Repeat steps 1-2 with **Tetris**: no Save / Load and no Frame rate row.
+7. Repeat steps 1-2 with **Falling Blocks**: no Save / Load and no Frame rate row.
 8. Export the Marble Run project and start the exported game; Esc shows the same menu as in step 2.
 
 Headless check: `TemplatePauseMenuTest` creates each template's project files through `ProjectCreator.prepare` and

@@ -51,13 +51,16 @@ class MountFollowSystem : System() {
                 rotation.transform(clip.position, clipPosition).add(position)
                 rotation.mul(clip.rotation, clipRotation)
                 flick(mountRider.mountSpin, mountRider.mountFlickOffset, mountRider.mountFlickRotation)
-                if (byClip > 0f) {
-                    position.lerp(clipPosition, byClip)
-                    rotation.slerp(clipRotation, byClip)
-                }
+                if (byClip > 0f) towardClip(byClip)
             }
             mount.setWorldPose(position, rotation)
         }
+    }
+
+    private fun towardClip(share: Float) {
+        position.lerp(clipPosition, share)
+        if (share < 1f) MountPose.sameBoard(clipRotation, rotation, clipRotation)
+        rotation.slerp(clipRotation, share)
     }
 
     private fun lean(rider: MountRiderComponent, feet: Vector3f, yaw: Float) {

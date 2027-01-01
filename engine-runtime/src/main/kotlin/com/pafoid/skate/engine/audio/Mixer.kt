@@ -49,6 +49,12 @@ class AudioBus(val id: BusId, val parent: AudioBus? = null) {
         }
     var muted: Boolean = false
 
+    /** The player's own share of this bus, on top of the project's [volume]; [Mixer.applyConfig] leaves it alone. */
+    var playerVolume: Float = 1.0f
+        set(value) {
+            field = sanitize(value)
+        }
+
     /** Low-pass strength for this bus (1 = off, lower = duller). Applies to this bus and its children. */
     var lowPassGainHF: Float = 1f
         set(value) {
@@ -70,9 +76,9 @@ class AudioBus(val id: BusId, val parent: AudioBus? = null) {
     val effectiveLowPassGainHF: Float
         get() = chainLowPassGainHF * underwaterGainHF
 
-    /** volume x mute, multiplied through the parent chain. */
+    /** volume x player volume x mute, multiplied through the parent chain. */
     val effectiveGain: Float
-        get() = (if (muted) 0f else volume) * (parent?.effectiveGain ?: 1f)
+        get() = (if (muted) 0f else volume * playerVolume) * (parent?.effectiveGain ?: 1f)
 
     private fun sanitize(value: Float) = if (value.isNaN()) 0f else value.coerceIn(0f, 1f)
 }

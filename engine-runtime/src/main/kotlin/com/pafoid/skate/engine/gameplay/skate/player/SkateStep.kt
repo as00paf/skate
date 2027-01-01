@@ -48,13 +48,13 @@ class SkateStep {
             .add(0f, s.grind.dropOffImpulse * DROP_OFF_LIFT, 0f)
     }
 
-    /** A trick with a clip of its own plays it from the pop. One asked later keeps the ollie's. */
+    /** Without a clip for it, the board of a trick is turned by code. */
     private fun popLook(s: SkateStateComponent, motion: CharacterMotion): CharacterMotion {
         if (s.state != SkateState.AIR) return motion
-        val own = s.popTrick?.name?.takeIf { it in s.animations }
+        val own = s.trickClip?.takeIf { it in s.animations }
+        val look = own ?: TRICK.takeIf { s.trick != null && it in s.animations } ?: SkateState.AIR.name
         return motion.copy(
-            state = own ?: SkateState.AIR.name,
-            animation = s.animations[own ?: SkateState.AIR.name],
+            animation = s.animations[look],
             animationTime = if (own != null && s.popMarks.isNotEmpty()) s.popClipTime else Float.NaN,
         )
     }
@@ -126,8 +126,10 @@ class SkateStep {
         trickTime += dt
         val asked = requestedTrick ?: return@with
         if (asked != TrickType.OLLIE && (trick == null || trick == TrickType.OLLIE)) {
+            trickClip = TrickClip.askedInTheAir(asked, popClipTime.takeIf { trick != null }, animations)
+            if (trickClip != asked.name) popClipTime = 0f
             trick = asked
-            trickTime = 0f
+            trickTime = popClipTime
         }
     }
 
@@ -232,7 +234,7 @@ class SkateStep {
             onEnter(SkateState.AIR) { c ->
                 c.ollie = c.jumpPressed && (c.grounded || previous == SkateState.GRIND)
                 c.trick = if (c.ollie) c.requestedTrick ?: TrickType.OLLIE else null
-                c.popTrick = c.trick
+                c.trickClip = c.trick?.name
                 c.popMarks = emptyList()
                 c.popClipTime = 0f
                 c.trickTime = 0f
@@ -289,6 +291,8 @@ class SkateStep {
     }
 
     private companion object {
+        const val TRICK = "TRICK"
+
         /** Upward share of the impulse that drops off a grind. */
         const val DROP_OFF_LIFT = 0.7f
 

@@ -1,8 +1,8 @@
-# SMP-76: Tetris instructions during a game, and texts that fit
+# SMP-76: Falling Blocks instructions during a game, and texts that fit
 
 ## Steps
 
-Create a new project from the **Tetris** template (an older project keeps its old scenes and script), press **Play** and
+Create a new project from the **Falling Blocks** template (an older project keeps its old scenes and script), press **Play** and
 choose **PLAY**.
 
 1. Read the bottom right corner, then press **H** twice.
@@ -18,7 +18,7 @@ choose **PLAY**.
 
 ## Automated
 
-- `TetrisTemplateTest`: H hides and shows the panel in the game scene.
+- `FallingBlocksTemplateTest`: H hides and shows the panel in the game scene.
 
 ## Run by the agent (2026-12-29)
 

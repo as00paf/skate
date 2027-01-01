@@ -1,7 +1,7 @@
 # CLI-43: kit skill without a built-in pause menu, `.skate/` ignored, createUi result, hidden pause options
 
 ## New project stays clean after Play
-1. `skate create Demo --dir <dir> --template tetris` (or File > New Project in the editor).
+1. `skate create Demo --dir <dir> --template falling-blocks` (or File > New Project in the editor).
 2. `cd <dir>/Demo && git init && git add . && git commit -m init`.
 3. `skate op project.play . --seconds 3` (or Play in the editor).
 4. `git status`: clean. `.gitignore` lists `Builds/`, `Captures/` and `.skate/` (the play build is in `.skate/play/build`).

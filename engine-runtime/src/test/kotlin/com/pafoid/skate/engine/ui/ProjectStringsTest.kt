@@ -76,9 +76,9 @@ class ProjectStringsTest {
         val strings = gameStrings()
         ProjectStrings.load(strings, project("Marble", "strings.properties" to "marble.over=GAME OVER\n"))
 
-        ProjectStrings.load(strings, project("Tetris", "strings.properties" to "tetris.next=NEXT\n"))
+        ProjectStrings.load(strings, project("FallingBlocks", "strings.properties" to "blocks.next=NEXT\n"))
 
-        assertEquals("NEXT", strings.getString("tetris.next"))
+        assertEquals("NEXT", strings.getString("blocks.next"))
         assertFalse(strings.hasString("marble.over"))
     }
 
@@ -143,13 +143,16 @@ class ProjectStringsTest {
     @Test
     fun Export_ShipsTheProjectTablesAndTheGameReadsThem() {
         val projectDir = project(
-            "Tetris",
-            "strings.properties" to "tetris.next=NEXT\n",
-            "strings_fr.properties" to "tetris.next=SUIVANT\n",
+            "FallingBlocks",
+            "strings.properties" to "blocks.next=NEXT\n",
+            "strings_fr.properties" to "blocks.next=SUIVANT\n",
         )
-        val file = File(projectDir, "Tetris.skateproject").also { it.writeText("{}") }
+        val file = File(projectDir, "FallingBlocks.skateproject").also { it.writeText("{}") }
         val packer = AssetsPacker(mockk(relaxed = true), engineTables())
-        assertTrue(packer.pack(Project(name = "Tetris", projectPath = file.absolutePath, defaultScene = "", scenesPath = emptyList()), onlyReferenced = false))
+        val project = Project(
+            name = "FallingBlocks", projectPath = file.absolutePath, defaultScene = "", scenesPath = emptyList(),
+        )
+        assertTrue(packer.pack(project, onlyReferenced = false))
 
         val bin = File(projectDir, AssetsPacker.BUILDS_DIR + "/" + AssetsPacker.BIN_FILE).readBytes()
         val header = ByteBuffer.wrap(bin, 0, 4).int + 4
@@ -158,10 +161,10 @@ class ProjectStringsTest {
         val strings = StringManager(mockk(relaxed = true), logSource = "game")
         assertTrue(strings.addStrings(PackedStrings.source(resolver.readAll(PackedStrings::isTable))))
 
-        assertEquals("NEXT", strings.getString("tetris.next"))
+        assertEquals("NEXT", strings.getString("blocks.next"))
         assertEquals("Paused", strings.getString("pause.title"))
         strings.setLocale("fr")
-        assertEquals("SUIVANT", strings.getString("tetris.next"))
+        assertEquals("SUIVANT", strings.getString("blocks.next"))
     }
 
     @Test

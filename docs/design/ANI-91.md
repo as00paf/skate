@@ -1,11 +1,11 @@
 # ANI-91: skate animations worth looking at
 
 **Status: approved by the human on 2026-12-31**, with the changes in [his answers](#answers-from-the-human-2026-12-31). The
-tasks are filed: ANI-98 to ANI-104, INP-44 and GPL-160. A study with two sample clips, a push and a kickflip. The shipped
-skater is unchanged until ANI-99 and ANI-100.
+tasks are filed: ANI-98 to ANI-104, INP-44 and GPL-160. A study with two sample clips, a push and a kickflip. Both
+samples now ship, reworked, in ANI-99 and ANI-100.
 
 **Look first at the flick:** [ten frames close up](#the-shoe-and-the-board), then [kickflip.mp4](ANI-91/kickflip.mp4) (17 s) and [push.mp4](ANI-91/push.mp4) (20 s), filmed in the engine
-at normal and quarter speed. To play them yourself: [docs/testing/ANI-91.md](../testing/ANI-91.md).
+at normal and quarter speed. To play what came of them: [docs/testing/ANI-100.md](../testing/ANI-100.md).
 
 **In short:** today's clips move only the skater and code turns the board under him, so no foot ever causes anything. In
 the samples the board is part of the clip. That is what makes the flick visible, and every trick will work that way.

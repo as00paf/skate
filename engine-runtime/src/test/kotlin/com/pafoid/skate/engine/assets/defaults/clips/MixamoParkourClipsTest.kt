@@ -262,9 +262,10 @@ class MixamoParkourClipsTest {
     }
 
     private companion object {
-        val SKATE_CLIPS = listOf(
+        val FLIPS = listOf("kickflip", "heelflip", "shove_it", "fs_shove_it", "shove_it_360", "fs_shove_it_360")
+        val SKATE_CLIPS = (listOf(
             "ride", "carve_toe", "carve_heel", "push", "push_start", "push_mongo", "push_mongo_start", "brake_in",
-            "brake", "brake_out", "crouch",
-        ).map { "engine:Animations/Skate/skate_$it.skanim" }
+            "brake", "brake_out", "crouch", "ollie_pop", "land", "air",
+        ) + FLIPS + FLIPS.map { "late_$it" }).map { "engine:Animations/Skate/skate_$it.skanim" }
     }
 }

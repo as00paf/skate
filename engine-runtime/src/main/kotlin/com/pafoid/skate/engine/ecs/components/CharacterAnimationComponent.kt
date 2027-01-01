@@ -31,6 +31,10 @@ class CharacterAnimationComponent(
     @Transient
     var clip: String? = null
 
+    /** The [clip] of the last applied request. */
+    @Transient
+    var shownClip: String? = null
+
     /** The clip set changes even if the state name stays. */
     @Transient
     var remount: Boolean = false
@@ -101,6 +105,7 @@ class CharacterAnimationComponent(
         state = ""
         requestedState = ""
         clip = null
+        shownClip = null
         remount = false
         pending = false
         clipTime = Float.NaN

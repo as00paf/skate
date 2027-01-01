@@ -77,7 +77,6 @@ class EngineGame(
             error("the pack's default scene '${project.defaultScene}' did not load")
         }
         module?.startPlay(engine)
-        engine.audioEngine.applyConfig(project.gameplaySettings.audio.toConfig())
         engine.runtimePlaying = true
         engine.openGameSaves(project.name, files.saves(project.name))
         engine.replayVideo.store = files.videos(project.name)

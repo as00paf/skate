@@ -41,12 +41,14 @@ class CreateTemplatesTest {
     @Test
     fun CliArguments_CreateParsesTheTemplateAndSettings() {
         val command = CliArguments.parse(listOf(
-            "create", "Game", "--template", "tetris", "--physics", "jolt", "--graphics", "vulkan", "--fps", "60",
+            "create", "Game", "--template", "falling-blocks", "--physics", "jolt",
+            "--graphics", "vulkan", "--fps", "60",
             "--engine-defaults", "reference", "--ai-files", "--vcs", "--splash", "s.png",
         )) as CliCommand.Create
         assertEquals(
             NewProjectSettings(
-                template = "tetris", targetFps = 60, physicsBackend = PhysicsBackend.JOLT, graphicsBackend = GraphicsBackend.VULKAN,
+                template = "falling-blocks", targetFps = 60, physicsBackend = PhysicsBackend.JOLT,
+                graphicsBackend = GraphicsBackend.VULKAN,
                 includeAiFiles = true, splashImage = File("s.png"), copyEngineDefaults = false, versionControl = true,
             ),
             command.settings,
