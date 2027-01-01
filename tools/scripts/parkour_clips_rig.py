@@ -14,6 +14,7 @@ FULL = .998
 TWIST_SHARE, TWIST_MOST = .55, 75.
 SHOULDER_TURN, SHOULDER_MOST = .45, 28.
 GRAVITY = 9.81
+SOFT, LOOSE = .7, .05
 
 
 class Edge:
@@ -38,10 +39,18 @@ def hand_turn(side, inward, up):
     return np.stack([turned[:, 2] * m, turned[:, 1], np.cross(turned[:, 2] * m, turned[:, 1])], 1)
 
 
-def to_point(body, side, wrist, elbow, hand, hold, curl):
+def reached(far, longest, free):
+    """How far the hand gets on its way to a place `far` away. A `free` hand (1) slows down before the arm is straight, or
+    the elbow would snap when the place comes back into reach; one that holds on (0) goes all the way."""
+    soft = longest * SOFT
+    eased = far if far < soft else longest - (longest - soft) * np.exp((soft - far) / (longest - soft))
+    return min(far, longest) * (1 - free) + eased * free
+
+
+def to_point(body, side, wrist, elbow, hand, hold, curl, free=0.):
     """Bends the arm so the wrist is at `wrist`, the elbow pointing to `elbow`. Says how many metres it is too short.
 
-    `hold` of 1 turns the hand as `hand` says, 0 leaves it in line with the forearm.
+    `hold` of 1 turns the hand as `hand` says, 0 leaves it in line with the forearm. `free`: see reached().
     """
     s, m, chest = body.s, rig.SIDES[side], body.turns["Spine2"]
     bones = [side + n for n in ("Shoulder", "Arm", "ForeArm", "Hand")]
@@ -56,7 +65,7 @@ def to_point(body, side, wrist, elbow, hand, hold, curl):
     start = body.places[bones[1]]
     way = wrist - start
     far, way = np.linalg.norm(way), rig.unit(way)
-    d = np.clip(far, abs(a - b) + .01, (a + b) * FULL)
+    d = max(reached(far, (a + b) * FULL, free), abs(a - b) + .01)
     out = rig.unit(elbow - way * np.dot(elbow, way))
     along = (a * a - b * b + d * d) / (2 * d)
     joint = start + way * along + out * np.sqrt(max(a * a - along * along, 0))
@@ -100,16 +109,34 @@ class Climb:
 
     hips (x, y, z); pelvis, chest, head (heading, pitch, roll); tip (degrees he leans away from the wall, wherever he faces);
     feet[side] and hands[side]: lists of (start, blend, space, Curve), the change of space takes `blend` up to `start`.
-    Feet on the "wall": x, y of the ball, heading, pitch, roll, toes. Feet on the "hips": x, y, z of the ankle from the
+    "next edge" and "next wall" are the same after a hop by `step`. Feet on the "wall": x, y of the ball, heading, pitch, roll, toes. Feet on the "hips": x, y, z of the ankle from the
     hips, then the same turns. Hands on the "edge" or the "chest": x outward, y, z from the edge's hand place or from
     between the shoulders, inward, up (see hand_turn), hold, curl. knees[side]: where the knee points, from the hips.
+    held[bone]: when (from, to) a wrist or ankle must be in its place. For the hands on whole frames: the engine turns the
+    bones straight from frame to frame, so a hand that lets go between two would leave too early.
     """
     name, duration, loop = "", 1., False
     marks = {}
     held = {}
+    step = (0., 0., 0.)
 
     def __init__(self, edge, shoes):
         self.edge, self.shoes = edge, shoes
+
+    def holds(self, bone, t):
+        return any(a - 1e-9 <= t <= b + 1e-9 for a, b in self.held.get(bone, ()))
+
+    def free(self, side, t):
+        """0 while the hand holds, 1 from LOOSE seconds after it lets go until as long before it catches."""
+        return min(ease(max(a - t, t - b), 0, LOOSE) for a, b in self.held[side + "Hand"])
+
+    def grip(self, side, t):
+        """Where the wrist must be while it holds: the edge, or the next one in the second half."""
+        return self.edge.hand(side) + np.multiply(self.step, t > self.duration / 2)
+
+    def solids(self):
+        """The walls he may not go into, all with their face at the edge: (bottom, top)."""
+        return [(-9., self.edge.middle[1])]
 
     def root(self, t):
         """Takes out the height of the board that motion.bake lowers a rider by."""
@@ -117,18 +144,19 @@ class Climb:
 
     def foot(self, side, t, run, hips, pelvis):
         row = run[3](t)
-        if run[2] == "wall":
+        if run[2].endswith("wall"):
             x, y, heading, pitch, roll, toes = row
             turned = rig.turn(heading, pitch, roll)
-            return on_wall(self.shoes[side], turned, toes, x, y, self.edge.wall), turned, toes
+            at = on_wall(self.shoes[side], turned, toes, x, y, self.edge.wall)
+            return at + np.multiply(self.step, run[2] == "next wall"), turned, toes
         x, y, z, heading, pitch, roll, toes = row
         return hips + pelvis @ (x, y, z), pelvis @ rig.turn(heading, pitch, roll), toes
 
     def hand(self, side, t, run, chest, shoulders):
         x, y, z, inward, up, hold, curl = run[3](t)
         offset, turned = np.array([x * rig.SIDES[side], y, z]), hand_turn(side, inward, up)
-        if run[2] == "edge":
-            return self.edge.hand(side) + offset, turned, hold, curl
+        if run[2].endswith("edge"):
+            return self.edge.hand(side) + offset + np.multiply(self.step, run[2] == "next edge"), turned, hold, curl
         return shoulders + chest @ offset, chest @ turned, hold, curl
 
     @staticmethod
@@ -162,8 +190,8 @@ class Climb:
         for side, m in rig.SIDES.items():
             wrist, turned, hold, curl = self.moving(self.hands[side], t, lambda r: self.hand(side, t, r, chest, shoulders))
             elbow = chest @ (self.elbows[side](t) * (m, 1, 1))
-            self.missing[side + "Hand"] = max(to_point(body, side, wrist, elbow, turned, hold, curl), 0)
-        body.short = max([v for k, v in self.missing.items() if t <= self.held.get(k, -1)] or [0.])
+            self.missing[side + "Hand"] = max(to_point(body, side, wrist, elbow, turned, hold, curl, self.free(side, t)), 0)
+        body.short = max([v for k, v in self.missing.items() if self.holds(k, t)] or [0.])
         return rig.Board((0, 0, 0), np.eye(3))
 
 
