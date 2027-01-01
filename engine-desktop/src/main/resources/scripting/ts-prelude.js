@@ -327,6 +327,30 @@ globalThis.__skateHandler = function (name) {
         };
     }
 
+    function vehicleDriver(d) {
+        return {
+            get skill() { return d.getSkill(); },
+            set skill(v) { d.setSkill(Number(v)); },
+            get driving() { return d.getDriving(); },
+            set driving(v) { d.setDriving(!!v); },
+            get path() { const p = d.getPath(); return p ? entity(p) : null; },
+            set path(v) { d.setPath(v && v[host] ? v[host] : null); },
+            get lap() { return d.getLap(); },
+            set lap(v) { d.setLap(Math.trunc(Number(v))); },
+            get distance() { return d.getDistance(); },
+            putBack: () => d.putBack(),
+        };
+    }
+
+    function drivingPath(p) {
+        return {
+            get length() { return p.getLength(); },
+            distanceAt: (position) => p.distanceAt(position),
+            pointAt: (distance, offset) => p.pointAt(Number(distance), offset === undefined ? 0 : Number(offset)),
+            directionAt: (distance) => p.directionAt(Number(distance)),
+        };
+    }
+
     // Vehicle: throttle, steering, brake and handBrake write; the rest reads the last physics step (gear 0 neutral, -1 reverse).
     function vehicle(v) {
         return {
@@ -484,6 +508,8 @@ globalThis.__skateHandler = function (name) {
                     case 'FollowCamera': return followCamera(comp);
                     case 'MountRider': return mountRider(comp);
                     case 'Vehicle': return vehicle(comp);
+                    case 'VehicleDriver': return vehicleDriver(comp);
+                    case 'DrivingPath': return drivingPath(comp);
                     default: return comp;
                 }
             },

@@ -21,6 +21,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptControl
 import com.pafoid.skate.engine.scripting.api.ScriptControls
 import com.pafoid.skate.engine.scripting.api.ScriptCurrency
 import com.pafoid.skate.engine.scripting.api.ScriptDestructible
+import com.pafoid.skate.engine.scripting.api.ScriptDrivingPath
 import com.pafoid.skate.engine.scripting.api.ScriptEntity
 import com.pafoid.skate.engine.scripting.api.ScriptEvents
 import com.pafoid.skate.engine.scripting.api.ScriptFollowCamera
@@ -75,6 +76,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptUiText
 import com.pafoid.skate.engine.scripting.api.ScriptUiTextInput
 import com.pafoid.skate.engine.scripting.api.ScriptUiTextSubmit
 import com.pafoid.skate.engine.scripting.api.ScriptVehicle
+import com.pafoid.skate.engine.scripting.api.ScriptVehicleDriver
 import com.pafoid.skate.engine.scripting.api.ScriptWeaponAmmo
 import com.pafoid.skate.engine.scripting.api.ScriptWeapons
 import com.pafoid.skate.engine.scripting.api.ScriptWheel
@@ -290,6 +292,7 @@ private val SCRIPT_TYPES: List<KClass<*>> = listOf(
     ScriptWorldText::class, ScriptSkills::class, ScriptClouds::class, ScriptControls::class, ScriptControl::class,
     ScriptBinding::class, ScriptReplay::class, ScriptReplayVideo::class, ScriptRenderer::class,
     ScriptDestructible::class, ScriptBreak::class, ScriptCharacter::class, ScriptPreload::class,
+    ScriptVehicleDriver::class, ScriptDrivingPath::class,
 )
 
 /** Exactly the script API (plus JOML vectors and Map get/put); nothing else is reachable from JS. */

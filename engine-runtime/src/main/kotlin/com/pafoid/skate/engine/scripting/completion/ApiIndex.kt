@@ -19,6 +19,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptControl
 import com.pafoid.skate.engine.scripting.api.ScriptControls
 import com.pafoid.skate.engine.scripting.api.ScriptCurrency
 import com.pafoid.skate.engine.scripting.api.ScriptDestructible
+import com.pafoid.skate.engine.scripting.api.ScriptDrivingPath
 import com.pafoid.skate.engine.scripting.api.ScriptEntity
 import com.pafoid.skate.engine.scripting.api.ScriptEvents
 import com.pafoid.skate.engine.scripting.api.ScriptFollowCamera
@@ -72,6 +73,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptUiText
 import com.pafoid.skate.engine.scripting.api.ScriptUiTextInput
 import com.pafoid.skate.engine.scripting.api.ScriptUiTextSubmit
 import com.pafoid.skate.engine.scripting.api.ScriptVehicle
+import com.pafoid.skate.engine.scripting.api.ScriptVehicleDriver
 import com.pafoid.skate.engine.scripting.api.ScriptWeaponAmmo
 import com.pafoid.skate.engine.scripting.api.ScriptWeapons
 import com.pafoid.skate.engine.scripting.api.ScriptWheel
@@ -111,6 +113,7 @@ class ApiIndex(types: Collection<ApiType>, val roots: Map<String, String> = mapO
 
 private val API: List<KClass<*>> = listOf(
     ScriptContext::class, ScriptTransform::class, ScriptEntity::class, ScriptRigidBody::class, ScriptVehicle::class, ScriptWheel::class, ScriptScatterItem::class,
+    ScriptVehicleDriver::class, ScriptDrivingPath::class,
     ScriptScene::class, ScriptInput::class, ScriptPhysics::class, ScriptRaycastHit::class, ScriptSaves::class, ScriptGame::class, ScriptEvents::class,
     ScriptTime::class, ScriptLog::class, ScriptRandom::class, ScriptRandomStream::class,
     ScriptNavigation::class, ScriptNavPath::class, ScriptNavAgent::class, ScriptAi::class, ScriptAiStateChange::class,

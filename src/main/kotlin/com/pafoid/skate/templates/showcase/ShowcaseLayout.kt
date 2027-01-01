@@ -146,7 +146,7 @@ object ShowcaseLayout {
         RENDERING.place("fog", FOG_X, FOG_Z, Vector3f(4f, 0f, 4f), FOG_FOOTPRINT),
         PHYSICS.place("physics", 0f, 0f, STANDARD, PHYSICS_FOOTPRINT),
         PHYSICS.place("joints", ZONE_COLUMN, 0f, STANDARD),
-        PHYSICS.place("vehicle", 2 * ZONE_COLUMN, 0f, STANDARD),
+        PHYSICS.place("vehicle", 2 * ZONE_COLUMN, 0f, STANDARD, ShowcaseDriver.FOOTPRINT),
         PHYSICS.place("destruction", 0f, PHYSICS_ROW, Vector3f(4f, 0f, 5f)),
         PHYSICS.place("surfaces", SURFACES_X, PHYSICS_ROW, Vector3f(20f, 0f, 7f), Footprint(-21f, 21f, -8f, 10f)),
         WORLD.place("nature", NATURE_X, FAR, Vector3f(7.5f, 0f, 5f)),

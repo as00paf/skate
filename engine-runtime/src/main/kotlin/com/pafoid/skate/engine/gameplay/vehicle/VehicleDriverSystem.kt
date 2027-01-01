@@ -112,7 +112,9 @@ class VehicleDriverSystem(private val teleport: (GameObject) -> Unit) : System()
     private fun step(me: Driven, users: List<RoadUser>, dt: Float) {
         val driver = me.driver
         val height = me.seen.position.y - me.line.pointAt(driver.distance).y
-        if (me.seen.onItsWheels && abs(me.user.side) < me.halfWidth) driver.recovery.onRoad(driver.distance, height)
+        if (me.seen.onItsWheels && abs(me.user.side) < me.halfWidth) {
+            driver.recovery.onRoad(driver.distance, driver.lap, height)
+        }
         val arrived = !me.line.loop && me.line.length - driver.distance < ARRIVED_WITHIN
         val waits = !driver.driving || arrived
         when (driver.recovery.update(me.seen.position, lost(me, height), waits, dt)) {
@@ -125,7 +127,7 @@ class VehicleDriverSystem(private val teleport: (GameObject) -> Unit) : System()
             VehicleRecovery.Step.PUT_BACK -> {
                 driver.state = VehicleDriverState.RECOVERING
                 me.seen.hold()
-                return putBack(me, users)
+                return putBack(me, users, dt)
             }
         }
         if (waits) {
@@ -159,9 +161,10 @@ class VehicleDriverSystem(private val teleport: (GameObject) -> Unit) : System()
         return me.seen.upright < ON_ITS_SIDE || offRoad && me.driver.recovery.lastPlace != null
     }
 
-    private fun putBack(me: Driven, users: List<RoadUser>) {
+    private fun putBack(me: Driven, users: List<RoadUser>, dt: Float) {
         val driver = me.driver
-        val place = driver.recovery.lastPlace ?: driver.distance
+        val last = driver.recovery.lastPlace ?: driver.distance
+        val place = me.line.wrap(last - driver.recovery.backOff(dt))
         val position = me.line.pointAt(place)
         val others = users.filter { it !== me.user }
         val taken = others.any { me.line.pointBeside(it.place, it.side).distance(position) < ROOM }
@@ -176,6 +179,8 @@ class VehicleDriverSystem(private val teleport: (GameObject) -> Unit) : System()
         body.linearVelocity = Vector3f()
         body.angularVelocity = Vector3f()
         teleport(go)
+        if (driver.recovery.lastPlace != null) driver.lap = driver.recovery.lastLap
+        if (place > last) driver.lap--
         driver.distance = place
         driver.traffic.reset()
         driver.recovery.arrivedBack()
