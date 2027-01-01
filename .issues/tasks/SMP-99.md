@@ -1,6 +1,6 @@
 id: SMP-99
 title: Retake the two showcase reference pictures from before MSAA (overview, surfaces)
-status: doing
+status: done
 priority: P2
 assignee: skate-render
 deps: REN-164
