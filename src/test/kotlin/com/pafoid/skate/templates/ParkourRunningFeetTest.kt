@@ -1,9 +1,6 @@
 package com.pafoid.skate.templates
 
 import com.pafoid.skate.engine.addComponent
-import com.pafoid.skate.engine.animation.retarget.HumanoidBone
-import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
-import com.pafoid.skate.engine.assets.loaders.AssimpLoader
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
@@ -15,7 +12,6 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.gameplay.CharacterActions
 import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.requireComponent
-import io.mockk.mockk
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -32,6 +28,7 @@ import kotlin.math.tan
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ParkourRunningFeetTest {
     private val course = ParkourCourse()
+    private val shoes = RunnerShoes()
 
     @AfterAll
     fun cleanup() = course.close()
@@ -105,26 +102,7 @@ class ParkourRunningFeetTest {
             Foot(ankleOf(runner, requireNotNull(leg.resolved).endBone).y, lift.height, lift.pitch)
         }
         val grounded = runner.requireComponent<GroundStateComponent>().ground.grounded
-        return Seen(frame, z, ik.speed, grounded, shoes(runner).maxOf { ground.height(it.z) - it.y }, feet)
-    }
-
-    private class ShoeVertex(val rest: Vector3f, val joints: List<Pair<Int, Float>>)
-
-    private val meshes by lazy {
-        AssimpLoader(mockk(relaxed = true), RepoSkaterAssets.keepingVao()).loadModel("assets/Models/jimbo.glb").mesh
-    }
-
-    private lateinit var soles: List<ShoeVertex>
-
-    private fun solesOf(skeleton: Skeleton): List<ShoeVertex> {
-        val shoe = skeleton.getAllBones().filter { HumanoidBone.fromName(it.name) in SHOE }.map { it.index }
-        return meshes.flatMap { part ->
-            (0 until part.vertices.size / 3).map { v ->
-                val slots = (4 * v until 4 * v + 4).filter { part.weights[it] > 0f }
-                val rest = Vector3f(part.vertices[3 * v], part.vertices[3 * v + 1], part.vertices[3 * v + 2])
-                ShoeVertex(rest, slots.map { part.joints[it] to part.weights[it] })
-            }
-        }.filter { vertex -> vertex.rest.y < SOLE_REST_HEIGHT && vertex.joints.any { it.first in shoe } }
+        return Seen(frame, z, ik.speed, grounded, shoes.of(runner).maxOf { ground.height(it.z) - it.y }, feet)
     }
 
     private fun ankleOf(runner: GameObject, bone: String): Vector3f {
@@ -132,19 +110,6 @@ class ParkourRunningFeetTest {
         val index = requireNotNull(pose.skeleton.getBoneByName(bone)).index
         val ankle = pose.globalTransforms[index].getTranslation(Vector3f())
         return runner.requireComponent<Transform>().worldMatrix.transformPosition(ankle)
-    }
-
-    private fun shoes(runner: GameObject): List<Vector3f> {
-        val skeleton = runner.requireComponent<SkeletonComponent>()
-        val world = runner.requireComponent<Transform>().worldMatrix
-        if (!::soles.isInitialized) soles = solesOf(skeleton.pose.skeleton)
-        return soles.map { vertex ->
-            val p = Vector3f()
-            vertex.joints.forEach { (bone, weight) ->
-                p.add(skeleton.matrixPalette[bone].transformPosition(Vector3f(vertex.rest)).mul(weight))
-            }
-            world.transformPosition(p)
-        }
     }
 
     private fun pops(frames: List<Seen>): Float {
@@ -190,9 +155,5 @@ class ParkourRunningFeetTest {
         const val TREAD = 0.3f
         const val STEPS = 20
         const val LANDING_END = -60f
-        const val SOLE_REST_HEIGHT = 0.03f
-        val SHOE = setOf(
-            HumanoidBone.LEFT_FOOT, HumanoidBone.LEFT_TOES, HumanoidBone.RIGHT_FOOT, HumanoidBone.RIGHT_TOES,
-        )
     }
 }

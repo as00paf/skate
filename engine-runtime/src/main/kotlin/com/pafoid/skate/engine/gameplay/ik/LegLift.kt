@@ -32,7 +32,7 @@ internal class LegLift(private val skeleton: Skeleton, leg: LegIk) {
         val end = IkSolvers.globalOf(parents, locals, sole.end)
         val ankle = world.transformPosition(end.getTranslation(Vector3f()))
         if (setting == null) {
-            lift.hold(ankle)
+            lift.hold()
         } else {
             lift.step(ankle, sole.count, setting, dt) { sole.place(parents, locals, world, it) }
         }
@@ -44,16 +44,34 @@ internal class LegLift(private val skeleton: Skeleton, leg: LegIk) {
             .mul(end.getUnnormalizedRotation(Quaternionf()).normalize())
         bones.forEachIndexed { i, bone -> clip[i].set(locals[bone]) }
         applied = IkSolvers.solveTwoBone(
-            parents, locals, sole.root, sole.mid, sole.end, target, endRotation = rotation,
-            softness = FootIkBinder.LEG_SOFTNESS,
+            parents, locals, sole.root, sole.mid, sole.end, target, kneeAt(parents, locals, target, lift.height * share),
+            endRotation = rotation, softness = FootIkBinder.LEG_SOFTNESS,
         )
         bones.forEachIndexed { i, bone -> lifted[i].set(locals[bone]) }
         return applied
+    }
+
+    /**
+     * The knee keeps the clip's bend, turned with the leg, and leans forward with the [raised] foot: a nearly straight
+     * leg has no bend to keep.
+     */
+    private fun kneeAt(parents: IntArray, locals: Array<Matrix4f>, target: Vector3f, raised: Float): Vector3f {
+        fun at(bone: Int) = IkSolvers.globalOf(parents, locals, bone).getTranslation(Vector3f())
+        val hip = at(sole.root)
+        val leg = at(sole.end).sub(hip)
+        val bend = at(sole.mid).sub(hip)
+        bend.fma(-bend.dot(leg) / leg.lengthSquared().coerceAtLeast(SHORTEST), leg)
+        Quaternionf().rotationTo(leg, Vector3f(target).sub(hip)).transform(bend)
+        return bend.fma(raised, sole.forward(parents, locals)).add(hip)
     }
 
     /** All of it from half way through the fade: the normal foot IK then no longer holds the foot by itself. */
     private fun shown(strength: Float): Float {
         val t = (strength * 2f).coerceIn(0f, 1f)
         return t * t * (3f - 2f * t)
+    }
+
+    private companion object {
+        const val SHORTEST = 1e-6f
     }
 }
