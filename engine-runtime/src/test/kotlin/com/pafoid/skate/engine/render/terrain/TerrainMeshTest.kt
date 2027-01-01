@@ -144,7 +144,7 @@ class TerrainMeshTest {
         val frame = SceneFrame(LightingUniformsLoader())
         val shader = mockk<Shader>(relaxed = true)
         val renderer = TerrainRenderer(device = { device })
-        val fb = FrameBuffer(640, 360, msaaSamples = 0) { device }.apply { initialize() }
+        val fb = FrameBuffer(640, 360) { device }.apply { initialize() }
         val pass = TerrainPass({ shader }, { shader }, { shader }, renderer, fb, frame, cameraManager)
         frame.begin(scene, camera, Vector3f(0f, 40f, 90f), null)
 

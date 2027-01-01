@@ -525,7 +525,7 @@ object ProjectSettingsOps {
     }
 
     val setMsaaSamples = object : Operation<Int>(
-        "project.setMsaaSamples", "Anti-aliasing samples (0 = window default, 1, 2, 4, 8)", OpKind.EDIT,
+        "project.setMsaaSamples", "Anti-aliasing samples of the 3D scene (2, 4 or 8; 0 and 1 are off)", OpKind.EDIT,
         listOf(required("samples", OpParamType.INT, "Sample count")),
     ) {
         override fun parse(args: OpArgs) = args.int("samples", 0).also {

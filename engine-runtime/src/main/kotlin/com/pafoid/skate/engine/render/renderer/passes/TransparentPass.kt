@@ -25,7 +25,10 @@ class TransparentPass(
         val queue = sceneFrame.transparent
         if (!sceneFrame.began || queue.size == 0) return
         val cmd = RhiContext.require().commandList()
-        cmd.beginPass(if (useFbo) frameBuffer.target else null, viewport = presentedViewport.of(frameBuffer, useFbo))
+        cmd.beginPass(
+            if (useFbo) frameBuffer.sceneTarget else null,
+            viewport = presentedViewport.of(frameBuffer, useFbo),
+        )
         queue.sort()
         GeometryPass.drawItems(queue, sceneFrame, modelRenderer)
         cmd.endPass()

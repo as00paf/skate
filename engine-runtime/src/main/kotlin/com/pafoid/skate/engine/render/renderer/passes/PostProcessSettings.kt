@@ -1,7 +1,5 @@
 package com.pafoid.skate.engine.render.renderer.passes
 
-import com.pafoid.skate.engine.render.post.PostProcessConfig
-
 /**
  * Rewritten every frame by [com.pafoid.skate.engine.render.post.PostProcessResolver]: edit the project defaults or
  * scene overrides, not this object.
@@ -134,21 +132,5 @@ class PostProcessSettings {
 
         /** `WaterPass.MAX_SSR_STEPS`, the shader loop's bound. */
         const val SSR_STEPS_ULTRA = 64
-    }
-}
-
-/**
- * The quality tier no longer writes effect values: it only caps the stack
- * ([com.pafoid.skate.engine.render.post.PostProcessQualityCap]).
- */
-object PostProcessQualityPreset {
-
-    /**
-     * [settings] is ignored (the pass re-resolves it every frame). Kept for `GameMain` until it sets
-     * `PostProcessConfig.shared.quality` itself.
-     */
-    @Suppress("UNUSED_PARAMETER")
-    fun apply(quality: PostProcessQuality, settings: PostProcessSettings) {
-        PostProcessConfig.shared.quality = quality
     }
 }

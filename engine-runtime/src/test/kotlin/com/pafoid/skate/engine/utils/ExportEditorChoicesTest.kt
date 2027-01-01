@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.project.Project
+import com.pafoid.skate.engine.settings.ShadowQuality
 import com.pafoid.skate.engine.ui.GameSettingsStore
 import com.pafoid.skate.engine.ui.gameSettingsFileIn
 import io.mockk.mockk
@@ -40,7 +41,7 @@ class ExportEditorChoicesTest {
 
     @Test
     fun Export_WritesTheEditorsLanguageAndOptions_KeepingThePlayersOwn() {
-        val p = project()
+        val p = project().apply { shadowQuality = ShadowQuality.LOW }
         GameSettingsStore(gameSettingsFileIn(dir), logger).update {
             it.copy(locale = "fr", localeChosen = true, options = mapOf("skate.controls" to "thps", "engine.frameRate" to "60"))
         }
@@ -51,6 +52,7 @@ class ExportEditorChoicesTest {
 
         val game = GameSettingsStore(gameSettingsFileIn(out), logger).settings
         assertEquals("fr", game.startupLanguage)
+        assertEquals(ShadowQuality.LOW.name, game.shadowQuality)
         assertEquals("fr", game.startLocale(p.supportedLanguages))
         assertEquals(mapOf("skate.controls" to "thps", "engine.frameRate" to "144"), game.options)
     }

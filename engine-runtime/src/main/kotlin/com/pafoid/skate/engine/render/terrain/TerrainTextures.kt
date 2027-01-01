@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.render.rhi.SamplerDesc
 import com.pafoid.skate.engine.render.rhi.TextureDesc
 import com.pafoid.skate.engine.render.rhi.TextureType
 import com.pafoid.skate.engine.render.rhi.Wrap
+import com.pafoid.skate.engine.render.texture.TextureQualitySettings
 import com.pafoid.skate.engine.terrain.TerrainChunkData
 import com.pafoid.skate.engine.terrain.TerrainWeights
 import kotlin.math.log2
@@ -19,9 +20,9 @@ import kotlin.math.log2
  */
 class TerrainLayerArrays(private val device: RhiDevice, layers: List<TerrainLayerImages.Layer>, val size: Int) : AutoCloseable {
     private val mips = log2(size.toFloat()).toInt() + 1
-    private fun array() = device.createTexture(TextureDesc(
+    private fun array() = TextureQualitySettings.createTexture(device, TextureDesc(
         TextureType.TEXTURE_2D_ARRAY, PixelFormat.RGBA8, size, size, layers = TerrainWeights.LAYERS, mipLevels = mips,
-        sampler = SamplerDesc(Filter.LINEAR_MIPMAP_LINEAR, Filter.LINEAR, Wrap.REPEAT, anisotropy = 8f),
+        sampler = SamplerDesc(Filter.LINEAR_MIPMAP_LINEAR, Filter.LINEAR, Wrap.REPEAT),
     ))
 
     val albedo: RhiTexture = array()
@@ -44,7 +45,7 @@ class TerrainLayerArrays(private val device: RhiDevice, layers: List<TerrainLaye
         albedo.generateMips(); normal.generateMips(); orm.generateMips()
     }
 
-    override fun close() { albedo.close(); normal.close(); orm.close() }
+    override fun close() = listOf(albedo, normal, orm).forEach(TextureQualitySettings::close)
 
     companion object {
         /** 512² keeps the 3 × 8 arrays near 32 MB with mips. */

@@ -291,6 +291,7 @@ internal class ExportRun(
                 graphicsBackend = project.graphicsBackend,
                 graphicsQuality = project.graphicsQuality.name,
                 msaaSamples = project.msaaSamples,
+                shadowQuality = project.shadowQuality.name,
                 textureQuality = project.textureQuality.name,
                 supportedLanguages = project.supportedLanguages,
             ).withEditorChoices(editor, project.supportedLanguages, project.startupLanguage)

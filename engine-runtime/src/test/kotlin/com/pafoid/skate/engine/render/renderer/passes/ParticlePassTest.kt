@@ -37,7 +37,7 @@ class ParticlePassTest {
     private fun pass(useFbo: Boolean = true) = ParticlePass(
         shader = shader, useFbo = useFbo, sceneFrame = frame, litShader = { litShader.also { litAsked++ } },
         cameraManager = cameras, device = { device },
-        frameBuffer = mockk(relaxed = true) { every { target } returns device.Target(RenderTargetDesc(8, 8)) },
+        frameBuffer = mockk(relaxed = true) { every { sceneTarget } returns device.Target(RenderTargetDesc(8, 8)) },
     ) { null }
 
     private fun emitter(softness: Float, lit: Boolean = false) {
