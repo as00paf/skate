@@ -1,6 +1,6 @@
 id: AUD-46
 title: Footstep sounds match the new walk and run
-status: doing
+status: done
 priority: P2
 assignee: skate-audio
 deps: ANI-96
