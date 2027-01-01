@@ -24,6 +24,7 @@ object ControllerParameters {
         }
         asset.motions.values.forEach { m -> blendParameters(m).filter { it !in declared }.forEach { inferred.putIfAbsent(it, ParameterType.FLOAT) } }
         asset.tilts.filter { it.parameter !in declared }.forEach { inferred.putIfAbsent(it.parameter, ParameterType.FLOAT) }
+        asset.turnAround?.parameter?.takeIf { it !in declared }?.let { inferred.putIfAbsent(it, ParameterType.FLOAT) }
         return asset.parameters + inferred.map { (name, type) -> ParameterDef(name, type) }
     }
 
@@ -34,6 +35,7 @@ object ControllerParameters {
         asset.motions.filter { (_, m) -> name in blendParameters(m) }
             .forEach { out += ParameterUsage.BlendTree(it.key) }
         asset.tilts.filter { it.parameter == name }.forEach { out += ParameterUsage.Tilt(it.bone) }
+        asset.turnAround?.takeIf { it.parameter == name }?.let { out += ParameterUsage.Tilt(it.bone) }
         for (layer in asset.layers) layer.transitions
             .filter { t -> t.conditions.any { it.parameter == name } }
             .forEach { out += ParameterUsage.Transition(layer.name, it.from, it.to) }

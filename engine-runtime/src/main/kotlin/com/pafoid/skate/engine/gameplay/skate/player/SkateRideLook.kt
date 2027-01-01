@@ -8,10 +8,14 @@ import kotlin.math.exp
 
 /** Which clip shows how the skater rolls, and how fast it plays. */
 internal object SkateRideLook {
-    /** The mongo push and the foot brake have their own request, for a skater whose `animations` name them. */
+    /**
+     * In fakie the other foot goes in front. The mongo push and the foot brake have their own request, for a skater
+     * whose `animations` name them.
+     */
     fun of(s: SkateStateComponent, motion: CharacterMotion, speed: Float, mounted: Boolean): CharacterMotion {
         if (!mounted) return motion
-        val mongo = s.state == SkateState.PUSH && s.intent.pushFoot?.isMongo(s.preferredStance) == true
+        val inFront = s.intent.pushFoot?.let { it.isMongo(s.preferredStance) != s.fakie } == true
+        val mongo = s.state == SkateState.PUSH && inFront
         val own = when {
             mongo -> MONGO
             s.state == SkateState.RIDE && s.brakeHeld -> BRAKE
