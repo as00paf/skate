@@ -40,7 +40,8 @@ val DEFAULT_SKATE_ANIMATIONS: Map<String, String> = mapOf(
     "GRIND" to "grind",
     "MANUAL" to "manual",
     "BAIL" to "bail",
-    "THROW_DOWN" to "jump",
+    "THROW_DOWN" to "throw_down",
+    "STEP_OFF" to "step_off",
     "CROUCH" to "skate_crouch",
 )
 
@@ -65,6 +66,7 @@ val DEFAULT_SKATE_BLEND_TIMES: Map<String, Float> = mapOf(
     "late_fs_shove_it_360" to 0.1f,
     "ollie" to 0.05f,
     "skate_crouch" to 0.1f,
+    "throw_down" to 0.1f,
     "grind" to 0.15f,
     "manual" to 0.2f,
     "bail" to 0.1f,

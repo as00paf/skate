@@ -74,12 +74,12 @@
       "value": 0.5
     },
     {
-      "frame": 1114,
+      "frame": 1150,
       "action": "jump",
       "tap": true
     },
     {
-      "frame": 1124,
+      "frame": 1160,
       "action": "moveY",
       "value": 0
     }

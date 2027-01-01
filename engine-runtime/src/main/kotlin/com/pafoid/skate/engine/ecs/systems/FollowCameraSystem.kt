@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
+import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.SwimComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.TraversalComponent
@@ -19,6 +20,7 @@ import com.pafoid.skate.engine.events.Collision
 import com.pafoid.skate.engine.events.Teleported
 import com.pafoid.skate.engine.gameplay.CharacterBodies
 import com.pafoid.skate.engine.gameplay.MotionMath
+import com.pafoid.skate.engine.gameplay.appearance.SkeletonConfigs
 import com.pafoid.skate.engine.gameplay.camera.CameraSettings
 import com.pafoid.skate.engine.gameplay.camera.ChaseView
 import com.pafoid.skate.engine.gameplay.camera.FollowCameraRig
@@ -192,6 +194,17 @@ private fun bodyMiddle(traversal: TraversalComponent): Vector3f? = when (travers
     else -> null
 }
 
+private fun eyesOf(target: GameObject): Vector3f? {
+    val transform = target.getComponent<Transform>()
+    val pose = target.getComponent<SkeletonComponent>()?.pose
+    if (transform == null || pose == null) return null
+    val config = runCatching { SkeletonConfigs.resolve(SkeletonConfigs.configOf(target), pose.skeleton) }.getOrNull()
+    return config?.config?.socket("eyes")?.let { socket ->
+        config.boneOf(socket.name)?.let(pose.globalTransforms::getOrNull)
+            ?.transformPosition(Vector3f(socket.offset))?.mul(transform.scale)?.rotate(transform.orientation)
+    }
+}
+
 fun followTarget(target: GameObject): FollowTarget {
     val transform = target.getComponent<Transform>()
     val body = CharacterBodies.of(target)?.takeIf(CharacterBodies::inWorld)
@@ -212,5 +225,6 @@ fun followTarget(target: GameObject): FollowTarget {
         turnRate = body?.let(::turnRate) ?: 0f,
         barsHeight = traversal?.let(::barsHeight),
         bodyMiddle = traversal?.let(::bodyMiddle),
+        eyes = if (swim == null) eyesOf(target) else null,
     )
 }

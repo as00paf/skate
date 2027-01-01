@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.gameplay.MountHandling
 import com.pafoid.skate.engine.gameplay.MountRequest
 import com.pafoid.skate.engine.gameplay.MountTilt
 import com.pafoid.skate.engine.gameplay.SurfaceRide
+import com.pafoid.skate.engine.gameplay.ThrowTiming
 import kotlinx.serialization.Contextual
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -55,8 +56,20 @@ class MountRiderComponent(
     @Transient
     val flight = MountFlight()
 
+    /** When the next throw does what; null: as [handling] says. */
+    @Transient
+    var throwTiming: ThrowTiming? = null
+
     @Transient
     var mounted: Boolean = startMounted
+
+    /** How much of the mount's height the feet have, 0 to 1, for who gets on or off in his own time. */
+    @Transient
+    var raised: Float = 1f
+
+    /** No longer mounted, but still on the way down. */
+    @Transient
+    var steppingOff: Boolean = false
 
     /**
      * A mount or dismount asked by gameplay code (a script) for the next update, whatever the [range]: the skate
@@ -103,7 +116,9 @@ class MountRiderComponent(
     @Transient
     val lean = Matrix4f()
 
-    val hoverHeight: Float get() = (rideHeight - sinkDepth.coerceAtLeast(0f)).coerceAtLeast(minOf(rideHeight, MIN_HOVER))
+    /** Of the feet while mounted, and on the way down from there. */
+    val hoverHeight: Float
+        get() = (rideHeight - sinkDepth.coerceAtLeast(0f)).coerceAtLeast(minOf(rideHeight, MIN_HOVER)) * raised
 
     val cameraPreset: CameraPreset?
         get() = when {
@@ -117,6 +132,9 @@ class MountRiderComponent(
         requested = MountRequest.NONE
         carried = false
         flight.stop()
+        throwTiming = null
+        raised = 1f
+        steppingOff = false
         mountDistance = Float.NaN
         mountSpin = null
         mountFlickOffset.zero()

@@ -403,8 +403,8 @@ class BulletPhysics3D(
     }
 
     /** Re-added to the space: Bullet filters a pair once, when the bodies' bounds start to overlap. */
-    private fun refilter(body: PhysicsRigidBody) {
-        if (!body.isInWorld) return
+    internal fun refilter(body: PhysicsRigidBody) {
+        if (!body.isInWorld || body.countJoints() > 0) return
         physicsSpace.remove(body)
         physicsSpace.add(body)
     }

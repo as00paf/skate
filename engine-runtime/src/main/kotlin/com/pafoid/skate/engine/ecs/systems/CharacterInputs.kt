@@ -36,7 +36,7 @@ internal object CharacterInputs {
     ): CharacterInput {
         val velocity = CharacterBodies.velocity(body)
         val speed = Vector2f(velocity.x, velocity.z).length()
-        val mounted = rider?.mounted == true
+        val mounted = rider?.let { it.mounted || it.steppingOff } == true
         return CharacterInput(
             move = Vector2f(input.moveDirection),
             deviceMove = input.sampledLocally,
@@ -50,7 +50,7 @@ internal object CharacterInputs {
             crouched = (body as? CharacterBody3D)?.isCrouched == true,
             grounded = (!mounted && ground.isSettling) ||
                 MountMath.grounded(ground.ground, mounted, rider?.hoverHeight ?: 0f, ground.groundedDistance),
-            horizontalSpeed = if (rider?.mounted == true) rider.surface.speed(speed) else speed,
+            horizontalSpeed = if (rider != null && mounted) rider.surface.speed(speed) else speed,
             verticalSpeed = velocity.y,
             horizontalVelocity = Vector2f(velocity.x, velocity.z),
             gravity = gravity,

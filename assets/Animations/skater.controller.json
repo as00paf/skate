@@ -210,6 +210,18 @@
       "mirrorBy": "goofy"
     },
     {
+      "name": "throw_down",
+      "motion": "throwing_down",
+      "loop": false,
+      "mirrorBy": "goofy"
+    },
+    {
+      "name": "step_off",
+      "motion": "stepping_off",
+      "loop": false,
+      "mirrorBy": "goofy"
+    },
+    {
       "name": "grind",
       "motion": "grind",
       "loop": true,
@@ -2060,6 +2072,28 @@
     },
     {
       "from": null,
+      "to": "throw_down",
+      "conditions": [
+        {
+          "parameter": "throw_down",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.1
+    },
+    {
+      "from": null,
+      "to": "step_off",
+      "conditions": [
+        {
+          "parameter": "step_off",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.1
+    },
+    {
+      "from": null,
       "to": "ollie",
       "conditions": [
         {
@@ -2435,6 +2469,12 @@
     "engine:Animations/Skate/skate_late_shove_it_360.skanim",
     "engine:Animations/Skate/skate_late_fs_shove_it_360.skanim",
     "engine:Animations/Skate/skate_land.skanim",
+    "engine:Animations/Skate/skate_throw_down.skanim",
+    "engine:Animations/Skate/skate_throw_down_walk.skanim",
+    "engine:Animations/Skate/skate_throw_down_run.skanim",
+    "engine:Animations/Skate/skate_step_off.skanim",
+    "engine:Animations/Skate/skate_step_off_walk.skanim",
+    "engine:Animations/Skate/skate_step_off_run.skanim",
     "engine:Animations/Skate/skate_air.skanim",
     "engine:Animations/Swim/Mixamo/swim_tread.skanim",
     "engine:Animations/Swim/Mixamo/swim_surface.skanim",
@@ -2512,6 +2552,60 @@
           "motion": {
             "type": "clip",
             "clip": "swim_under"
+          }
+        }
+      ]
+    },
+    "throwing_down": {
+      "type": "blend1d",
+      "parameter": "footSpeed",
+      "children": [
+        {
+          "threshold": 0.0,
+          "motion": {
+            "type": "clip",
+            "clip": "skate_throw_down"
+          }
+        },
+        {
+          "threshold": 2.5,
+          "motion": {
+            "type": "clip",
+            "clip": "skate_throw_down_walk"
+          }
+        },
+        {
+          "threshold": 8.0,
+          "motion": {
+            "type": "clip",
+            "clip": "skate_throw_down_run"
+          }
+        }
+      ]
+    },
+    "stepping_off": {
+      "type": "blend1d",
+      "parameter": "footSpeed",
+      "children": [
+        {
+          "threshold": 0.0,
+          "motion": {
+            "type": "clip",
+            "clip": "skate_step_off"
+          }
+        },
+        {
+          "threshold": 2.5,
+          "motion": {
+            "type": "clip",
+            "clip": "skate_step_off_walk"
+          }
+        },
+        {
+          "threshold": 8.0,
+          "motion": {
+            "type": "clip",
+            "clip": "skate_step_off_run"
           }
         }
       ]
@@ -2614,7 +2708,8 @@
       "push_start",
       "push_mongo",
       "push_mongo_start",
-      "brake_in"
+      "brake_in",
+      "step_off"
     ],
     "keeping": [
       "ride_idle",

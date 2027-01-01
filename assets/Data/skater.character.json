@@ -156,7 +156,8 @@
         "GRIND": "grind",
         "MANUAL": "manual",
         "BAIL": "bail",
-        "THROW_DOWN": "jump",
+        "THROW_DOWN": "throw_down",
+        "STEP_OFF": "step_off",
         "CROUCH": "skate_crouch"
     },
     "blendTimes": {
@@ -180,6 +181,7 @@
         "late_fs_shove_it_360": 0.1,
         "ollie": 0.05,
         "skate_crouch": 0.1,
+        "throw_down": 0.1,
         "grind": 0.15,
         "manual": 0.2,
         "bail": 0.1

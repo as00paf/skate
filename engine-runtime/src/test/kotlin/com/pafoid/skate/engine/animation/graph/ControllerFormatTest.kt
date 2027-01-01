@@ -82,10 +82,11 @@ class ControllerFormatTest {
         assertEquals(1, skater.version, "files without a version read as 1")
         assertTrue(skater.parameters.isEmpty() && skater.layout.isEmpty())
         val flips = listOf("kickflip", "heelflip", "shove_it", "fs_shove_it", "shove_it_360", "fs_shove_it_360")
+        val steps = listOf("throw_down", "step_off").flatMap { listOf(it, "${it}_walk", "${it}_run") }
         assertEquals(listOf("ride", "carve_toe", "carve_heel").map(::skateClip) +
             listOf("push", "push_start", "push_mongo", "push_mongo_start").map(::skateClip) +
             listOf("brake_in", "brake", "brake_out", "ollie", "crouch").map(::skateClip) +
-            (listOf("ollie_pop") + flips + flips.map { "late_$it" } + listOf("land", "air")).map(::skateClip) +
+            (listOf("ollie_pop") + flips + flips.map { "late_$it" } + "land" + steps + "air").map(::skateClip) +
             listOf("swim_tread", "swim_surface", "swim_under_idle", "swim_under", "swim_dive_in").map { "engine:Animations/Swim/Mixamo/$it.skanim" } +
             "engine:Animations/Parkour/Mixamo/parkour_climb_up.skanim" +
             listOf("idle", "walk").map { "engine:Animations/Parkour/parkour_crouch_$it.skanim" } +
@@ -95,7 +96,7 @@ class ControllerFormatTest {
         val inferred = ControllerParameters.effective(skater)
         assertTrue(inferred.isNotEmpty())
         val floats = inferred.filter { it.type == ParameterType.FLOAT }.map { it.name }.toSet()
-        assertEquals(setOf("speed", "carve", "swimSpeed", "swimPitch", "spinLead", "backward"), floats)
+        assertEquals(setOf("speed", "carve", "swimSpeed", "footSpeed", "swimPitch", "spinLead", "backward"), floats)
         assertTrue(inferred.filter { it.type != ParameterType.FLOAT }.all { it.type == ParameterType.BOOL }, "every skater condition is '<state> TRUE'")
         assertTrue(skater.warnings().isEmpty(), "nothing declared, every state has a clip: no warnings")
     }

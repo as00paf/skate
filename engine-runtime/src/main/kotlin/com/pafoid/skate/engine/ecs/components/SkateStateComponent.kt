@@ -26,6 +26,7 @@ import com.pafoid.skate.engine.gameplay.skate.player.SkateControllerConfig
 import com.pafoid.skate.engine.gameplay.skate.player.SkateFacing
 import com.pafoid.skate.engine.gameplay.skate.player.SkateState
 import com.pafoid.skate.engine.gameplay.skate.player.SkateSurfaceResponse
+import com.pafoid.skate.engine.gameplay.skate.player.StepOff
 import com.pafoid.skate.engine.gameplay.skate.player.SurfaceResponseTuning
 import com.pafoid.skate.engine.gameplay.skate.player.TrickClip
 import com.pafoid.skate.engine.gameplay.skate.player.TrickTuning
@@ -87,6 +88,14 @@ class SkateStateComponent(
 
     /** m/s, kept from the run through the throw. */
     @Transient var throwSpeed: Float = 0f
+
+    /** Seconds into the throw-down clip; NaN when it has no marks and plays at its own pace. */
+    @Transient var throwClipTime: Float = Float.NaN
+
+    /** m/s on top of [throwSpeed]: who throws it down from standing steps after the board. */
+    @Transient var throwStep: Float = 0f
+
+    @Transient val stepOff: StepOff = StepOff()
 
     @Transient var pushHeld: Boolean = false
     @Transient var brakeHeld: Boolean = false
@@ -188,6 +197,9 @@ class SkateStateComponent(
         landingImpact = 0f
         throwProgress = 1f
         throwSpeed = 0f
+        throwClipTime = Float.NaN
+        throwStep = 0f
+        stepOff.stop()
         pushHeld = false
         brakeHeld = false
         manualHeld = false
@@ -230,18 +242,20 @@ class SkateStateComponent(
         const val P_CARVE = "carve"
         const val P_BACKWARD = "backward"
         const val P_SPIN_LEAD = "spinLead"
+        const val P_FOOT_SPEED = "footSpeed"
 
         /** A bool: riding states with this as `mirrorBy` play mirrored for a goofy rider. */
         const val P_GOOFY = "goofy"
 
         /**
          * Units: `speed`, `verticalSpeed` (+ up) and `landImpact` in m/s, `airTime` in s, `manualBalance`, `turn` and
-         * `carve` (+ toe side) -1..1, `backward` 0..1 and `spinLead` (+ left) -1..1 as in [SkateFacing].
+         * `carve` (+ toe side) -1..1, `backward` 0..1 and `spinLead` (+ left) -1..1 as in [SkateFacing],
+         * `footSpeed` the m/s over the ground at which he gets on or off.
          */
         val ANIMATION_PARAMETERS: List<ParameterDef> =
             listOf(
                 P_SPEED, P_VERTICAL_SPEED, P_AIR_TIME, P_LAND_IMPACT, P_MANUAL_BALANCE, P_TURN, P_CARVE, P_BACKWARD,
-                P_SPIN_LEAD,
+                P_SPIN_LEAD, P_FOOT_SPEED,
             ).map { ParameterDef(it, ParameterType.FLOAT) }
 
         /** Copies: editing the component leaves [config] alone. */

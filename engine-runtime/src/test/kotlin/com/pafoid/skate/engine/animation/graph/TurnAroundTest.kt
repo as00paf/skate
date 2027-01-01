@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.animation.graph
 
 import com.pafoid.skate.engine.animation.procedural.TestHumanoid
+import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -46,6 +47,24 @@ class TurnAroundTest {
         machine.parameters.setFloat("backward", 1f)
         listOf("ride", "push", "walk").forEach { machine.go(it) }
         assertFalse(machine.turned)
+    }
+
+    @Test
+    fun aBodyThatTurnsRound_TakesOverTheHalfTurn_InTheSameFrame() {
+        val machine = machine()
+        val hips = skeleton.rootBone.index
+        fun facing(bodyYaw: Float): Quaternionf {
+            machine.bodyYaw = bodyYaw
+            machine.update(0.02f)
+            return machine.pose.toMatrix(hips, Matrix4f()).getNormalizedRotation(Quaternionf()).rotateLocalY(bodyYaw)
+        }
+        machine.parameters.setFloat("backward", 1f)
+        facing(0f)
+        machine.parameters.setBool("push", true)
+        val before = facing(0f)
+        val turned = facing(PI.toFloat())
+        assertEquals(1f, abs(before.dot(turned)), 1e-3f)
+        assertEquals(1f, abs(before.dot(facing(PI.toFloat()))), 1e-3f)
     }
 
     @Test

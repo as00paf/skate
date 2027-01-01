@@ -40,6 +40,8 @@ class SkateCharacter(
     /** The marks of the clip an animation request plays. */
     private var marks: (String) -> List<ClipMark> = { emptyList() }
 
+    private val onAndOff = OnAndOff(skate, rider, locomotion)
+
     /** Tricks, grinds and manuals between two flat-ground landings. */
     val combo = ComboTracker(comboState)
 
@@ -170,16 +172,25 @@ class SkateCharacter(
             request = MountRequest.DISMOUNT
         }
         when (request) {
-            MountRequest.MOUNT -> getOn(input)
-            MountRequest.DISMOUNT -> mounted = false
-            MountRequest.NONE -> skate.throwProgress = if (rider.flight.thrown) rider.flight.progress else 1f
+            MountRequest.MOUNT -> {
+                mounted = true
+                if (onAndOff.getOn(input, marks)) steps.get().force(skate, SkateState.THROW_DOWN)
+            }
+            MountRequest.DISMOUNT -> {
+                onAndOff.getOff(input)
+                mounted = false
+            }
+            MountRequest.NONE -> onAndOff.followThrow()
         }
         locomotion.speedScale = SkateSurfaceResponse.walkScale(surface, tuning)
         val sink = SkateSurfaceResponse.sink(surface, tuning)
         rider.sinkDepth = if (mounted) sink else 0f
         footIk?.sinkDepth = if (mounted) 0f else sink
         val clip = skate.trickClip
-        val motion = if (mounted) steps.get().update(skate, combo, input, dt) else walks.get().update(locomotion, input, dt)
+        val motion = when {
+            mounted -> steps.get().update(skate, combo, input, dt)
+            else -> onAndOff.step(input, dt) ?: walks.get().update(locomotion, input, dt)
+        }
         skate.followTrick(clip, marks, dt)
         if (!mounted) skate.popFlick.stop()
         rider.mountSpin = mountSpin
@@ -197,15 +208,6 @@ class SkateCharacter(
         skate.crouchTime = TrickClip.crouching(skate.crouchTime, clip?.let(marks).orEmpty(), held, dt)
         if (skate.crouchTime.isNaN()) return motion
         return motion.copy(state = CROUCH, animation = clip, animationTime = skate.crouchTime)
-    }
-
-    /** A board in the hand is thrown down first; `MountSystem` flies it to the feet. */
-    private fun getOn(input: CharacterInput) {
-        mounted = true
-        if (!rider.carried) return
-        skate.throwProgress = 0f
-        skate.throwSpeed = input.horizontalSpeed
-        steps.get().force(skate, SkateState.THROW_DOWN)
     }
 
     /** Riding: falls off the board and may respawn after [BailTuning.recoverySec]. On foot: at once. */
@@ -234,6 +236,7 @@ class SkateCharacter(
         popFlick.stop()
         rider.mountFlickOffset.zero()
         rider.mountFlickRotation.identity()
+        onAndOff.stop()
         walks.get().respawn(locomotion)
     }
 
@@ -247,6 +250,7 @@ class SkateCharacter(
         setFloat(SkateStateComponent.P_CARVE, carve)
         setFloat(SkateStateComponent.P_BACKWARD, facing.backward)
         setFloat(SkateStateComponent.P_SPIN_LEAD, facing.spinLead)
+        setFloat(SkateStateComponent.P_FOOT_SPEED, if (stepOff.active) stepOff.speed else throwSpeed)
     }
 
     companion object {

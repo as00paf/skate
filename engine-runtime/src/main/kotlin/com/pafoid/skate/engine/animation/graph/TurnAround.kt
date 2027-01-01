@@ -18,7 +18,8 @@ data class TurnAroundDef(
     val bone: String = "Spine",
     /**
      * States that turn the whole body when they start with the parameter at 0.5 or more: left and right swapped and
-     * half a turn, so a push rolls the other way.
+     * half a turn, so a push rolls the other way. When the body itself turns half round meanwhile, as to step off and
+     * walk on, the clip stops turning.
      */
     val turning: List<String> = emptyList(),
     /** States that keep the feet as the state before them had them, and only turn [bone]. */

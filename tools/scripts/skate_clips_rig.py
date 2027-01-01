@@ -140,13 +140,30 @@ class Body:
         hinge = unit(np.cross(u, f)) * m
         for bone, along in (("Arm", u), ("ForeArm", f)):
             self.put(side + bone, np.stack([along * m, -hinge, np.cross(along * m, -hinge)], 1))
-        hand = self.turns[side + "ForeArm"] @ rot("z", -m * wrist[0]) @ rot("y", -m * wrist[1])
+        self.hand(side, self.turns[side + "ForeArm"] @ rot("z", -m * wrist[0]) @ rot("y", -m * wrist[1]), curl)
+
+    def hand(self, side, hand, curl, hook=0.):
+        """hook: how much the fingers close round the edge of a board in the palm, 0 to 1, as the engine closes them."""
+        m = SIDES[side]
         self.put(side + "Hand", hand)
         for finger in ("Index", "Middle", "Ring", "Pinky"):
-            for i in (1, 2, 3):
-                self.put(f"{side}Hand{finger}{i}", hand @ rot("z", -m * curl * (i * .8 + (finger != "Index") * .3)))
+            for i, bend in enumerate(np.cumsum((15, 10, 10) if finger == "Pinky" else (15, 85, 55))):
+                loose = curl * ((i + 1) * .8 + (finger != "Index") * .3)
+                self.put(f"{side}Hand{finger}{i + 1}", hand @ rot("z", -m * (loose + (bend - loose) * hook)))
         for i in (1, 2, 3):
-            self.put(f"{side}HandThumb{i}", hand @ rot("y", m * 9 * i))
+            self.put(f"{side}HandThumb{i}", hand @ rot("y", m * 9 * i * (1 - hook)))
+
+    def palm(self, side):
+        """Where the palm is, and its frame: thumb side +Y, fingers +Z, as the engine's PalmGrip."""
+        at, m = (lambda bone: self.s.at(side + "Hand" + bone)), SIDES[side]
+        along = at("Middle1") - at("")
+        length, along = np.linalg.norm(along), unit(along)
+        across = at("Index1") - at("Pinky1")
+        across = unit(across - along * np.dot(across, along))
+        out = np.cross(across, along) * -m
+        hand = self.turns[side + "Hand"]
+        place = self.places[side + "Hand"] + hand @ (along * length * .72 + out * length * .26)
+        return place, hand @ np.stack([np.cross(across, along), across, along], 1)
 
     def tracks(self, drop):
         """{bone: (move, [x, y, z, w])} in the engine's clip space: on top of the bone's bind pose."""
