@@ -245,6 +245,13 @@ completes later.
 |------|------|-------------|-----------|
 | `operations_search` | query | Finds operations whose id, description or options contain every word of the query | `query`* (string): Words to find, such as 'rigid body' or 'export android'<br>`area` (string): Only this area (the id's first part, such as entity) |
 
+### path
+
+| Tool | Kind | Description | Arguments |
+|------|------|-------------|-----------|
+| `path_addPoint` | edit | Adds a point to a driving path, right after the given one; returns its object path. One undo step | `scene`* (string): Scene name<br>`entity`* (string): The point to add one after, or the path itself: after its last point<br>`position` (string): World x,y,z; default halfway to the next point, on the line, or further on past an open end |
+| `path_create` | edit | Creates the path a car with a VehicleDriverComponent follows: an object with a DrivingPathComponent whose children are the points, in driving order. A smooth line runs through them. Returns the object and the line's length in metres. One undo step | `scene`* (string): Scene name<br>`points`* (string or array): World points on the middle of the road, in driving order, the first on the start line; at least 3, or 2 without loop: x,y,z;x,y,z;... (or a JSON array of [x,y,z])<br>`name` (string): Object name; default Driving Path. A number is added when the scene has one of that name<br>`loop` (boolean): The last point leads to the first; default true<br>`halfWidth` (number): Metres from the line to the edge of the road, 0.5..100.0; default 5.0 |
+
 ### physics
 
 | Tool | Kind | Description | Arguments |

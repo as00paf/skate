@@ -102,6 +102,8 @@
 | `online.clearBoard` | file | skate-online | For the human, never an agent: deletes every score of one leaderboard on the Skate online service, for good (it cannot be undone) |
 | `online.syncBoards` | file | skate-online | Sends the project's leaderboard declarations (Online settings) to the Skate online service: creates the game id if needed and upserts every board (a project with no boards, join codes only, just creates the game); needs SKATE_ONLINE_ADMIN_TOKEN in the environment |
 | `operations.search` | query | skate-operations | Finds operations whose id, description or options contain every word of the query |
+| `path.addPoint` | edit | skate-physics | Adds a point to a driving path, right after the given one; returns its object path |
+| `path.create` | edit | skate-physics | Creates the path a car with a VehicleDriverComponent follows: an object with a DrivingPathComponent whose children are the points, in driving order |
 | `physics.applyVehiclePreset` | edit | skate-physics | Sets a vehicle to a preset (Car, Kart, Sled on runners): wheels fitted to the chassis collider, engine, gears, differentials, anti-roll bars and air drag, and the body's mass and centre of mass, as one undo step |
 | `physics.editJoint` | edit | skate-physics | A joint's type, connected body, anchors, axes and limits, as one undo step |
 | `physics.fitWheels` | edit | skate-physics | Lays out a vehicle's wheels on its chassis collider: axles of two (front first), at the chassis bottom, inset one wheel width from its sides; radii and every other wheel setting are kept |

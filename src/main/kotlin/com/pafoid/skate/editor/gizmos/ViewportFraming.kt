@@ -2,8 +2,10 @@ package com.pafoid.skate.editor.gizmos
 
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.components.DrivingPathComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.physics3d.WorldPose
 import com.pafoid.skate.engine.render.lighting.ModelBounds
 import com.pafoid.skate.engine.render.renderer.RenderTraversal
 import com.pafoid.skate.engine.utils.toRadiansF
@@ -41,10 +43,16 @@ object ViewportFraming {
                 }
             }
             if (transform != null) WorldTextBounds.labelOf(go)?.let { spheres += WorldTextBounds.sphere(it) }
+            pathBounds(go)?.let { spheres += it }
             go.children.forEach(::walk)
         }
         scene.children.forEach(::walk)
         return union(withoutBackdrops(spheres))
+    }
+
+    fun pathBounds(go: GameObject): FrameBounds? {
+        val path = go.getComponent<DrivingPathComponent>() ?: return null
+        return union(go.children.map { FrameBounds(WorldPose.of(it).position, path.halfWidth) })
     }
 
     fun withoutBackdrops(spheres: List<FrameBounds>): List<FrameBounds> {

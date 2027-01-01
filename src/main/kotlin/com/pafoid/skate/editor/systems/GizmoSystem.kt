@@ -24,6 +24,7 @@ import com.pafoid.skate.editor.gizmos.TranslateGizmo
 import com.pafoid.skate.editor.gizmos.UiRectGizmo
 import com.pafoid.skate.editor.gizmos.WheelGizmo
 import com.pafoid.skate.editor.gizmos.WorldTextGizmo
+import com.pafoid.skate.editor.navigation.DrivingPathOverlay
 import com.pafoid.skate.editor.navigation.NavigationOverlay
 import com.pafoid.skate.editor.terrain.MeshTrailGround
 import com.pafoid.skate.editor.terrain.TerrainEditing
@@ -35,6 +36,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.ClothSystem
+import com.pafoid.skate.engine.gameplay.DebugLines
 import com.pafoid.skate.engine.getComponent
 import org.joml.Vector3f
 
@@ -129,6 +131,11 @@ class GizmoSystem(
             sceneVisuals.pick(scene0, ray, ::iconSizeAt) ?: ikTargetGizmo.pick(scene0, ray, ::iconSizeAt)
         }
 
+        selectionGizmo.markerPick = {
+            val ray = engine.inputProvider.screenToRay(editorCamera.camera)
+            DrivingPathOverlay.pick(scene0.selectedGameObjects, ray, ::iconSizeAt)
+        }
+
         if (uiGizmo?.claimsMouse == true) return
 
         when (usingGizmo) {
@@ -211,7 +218,11 @@ class GizmoSystem(
     fun drawOverlays() {
         val scene = engine.sceneManager.currentScene ?: return
         drawTrails(scene)
-        NavigationOverlay.draw(scene, eye(scene), scene.selectedGameObjects, engine.assetsManager.paths) { a, b, c -> debugRenderer.addLine3D(a, b, c) }
+        val lines = DebugLines { a, b, c -> debugRenderer.addLine3D(a, b, c) }
+        val selected = scene.selectedGameObjects
+        NavigationOverlay.draw(scene, eye(scene), selected, engine.assetsManager.paths, lines)
+        DrivingPathOverlay.draw(selected, lines)
+        if (!scene.isRunning) DrivingPathOverlay.drawPoints(selected, ::iconSizeAt, lines)
     }
 
     private fun eye(scene: Scene): Vector3f = if (scene.isRunning) {

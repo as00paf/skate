@@ -9,7 +9,7 @@ object EditorOperations {
         OnlineOps.all + PlacementOps.all + AchievementOps.all + StatsOps.all + QuestOps.all + CurrencyOps.all +
         ShopOps.all + SkillOps.all + WeaponOps.all + ViewportOps.all + EditorAutomationOps.all +
         ImportCacheOps.all + ReplayOps.all + ReplaySettingsOps.all + ClothOps.all + GameTextOps.all +
-        SurfaceOps.all
+        SurfaceOps.all + PathOps.all
 
     init {
         val duplicates = all.groupBy { it.id }.filterValues { it.size > 1 }.keys

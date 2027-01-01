@@ -17,9 +17,11 @@ abstract class AddBuiltObjectCommand(
 
     protected open fun parent(): GameObject = scene
 
+    protected open fun index(): Int = -1
+
     override fun execute() {
         val obj = built ?: build().also { built = it }
-        gameObjectManager.addGameObject(obj, parent())
+        gameObjectManager.addGameObject(obj, parent(), index())
         scene.selectedGameObject = obj
         scene.isDirty = true
     }
