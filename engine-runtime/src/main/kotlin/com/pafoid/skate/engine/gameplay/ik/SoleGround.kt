@@ -74,7 +74,7 @@ internal class SoleGround {
         val from = Vector3f(p.x, top, p.z)
         val to = Vector3f(p.x, minOf(p.y, setting.origin.y) - DEPTH, p.z)
         val hit = if (top > p.y) setting.raycast(from, to) else null
-        return hit?.takeIf { it.normal.y > TINY }?.takeIf {
+        return hit?.takeIf { it.normal.y > STEEPEST_NORMAL }?.takeIf {
             val slope = GroundMath.horizontalLength(it.normal.x, it.normal.z) / it.normal.y
             it.point.y - setting.origin.y <= setting.config.maxReach + out * minOf(slope, STEEPEST)
         }
@@ -151,6 +151,9 @@ internal class SoleGround {
 
         /** Rise per metre of the steepest ground that counts. */
         const val STEEPEST = 1.2f
+
+        /** A steeper face is the side of something: extended to the shoe it would be far too high. */
+        const val STEEPEST_NORMAL = 0.5f
 
         /** Metres the shoe is rounder than its points, on ground it does not lie flat on. */
         const val BULGE = 0.04f

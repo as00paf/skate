@@ -52,7 +52,8 @@ and the kick after a vault from 48 to 28.
    **Done (ANI-95)**: numbers and what is left in `docs/testing/ANI-95.md`.
 6. **GPL:** an even vault, soft catches, no hitches (9, 10). **Done (GPL-156)**: numbers and what is left in
    `docs/testing/GPL-156.md`.
-7. **ANI:** feet that hold the ground (11). Depends on question 2.
+7. **ANI:** feet that hold the ground (11). Depends on question 2. **Done (ANI-96)**: strips, numbers and what is
+   left in `docs/testing/ANI-96.md`.
 8. **GPL, then ANI:** a push-off for the jump, and no falling pose on the ground (12). **Done (GPL-157)**: strips and what is
    left in `docs/testing/GPL-157.md`.
 9. **ANI:** enter and leave moves on the nearest foot, with mirrored clips (14). After task 7.
