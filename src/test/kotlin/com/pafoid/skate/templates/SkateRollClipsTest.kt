@@ -22,8 +22,8 @@ class SkateRollClipsTest {
     )
     fun thePushingFoot_StandsStillOnTheGround(stance: PreferredStance, foot: PushFoot, speed: Float) {
         SkateClipStage(stance, 0f).use { stage ->
-            stage.skate.push.acceleration = 0f
-            stage.skate.push.maxSpeed = 20f
+            stage.skate.push.gain = 0f
+            stage.skate.push.noGainSpeed = 20f
             val spots = mutableListOf<List<Vector3f>>(mutableListOf())
             var down = false
             repeat(PUSH_FRAMES) {
@@ -56,7 +56,7 @@ class SkateRollClipsTest {
             val steps = listOf(
                 100 to brake, 20 to SkateIntent.NONE, 110 to push, 60 to SkateIntent.NONE,
                 60 to turn(1f), 60 to turn(-1f),
-                22 to push, 40 to brake, 70 to mongo, 90 to SkateIntent.NONE, 15 to brake, 60 to push, 8 to brake,
+                120 to push, 14 to brake, 70 to mongo, 90 to SkateIntent.NONE, 15 to brake, 60 to push, 8 to brake,
                 90 to SkateIntent.NONE,
             )
             val seen = linkedSetOf<String>()

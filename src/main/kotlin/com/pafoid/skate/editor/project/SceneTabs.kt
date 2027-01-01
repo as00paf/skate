@@ -194,7 +194,7 @@ class SceneTabs(
 
     override fun duplicateAsTest(scene: Scene) {
         if (!canWrite("duplicate")) return
-        val result = session.run(SceneOps.duplicateAsTest, SceneOps.DuplicateAsTest(scene.name, scene))
+        val result = session.run(SceneOps.duplicateAsTest, SceneOps.DuplicateAsTest(scene.name, scene, open = false))
         if (result is OpResult.Ok) logger.logEditor("Scene ${scene.name} duplicated as a test scene")
     }
 

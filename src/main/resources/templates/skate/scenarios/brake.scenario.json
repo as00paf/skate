@@ -1,7 +1,7 @@
 {
   "name": "MainScene brake: skate.brake stops the board short of the coasting distance",
   "scene": "MainScene",
-  "frames": 240,
+  "frames": 270,
   "input": [
     {
       "frame": 10,
@@ -14,12 +14,12 @@
       "press": true
     },
     {
-      "frame": 150,
+      "frame": 200,
       "action": "skate.push",
       "press": false
     },
     {
-      "frame": 150,
+      "frame": 200,
       "action": "skate.brake",
       "press": true
     }
@@ -31,12 +31,12 @@
         "min": [
           -0.5,
           null,
-          6
+          4.5
         ],
         "max": [
           0.5,
           null,
-          8
+          6.5
         ]
       }
     }

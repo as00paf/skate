@@ -24,38 +24,38 @@
     "positions": {
       "[Netcode] Area/[Netcode] Server": {
         "min": [
-          67,
+          65.2,
           0.6,
-          10.5
+          7.4
         ],
         "max": [
-          71,
+          67.6,
           0.8,
-          13.5
+          9.6
         ]
       },
       "[Netcode] Area/[Netcode] Predicted": {
         "min": [
-          67,
+          65.2,
           0.6,
-          10.5
+          7.4
         ],
         "max": [
-          71,
+          67.6,
           0.8,
-          13.5
+          9.6
         ]
       },
       "[Netcode] Area/[Netcode] Interpolated": {
         "min": [
-          67,
+          65.2,
           0.6,
-          10.3
+          7.4
         ],
         "max": [
-          71,
+          67.6,
           0.8,
-          13.5
+          9.6
         ]
       }
     }

@@ -212,7 +212,7 @@ class SkateSurfaceResponseTest {
         val off = skater(SurfaceTypes.SAND).apply { skate.surfaceResponse.enabled = false }.ride(5f, 1f)
         assertEquals(unknown, off.speed, 1e-5f)
         assertEquals(MountRequest.NONE, off.mount)
-        assertEquals(5f - cfg.ride.rollingDrag, unknown, 0.05f, "only the ride's own rolling drag")
+        assertEquals(cfg.ride.rolled(5f, 1f), unknown, 0.05f, "only the ride's own drag")
     }
 
     @Test

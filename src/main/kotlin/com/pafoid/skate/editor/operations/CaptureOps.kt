@@ -33,6 +33,7 @@ object CaptureOps {
         val sheet: Boolean,
         val out: String?,
         val language: String? = null,
+        val quality: CaptureQuality = CaptureQuality.MEDIUM,
     )
 
     val capture = object : Operation<Capture>(
@@ -69,6 +70,7 @@ object CaptureOps {
                 sheet = args.bool("sheet", shots.size > 1),
                 out = args.optString("out"),
                 language = args.optString("language"),
+                quality = CaptureQuality.of(args.optString(CaptureQuality.NAME)),
             )
         }
 
@@ -95,6 +97,7 @@ object CaptureOps {
                 outDir = outDir,
                 sheet = args.sheet,
                 language = language,
+                quality = args.quality,
                 logTo = session.engine.logger,
             )
             val outcome = capture(session, request)
@@ -130,6 +133,7 @@ object CaptureOps {
         val keepFrames: Boolean,
         val out: String?,
         val language: String? = null,
+        val quality: CaptureQuality = CaptureQuality.MEDIUM,
     )
 
     val record = object : Operation<Record>(
@@ -186,6 +190,7 @@ object CaptureOps {
                 keepFrames = args.bool("keepFrames", false),
                 out = args.optString("out"),
                 language = args.optString("language"),
+                quality = CaptureQuality.of(args.optString(CaptureQuality.NAME)),
             )
         }
 
@@ -220,6 +225,7 @@ object CaptureOps {
                     sequence = true,
                     sheetShots = sheetShots.ifEmpty { null },
                     language = language,
+                    quality = args.quality,
                     logTo = session.engine.logger,
                 ),
             )
@@ -335,6 +341,7 @@ object CaptureOps {
             doc = "Locale of the game UI text, one of the project's supported languages, e.g. fr " +
                 "(default: the game language editor Play shows, project.setGameLanguage)",
         ),
+        CaptureQuality.param,
     )
 
     fun gameLanguage(session: EditorSession, requested: String?): String {

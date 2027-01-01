@@ -11,8 +11,6 @@ import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.LocomotionComponent
 import com.pafoid.skate.engine.ecs.components.MotionIntent
 import com.pafoid.skate.engine.ecs.components.PlayerController
-import com.pafoid.skate.engine.ecs.components.RigidBody3D
-import com.pafoid.skate.engine.ecs.components.ScenePhysicsComponent
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.ecs.components.characterAnimationOf
@@ -22,7 +20,6 @@ import com.pafoid.skate.engine.gameplay.CharacterInput
 import com.pafoid.skate.engine.gameplay.LocomotionState
 import com.pafoid.skate.engine.gameplay.LocomotionStep
 import com.pafoid.skate.engine.gameplay.PushOff
-import com.pafoid.skate.engine.gameplay.STANDARD_GRAVITY
 import com.pafoid.skate.engine.gameplay.combat.isCorpse
 import com.pafoid.skate.engine.gameplay.weapons.AimDownSights
 import com.pafoid.skate.engine.getComponent
@@ -58,7 +55,7 @@ class LocomotionSystem(
 
             val character = CharacterInputs.build(
                 input, ground, body, cameraManager.camera, inputSample, faceYaw = controller.aimYaw,
-                gravity = gravityOn(body),
+                gravity = CharacterInputs.gravityOn(scene, body),
             ).let { surroundings(go, it) }.let { aimed(it, controller.sights, locomotion) }
                 .let { striding(go, it, locomotion) }
             val before = locomotion.state
@@ -109,17 +106,6 @@ class LocomotionSystem(
         val right = foot(HumanoidBone.RIGHT_FOOT)
         val leftLeads = left == null || right == null || PushOff.leftKneeLeads(left, right)
         return input.copy(leftKneeLeads = leftLeads)
-    }
-
-    /** The scene's gravity strength times [body]'s own gravity scale. */
-    private fun gravityOn(body: IPhysicsBody3D): Float {
-        val world = scene.getComponent<ScenePhysicsComponent>()?.gravity?.length() ?: STANDARD_GRAVITY
-        val scale = when (body) {
-            is RigidBody3D -> body.gravityScale
-            is CharacterBody3D -> body.gravityScale
-            else -> 1f
-        }
-        return world * scale
     }
 
     private fun noise(go: GameObject, locomotion: LocomotionComponent, before: LocomotionState, dt: Float) {

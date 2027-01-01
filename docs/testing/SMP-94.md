@@ -37,7 +37,7 @@ a station's title and second line, stand on a dark panel and can be read in fron
 
 ## All stations without playing
 
-`skate test <project>` plays all 158 stations with the keys above and fails when one does not end as its label says.
+`skate test <project>` plays all 167 stations with the keys above and fails when one does not end as its label says.
 
 ## Pictures
 

@@ -37,8 +37,11 @@ class SkateCharacter(
     /** Sinks the planted feet into soft ground. */
     val footIk: FootIkComponent? = null,
 ) {
+    /** Null: no clips to follow. */
+    private var animator: Animator? = null
+
     /** The marks of the clip an animation request plays. */
-    private var marks: (String) -> List<ClipMark> = { emptyList() }
+    private val marks: (String) -> List<ClipMark> = { animator?.marksOf(it).orEmpty() }
 
     /** Tricks, grinds and manuals between two flat-ground landings. */
     val combo = ComboTracker(comboState)
@@ -179,7 +182,14 @@ class SkateCharacter(
         rider.sinkDepth = if (mounted) sink else 0f
         footIk?.sinkDepth = if (mounted) 0f else sink
         val clip = skate.trickClip
-        val motion = if (mounted) steps.get().update(skate, combo, input, dt) else walks.get().update(locomotion, input, dt)
+        val motion = if (mounted) {
+            steps.get().update(skate, combo, input, dt) { stroke ->
+                stroke.follow(animator, skate, trickInput.frame.crouch, dt)
+            }
+        } else {
+            walks.get().update(locomotion, input, dt)
+        }
+        animator?.everyFrame = mounted && skate.state == SkateState.PUSH
         skate.followTrick(clip, marks, dt)
         if (!mounted) skate.popFlick.stop()
         rider.mountSpin = mountSpin
@@ -265,7 +275,7 @@ class SkateCharacter(
                 go.getComponent<MountRiderComponent>() ?: return null,
                 go.getComponent<LocomotionComponent>() ?: return null,
                 go.getComponent<FootIkComponent>(),
-            ).also { it.marks = { state -> go.getComponent<Animator>()?.marksOf(state).orEmpty() } }
+            ).also { it.animator = go.getComponent<Animator>() }
         }
     }
 }

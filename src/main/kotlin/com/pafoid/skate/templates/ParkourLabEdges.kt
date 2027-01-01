@@ -1,5 +1,7 @@
 package com.pafoid.skate.templates
 
+import org.joml.Vector3f
+
 internal object ParkourLabEdges {
     private const val TOP = 2f
     private const val DEPTH = 2f
@@ -52,7 +54,7 @@ internal object ParkourLabEdges {
             ),
             hanging(-1f, 1f), listOf(CLIMB),
         ),
-    )
+    ) + ParkourLabBacks.backs + getDown(2.2f) + getDown(3f)
 
     fun hanging(left: Float, right: Float) = labBox(-0.8f, 0.05f, 0.05f, 0.9f, LabLimit.PLAIN, left, right)
 
@@ -77,6 +79,15 @@ internal object ParkourLabEdges {
             listOf(if (past) RIGHT else LabDrive(420) { near(); jump(100); right(170, 310); walk(385, from = 320) }),
         )
     }
+
+    private fun getDown(height: Float) = LabStation(
+        "edge_down", listOf(metres(height)), "stays_up",
+        listOf(labBox(-ParkourLab.RUN_UP - 1f, 0f, 0f, height, LabLimit.PAST)), labGoal(-0.6f, 0f, height - 0.1f),
+        listOf(LabDrive(290) { walk(AT_EDGE); crouch(AT_EDGE + 20, AT_EDGE + 50) }),
+        pad = Vector3f(0f, height, ParkourLab.RUN_UP),
+    )
+
+    private const val AT_EDGE = 184
 
     private val CLIMB get() = LabDrive(270) { near(); jump(100); walk(235, from = 170) }
     private val RIGHT get() = LabDrive(310) { near(); jump(100); right(170, 300) }
