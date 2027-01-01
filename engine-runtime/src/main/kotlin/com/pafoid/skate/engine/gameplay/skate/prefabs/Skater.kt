@@ -164,7 +164,6 @@ class Skater(
             EngineDefaults.Animations.RIGHT_TURN_90,
             EngineDefaults.Animations.RIGHT_STRAFE,
             EngineDefaults.Animations.RIGHT_STRAFE_WALKING,
-            EngineDefaults.Animations.SKATE_RIDING,
         ) + SWIM_ANIMATIONS + CLIMB_OUT_ANIMATIONS
     }
 }

@@ -77,6 +77,9 @@ class FootIkLeg {
 
     var pushHeld = false
 
+    /** What a push moves the foot off its clip, so that it stands still on the ground. */
+    val stride = FootStride()
+
     /** Meaningful while [hasPrevFoot]. */
     val prevFoot = Vector3f()
     var hasPrevFoot = false

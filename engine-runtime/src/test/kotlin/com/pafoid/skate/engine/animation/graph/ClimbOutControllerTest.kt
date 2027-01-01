@@ -32,7 +32,8 @@ class ClimbOutControllerTest {
     }
 
     private fun machine(controller: String): Pair<Animator, AnimationStateMachine> {
-        val onFoot = listOf("idle_0", "walking", "running", "jump", "falling idle", "skate riding").map { Animation(it, emptyList(), 1f, "$it.fbx") }
+        val onFoot = listOf("idle_0", "walking", "running", "jump", "falling idle")
+            .map { Animation(it, emptyList(), 1f, "$it.fbx") }
         val animator = Animator(animations = (onFoot + load("engine:Animations/Parkour/Mixamo/parkour_climb_up.skanim")).toMutableList()).apply { controllerPath = controller }
         assertTrue(animator.resolveController(LoggerService(), james, loadClip = ::load), controller)
         return animator to animator.stateMachine.orFail().also { it.pinRoot = root }

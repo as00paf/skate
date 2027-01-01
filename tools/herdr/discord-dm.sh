@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # Two-way Discord DM link between the lead agent and the human owner.
-#   discord-dm.sh send "<text>"            send a DM
+#   discord-dm.sh send "<text>" [file...]  send a DM, with up to 10 pictures, short videos or text files. A JPEG or PNG
+#                                          over Discord's 10 MiB is sent as a copy at most 2000 px wide. Exits 2 and
+#                                          sends nothing when a file is refused: another type, too large, a secrets
+#                                          file, or anything under ~/crashbang-refs or ~/skate-refs (discord_files.py)
 #   discord-dm.sh read [limit]             print recent DMs, oldest first, as
 #                                          "<message-id> <author-id> <author> <text> [files: a.png, b.txt]"
 #   discord-dm.sh wait <seconds> [after]   poll until a message from the owner newer than snowflake [after]
@@ -76,9 +79,24 @@ for i, a in enumerate(m.get("attachments", [])):
 
 case "${1:-}" in
   send)
+    text=${2:?text required}
+    shift 2
+    upload=$(mktemp -d)
+    trap 'rm -rf "$upload"' EXIT
+    parts=()
+    if [ $# -gt 0 ]; then
+      paths=$(DISCORD_TOKEN="$DISCORD_TOKEN" python3 "$(dirname "${BASH_SOURCE[0]}")/discord_files.py" "$upload" "$@") || exit $?
+      i=0
+      while IFS= read -r path; do parts+=(-F "files[$i]=@$path"); i=$((i + 1)); done <<<"$paths"
+    fi
+    python3 -c 'import json,sys;print(json.dumps({"content":sys.argv[1]}))' "$text" >"$upload/message.json"
     ch=$(channel)
-    python3 -c 'import json,sys;print(json.dumps({"content":sys.argv[1]}))' "${2:?text required}" |
-      api -X POST "$API/channels/$ch/messages" -H 'Content-Type: application/json' -d @- >/dev/null
+    if [ ${#parts[@]} -eq 0 ]; then
+      api -X POST "$API/channels/$ch/messages" -H 'Content-Type: application/json' -d @"$upload/message.json" >/dev/null
+    else
+      api -X POST "$API/channels/$ch/messages" -F "payload_json=<$upload/message.json;type=application/json" \
+        "${parts[@]}" >/dev/null
+    fi
     ;;
   read)
     fetch "${2:-10}"
@@ -107,7 +125,7 @@ case "${1:-}" in
     done <<<"$list"
     ;;
   *)
-    echo "usage: $0 send <text> | read [limit] | wait <seconds> [after-id] | files <message-id> [dir]" >&2
+    echo "usage: $0 send <text> [file...] | read [limit] | wait <seconds> [after-id] | files <message-id> [dir]" >&2
     exit 2
     ;;
 esac

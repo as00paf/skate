@@ -123,8 +123,10 @@ class LocomotionStep {
         context.magnitude = LocomotionMath.moveMagnitude(input)
         context.moveFactor = BuiltInStats.factor(c.gameObject, BuiltInStats.MOVE_SPEED) * input.moveScale
         c.airborneTime = LocomotionMath.airborneTime(c.airborneTime, input.grounded, dt)
-        c.jumpBuffer = LocomotionMath.jumpBuffer(c.jumpBuffer, input.jumpPressed, dt, c)
-        context.jumpRequested = input.jumpPressed || c.jumpBuffer > 0f
+        val jumpPressed = input.jumpPressed && !c.jumpUsed
+        c.jumpUsed = false
+        c.jumpBuffer = LocomotionMath.jumpBuffer(c.jumpBuffer, jumpPressed, dt, c)
+        context.jumpRequested = jumpPressed || c.jumpBuffer > 0f
 
         machine.restore(c.state, c.stateTime, c.previousState)
         val changed = machine.update(context, dt)
@@ -153,11 +155,17 @@ class LocomotionStep {
         c.landing = Landing.NONE
     }
 
+    /** A hop off a beam, too short for a fall, does not end the balance. */
+    private fun balances(c: LocomotionComponent, input: CharacterInput): Boolean {
+        val hops = c.balancing && !input.grounded && c.posture == Posture.STAND
+        return hops || PostureMath.balances(input.grounded, c.posture, input.groundWidth, c.postureTuning)
+    }
+
     private fun walk(
         c: LocomotionComponent, input: CharacterInput, current: LocomotionState, verticalVelocity: Float, dt: Float,
     ): CharacterMotion {
         val onGround = current != LocomotionState.TAKEOFF && current != LocomotionState.AIR
-        c.balancing = onGround && PostureMath.balances(input.grounded, c.posture, input.groundWidth, c.postureTuning)
+        c.balancing = onGround && balances(c, input)
         val scale = PostureSteps.postureScale(c, input) * context.moveFactor
         var target = LocomotionMath.targetSpeed(current, context.magnitude, input.sprint, c, input.digitalMove) * scale
         if (c.balancing) target = minOf(target, c.postureTuning.balanceSpeed)

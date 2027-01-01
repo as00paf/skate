@@ -685,6 +685,7 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
             packedItems = { ItemSets.packedItems(assetsManager.paths) },
             loadTexture = assetsManager::getTexture,
             clothing = EngineWiring.clothingMeshes(assetsManager.vaoLoader),
+            warn = { logger.log(it, LogLevel.WARN) },
         ) + listOfNotNull(
             LoopbackPredictionSystem { cameraManager.transform.worldMatrix.getTranslation(cameraEye) },
             CameraControlSystem(

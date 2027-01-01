@@ -71,15 +71,15 @@ class RootDelta {
 
 /**
  * The root movement the body makes itself while a clip plays, in the character's frame: the pose leaves it out.
- * [place] is where in the world the pose stands, for a clip that goes closer past an obstacle than the body may; null:
- * on the body. [lean] turns the pose about the side axis through the feet, radians, + tips it forward:
+ * [off] is how far from the body the pose stands, in world space, for a clip that goes closer past an obstacle than the
+ * body may; null: on the body. [lean] turns the pose about the side axis through the feet, radians, + tips it forward:
  * the body itself stays upright.
  */
 data class RootAxes(
     val side: Boolean = false,
     val up: Boolean = false,
     val forward: Boolean = false,
-    val place: Vector3f? = null,
+    val off: Vector3f? = null,
     val lean: Float = 0f,
 ) {
     /** Up and forward off the body, in model units; see [drawnAt]. */
@@ -90,11 +90,11 @@ data class RootAxes(
 
     val any: Boolean get() = side || up || forward || lift != 0f || ahead != 0f
 
-    /** With [place] seen from the character's [world] matrix of this frame. */
+    /** With [off] seen from the character's [world] matrix of this frame. */
     fun drawnAt(world: Matrix4f): RootAxes {
-        val at = place ?: return this
-        val local = Matrix4f(world).invert().transformPosition(Vector3f(at))
-        return copy(place = null).offBy(local.y, local.z)
+        val away = off ?: return this
+        val local = Matrix4f(world).invert().transformDirection(Vector3f(away))
+        return copy(off = null).offBy(local.y, local.z)
     }
 
     private fun offBy(up: Float, forward: Float) = also {

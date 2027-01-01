@@ -89,12 +89,7 @@ blue; the item's override makes it **orange**.
    `.obj` with no skeleton). Equip it in Play.
    - Expected: nothing is drawn and the log says why (no skeleton, or the missing bone names).
 
-### Known limit
-
-- The James model is one mesh: its torso and arms are not separate parts. The jacket's **Hidden Parts**
-  (`torso`, `arms`) therefore hide nothing on James. The jacket sits 12 mm above the body, so the hoodie does not
-  show through in normal poses. Hiding works on any model whose parts carry those names. Splitting James into parts
-  is an asset task.
+The jacket hides James's `torso`, which is his whole hoodie, and his upper arms. His forearms stay, for the black cuffs.
 
 ## Tattoos (slice g)
 

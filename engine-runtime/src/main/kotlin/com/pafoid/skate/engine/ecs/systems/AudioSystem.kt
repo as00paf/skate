@@ -1,9 +1,7 @@
 package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.assets.AssetsManager
-import com.pafoid.skate.engine.assets.data.SoundSource
 import com.pafoid.skate.engine.assets.decode.PlatformDecoders
-import com.pafoid.skate.engine.audio.Al
 import com.pafoid.skate.engine.audio.AttenuationModel
 import com.pafoid.skate.engine.audio.AudioEngine
 import com.pafoid.skate.engine.audio.BusId
@@ -157,6 +155,11 @@ class AudioSystem(
     private var wasPaused = false
     private val heldByPause = mutableSetOf<Int>()
 
+    /** How far the lowering of a pause has come: 0 none, 1 all of it. */
+    private var pauseFade = 0f
+    private var sceneHasRun = false
+    private val kept = KeptVoices(audioEngine)
+
     var waterAudio = WaterAudioConfig()
 
     /** Keys are negative, never an entity id (see [ambienceKey], [nextSplashKey]). */
@@ -291,15 +294,20 @@ class AudioSystem(
         eventSystem?.let(weaponSounds::listen)
     }
 
-    /** Holds the playing voices across the pause and continues them on resume. */
+    /** A pause holds the voices that do not play through it and continues them on resume. */
     override val runsWhilePaused get() = true
 
     /**
      * Another scene (switch, Restart): the old scene's voices are released, including ones held by the pause, so
-     * they neither keep playing as orphans nor resume in the new scene.
+     * they neither keep playing as orphans nor resume in the new scene. Those with `keepAcrossScenes` go on
+     * ([KeptVoices]).
      */
     override fun init(scene: Scene) {
-        if (scene !== this.scene) {
+        val changed = scene !== this.scene
+        if (changed) {
+            if (wasRunning) keepVoices()
+            kept.sceneChanged()
+            sceneHasRun = false
             heldByPause.clear()
             wasPaused = false
             wasRunning = false
@@ -308,6 +316,7 @@ class AudioSystem(
             closeReplayPlayer()
         }
         super.init(scene)
+        if (changed && !kept.isEmpty) showKeptPositions()
     }
 
     override fun update(dt: Float) {
@@ -337,14 +346,18 @@ class AudioSystem(
         wasRunning = running
 
         val paused = running && scene.isPaused
-        if (paused != wasPaused) if (paused) pauseAll() else resumeAll()
+        if (paused != wasPaused) if (paused) pauseEngineSounds() else resumeEngineSounds()
         wasPaused = paused
-        if (paused) return
+        updatePauseFade(running, paused)
 
         updateListener()
-        updateUnderwater(dt)
-        updateReverbZone()
-        updateAudioSources(running)
+        if (!paused) {
+            updateUnderwater(dt)
+            updateReverbZone()
+        }
+        updateAudioSources(running, paused)
+        kept.update(running, paused, dt.coerceAtMost(MAX_FADE_STEP), ::refill)
+        if (paused) return
         clock += dt
         updateEngineSounds(running)
     }
@@ -355,16 +368,7 @@ class AudioSystem(
     private val waters = query(WaterComponent::class, includeDisabled = true)
 
     /** Held, not released, so Resume continues each voice where it was. */
-    private fun pauseAll() {
-        heldByPause.clear()
-        audioSources.forEach { go ->
-            val ac = go.getComponent<AudioComponent>() ?: return@forEach
-            val pb = playbacks[go.uId] ?: return@forEach
-            if (ac.isPaused) return@forEach
-            pb.source.pause()
-            pb.stream?.paused = true
-            heldByPause.add(go.uId)
-        }
+    private fun pauseEngineSounds() {
         heldEngine.clear()
         engineSounds.forEach { (key, ws) ->
             if (!ws.playback.source.isPlaying()) return@forEach
@@ -373,22 +377,61 @@ class AudioSystem(
         }
     }
 
-    /** Sounds paused by gameplay stay paused. */
-    private fun resumeAll() {
-        heldByPause.forEach { id ->
-            playbacks[id]?.let {
-                it.source.play()
-                it.stream?.paused = false
-            }
-        }
-        heldByPause.clear()
+    private fun resumeEngineSounds() {
         heldEngine.forEach { engineSounds[it]?.playback?.source?.play() }
         heldEngine.clear()
+    }
+
+    /** True while the pause holds this source: nothing about it changes. Sounds paused by gameplay stay paused. */
+    private fun isHeldByPause(id: Int, ac: AudioComponent, paused: Boolean): Boolean {
+        if (!paused || ac.playsWhilePaused) {
+            if (heldByPause.remove(id)) playbacks[id]?.resume()
+            return false
+        }
+        val pb = playbacks[id]
+        if (pb != null && !ac.isPaused && heldByPause.add(id)) pb.hold()
+        return true
+    }
+
+    /** The loading screen freezes a new scene as a pause does; it must not lower the music kept from the last one. */
+    private fun updatePauseFade(running: Boolean, paused: Boolean) {
+        if (!running) {
+            if (kept.isEmpty) pauseFade = 0f
+            return
+        }
+        if (!paused) sceneHasRun = true
+        if (!sceneHasRun) return
+        val step = frameDt / PAUSE_FADE_SECONDS
+        pauseFade = (if (paused) pauseFade + step else pauseFade - step).coerceIn(0f, 1f)
+    }
+
+    private fun pauseGain(ac: AudioComponent): Float =
+        if (ac.bus == BusId.UI || !ac.playsWhilePaused) 1f else 1f + (ac.pausedVolume.coerceIn(0f, 1f) - 1f) * pauseFade
+
+    /** The sound kept from the last scene that [ac] takes over when it plays, if any. */
+    private fun keptFor(ac: AudioComponent): Playback? {
+        if (kept.isEmpty || !ac.keepAcrossScenes) return null
+        return kept.find(ac.clips.ifEmpty { listOf(ac.soundFilePath) }.map(localPath), ac.is3D)
+    }
+
+    private fun showKeptPositions() = audioSources.forEach { go ->
+        val ac = go.getComponent<AudioComponent>() ?: return@forEach
+        keptFor(ac)?.let { ac.heardPosition = it.position(audioEngine).toFloat() }
+    }
+
+    private fun keepVoices() {
+        playbacks.filterValues { it.isKept }.forEach { (id, pb) ->
+            playbacks.remove(id)
+            audioEngine.voices.release(id)
+            if (id in heldByPause || id in heldByReplay) pb.resume()
+            kept.add(pb)
+        }
     }
 
     private fun stopAll() {
         heldByPause.clear()
         wasPaused = false
+        kept.close()
         playbacks.keys.toList().forEach { releasePlayback(it) }
         releaseEngineSounds()
         audioSources.forEach { go ->
@@ -397,6 +440,7 @@ class AudioSystem(
                 isPlaying = false
                 isPaused = false
                 playRequested = false
+                seekRequested = null
             }
         }
     }
@@ -476,25 +520,10 @@ class AudioSystem(
         audioEngine.mixer.updateUnderwater(listenerUnderwater, dt)
     }
 
-    private class Playback(val clip: String, val source: SoundSource, val stream: StreamingPlayer?) : AutoCloseable {
-        /** This play's id in replays; 0 until it is started. */
-        var voiceId = 0
-        var entity: GameObject? = null
-
-        /** The static buffer's rate, to turn `AL_SAMPLE_OFFSET` into seconds; 0 when unknown or streamed. */
-        var sampleRate = 0
-
-        override fun close() {
-            source.stop()
-            stream?.close()
-            source.close()
-        }
-    }
-
     private class SpatialState(val gain: Float, val pitch: Float, val position: Vector3f, val velocity: Vector3f)
 
     private fun computeSpatial(gameObject: GameObject, ac: AudioComponent): SpatialState {
-        val base = audioEngine.mixer.sourceGain(ac.bus, ac.volume)
+        val base = audioEngine.mixer.sourceGain(ac.bus, ac.volume) * pauseGain(ac)
         val transform = gameObject.getComponent<Transform>()
         if (transform == null || !ac.is3D) return SpatialState(base, 1f, Vector3f(), Vector3f())
         val worldPos = gameObject.worldPosition
@@ -511,6 +540,7 @@ class AudioSystem(
 
     private fun applyParams(pb: Playback, ac: AudioComponent, sp: SpatialState) {
         pb.stream?.looping = ac.loops
+        pb.stream?.reserveBuffers = if (ac.keepAcrossScenes) SCENE_LOAD_BUFFERS else 0
         if (pb.stream == null) pb.source.setLooping(ac.loops)
         pb.source.setRelative(!ac.is3D)
         pb.source.setPosition(sp.position.x, sp.position.y, sp.position.z)
@@ -525,56 +555,21 @@ class AudioSystem(
         )
     }
 
-    private fun updateAudioSources(running: Boolean) {
+    private fun updateAudioSources(running: Boolean, paused: Boolean) {
         val currentEntities = mutableSetOf<Int>()
 
         audioSources.forEach { gameObject ->
             val ac = gameObject.getComponent<AudioComponent>() ?: return@forEach
             val id = gameObject.uId
             currentEntities.add(id)
+            if (playbacks[id] == null) ac.heardPosition = keptFor(ac)?.position(audioEngine)?.toFloat() ?: 0f
+            if (isHeldByPause(id, ac, paused)) return@forEach
+            ac.stepFade(frameDt.coerceAtMost(MAX_FADE_STEP))
             val spatial = computeSpatial(gameObject, ac)
 
-            if (running && ac.playOnAwake && !ac.awoken) {
-                ac.awoken = true
-                ac.play()
-            }
-            if (ac.stopRequested) {
-                ac.stopRequested = false
-                releasePlayback(id)
-            }
-            if (ac.pauseRequested) {
-                ac.pauseRequested = false
-                playbacks[id]?.let {
-                    it.source.pause()
-                    it.stream?.paused = true
-                    ac.isPaused = true
-                }
-            }
-            if (ac.playRequested) {
-                ac.playRequested = false
-                startPlayback(id, ac, spatial)
-                playbacks[id]?.entity = gameObject
-            }
-
-            val pb = playbacks[id]
-            if (pb == null) {
-                ac.isPlaying = false
-                ac.isPaused = false
-                return@forEach
-            }
-            applyParams(pb, ac, spatial)
-            if (!updateStream(id, pb)) {
-                ac.isPlaying = false
-                return@forEach
-            }
-            audioEngine.voices.updateAudibility(id, spatial.gain)
-            val finished = !ac.isPaused && (pb.stream?.isFinished ?: !pb.source.isPlaying())
-            if (finished) {
-                releasePlayback(id)
-                ac.isPlaying = false
-            } else {
-                ac.isPlaying = !ac.isPaused
-            }
+            if (running && !paused) awaken(ac)
+            applyRequests(id, gameObject, ac, spatial)
+            followPlayback(id, ac, spatial)
         }
 
         (playbacks.keys - currentEntities).forEach { id ->
@@ -584,7 +579,61 @@ class AudioSystem(
         }
     }
 
+    private fun awaken(ac: AudioComponent) {
+        if (!ac.playOnAwake || ac.awoken) return
+        ac.awoken = true
+        ac.play()
+    }
+
+    private fun applyRequests(id: Int, gameObject: GameObject, ac: AudioComponent, spatial: SpatialState) {
+        if (ac.stopRequested) {
+            ac.stopRequested = false
+            releasePlayback(id)
+        }
+        if (ac.pauseRequested) {
+            ac.pauseRequested = false
+            playbacks[id]?.let {
+                it.hold()
+                ac.isPaused = true
+            }
+        }
+        if (ac.playRequested) {
+            ac.playRequested = false
+            startPlayback(id, ac, spatial)
+        } else if (ac.seekRequested != null && playbacks[id] != null) {
+            val wasPaused = ac.isPaused
+            startPlayback(id, ac, spatial)
+            if (wasPaused) {
+                playbacks[id]?.hold()
+                ac.isPaused = true
+            }
+        }
+        playbacks[id]?.entity = gameObject
+    }
+
+    private fun followPlayback(id: Int, ac: AudioComponent, spatial: SpatialState) {
+        val pb = playbacks[id]
+        if (pb == null) {
+            ac.isPlaying = false
+            ac.isPaused = false
+            return
+        }
+        pb.isKept = ac.keepAcrossScenes && !ac.isPaused
+        applyParams(pb, ac, spatial)
+        if (!refill(pb)) {
+            releasePlayback(id)
+            ac.isPlaying = false
+            return
+        }
+        audioEngine.voices.updateAudibility(id, spatial.gain)
+        val finished = !ac.isPaused && (pb.stream?.isFinished ?: !pb.source.isPlaying())
+        ac.heardPosition = if (finished) 0f else pb.position(audioEngine).toFloat()
+        if (finished) releasePlayback(id)
+        ac.isPlaying = !finished && !ac.isPaused
+    }
+
     private fun releasePlayback(id: Int) {
+        heldByPause.remove(id)
         playbacks.remove(id)?.let {
             audioEngine.effects.release(it.source.sourceId)
             it.close()
@@ -593,25 +642,22 @@ class AudioSystem(
     }
 
     private fun startPlayback(id: Int, ac: AudioComponent, spatial: SpatialState) {
+        val from = ac.seekRequested
+        ac.seekRequested = null
         val existing = playbacks[id]
-        if (existing != null && ac.isPaused) {
-            existing.source.play()
-            existing.stream?.paused = false
+        if (existing != null && ac.isPaused && from == null) {
+            existing.resume()
             ac.isPaused = false
             return
         }
+        if (existing == null && from == null && takeOverKept(id, ac, spatial)) return
 
-        val clip = localPath(clipPicker.pick(id, ac.soundFilePath, ac.clips))
-        if (clip.isBlank() || clip in failedClips) return
-        if (!File(clip).isFile) {
-            if (missingClips.add(clip)) logger.log("AudioSystem: Sound file not found '$clip' - not played", LogLevel.WARN)
-            return
-        }
+        val sameClip = existing?.clip?.takeIf { from != null }
+        val clip = sameClip ?: localPath(clipPicker.pick(id, ac.soundFilePath, ac.clips))
+        if (!isPlayable(clip)) return
 
         releasePlayback(id)
-        val result = audioEngine.voices.request(id, ac.priority, spatial.gain)
-        if (result is VoiceManager.Result.Denied) return
-        (result as VoiceManager.Result.Granted<*>).stolen?.let { releaseVoice(it as Int) }
+        if (!requestVoice(id, ac, spatial)) return
 
         try {
             val playback = createPlayback(clip, ac)
@@ -619,7 +665,7 @@ class AudioSystem(
             playbacks[id] = playback
             applyParams(playback, ac, spatial)
             ac.isPaused = false
-            if (playback.stream != null) playback.stream.start() else playback.source.play()
+            playback.startAt(from ?: 0f, ac.loops)
         } catch (e: Exception) {
             releasePlayback(id)
             failedClips.add(clip)
@@ -627,17 +673,50 @@ class AudioSystem(
         }
     }
 
-    /** Refills a streamed source; a decode error mid-stream stops it (logged once per clip). False when stopped. */
-    private fun updateStream(id: Int, pb: Playback): Boolean {
-        val stream = pb.stream ?: return true
-        return try {
-            stream.update()
-            true
-        } catch (e: Exception) {
-            releasePlayback(id)
-            if (failedClips.add(pb.clip)) logger.log("AudioSystem: Stopped '${pb.clip}' - ${e.message}", LogLevel.ERROR)
-            false
+    private fun isPlayable(clip: String): Boolean {
+        if (clip.isBlank() || clip in failedClips) return false
+        val exists = File(clip).isFile
+        if (!exists && missingClips.add(clip)) {
+            logger.log("AudioSystem: Sound file not found '$clip' - not played", LogLevel.WARN)
         }
+        return exists
+    }
+
+    private fun requestVoice(id: Int, ac: AudioComponent, spatial: SpatialState): Boolean {
+        val result = audioEngine.voices.request(id, ac.priority, spatial.gain)
+        if (result is VoiceManager.Result.Denied) return false
+        (result as VoiceManager.Result.Granted<*>).stolen?.let { releaseVoice(it as Int) }
+        return true
+    }
+
+    private fun takeOverKept(id: Int, ac: AudioComponent, spatial: SpatialState): Boolean {
+        val playback = keptFor(ac)
+        if (playback == null || !requestVoice(id, ac, spatial)) return false
+        kept.take(playback)
+        playbacks[id] = playback
+        ac.isPaused = false
+        return true
+    }
+
+    private fun Playback.startAt(seconds: Float, loops: Boolean) {
+        if (stream != null) {
+            stream.start((seconds.toDouble() * stream.sampleRate).toLong())
+            return
+        }
+        val frames = bufferFrames
+        if (seconds > 0f && frames > 0) {
+            val frame = (seconds.toDouble() * sampleRate).toLong()
+            source.setSampleOffset((if (loops) frame % frames else minOf(frame, frames - 1)).toInt())
+        }
+        source.play()
+    }
+
+    /** Refills a streamed source; false when its decoder failed (logged once per clip). */
+    private fun refill(pb: Playback): Boolean {
+        val stream = pb.stream ?: return true
+        return runCatching { stream.update() }.onFailure { e ->
+            if (failedClips.add(pb.clip)) logger.log("AudioSystem: Stopped '${pb.clip}' - ${e.message}", LogLevel.ERROR)
+        }.isSuccess
     }
 
     private fun createPlayback(clip: String, ac: AudioComponent): Playback {
@@ -650,13 +729,16 @@ class AudioSystem(
                 val decoder = PlatformDecoders.audio.openStream(clip, mono = ac.is3D)
                 val region = settings.loopFrames(decoder.sampleRate, null)
                 val player = StreamingPlayer(decoder, source.asStreamSink(), ac.loops, loopRegion = region)
-                return Playback(clip, source, player)
+                return Playback(clip, source, player, ac.is3D)
             }
             val buffer = assetsManager.getSound(clip)
             if (buffer.bufferId == -1) throw IllegalStateException("sound buffer not loaded")
             applyLoopPoints(clip, buffer.bufferId, settings)
             source.setBuffer(buffer.bufferId)
-            return Playback(clip, source, null).also { it.sampleRate = bufferRate(buffer.bufferId) }
+            return Playback(clip, source, null, ac.is3D).also {
+                it.sampleRate = bufferRate(buffer.bufferId)
+                it.bufferFrames = audioEngine.audioDevice.info(buffer.bufferId)?.frames ?: 0L
+            }
         } catch (e: Exception) {
             source.close()
             throw e
@@ -829,11 +911,7 @@ class AudioSystem(
     /** Not yet playing; null when the clip is missing, fails to load or no voice is free. */
     private fun startEngineSound(key: Int, reference: String, looping: Boolean, priority: Int, gain: Float): Playback? {
         val clip = localPath(reference)
-        if (clip.isBlank() || clip in failedClips) return null
-        if (!File(clip).isFile) {
-            if (missingClips.add(clip)) logger.log("AudioSystem: Sound file not found '$clip' - not played", LogLevel.WARN)
-            return null
-        }
+        if (!isPlayable(clip)) return null
         val result = audioEngine.voices.request(key, priority, gain)
         if (result is VoiceManager.Result.Denied) return null
         (result as VoiceManager.Result.Granted<*>).stolen?.let { releaseVoice(it as Int) }
@@ -876,7 +954,7 @@ class AudioSystem(
         frame.listenerForward.set(listenerForward)
         frame.listenerUp.set(listenerUp)
         frame.reverb = audioEngine.effects.reverb
-        playbacks.values.forEach { captureVoice(frame, it, entityIndex) }
+        (playbacks.values + kept.playbacks).forEach { captureVoice(frame, it, entityIndex) }
         engineSounds.values.forEach { captureVoice(frame, it.playback, entityIndex) }
     }
 
@@ -897,12 +975,7 @@ class AudioSystem(
         v.pitch = params.pitch
         v.lowPass = audioEngine.effects.lowPassOf(id)
         v.send = audioEngine.effects.sendOf(id)
-        val sampleOffset = audioEngine.audioDevice.getSourceInt(id, Al.SAMPLE_OFFSET)
-        v.offset = when {
-            stream != null -> stream.playedFrame(sampleOffset).toDouble() / stream.sampleRate
-            pb.sampleRate > 0 -> sampleOffset.toDouble() / pb.sampleRate
-            else -> 0.0
-        }
+        v.offset = pb.position(audioEngine)
     }
 
     private var replayPlayer: ReplayVoicePlayer? = null
@@ -930,11 +1003,11 @@ class AudioSystem(
     }
 
     private fun enterReplay(): ReplayVoicePlayer {
+        kept.close()
         heldByReplay.clear()
         playbacks.forEach { (id, pb) ->
             if (!pb.source.isPlaying()) return@forEach
-            pb.source.pause()
-            pb.stream?.paused = true
+            pb.hold()
             heldByReplay += id
         }
         heldEngineByReplay.clear()
@@ -950,12 +1023,7 @@ class AudioSystem(
     private fun leaveReplay() {
         closeReplayPlayer()
         audioEngine.ensureContextCurrent()
-        heldByReplay.forEach { id ->
-            playbacks[id]?.let {
-                it.stream?.paused = false
-                it.source.play()
-            }
-        }
+        heldByReplay.forEach { playbacks[it]?.resume() }
         heldByReplay.clear()
         heldEngineByReplay.forEach { engineSounds[it]?.playback?.source?.play() }
         heldEngineByReplay.clear()
@@ -1561,6 +1629,7 @@ class AudioSystem(
     override fun destroy() {
         isInitialized = false
         releaseEngineSounds()
+        kept.close()
         playbacks.values.forEach { it.close() }
         playbacks.clear()
         audioEngine.voices.clear()
@@ -1568,6 +1637,14 @@ class AudioSystem(
 }
 
 private const val SPLASH_PICKER_OWNER = -1
+
+private const val PAUSE_FADE_SECONDS = 0.25f
+
+/** A scene load can make one frame last seconds; fades must not jump over it. */
+private const val MAX_FADE_STEP = 0.1f
+
+/** Stream buffers queued ahead for a scene load, about 11 s of 48 kHz stereo and 2 MB. */
+private const val SCENE_LOAD_BUFFERS = 28
 
 /** A replay time this far from where playback should be is a seek: the replay voices restart at their offsets. */
 private const val REPLAY_JUMP_SECONDS = 0.1

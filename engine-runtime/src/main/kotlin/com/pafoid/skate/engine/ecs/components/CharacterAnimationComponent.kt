@@ -62,6 +62,10 @@ class CharacterAnimationComponent(
     @Transient
     var bodyMoves: RootAxes = RootAxes.NONE
 
+    /** Seconds the next clip fades in, once, instead of its own time; NaN: its own. */
+    @Transient
+    var nextBlend: Float = Float.NaN
+
     /** The fade to [clip] in seconds, unless [blendTimes] has one; NaN: [DEFAULT_CLIP_BLEND]. */
     @Transient
     var blendTime: Float = Float.NaN
@@ -76,6 +80,7 @@ class CharacterAnimationComponent(
         blendTime = motion.blendTime
         floats.clear()
         rates.clear()
+        rates.putAll(motion.otherRates)
         motion.animation?.let { if (motion.animationRate != 1f) rates[it] = motion.animationRate }
         pending = true
     }
@@ -99,6 +104,7 @@ class CharacterAnimationComponent(
         remount = false
         pending = false
         clipTime = Float.NaN
+        nextBlend = Float.NaN
         bodyMoves = RootAxes.NONE
         blendTime = Float.NaN
         floats.clear()

@@ -2,7 +2,6 @@ package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.animation.graph.MountPose
 import com.pafoid.skate.engine.animation.ik.TwoBoneIkConstraint
-import com.pafoid.skate.engine.animation.retarget.HumanoidBone
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.FootIkComponent
@@ -16,6 +15,7 @@ import com.pafoid.skate.engine.gameplay.ik.FootIkBinder
 import com.pafoid.skate.engine.gameplay.ik.FootIkLeg
 import com.pafoid.skate.engine.gameplay.ik.FootPlacement
 import com.pafoid.skate.engine.gameplay.ik.PushStride
+import com.pafoid.skate.engine.gameplay.ik.StrideFrame
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.utils.WORLD_UP
 import org.joml.Matrix4f
@@ -27,6 +27,7 @@ internal class DeckLock(private val queries: GroundQueries, private val scene: (
     private val boardFrame = Quaternionf()
     private val worldToModel = Matrix4f()
     private val clipMount = MountPose()
+    private val strides = PushStrides()
 
     /**
      * Deck goals are absolute, so the clip's own foot motion cannot lift a foot off the board. They go to the
@@ -42,6 +43,7 @@ internal class DeckLock(private val queries: GroundQueries, private val scene: (
         val animator = go.getComponent<Animator>()
         val byClip = animator?.mountPose(clipMount) ?: 0f
         val clipFeet = if (deck != null && byClip > 0f) clipFeet(go, animator, world) else null
+        strides.update(go, clipFeet, ik.legStates, StrideFrame(world, clipFeet?.up ?: Vector3f(WORLD_UP), dt))
         var drop = 0f
         ik.legStates.forEachIndexed { i, leg ->
             val constraint = binder.deck.getOrNull(i) ?: return@forEachIndexed
@@ -54,9 +56,13 @@ internal class DeckLock(private val queries: GroundQueries, private val scene: (
             clipFeet?.goal(leg)?.let { goal ->
                 val weight = byClip * ik.deckLockWeight.coerceIn(0f, 1f)
                 lean(constraint, goal, weight)
+                val spot = worldToModel.transformPosition(Vector3f(leg.deckGoal))
+                clipFeet.liftOut(leg, goal, constraint.target, spot, byClip)
                 drop = maxOf(drop, goal.hipDrop * weight)
             }
         }
+        ik.deckHipDrop = maxOf(drop, ik.deckHipDrop - HIP_RISE * dt)
+        drop = ik.deckHipDrop
         binder.deckPelvis?.let { it.offset.set(0f, -drop, 0f); it.weight = if (drop > 0f) 1f else 0f }
         return deck != null
     }
@@ -211,7 +217,10 @@ private fun pushCycle(ik: FootIkComponent, animator: Animator?): Float {
 
 /** A leg of a non-humanoid setup counts by its index. */
 private fun isLeft(leg: FootIkLeg, index: Int): Boolean =
-    leg.resolved?.let { HumanoidBone.fromName(it.endBone) }?.name?.startsWith("LEFT") ?: (index == 0)
+    leg.isLeft() ?: (index == 0)
+
+/** m/s back up; down they go at once, or the foot would not reach. */
+private const val HIP_RISE = 1.2f
 
 /** Degrees: the sole lies flat on the deck whatever the clip does. */
 private const val DECK_MAX_ROLL = 120f

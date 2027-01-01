@@ -71,6 +71,8 @@ data class CharacterMotion(
     val crouch: Boolean = false,
     /** Playback rate of [animation]: 1 plays it at its authored speed. */
     val animationRate: Float = 1f,
+    /** Playback rates of other states that may still play, by name: a push goes on when it is no longer asked. */
+    val otherRates: Map<String, Float> = emptyMap(),
     /** Seconds into [animation], set every frame by a move that times its clip; NaN lets it play on. */
     val animationTime: Float = Float.NaN,
     /** The part of [animation]'s root movement the body makes itself. */

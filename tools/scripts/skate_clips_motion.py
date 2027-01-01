@@ -86,6 +86,10 @@ class Move:
         yaw = np.degrees(np.arctan2(-board.turned[0, 2], board.turned[2, 2]))
         return board.world(ankle), board.turned @ turned, toes, heading + yaw
 
+    def lean(self, t):
+        """Degrees the body leans to the toe side over the board."""
+        return 0.
+
     def foot(self, side, t, board):
         runs = self.feet[side]
         i = max([k for k, r in enumerate(runs) if t >= r[0] - r[1]] or [0])
@@ -99,8 +103,10 @@ class Move:
     def pose(self, body, t):
         board = self.board(t)
         body.short = 0.
-        hips, chest, head = (rig.turn(*c(t)) for c in (self.pelvis, self.chest, self.head))
-        body.put("Hips", hips, self.hips(t))
+        lean = self.lean(t)
+        hips, chest, head = (rig.rot("z", lean * w) @ rig.turn(*c(t))
+                             for c, w in ((self.pelvis, 1), (self.chest, .8), (self.head, .25)))
+        body.put("Hips", hips, rig.rot("z", lean) @ self.hips(t))
         for bone, w in (("Spine", .3), ("Spine1", .65), ("Spine2", 1.)):
             body.put(bone, rig.between(hips, chest, w))
         body.put("Neck", rig.between(chest, head, .45))
@@ -130,12 +136,11 @@ def thin(times, values, slack):
     return sorted(keep)
 
 
-def bake(move, skeleton, start=0., end=None, name=None, loop=None, marks=None, carries=True):
+def bake(move, skeleton, start=0., end=None, name=None, loop=None, marks=None):
     """The .skanim as a dict, with the board as the track `Mount`: its own middle, from where it rests.
 
     `marks` are the names of the move's marks that go in this part. The engine sends each as an event, so a mark where
-    two parts meet belongs to one of them. `carries` False leaves the board out: the game's foot lock then keeps the
-    feet on it.
+    two parts meet belongs to one of them.
     """
     end = move.duration if end is None else end
     n = int(round((end - start) * FPS))
@@ -147,8 +152,7 @@ def bake(move, skeleton, start=0., end=None, name=None, loop=None, marks=None, c
         drop = move.root(start + t) + rig.RIDE_HEIGHT
         tracks = body.tracks(drop)
         centre = board.centre() - (0, drop, 0) - REST
-        if carries:
-            tracks["Mount"] = (centre, rig.quat(board.turned))
+        tracks["Mount"] = (centre, rig.quat(board.turned))
         for bone, (at, q) in tracks.items():
             moves.setdefault(bone, []).append(at)
             row = turns.setdefault(bone, [])
