@@ -27,8 +27,9 @@ class AnimationStateMachine(
 ) {
     private val additive = layer?.blend == LayerBlend.ADDITIVE
     private val offStates: Set<String> = layer?.offStates.orEmpty()
-    private val motions: Map<String, Motion> =
-        if (asset.states.any { it.motion.isEmpty() } && "" !in motions) motions + ("" to RestMotion()) else motions
+    private val motions: MutableMap<String, Motion> = HashMap(motions).also { all ->
+        if (asset.states.any { it.motion.isEmpty() }) all.putIfAbsent("", RestMotion())
+    }
     private val states = asset.states.associateBy { it.name }
     val pose = Pose(boneCount)
     private val fromPose = Pose(boneCount)
@@ -156,6 +157,12 @@ class AnimationStateMachine(
         val ns = nextState ?: return from
         val t = if (fadeDuration <= 0f) 1f else (fadeElapsed / fadeDuration).coerceIn(0f, 1f)
         return from + ((if (ns in names) 1f else 0f) - from) * t
+    }
+
+    /** The states that play motion [name] go on with [motion] from the same share of it. Blend trees keep theirs. */
+    internal fun replaceMotion(name: String, motion: Motion) {
+        if (name in motions) motions[name] = motion
+        layers.forEach { it.replaceMotion(name, motion) }
     }
 
     fun motionOf(state: String): Motion = motions.getValue(states.getValue(state).motion)

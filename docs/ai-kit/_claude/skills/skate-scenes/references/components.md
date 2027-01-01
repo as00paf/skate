@@ -650,6 +650,7 @@ default shown.
 |-------|------|---------|-------------|
 | `walkSpeed` | Float | `2.5` | Walking speed in m/s. |
 | `runSpeed` | Float | `8` | Running speed in m/s, with sprint held or the stick pushed past the run threshold. |
+| `fitStride` | Boolean | `true` | Makes the steps of the walk and run clips quicker and longer, so that a planted foot stays where it is at Walk Speed and Run Speed. Turn it off to play the clips as they were made. |
 | `acceleration` | Float | `32` | How fast the character reaches its walk or run speed, in m/s per second. |
 | `deceleration` | Float | `28` | How fast the character brakes on the ground when the stick is released or eased, in m/s per second. Lower values slide further. |
 | `rotationSpeed` | Float | `10` | How fast the character turns toward where it moves (higher turns faster). |

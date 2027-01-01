@@ -54,7 +54,7 @@ internal class LegLift(private val skeleton: Skeleton, leg: LegIk) {
 
     /**
      * The knee keeps the clip's bend, turned with the leg, and leans forward with the [raised] foot: a nearly straight
-     * leg has no bend to keep.
+     * leg has no bend to keep, and one that fades into another clip may even bend backward.
      */
     private fun kneeAt(parents: IntArray, locals: Array<Matrix4f>, target: Vector3f, raised: Float): Vector3f {
         fun at(bone: Int) = IkSolvers.globalOf(parents, locals, bone).getTranslation(Vector3f())
@@ -63,7 +63,9 @@ internal class LegLift(private val skeleton: Skeleton, leg: LegIk) {
         val bend = at(sole.mid).sub(hip)
         bend.fma(-bend.dot(leg) / leg.lengthSquared().coerceAtLeast(SHORTEST), leg)
         Quaternionf().rotationTo(leg, Vector3f(target).sub(hip)).transform(bend)
-        return bend.fma(raised, sole.forward(parents, locals)).add(hip)
+        val ahead = sole.forward(parents, locals)
+        val backward = (-bend.dot(ahead)).coerceAtLeast(0f)
+        return bend.fma(raised + backward, ahead).add(hip)
     }
 
     /** All of it from half way through the fade: the normal foot IK then no longer holds the foot by itself. */

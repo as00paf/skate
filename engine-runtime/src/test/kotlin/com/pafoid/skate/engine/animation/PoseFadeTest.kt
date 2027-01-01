@@ -57,8 +57,9 @@ class PoseFadeTest {
         val grab = Clip(-1f, 0f, -0.5f)
         val shown = play(run, 10) + play(jump, 1, FADE) + play(grab, 5, FADE) + play(run, 30, FADE)
         assertSteady(shown)
-        val end = shown.size - 30 + 11
-        assertEquals(0f, shown[end].angleTo(run.at(12 * DT)), 1e-3f, "the last frame of the fade is the clip's own")
+        val end = shown.size - 30 + 22
+        val own = run.at(23 * DT)
+        assertEquals(0f, shown[end].angleTo(own), 1e-3f, "the last frame of the longest fade is the clip's own")
         assertEquals(0f, shown[end].m30(), 1e-5f)
     }
 

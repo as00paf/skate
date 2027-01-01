@@ -32,17 +32,18 @@ object LocomotionMath {
 
     /**
      * Playback rate of the clip of [state] that matches the [speed] the body really moves at (no foot sliding), never
-     * below [MIN_WALK_SHARE] of the clip so a slow walk still plays. A [moveFactor] on the speed widens the limits, so
-     * the feet keep up with a large boost.
+     * below [MIN_WALK_SHARE] of the clip so a slow walk still plays. A [moveFactor] on the speed or a surface that
+     * slows him widens the limits, so the feet keep up with them.
      */
     fun animationRate(state: LocomotionState, speed: Float, c: LocomotionComponent, moveFactor: Float = 1f): Float {
         val authored = when (state) {
             LocomotionState.WALK -> c.walkSpeed
             LocomotionState.RUN -> c.runSpeed
             else -> 0f
-        } * c.speedScale.coerceAtLeast(0f)
+        }
         if (authored <= 0f) return 1f
-        return (speed / authored).coerceIn(MIN_WALK_SHARE * minOf(moveFactor, 1f), MAX_RATE * maxOf(moveFactor, 1f))
+        val factor = moveFactor * c.speedScale.coerceAtLeast(0f)
+        return (speed / authored).coerceIn(MIN_WALK_SHARE * minOf(factor, 1f), MAX_RATE * maxOf(factor, 1f))
     }
 
     const val MAX_RATE = 1.5f
