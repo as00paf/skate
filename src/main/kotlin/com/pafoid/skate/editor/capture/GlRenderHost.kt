@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.capture
 
 import com.pafoid.skate.editor.operations.CaptureOutcome
+import com.pafoid.skate.editor.operations.CaptureQuality
 import com.pafoid.skate.editor.operations.CaptureRequest
 import com.pafoid.skate.editor.operations.CaptureViewSpec
 import com.pafoid.skate.editor.operations.EnginePlayWorld
@@ -50,7 +51,7 @@ class GlRenderHost(private val console: ((String, LogLevel) -> Unit)? = null) : 
     }
 
     override fun capture(request: CaptureRequest): CaptureOutcome = onRenderThread {
-        val host = open(request.project)
+        val host = open(request.project, request.quality)
         try {
             capture(host, request)
         } catch (e: Exception) {
@@ -61,7 +62,7 @@ class GlRenderHost(private val console: ((String, LogLevel) -> Unit)? = null) : 
 
     override fun exportReplay(request: ReplayVideoRequest, progress: ReplayProgress): ReplayVideoOutcome =
         onRenderThread {
-            val host = open(request.project)
+            val host = open(request.project, request.quality)
             val engine = host.engine
             val log = RunLog(host, request.logTo)
             var done = false
@@ -99,9 +100,9 @@ class GlRenderHost(private val console: ((String, LogLevel) -> Unit)? = null) : 
         throw e.cause ?: e
     }
 
-    private fun open(project: Project): Gl {
+    private fun open(project: Project, quality: CaptureQuality): Gl {
         gl?.let { current ->
-            if (current.project.canPlay(project)) return current.also { it.project.use(project) }
+            if (current.project.canPlay(project, quality)) return current.also { it.project.use(project) }
             destroy(current)
         }
         val window = try {
@@ -112,11 +113,12 @@ class GlRenderHost(private val console: ((String, LogLevel) -> Unit)? = null) : 
         var engine: Engine? = null
         var opened: RunProject? = null
         try {
+            quality.graphics(project).applyToEngine()
             engine = Engine(audioDevice = OfflineSound.device())
             console?.let { engine.logger.consoleSink = it }
             engine.start(window.glfwWindow, window.device)
             loadGameStrings(engine)
-            opened = RunProject(engine, project)
+            opened = RunProject(engine, project, quality)
             val host = Gl(window, engine, opened)
             engine.eventSystem.subscribe<ScriptErrorEvent> { event -> host.scriptErrors?.add(event.error.toString()) }
             return host.also { gl = it }

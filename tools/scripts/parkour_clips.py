@@ -1,7 +1,7 @@
 """Builds our own parkour clips, .skanim files from the keys below, and pictures of them. He holds a given edge.
 
-Usage: (needs numpy, parkour_clips_rig.py, skate_clips_rig.py, skate_clips_motion.py, skate_clips_skin.py;
-Blender 5.2 and parkour_clips_pictures.py for pictures)
+Usage: (needs numpy, parkour_clips_rig.py, parkour_clips_hops.py, parkour_clips_get_down.py, parkour_clips_wall_side.py,
+skate_clips_rig.py, skate_clips_motion.py, skate_clips_skin.py; Blender 5.2 and parkour_clips_pictures.py for pictures)
 
     blender --background --factory-startup --python-exit-code 1 --python tools/scripts/parkour_clips.py -- [names]
         [--out DIR] [--edge Y,Z] [--spread M] [--strips FILE.jpg] [--times T,T,...] [--width PIXELS]
@@ -18,7 +18,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True
 import numpy as np
 
+import parkour_clips_get_down as down
+import parkour_clips_hops as hops
 import parkour_clips_rig as climb
+import parkour_clips_wall_side as wall_side
 import skate_clips_motion as motion
 import skate_clips_rig as rig
 import skate_clips_skin as skins
@@ -33,9 +36,9 @@ class JumpBack(climb.Climb):
     drives, the hips lead half a turn and the hands come up in front, ready to catch. In the air he is thrown as the game
     throws him: 4 m/s away and 3.5 m/s up."""
     name, duration = "parkour_jump_back", .8
-    COILED, RIGHT_OFF, LEFT_OFF, OFF, READY = .085, .11, .14, .2, .56
+    COILED, RIGHT_OFF, LEFT_OFF, OFF, READY = .085, 6 / motion.FPS, 8 / motion.FPS, .2, .56
     marks = {"push": COILED, "off": OFF, "ready": READY}
-    held = {"RightHand": RIGHT_OFF, "LeftHand": LEFT_OFF, "RightFoot": .13, "LeftFoot": OFF}
+    held = {"RightHand": [(0, RIGHT_OFF)], "LeftHand": [(0, LEFT_OFF)], "RightFoot": [(0, .13)], "LeftFoot": [(0, OFF)]}
 
     def __init__(self, edge, shoes):
         super().__init__(edge, shoes)
@@ -50,13 +53,13 @@ class JumpBack(climb.Climb):
         self.head = Curve([(0, 0, -8, 0), (self.COILED, 42, 2, 0), (self.OFF, 98, 4, 0), (.3, 152, 2, 0), (.42, 178, 0, 0),
                            (end, 180, -2, 0)])
         self.feet = {
-            "Left": [(0, 0, "wall", Curve([(0, .14, .44, 16, -48, 0, 16), (.06, .14, .67, 18, -50, 0, 14),
-                                          (.14, .14, .67, 18, -46, 0, 20), (self.OFF, .14, .655, 20, -14, 0, 38)])),
+            "Left": [(0, 0, "wall", Curve([(0, .14, .44, 0, 16, -48, 0, 16), (.06, .14, .67, 0, 18, -50, 0, 14),
+                                          (.14, .14, .67, 0, 18, -46, 0, 20), (self.OFF, .14, .655, 0, 20, -14, 0, 38)])),
                      (.30, .10, "hips", Curve([(.2, .12, -.70, .05, 0, 30, 0, 5), (.3, .13, -.66, -.22, 0, 48, 0, 0),
                                                (.42, .12, -.58, -.12, 0, 40, 0, 0), (self.READY, .12, -.60, .16, 0, 12, 0, -4),
                                                (end, .12, -.66, .17, 0, 8, 0, -6)]))],
-            "Right": [(0, 0, "wall", Curve([(0, -.16, .50, -20, -48, 0, 16), (.065, -.16, .82, -26, -50, 0, 12),
-                                            (.13, -.16, .82, -26, -44, 0, 18)])),
+            "Right": [(0, 0, "wall", Curve([(0, -.16, .50, 0, -20, -48, 0, 16), (.065, -.16, .82, 0, -26, -50, 0, 12),
+                                            (.13, -.16, .82, 0, -26, -44, 0, 18)])),
                       (.23, .10, "hips", Curve([(.13, -.18, -.40, .24, -10, 20, 0, 0), (.26, -.19, -.42, .24, -12, 24, 0, 0),
                                                 (.4, -.15, -.44, .26, -8, 22, 0, 0), (self.READY, -.13, -.46, .32, -4, 2, 0, -8),
                                                 (end, -.13, -.58, .30, -4, 2, 0, -8)]))],
@@ -78,7 +81,12 @@ class JumpBack(climb.Climb):
         self.elbows = {"Left": Curve([(0, .55, -1, -.35)]), "Right": Curve([(0, .55, -1, -.35)])}
 
 
-MOVES = {"jump_back": JumpBack}
+MOVES = {"jump_back": JumpBack, "hop_up": hops.HopUp, "hop_beside_right": hops.HopBeside,
+         "hop_beside_left": lambda *a: climb.Mirrored(hops.HopBeside(*a), "parkour_hop_beside_left"),
+         "get_down": lambda *a: down.GetDown(down.ToHang(*a), "parkour_get_down"),
+         "get_down_ladder": lambda *a: down.GetDown(down.ToLadder(*a), "parkour_get_down_ladder"),
+         "wall_side_right": wall_side.WallSide,
+         "wall_side_left": lambda *a: climb.Mirrored(wall_side.WallSide(*a), "parkour_wall_side_left")}
 
 
 def worlds(move, skeleton, t):
@@ -97,20 +105,22 @@ def worlds(move, skeleton, t):
 
 
 def check(move, skeleton, skin):
-    edge, off, deep = move.edge, {}, {}
+    """In the space the move was made in: see parkour_clips_rig.Wrapped."""
+    shown, off, deep = getattr(move, "shown", move), {}, {}
     for i in range(int(move.duration * 120) + 1):
         t = i / 120
         world, body = worlds(move, skeleton, t)
         for side in rig.SIDES:
-            if t <= move.held[side + "Hand"]:
-                off[side] = max(off.get(side, 0), np.linalg.norm(world[side + "Hand"][:3, 3] - edge.hand(side)))
+            if move.holds(side + "Hand", t):
+                off[side] = max(off.get(side, 0), np.linalg.norm(world[side + "Hand"][:3, 3] - move.grip(side, t)))
         if body.short > .001:
-            lacking = ", ".join(f"{n} {v * 100:.1f} cm" for n, v in move.missing.items() if v > .001 and t <= move.held.get(n, -1))
+            lacking = ", ".join(f"{n} {v * 100:.1f} cm" for n, v in move.missing.items() if v > .001 and move.holds(n, t))
             print(f"{move.name} {t:.3f} s: too short: {lacking}")
+        seen = worlds(shown, skeleton, t)[0] if shown is not move else world
         for who, parts in skin.items():
             for p in parts:
-                v = p.pose(world)
-                into = np.minimum(v[:, 2] - edge.wall, edge.middle[1] - v[:, 1]).max()
+                v = p.pose(seen)
+                into = max(np.minimum(v[:, 2] - face, np.minimum(top - v[:, 1], v[:, 1] - low)).max() for low, top, face in shown.solids())
                 key = who + (" hands" if "hand" in p.name else "")
                 if into > deep.get(key, (0,))[0]:
                     deep[key] = (into, p.name, round(t, 3))
@@ -118,14 +128,23 @@ def check(move, skeleton, skin):
           ", ".join(f"{w} {d * 100:.1f} cm ({n}, {t} s)" for w, (d, n, t) in deep.items()))
 
 
+def ik_keys(spans, duration):
+    """1 while it holds, and 0.05 s to get there and away."""
+    keys = []
+    for a, b in spans:
+        keys += [(a - .05, 0.)] * (a > 0) + [(a, 1.), (b, 1.)] + [(b + .05, 0.)] * (b < duration)
+    return ([(0., 0.)] if keys[0][0] > 0 else []) + keys
+
+
 def bake(move, skeleton):
-    """Without the board, and with the weights of the hands on the edge for the engine's IK."""
+    """Without the board, and with the weights of the hands on the edge for the engine's IK. A loop on a wall has them on for
+    all four limbs, as the climb up has: the engine finds out by itself which one holds (LimbGrip)."""
     clip = motion.bake(move, skeleton)
     clip["tracks"] = [t for t in clip["tracks"] if t["bone"] != "Mount"]
-    for side in rig.SIDES:
-        let_go = move.held[side + "Hand"]
-        keys = [(0., 1.), (let_go, 1.), (let_go + .05, 0.)]
-        clip["ikCurves"].append({"chain": side + " hand", "smooth": True, "keys": [{"time": round(t, 5), "weight": w} for t, w in keys]})
+    limbs = [side + limb for limb in ("Hand", "Foot")[:1 + move.loop] for side in rig.SIDES]
+    for limb in limbs:
+        keys = [(0., 1.), (move.duration, 1.)] if move.loop else ik_keys(move.held[limb], move.duration)
+        clip["ikCurves"].append({"chain": limb[:-4] + " " + limb[-4:].lower(), "smooth": True, "keys": [{"time": round(float(t), 5), "weight": w} for t, w in keys]})
     return clip
 
 
@@ -152,7 +171,7 @@ def main():
         print(f"{path}: {clip['duration']:.3f} s, {os.path.getsize(path) // 1024} KB")
         if a.strips:
             import parkour_clips_pictures as pictures
-            pictures.strips(move, skeleton, MODELS, worlds, [float(t) for t in a.times.split(",")], a.strips, a.width)
+            pictures.strips(getattr(move, "shown", move), skeleton, MODELS, worlds, [float(t) for t in a.times.split(",")], a.strips, a.width)
 
 
 if __name__ == "__main__":

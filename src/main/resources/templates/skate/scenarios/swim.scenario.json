@@ -1,7 +1,7 @@
 {
   "name": "MainScene swim: ride off the south edge into the basin, tread, recall the board, swim back and climb out onto the floor, board in hand",
   "scene": "MainScene",
-  "frames": 1450,
+  "frames": 1530,
   "input": [
     {
       "frame": 10,
@@ -39,47 +39,47 @@
       "press": true
     },
     {
-      "frame": 700,
+      "frame": 780,
       "action": "skate.push",
       "press": false
     },
     {
-      "frame": 720,
+      "frame": 800,
       "action": "moveY",
       "value": -1
     },
     {
-      "frame": 800,
+      "frame": 880,
       "action": "moveY",
       "value": 0
     },
     {
-      "frame": 800,
+      "frame": 880,
       "action": "jump",
       "press": true
     },
     {
-      "frame": 1000,
+      "frame": 1080,
       "action": "jump",
       "press": false
     },
     {
-      "frame": 1000,
+      "frame": 1080,
       "action": "mount.recall",
       "tap": true
     },
     {
-      "frame": 1030,
+      "frame": 1110,
       "action": "moveY",
       "value": 0.5
     },
     {
-      "frame": 1150,
+      "frame": 1230,
       "action": "jump",
       "tap": true
     },
     {
-      "frame": 1160,
+      "frame": 1240,
       "action": "moveY",
       "value": 0
     }

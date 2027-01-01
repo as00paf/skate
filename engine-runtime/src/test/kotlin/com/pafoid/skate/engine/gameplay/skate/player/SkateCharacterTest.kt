@@ -61,7 +61,7 @@ class SkateCharacterTest {
     fun Skate_EditingTheComponentLeavesThePresetAlone() {
         val preset = SkateControllerConfig()
         val skater = SkateCharacter.standalone(preset)
-        skater.skate.push.maxSpeed = 1f
+        skater.skate.push.noGainSpeed = 1f
         assertEquals(SkateControllerConfig().push, preset.push)
     }
 
@@ -77,19 +77,11 @@ class SkateCharacterTest {
     fun Skate_IdleToPushToRideAndBackToIdle() {
         val b = mounted()
         assertEquals("PUSH", b.step(input(push = true)))
-        assertEquals("RIDE", b.step(input(speed = cfg.push.maxSpeed, push = true)))
+        assertEquals("RIDE", b.step(input(speed = cfg.push.noGainSpeed, push = true)))
         assertEquals("RIDE", b.step(input(speed = 3f)))
         assertEquals("PUSH", b.step(input(speed = 3f, push = true)))
-        assertEquals("RIDE", b.step(input(speed = 3f)))
+        assertEquals("RIDE", b.step(input(speed = 3f), cfg.push.toeOff))
         assertEquals("IDLE", b.step(input(speed = 0.1f)))
-    }
-
-    @Test
-    fun Skate_PushAcceleratesTowardMaxSpeed() {
-        val b = mounted()
-        val m = b.update(input(speed = 1f, push = true), 0.5f)
-        assertEquals("PUSH", m.state)
-        assertEquals(1f + cfg.push.acceleration * 0.5f, m.horizontalVelocity.orFail().length(), 1e-3f)
     }
 
     @Test
@@ -180,7 +172,7 @@ class SkateCharacterTest {
         val turn = b.update(input(speed = 3f, stick = Vector2f(1f, 0f)), 0.1f)
         assertTrue(turn.targetYaw < 0f)
         val brake = b.update(input(speed = 3f, stick = Vector2f(0f, -1f)), 0.1f)
-        assertTrue(brake.horizontalVelocity.orFail().length() < 3f - cfg.ride.rollingDrag * 0.1f)
+        assertTrue(brake.horizontalVelocity.orFail().length() < 3f - cfg.ride.rollingResistance * 0.1f)
     }
 
     @Test

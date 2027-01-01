@@ -50,6 +50,7 @@ data class CaptureRequest(
     val sequence: Boolean = false,
     val sheetShots: List<Int>? = null,
     val language: String? = null,
+    val quality: CaptureQuality = CaptureQuality.MEDIUM,
     val safeArea: UiInsets = UiInsets.NONE,
     val logTo: LoggerService? = null,
     val module: ProjectModuleHost? = null,

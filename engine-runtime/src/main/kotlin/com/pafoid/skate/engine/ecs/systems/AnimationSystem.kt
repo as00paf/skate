@@ -122,7 +122,7 @@ class AnimationSystem(
             )
             val gate = gates.getOrPut(ago.skeleton) { AnimationUpdateGate() }
             ago.animator.beginUpdate()
-            val step = gate.consume(if (ago.animator.starting) 0f else lodInterval(ago), dt)
+            val step = gate.consume(if (ago.animator.starting || ago.animator.everyFrame) 0f else lodInterval(ago), dt)
             if (step <= 0f && dt > 0f) {
                 skipped++
                 return@forEach

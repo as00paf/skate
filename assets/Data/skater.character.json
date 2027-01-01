@@ -60,12 +60,18 @@
         "pushStickThreshold": 0.6
     },
     "push": {
-        "acceleration": 4.0,
-        "maxSpeed": 6.0
+        "gain": 2.2,
+        "noGainSpeed": 8.0,
+        "mongoGain": 0.85,
+        "cycleSeconds": 1.6,
+        "plant": 0.5,
+        "toeOff": 0.7,
+        "holdSlopeDeg": 15.0
     },
     "ride": {
         "idleSpeed": 0.3,
-        "rollingDrag": 0.6,
+        "rollingResistance": 0.2,
+        "airDrag": 0.0045,
         "brakeDecel": 6.0,
         "turnRateSlow": 3.0,
         "turnRateFast": 1.2,

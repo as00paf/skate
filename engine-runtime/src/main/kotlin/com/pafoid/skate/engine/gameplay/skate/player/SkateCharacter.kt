@@ -37,8 +37,11 @@ class SkateCharacter(
     /** Sinks the planted feet into soft ground. */
     val footIk: FootIkComponent? = null,
 ) {
+    /** Null: no clips to follow. */
+    private var animator: Animator? = null
+
     /** The marks of the clip an animation request plays. */
-    private var marks: (String) -> List<ClipMark> = { emptyList() }
+    private val marks: (String) -> List<ClipMark> = { animator?.marksOf(it).orEmpty() }
 
     private val onAndOff = OnAndOff(skate, rider, locomotion)
 
@@ -187,10 +190,7 @@ class SkateCharacter(
         rider.sinkDepth = if (mounted) sink else 0f
         footIk?.sinkDepth = if (mounted) 0f else sink
         val clip = skate.trickClip
-        val motion = when {
-            mounted -> steps.get().update(skate, combo, input, dt)
-            else -> onAndOff.step(input, dt) ?: walks.get().update(locomotion, input, dt)
-        }
+        val motion = move(input, dt)
         skate.followTrick(clip, marks, dt)
         if (!mounted) skate.popFlick.stop()
         rider.mountSpin = mountSpin
@@ -199,6 +199,18 @@ class SkateCharacter(
         SkateRideLook.carve(skate, input.horizontalSpeed, dt)
         skate.facing.update(skate, input, mounted, dt)
         return crouch(SkateRideLook.of(skate, motion, input.horizontalSpeed, mounted), dt).copy(mount = request)
+    }
+
+    private fun move(input: CharacterInput, dt: Float): CharacterMotion {
+        val motion = if (mounted) {
+            steps.get().update(skate, combo, input, dt) { stroke ->
+                stroke.follow(animator, skate, trickInput.frame.crouch, dt)
+            }
+        } else {
+            onAndOff.step(input, dt) ?: walks.get().update(locomotion, input, dt)
+        }
+        animator?.everyFrame = mounted && skate.state == SkateState.PUSH
+        return motion
     }
 
     /** As deep into its clip as the trick stick is pulled back. */
@@ -269,7 +281,7 @@ class SkateCharacter(
                 go.getComponent<MountRiderComponent>() ?: return null,
                 go.getComponent<LocomotionComponent>() ?: return null,
                 go.getComponent<FootIkComponent>(),
-            ).also { it.marks = { state -> go.getComponent<Animator>()?.marksOf(state).orEmpty() } }
+            ).also { it.animator = go.getComponent<Animator>() }
         }
     }
 }

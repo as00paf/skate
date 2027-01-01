@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.gameplay.skate.player
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
+import com.pafoid.skate.engine.ecs.components.Range
 import com.pafoid.skate.engine.gameplay.LocomotionConfig
 import com.pafoid.skate.engine.gameplay.camera.SpotCameraTuning
 import com.pafoid.skate.engine.gameplay.skate.customize.LookPreviewTuning
@@ -133,15 +134,31 @@ data class InputTuning(
 
 @Serializable
 data class PushTuning(
-    var acceleration: Float = 4f,
-    var maxSpeed: Float = 6f,
+    /** m/s that one push gives from standing. The faster he goes, the less it gives. */
+    @Range(min = 0.0) var gain: Float = 2.2f,
+    /** m/s at which a push gives nothing: the leg cannot go faster. */
+    @Range(min = 0.1) var noGainSpeed: Float = 8f,
+    /** Share of the gain with the front foot. */
+    @Range(min = 0.0, max = 1.0) var mongoGain: Float = 0.85f,
+    /**
+     * Seconds of one push and when the foot is on the ground in it, for a push clip without `plant` and `toe_off` marks
+     * and for network prediction. The marks of the clip that plays go first.
+     */
+    @Range(min = 0.1) var cycleSeconds: Float = 1.6f,
+    @Range(min = 0.0) var plant: Float = 0.5f,
+    @Range(min = 0.0) var toeOff: Float = 0.7f,
+    /** Uphill, a skater who keeps pushing does not roll back between two pushes on a slope up to this steep. */
+    @Range(min = 0.0, max = 50.0) var holdSlopeDeg: Float = 15f,
 )
 
 @Serializable
 data class RideTuning(
     /** m/s, without push. */
     var idleSpeed: Float = 0.3f,
-    var rollingDrag: Float = 0.6f,
+    /** m/s², of the wheels at any speed. The surface adds its own. */
+    @Range(min = 0.0) var rollingResistance: Float = 0.2f,
+    /** 1/m, times the speed squared. */
+    @Range(min = 0.0) var airDrag: Float = 0.0045f,
     var brakeDecel: Float = 6f,
     /** rad/s at [slowSpeed] and at [fastSpeed], interpolated. */
     var turnRateSlow: Float = 3.0f,

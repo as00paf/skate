@@ -71,6 +71,9 @@ class MountRiderComponent(
     @Transient
     var steppingOff: Boolean = false
 
+    /** The feet are [hoverHeight] above the ground. */
+    val raisedByMount: Boolean get() = mounted || steppingOff
+
     /**
      * A mount or dismount asked by gameplay code (a script) for the next update, whatever the [range]: the skate
      * controller takes it as a press of the mount button, [com.pafoid.skate.engine.ecs.systems.MountSystem] applies it

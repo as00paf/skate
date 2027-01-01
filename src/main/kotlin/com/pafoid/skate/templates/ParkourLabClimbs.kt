@@ -4,12 +4,15 @@ import com.pafoid.skate.engine.ecs.components.ClimbKind
 import org.joml.Vector3f
 
 internal object ParkourLabClimbs {
-    private const val DEPTH = 2f
+    private const val DEPTH = 4f
     private const val LADDER = 0.3f
     private const val THIN = 0.08f
     private const val PLATE = 2.5f
     private const val TOUCHING = 112
     private const val PLATE_TOP = 2.2f
+    private const val WIDE = 4f
+    private const val DECK_NEAR = 0.65f
+    private const val DECK_TOP = 1.2f
 
     val climbs: List<LabStation> = listOf(
         wall(3f, 0f, LabLimit.WITHIN, 325),
@@ -43,6 +46,24 @@ internal object ParkourLabClimbs {
         pole(0.5f, LabLimit.AT),
         poleToLedge(1.5f, LabLimit.WITHIN),
         poleToLedge(3f, LabLimit.AT),
+        LabStation(
+            "climb_wide", listOf(metres(WIDE)), "climbs_straight",
+            listOf(labBox(0f, DEPTH, 0f, 3f, LabLimit.PAST, -WIDE / 2f, WIDE / 2f).climbs(ClimbKind.WALL)),
+            labGoal(0f, DEPTH + 1f, 2.95f, side = 0.5f),
+            listOf(LabDrive(720) {
+                near(TOUCHING); jump(TOUCHING); walk(200, from = TOUCHING)
+                right(205, 325); left(330, 570); walk(710, from = 575)
+            }),
+        ),
+        LabStation(
+            "pole_deck", listOf(metres(1f)), "holds_pole",
+            listOf(
+                labBox(0f, 0.15f, 0f, 3f, LabLimit.PAST, -0.08f, 0.08f).climbs(ClimbKind.POLE),
+                labBox(DECK_NEAR, DECK_NEAR + 3f, 0f, DECK_TOP, LabLimit.PAST),
+            ),
+            labBox(-0.8f, 0.3f, 0.5f, 3f, LabLimit.PLAIN, -0.8f, 0.8f),
+            listOf(LabDrive(330) { near(); jump(100); walk(320, from = LabDrive.NEAR) }),
+        ),
     )
 
     private fun up(frames: Int) = LabDrive(frames + 10) {

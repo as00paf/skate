@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.gameplay.skate.net
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Component
+import com.pafoid.skate.engine.ecs.components.SkateStateComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.gameplay.skate.player.SkateControllerConfig
 import com.pafoid.skate.engine.gameplay.skate.player.SkateState
@@ -37,6 +38,8 @@ class SkaterPredictionStepTest {
     /** Every branch of the step: push, carve both ways, ollie, brake and roll. */
     private val script: List<SkaterNetInput> =
         List(70) { SkaterNetInput(push = true) } +
+            List(20) { SkaterNetInput() } +
+            List(10) { SkaterNetInput(push = true, mongo = true) } +
             List(45) { SkaterNetInput(steer = 0.8f) } +
             List(5) { SkaterNetInput(steer = -0.3f, ollie = true) } +
             List(60) { SkaterNetInput(steer = -1f) } +
@@ -131,15 +134,16 @@ class SkaterPredictionStepTest {
     }
 
     @Test
-    fun SkaterNet_PushAcceleratesToMaxSpeedThenRollsToIdle() {
+    fun SkaterNet_PushesUpToSpeedThenRollsToIdle() {
         val go = skater()
-        repeat(240) { step.step(go, SkaterNetInput(push = true).encode(), dt) }
-        assertEquals(config.push.maxSpeed, SkaterPredictionStep.speed(go), 1e-3f)
-        assertEquals(SkateState.RIDE, SkaterPredictionStep.state(go))
+        repeat(600) { step.step(go, SkaterNetInput(push = true).encode(), dt) }
+        val speed = SkaterPredictionStep.speed(go)
+        assertTrue(speed in 4.5f..config.push.noGainSpeed, "$speed m/s")
+        assertEquals(SkateState.PUSH, SkaterPredictionStep.state(go))
         assertEquals(0f, go.pos().x, 1e-3f)
         assertTrue(go.pos().z > 10f)
 
-        repeat(60 * 15) { step.step(go, SkaterNetInput().encode(), dt) }
+        repeat(60 * 40) { step.step(go, SkaterNetInput().encode(), dt) }
         assertEquals(0f, SkaterPredictionStep.speed(go))
         assertEquals(SkateState.IDLE, SkaterPredictionStep.state(go))
     }
@@ -165,9 +169,9 @@ class SkaterPredictionStepTest {
 
     @Test
     fun SkaterNet_ReadsTheSkatersOwnComponentTuning() {
-        val go = skater().also { it.addComponent(com.pafoid.skate.engine.ecs.components.SkateStateComponent().apply { push.maxSpeed = 1f }) }
-        repeat(120) { step.step(go, SkaterNetInput(push = true).encode(), dt) }
-        assertEquals(1f, SkaterPredictionStep.speed(go), 1e-2f, "capped at the component's push speed, not the config's")
+        val go = skater().also { it.addComponent(SkateStateComponent().apply { push.noGainSpeed = 1f }) }
+        repeat(42) { step.step(go, SkaterNetInput(push = true).encode(), dt) }
+        assertEquals(1f, SkaterPredictionStep.speed(go), 0.05f, "the component's, not the config's")
     }
 
     @Test
@@ -182,7 +186,7 @@ class SkaterPredictionStepTest {
     fun SkaterNet_RidesAlongTheHeadingOfItsOrientation() {
         val go = skater()
         go.requireComponent<Transform>().setOrientation(Quaternionf().rotationY(Math.toRadians(30.0).toFloat()))
-        repeat(30) { step.step(go, SkaterNetInput(push = true).encode(), dt) }
+        repeat(60) { step.step(go, SkaterNetInput(push = true).encode(), dt) }
         val p = go.pos()
         assertEquals(30.0, Math.toDegrees(kotlin.math.atan2(p.x, p.z).toDouble()), 0.5)
         assertEquals(30f, go.requireComponent<Transform>().rotation.y)

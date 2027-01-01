@@ -31,6 +31,7 @@ object ReplayOps {
         val ui: Boolean,
         val sound: Boolean,
         val out: String,
+        val quality: CaptureQuality = CaptureQuality.MEDIUM,
     ) {
         fun problem(): String? = scenarioProblem() ?: when {
             !from.isFinite() || from < 0f -> "'from' must be 0 or more"
@@ -140,6 +141,7 @@ object ReplayOps {
         ),
         OpParam("ui", OpParamType.BOOL, required = false, doc = "Draw the game UI, the HUD (default false)"),
         OpParam("sound", OpParamType.BOOL, required = false, doc = "Include the game's sound (default true)"),
+        CaptureQuality.param,
         OpParam(
             "out", OpParamType.PATH, required = true,
             doc = "Video file to write, relative to the project: .mp4 or .avi; without an extension it gets the best " +
@@ -172,6 +174,7 @@ object ReplayOps {
                 ui = args.bool("ui", false),
                 sound = args.bool("sound", true),
                 out = args.string("out"),
+                quality = CaptureQuality.of(args.optString(CaptureQuality.NAME)),
             )
             export.problem()?.let { throw OpFailure(it) }
             return export
@@ -196,6 +199,7 @@ object ReplayOps {
                 ui = args.ui,
                 sound = args.sound,
                 language = CaptureOps.gameLanguage(session, null),
+                quality = args.quality,
                 logTo = session.engine.logger,
             )
             request.video.file.parentFile.mkdirs()

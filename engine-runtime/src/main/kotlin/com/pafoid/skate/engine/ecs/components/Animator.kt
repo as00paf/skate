@@ -82,6 +82,10 @@ data class Animator(
     var starting: Boolean = false
         private set
 
+    /** Gameplay follows the clip: it is updated every frame, also far away and off screen. */
+    @Transient
+    var everyFrame: Boolean = false
+
     /** False in a frame in which the level of detail left the pose as it was. */
     @Transient
     internal var posed: Boolean = false
