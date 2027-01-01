@@ -1,6 +1,6 @@
 id: AUD-45
 title: A project can replace the engine's surface sounds, and make its own surface files
-status: doing
+status: done
 priority: P3
 assignee: skate-audio
 deps: 
