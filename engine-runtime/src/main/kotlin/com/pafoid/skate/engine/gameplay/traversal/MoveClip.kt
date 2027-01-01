@@ -14,8 +14,11 @@ import com.pafoid.skate.engine.animation.ik.IkSolvers
 import com.pafoid.skate.engine.animation.retarget.HumanoidBone
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
+import com.pafoid.skate.engine.gameplay.MotionMath
+import com.pafoid.skate.engine.gameplay.STANDARD_GRAVITY
 import org.joml.Matrix4f
 import org.joml.Vector3f
+import kotlin.math.abs
 import kotlin.math.floor
 
 /**
@@ -39,6 +42,31 @@ class MoveClip(
     /** Null when the clip has no feet to stand on. */
     var feet: ClipFeet? = null
         internal set
+
+    /** Seconds, by name. */
+    var marks: Map<String, Float> = emptyMap()
+        internal set
+
+    /** Metres from where the hips rest to where the clip starts them, seen as he faces +Z: [path] starts at 0. */
+    var hipsStart: Vector3f = Vector3f()
+        internal set
+
+    /** Radians about +Y the clip has turned, at evenly spaced times; empty when it does not turn. */
+    internal var headings: List<Float> = emptyList()
+
+    /** It ends facing another way than it starts. */
+    val turns: Boolean get() = abs(headings.lastOrNull() ?: 0f) > MIN_TURN
+
+    fun mark(name: String): Float? = marks[name]
+
+    /** How far the clip has turned its hips from its start, in radians about +Y; whole turns count. */
+    fun heading(time: Float): Float {
+        val last = headings.size - 1
+        if (last < 1 || duration <= 0f) return 0f
+        val at = (time / duration).coerceIn(0f, 1f) * last
+        val i = at.toInt().coerceAtMost(last - 1)
+        return headings[i] + (headings[i + 1] - headings[i]) * (at - i)
+    }
 
     init {
         require(path.isNotEmpty()) { "a move clip needs a path" }
@@ -106,6 +134,9 @@ class MoveClip(
 
     private companion object {
         const val MIN_SECONDS = 1e-3f
+
+        /** Radians: less is the sway of the hips. */
+        const val MIN_TURN = 1.5f
     }
 }
 
@@ -220,6 +251,9 @@ object MoveClips {
     const val LEDGE = "ledge"
     const val LAND = "land"
 
+    /** A mark: the last foot leaves the wall. */
+    const val OFF = "off"
+
     const val POINTS = 48
 
     /**
@@ -231,15 +265,27 @@ object MoveClips {
         val track = RootTrack.of(clip, root.name) ?: return null
         val settings = RootMotionSettings(enabled = true, horizontal = true, vertical = true, yaw = true)
         val delta = RootDelta()
+        val headings = ArrayList<Float>()
         var side = 0f
         val path = (0..points).map { i ->
             val t = clip.duration * i / points
             RootMotion.extract(track, root, settings, 0f, t, false, delta)
             val p = Vector3f(delta.translation).mul(scale)
             side = p.x
+            val before = headings.lastOrNull() ?: 0f
+            headings += before + MotionMath.wrapAngle(delta.yaw - before)
             if (planar) WarpPoint(t, p.setComponent(0, 0f)) else WarpPoint(t, p, delta.yaw)
         }
-        return MoveClip(clip.name, clip.duration, path, clip.warpWindows, loop, side)
+        return MoveClip(clip.name, clip.duration, path, clip.warpWindows, loop, side).also {
+            it.headings = headings
+            it.hipsStart = hipsStart(track, root).mul(scale)
+            it.marks = clip.marks.associate { mark -> mark.name to mark.time }
+        }
+    }
+
+    private fun hipsStart(track: RootTrack, root: RootBone): Vector3f {
+        val hips = Matrix4f(root.parentModel).mul(track.local(root, 0f, Matrix4f())).getTranslation(Vector3f())
+        return hips.sub(Matrix4f(root.parentModel).mul(root.bindLocal).getTranslation(Vector3f()))
     }
 
     /** [keys] are a fraction of [duration], then x, y, z in metres, eased between keys. */
@@ -281,6 +327,28 @@ object MoveClips {
         listOf(0f to v(0f, 0f, 0f), 0.2f to v(0f, 0.14f, -0.17f), 0.3f to v(0f, 0.12f, -0.2f), 0.6f to v(0f, -0.88f, -0.32f), 1f to v(0f, -0.67f, -0.3f)),
         listOf(window(LAND, 0.3f, 0.6f)),
     )
+
+    /** Off the wall at 4 m/s and 3.5 m/s up, turned half round to the right by 0.56 s; 0.8 s. */
+    val JUMP_BACK: MoveClip get() {
+        val end = 0.8f
+        val path = (0..POINTS).map { i ->
+            val t = end * i / POINTS
+            val pushed = minOf(t, JUMP_BACK_OFF)
+            val flown = t - pushed
+            val share = pushed * pushed / (2f * JUMP_BACK_OFF)
+            val up = 3.5f * (share + flown) - STANDARD_GRAVITY * flown * flown / 2f
+            WarpPoint(t, v(0f, up, -4f * (share + flown)))
+        }
+        return MoveClip("jump_back", end, path, emptyList()).also { clip ->
+            clip.marks = mapOf(OFF to JUMP_BACK_OFF)
+            val half = -Math.PI.toFloat()
+            clip.headings = path.map { half * MotionWarp.ease(it.time / JUMP_BACK_TURNED) }
+        }
+    }
+
+    /** Seconds. */
+    internal const val JUMP_BACK_OFF = 0.2f
+    private const val JUMP_BACK_TURNED = 0.56f
 
     /** 1.15 m per 2 s cycle. */
     val WALL_UP: MoveClip get() = keyed("wall_up", 2f, listOf(0f to v(0f, 0f, 0f), 1f to v(0f, 1.15f, 0f)), loop = true)

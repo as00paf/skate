@@ -22,6 +22,7 @@ import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.gameplay.CharacterActions
+import com.pafoid.skate.engine.gameplay.MotionMath
 import com.pafoid.skate.engine.gameplay.traversal.TraversalState
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.ScriptedActions
@@ -51,6 +52,7 @@ class FlowFrame(val index: Int, scene: Scene) {
     val clipTime = animator.currentTime
     val fade = animator.blendTime
     val grounded = runner.requireComponent<GroundStateComponent>().ground.grounded
+    val facing = MotionMath.yawOfRotation(world.getNormalizedRotation(Quaternionf()))
     val feet: Vector3f = world.getTranslation(Vector3f())
     val eye = Vector3f(camera.translation)
     val view = Vector3f(camera.rotation)
@@ -61,10 +63,14 @@ class FlowFrame(val index: Int, scene: Scene) {
 
     private val posed = animator.ik.basePose ?: pose.localTransforms
     private val parents = IkPass.parentsOf(pose.skeleton)
+    private fun onScreen(bone: Int) = Matrix4f(world).mul(IkSolvers.globalOf(parents, posed, bone))
     val clipBones = joints.mapValues { (_, i) ->
         world.transformPosition(IkSolvers.globalOf(parents, posed, i).getTranslation(Vector3f()))
     }
-    val clipTurns = joints.mapValues { (_, i) -> Matrix4f(posed[i]).getNormalizedRotation(Quaternionf()) }
+    val clipTurns = joints.mapValues { (bone, i) ->
+        val own = if (bone == HumanoidBone.HIPS) onScreen(i) else posed[i]
+        own.getUnnormalizedRotation(Quaternionf()).normalize()
+    }
     val turns = joints.mapValues { (_, i) -> Matrix4f(pose.localTransforms[i]).getNormalizedRotation(Quaternionf()) }
 }
 

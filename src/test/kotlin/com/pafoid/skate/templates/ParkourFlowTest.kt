@@ -257,8 +257,54 @@ class ParkourFlowTest {
             }
         }
 
+    private fun handsMove(frames: List<FlowFrame>): Float =
+        listOf(HumanoidBone.LEFT_HAND, HumanoidBone.RIGHT_HAND).maxOf { hand ->
+            frames.maxOfOrNull { it.bones.getValue(hand).distance(frames.first().bones.getValue(hand)) } ?: 0f
+        } * 100f
+
+    @ParameterizedTest
+    @EnumSource(PhysicsBackend::class, names = ["BULLET", "JOLT"])
+    fun JumpsBack_PushOffFlyAndCatchWithoutAStop(backend: PhysicsBackend) = ParkourCourse(backend).use { world ->
+        val moves = ParkourFlow(world)
+        val worse = ParkourFlowCourses.backs.flatMap { run ->
+            val frames = moves.record(run)
+            val first = frames.indexOfFirst { it.move == TraversalState.JUMP_BACK }
+            assertTrue(first > 0, "${run.name}: jumps back")
+            val flight = frames.drop(first).takeWhile { it.move == TraversalState.JUMP_BACK }
+            val pushed = frames.subList(first - LEAD_IN, first + flight.size)
+            val caught = if (run.name.endsWith("ledge")) TraversalState.GRAB else TraversalState.NONE
+            assertEquals(caught, frames[first + flight.size].move, "${run.name}: after the jump")
+            val end = frames.last()
+            val arrived = end.feet.z > OFF_THE_WALL || end.move == TraversalState.HANG
+            assertTrue(arrived, "${run.name}: ends at ${end.feet}")
+            val falls = frames[first + flight.size].shown == LocomotionState.AIR.name
+            assertEquals(run.name.endsWith("deck"), falls, "${run.name}: falls on after the clip")
+            val holding = pushed.takeWhile { it.move != TraversalState.JUMP_BACK || it.clipTime < LETS_GO }
+            val onEdge = flight.takeWhile { run.name.startsWith("back-ledge") && it.clipTime < LETS_GO }
+            val next = first + flight.size
+            val lands = run.name.endsWith("land")
+            val switched = frames.subList(next - LEAD_IN, next + FADED)
+            val mayTurn = if (falls || lands) 20f else GRAB_FOOT_TURN
+            listOfNotNull(
+                over("${run.name}: the next clip pops by cm", FlowMetrics.pop(switched), 15f),
+                over("${run.name}: the next fade turns by degrees", FlowMetrics.fadeTurn(switched), mayTurn),
+                over("${run.name}: the pose pops by cm", FlowMetrics.pop(pushed), 15f),
+                over("${run.name}: a fade turns by degrees", FlowMetrics.fadeTurn(holding), 20f),
+                over("${run.name}: the body's step changes by cm", FlowMetrics.jolt(pushed), 10f),
+                over("${run.name}: the camera moves by m", FlowMetrics.cameraStep(pushed), 0.3f),
+                over("${run.name}: the hands leave the edge by cm", handsMove(onEdge), 3f),
+            )
+        }
+        assertEquals(emptyList<String>(), worse)
+    }
+
     private companion object {
         const val SETTLED = 10
+        const val LEAD_IN = 50
+        const val FADED = 20
+        const val GRAB_FOOT_TURN = 41f
+        const val LETS_GO = 0.099f
+        const val OFF_THE_WALL = -3.5f
         const val LOWER_AGAIN = "ANI-114 brings wall run, vault, slide and steps back down to the limits before ANI-96"
         private val JUMP = CharacterActions.JUMP
         private val CROUCH = CharacterActions.CROUCH

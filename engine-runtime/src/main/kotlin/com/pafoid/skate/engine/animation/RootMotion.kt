@@ -114,6 +114,9 @@ class RootBone(val index: Int, val name: String, bindLocal: Matrix4f, parentMode
     internal val restModel = Matrix4f(parentModel).mul(bindLocal)
     internal val restRotation: Quaternionf = restModel.getNormalizedRotation(Quaternionf())
 
+    /** Goes before a local transform of this bone to turn it by [yaw] radians about the character's +Y. */
+    internal fun turnedBy(yaw: Float): Matrix4f = Matrix4f(parentInverse).rotateY(yaw).mul(parentModel)
+
     companion object {
         /** [name] exact, then ignoring case; blank: the first bone that maps to the humanoid hips. */
         fun resolve(skeleton: Skeleton, name: String = ""): RootBone? {

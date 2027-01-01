@@ -25,10 +25,10 @@ class MountPose {
         rotation.set(rotation.x, -rotation.y, -rotation.z, rotation.w)
     }
 
-    /** Seen from behind: half a turn about the up axis. */
-    fun halfTurn() {
-        position.set(-position.x, position.y, -position.z)
-        rotation.set(-rotation.x, rotation.y, -rotation.z, rotation.w)
+    /** Seen from a rider who turned by -[yaw] radians about the up axis. */
+    fun turn(yaw: Float) {
+        position.rotateY(yaw)
+        rotation.rotateLocalY(yaw).rotateY(-yaw)
     }
 
     /**

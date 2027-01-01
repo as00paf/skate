@@ -80,10 +80,14 @@ class LocomotionSystem(
         return input.copy(move = move, sprint = false, moveScale = sights.moveScale)
     }
 
-    /** What the traversal probes found over the head and under the feet, for the posture and balance. */
+    /**
+     * What the traversal probes found over the head and under the feet, for the posture and balance. In the air after a
+     * jump back, a stick still held at the wall does not steer.
+     */
     private fun surroundings(go: GameObject, input: CharacterInput): CharacterInput {
         val around = go.getComponent<TraversalComponent>() ?: return input
-        return input.copy(overheadClearance = around.overhead, groundWidth = around.groundWidth)
+        val move = if (around.heldStick == null || input.grounded) input.move else Vector2f()
+        return input.copy(move = move, overheadClearance = around.overhead, groundWidth = around.groundWidth)
     }
 
     /** A skater's own system already walked him with these rules: then his jump goes on. */

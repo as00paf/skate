@@ -187,7 +187,7 @@ class MixamoParkourClipsTest {
     @Test
     fun EachTraversalState_FindsItsOwnClipByName() {
         val onThePole = setOf(TraversalState.POLE.name, TraversalComponent.POLE_SLIDE)
-        val states = TraversalComponent.DEFAULT_ANIMATIONS - onThePole
+        val states = TraversalComponent.DEFAULT_ANIMATIONS - onThePole - TraversalState.JUMP_BACK.name
         assertEquals(states.keys, MixamoParkourClips.STATE_CLIPS.keys)
         val names = MixamoParkourClips.SPECS.map(MixamoParkourClips::clipName) + ParkourClips.SPECS.map { it.file.substringBeforeLast('.') } +
             listOf("walking", "idle_0", "running", "jump", "falling idle")

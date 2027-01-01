@@ -9,7 +9,7 @@ import org.joml.Quaternionf
 import org.joml.Vector3f
 import kotlin.math.abs
 
-/** Static axis-aligned boxes answering rays and box overlaps; shape casts miss. */
+/** Static axis-aligned boxes answering rays, box overlaps and casts of upright capsules, which count as boxes. */
 internal class BoxWorld : ScenePhysicsQueries {
     class Box(val go: GameObject, val min: Vector3f, val max: Vector3f)
 
@@ -29,7 +29,13 @@ internal class BoxWorld : ScenePhysicsQueries {
     override fun raycastAll(from: Vector3f, to: Vector3f, layerMask: Int, excludeBody: IPhysicsBody3D?) =
         listOfNotNull(raycast(from, to, layerMask, excludeBody))
 
-    override fun shapeCast(shape: ColliderShape, from: Vector3f, to: Vector3f, layerMask: Int, excludeBody: IPhysicsBody3D?): PhysicsHit? = null
+    override fun shapeCast(shape: ColliderShape, from: Vector3f, to: Vector3f, layerMask: Int, excludeBody: IPhysicsBody3D?): PhysicsHit? {
+        val capsule = shape as ColliderShape.Capsule
+        val size = Vector3f(capsule.radius, capsule.height / 2f + capsule.radius, capsule.radius)
+        val d = Vector3f(to).sub(from)
+        return boxes.map { Box(it.go, Vector3f(it.min).sub(size), Vector3f(it.max).add(size)) }
+            .mapNotNull { slab(from, d, it) }.minByOrNull { it.fraction }
+    }
 
     override fun overlap(shape: ColliderShape, position: Vector3f, rotation: Quaternionf, layerMask: Int, excludeBody: IPhysicsBody3D?): List<GameObject> {
         val h = (shape as ColliderShape.Box).halfExtents

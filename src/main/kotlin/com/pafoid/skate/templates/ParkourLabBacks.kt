@@ -3,7 +3,7 @@ package com.pafoid.skate.templates
 import com.pafoid.skate.engine.ecs.components.ClimbKind
 
 internal object ParkourLabBacks {
-    private const val JUMPS_BACK = false
+    private const val JUMPS_BACK = true
 
     private const val LEDGE = 2.2f
     private const val CLIMB = 5f

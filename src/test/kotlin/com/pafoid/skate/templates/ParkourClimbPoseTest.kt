@@ -79,8 +79,8 @@ class ParkourClimbPoseTest {
         return poses
     }
 
-    private fun climb(faceZ: Float, state: TraversalState): List<Pose> {
-        val poses = play(faceZ + 0.6f, 200, CLIMB_THEN_HOLD)
+    private fun climb(faceZ: Float, state: TraversalState, input: List<String> = CLIMB_THEN_HOLD): List<Pose> {
+        val poses = play(faceZ + 0.6f, 200, input)
         val on = poses.filter { it.state == state }.drop(SETTLE_FRAMES)
         assertTrue(on.size > 60, "$state: ${poses.map { it.state }.distinct()}")
         return on
@@ -100,7 +100,7 @@ class ParkourClimbPoseTest {
 
     @Test
     fun OnTheLadder_FacesIt_HandsAndFeetOnTheirOwnSides() {
-        val poses = climb(ParkourTemplate.LADDER_Z, TraversalState.LADDER)
+        val poses = climb(ParkourTemplate.LADDER_Z, TraversalState.LADDER, WALK_ON_THEN_HOLD)
         assertFacesIt(TraversalState.LADDER, poses)
         for (pose in poses) for (limb in LIMBS) {
             assertEquals(ParkourTemplate.LADDER_Z, pose.at.getValue(limb).z, MAX_METRES_OFF, "$limb off the ladder")
@@ -187,12 +187,17 @@ class ParkourClimbPoseTest {
 
     @Test
     fun HoldingStill_OnTheWallAndTheLadder_HipsAndHandsStayStill() {
-        val input = CLIMB_THEN_HOLD + listOf(
+        val down = listOf(
             """{"frame": 300, "action": "moveY", "value": -1}""",
             """{"frame": 340, "action": "moveY", "value": 0}""",
         )
-        for (z in listOf(ParkourTemplate.CLIMB_WALL_Z, ParkourTemplate.LADDER_Z)) {
-            val poses = play(z + 0.6f, 530, input)
+        val climbs = listOf(
+            Triple(ParkourTemplate.CLIMB_WALL_Z, TraversalState.WALL_CLIMB, CLIMB_THEN_HOLD),
+            Triple(ParkourTemplate.LADDER_Z, TraversalState.LADDER, WALK_ON_THEN_HOLD),
+        )
+        for ((z, state, up) in climbs) {
+            val poses = play(z + 0.6f, 530, up + down)
+            assertTrue(poses.subList(115, 525).all { it.state == state }, "$state: he lets go")
             assertHoldsStill("z $z, climbed up", poses.subList(115, 295))
             assertHoldsStill("z $z, climbed down", poses.subList(355, 525))
         }
@@ -317,6 +322,7 @@ class ParkourClimbPoseTest {
             """{"frame": 10, "action": "jump", "tap": true}""",
             """{"frame": 100, "action": "moveY", "value": 0}""",
         )
+        val WALK_ON_THEN_HOLD = CLIMB_THEN_HOLD.filterNot { "jump" in it }
 
         const val SETTLE_FRAMES = 30
 

@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.animation.RootMotion
 import com.pafoid.skate.engine.animation.RootMotionSettings
 import com.pafoid.skate.engine.assets.data.models.animations.BoneMirrorUtil
 import com.pafoid.skate.engine.gameplay.MotionMath
+import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -92,12 +93,16 @@ class AnimationStateMachine(
     private var currentFollowed = false
     private var nextFollowed = false
 
+    /** Radians the body turned since the last [update]. */
+    private var bodyTurn = 0f
+
     /**
-     * Radians; NaN without a body. When the body itself turns half round while [turned], the clips stop doing so in the
-     * same frame, and nothing moves on screen.
+     * The body is drawn turned by [yaw] more radians in the coming [update]. When it turns half round while [turned],
+     * the clips stop doing so in the same frame, and nothing moves on screen.
      */
-    var bodyYaw: Float = Float.NaN
-    private var lastBodyYaw = Float.NaN
+    fun bodyTurned(yaw: Float) {
+        bodyTurn = MotionMath.wrapAngle(bodyTurn + yaw)
+    }
 
     /** [leadState] plays half a turn round, with left and right swapped: see [TurnAroundDef]. */
     val turned: Boolean get() = isTurned(leadState)
@@ -110,14 +115,14 @@ class AnimationStateMachine(
         isTurned(state) != if (state == nextState) nextFollowed else currentFollowed
 
     private fun followBody() {
-        val turn = abs(MotionMath.wrapAngle(bodyYaw - lastBodyYaw))
-        lastBodyYaw = bodyYaw
-        if (!turned || turn.isNaN() || turn < HALF_TURN) return
+        val turn = bodyTurn
+        bodyTurn = 0f
+        if (!turned || abs(turn) < HALF_TURN) return
         currentFollowed = !currentFollowed
         if (nextState != null) nextFollowed = !nextFollowed
         if (fadeFromFrozen) {
-            turnAround?.halfTurn(frozen)
-            frozenMount.halfTurn()
+            turnAround?.turn(frozen, -turn)
+            frozenMount.turn(-turn)
         }
     }
 
@@ -173,7 +178,7 @@ class AnimationStateMachine(
     private fun mountIn(state: String, time: Float, out: MountPose): Float {
         if (!motionOf(state).mountPose(parameters, time, out)) return 0f
         if (isMirrored(states.getValue(state))) out.mirror()
-        if (isBackward(state)) out.halfTurn()
+        if (isBackward(state)) out.turn(PI.toFloat())
         return 1f
     }
 
@@ -445,7 +450,7 @@ class AnimationStateMachine(
         motion.evaluate(parameters, time, out)
         if (isMirrored(def)) mirror?.apply(out)
         val turn = turnAround ?: return
-        if (isBackward(def.name)) turn.halfTurn(out)
+        if (isBackward(def.name)) turn.turn(out, PI.toFloat())
         asset.turnAround?.let { turn.look(out, it.look(def.name, isTurned(def.name), parameters)) }
     }
 

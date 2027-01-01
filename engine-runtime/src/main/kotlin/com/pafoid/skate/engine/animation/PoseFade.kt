@@ -76,6 +76,27 @@ class PoseFade(val boneCount: Int) {
         phase = Phase.NONE
     }
 
+    /**
+     * The body turned by [yaw] radians about +Y from one frame to the next: what was shown, and what is left of it,
+     * stays where it is on screen. [root] carries the whole pose.
+     */
+    fun bodyTurned(root: RootBone, yaw: Float) {
+        val bone = root.index
+        if (bone !in 0 until boneCount) return
+        val back = root.turnedBy(-yaw)
+        shown[bone].mulLocal(back)
+        before[bone].mulLocal(back)
+        val turn = back.getNormalizedRotation(Quaternionf())
+        for (kept in listOf(off, speed)) {
+            for (at in listOf(bone * STRIDE, bone * STRIDE + TURN)) {
+                vector.set(kept[at], kept[at + 1], kept[at + 2]).rotate(turn)
+                kept[at] = vector.x
+                kept[at + 1] = vector.y
+                kept[at + 2] = vector.z
+            }
+        }
+    }
+
     /** [pose] holds [clip]'s bones and gets those to show; [dt] and [left] (of the fade) are seconds. */
     fun show(pose: Array<Matrix4f>, clip: Any, dt: Float, left: Float) {
         val cut = starting || clip !== this.clip
@@ -83,21 +104,19 @@ class PoseFade(val boneCount: Int) {
             left <= 0f && cut -> forget()
             starting && known > 0 -> begin(pose, dt, left)
             cut -> forget()
-            phase != Phase.NONE -> goOn(pose, dt)
+            phase != Phase.NONE -> {
+                time += dt
+                if (phase == Phase.FIRST && dt > 0f) {
+                    measureSpeed(pose, dt)
+                    phase = Phase.FADING
+                }
+                if (time >= length) phase = Phase.NONE
+            }
         }
         starting = false
         this.clip = clip
         if (phase != Phase.NONE) addOffset(pose)
         remember(pose, dt)
-    }
-
-    private fun goOn(pose: Array<Matrix4f>, dt: Float) {
-        time += dt
-        if (phase == Phase.FIRST && dt > 0f) {
-            measureSpeed(pose, dt)
-            phase = Phase.FADING
-        }
-        if (time >= length) phase = Phase.NONE
     }
 
     /** The first frame carries the shown movement on; how fast the new clip moves is known only from its second. */
