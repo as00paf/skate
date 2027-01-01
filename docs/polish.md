@@ -16,6 +16,7 @@ The lead adds one line per idea, under its area. A line with an ID keeps its det
 
 - GPL-174: footprints come exactly where the feet land, not every 0.7 m.
 - GPL-175: the hands stay out of the wall in the first quarter second after he grabs an edge. They are up to 16 cm inside it today.
+- A character tint can colour more than one material: the red Rushers of the FPS arena keep a few small blue marks today.
 
 ## Assets and scripting
 
