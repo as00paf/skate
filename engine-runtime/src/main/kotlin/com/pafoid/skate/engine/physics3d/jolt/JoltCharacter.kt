@@ -19,12 +19,15 @@ import com.pafoid.skate.engine.physics3d.ICharacterHandle
 import com.pafoid.skate.engine.physics3d.IPhysics3D
 import com.pafoid.skate.engine.physics3d.IRigidBodyHandle
 import com.pafoid.skate.engine.physics3d.ShapePart
+import com.pafoid.skate.engine.physics3d.SqueezeLimit
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import org.joml.Vector3fc
 
 /** What a [JoltCharacter] lives in. */
-internal class JoltCharacterSpace(val world: IPhysics3D, val system: PhysicsSystem, val allocator: TempAllocator)
+internal class JoltCharacterSpace(
+    val world: IPhysics3D, val system: PhysicsSystem, val allocator: TempAllocator, val squeeze: JoltSqueeze,
+)
 
 internal class JoltCapsules(val standing: ShapeRefC, val crouching: ShapeRefC)
 
@@ -41,6 +44,7 @@ internal class JoltCharacter private constructor(
     objectLayer: Int,
 ) : ICharacterHandle {
     private val allocator = space.allocator
+    private val others = space.squeeze
     private val broadPhaseFilter = space.system.getDefaultBroadPhaseLayerFilter(objectLayer)
     private val objectLayerFilter = space.system.getDefaultLayerFilter(objectLayer)
     private val bodyFilter = IgnoreMultipleBodiesFilter()
@@ -48,9 +52,10 @@ internal class JoltCharacter private constructor(
     private val floor = JoltFloorHold(space.world, owner, desc)
     private val tempR = RVec3()
     private val tempV = Vec3()
-    val carry = GroundCarry()
+    val carry = GroundCarry(desc.mass)
     private val scratch = Vector3f()
     private val velocity = Vector3f()
+    val squeeze = SqueezeLimit()
     private var groundId = NO_BODY
     private var standing = false
     private var groundBody: IRigidBodyHandle? = null
@@ -161,8 +166,10 @@ internal class JoltCharacter private constructor(
         if (!leaving && standing && !guided) velocity.y = 0f
         val g = gravityScale
         velocity.fma(g * dt, gravity)
+        squeeze.start(getPosition(scratch), velocity, dt)
         if (carried) {
             carry.addTo(velocity)
+            if (carry.firm) squeeze.carriedAt(velocity)
             if (carry.yaw != 0f) setRotation(getRotation(Quaternionf()).rotateLocalY(carry.yaw))
         }
         linearVelocity = velocity
@@ -177,6 +184,7 @@ internal class JoltCharacter private constructor(
             )
         }
         if (carried) linearVelocity = carry.takeOff(linearVelocity, getPosition(scratch), gravityScale == 0f)
+        others.hold(this)
     }
 
     /** Once the bodies have moved too: [bodyOf] finds the body it stands on, null for one that cannot carry. */
