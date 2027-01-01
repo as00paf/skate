@@ -511,6 +511,14 @@ globalThis.__skateHandler = function (name) {
             transitionTo: (...args) => c.transitionTo(...args),
         };
     }
+    function preloadOf(p) {
+        return {
+            get progress() { return p.getProgress(); },
+            get ready() { return p.getReady(); },
+            get cancelled() { return p.getCancelled(); },
+            get failures() { return Array.from(p.getFailures()); },
+        };
+    }
     function sceneOf(scene) {
         return {
             get name() { return scene.getName(); },
@@ -520,6 +528,8 @@ globalThis.__skateHandler = function (name) {
             findAll(name) { return Array.from(scene.findAll(name)).map(entity); },
             destroy(target) { return target && target[host] ? scene.destroy(target[host]) : false; },
             restart: () => scene.restart(),
+            preload: (prefabs, onReady) => preloadOf(scene.preload(
+                Array.from(prefabs, String), (p) => { if (onReady) onReady(preloadOf(p)); })),
             // spawn(prefab, position?, parent?) and spawnPrimitive(shape, position?, parent?, body = 'static')
             spawn(prefab, position, parent) {
                 const e = scene.spawn(String(prefab), position ?? null, parent && parent[host] ? parent[host] : null);

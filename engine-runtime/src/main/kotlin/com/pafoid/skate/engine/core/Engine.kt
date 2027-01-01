@@ -112,6 +112,7 @@ import com.pafoid.skate.engine.gameplay.skills.SkillService
 import com.pafoid.skate.engine.gameplay.skills.SkillsSystem
 import com.pafoid.skate.engine.gameplay.stats.StatsSaves
 import com.pafoid.skate.engine.gameplay.vehicle.TyreEffectsSystem
+import com.pafoid.skate.engine.gameplay.vehicle.VehicleDriverSystem
 import com.pafoid.skate.engine.gameplay.weapons.ImpactEffectsSystem
 import com.pafoid.skate.engine.gameplay.weapons.WeaponLibrary
 import com.pafoid.skate.engine.gameplay.weapons.Weapons
@@ -550,6 +551,7 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
         publish = eventSystem::publish,
         spawner = scriptSpawner,
         looks = looks,
+        preloader = preloads,
         net = { netSession() },
         replay = { systemManager.getSystem<ReplayRequestSystem>() },
     )
@@ -614,7 +616,7 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
             prefabs = prefabFiles("Broken prefab")::instantiate,
             warn = { logger.log(it, LogLevel.WARN, outputToConsole = true) },
             debris = debrisSystem,
-            models = assetsManager::resolveModel,
+            models = { assetsManager.tryLoadModel(it).getOrNull() },
         ).also(::addSaveParticipant)
         val animationVisibility = FrustumVisibility { cameraManager.camera.projection to cameraManager.camera.view }
         val clothGravity = org.joml.Vector3f()
@@ -694,6 +696,7 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
             RagdollSystem(),
             destructionDust,
             ImpactEffectsSystem(eventSystem),
+            VehicleDriverSystem(),
             TyreEffectsSystem(),
             ExplosionEffectsSystem(eventSystem, impactSurface, weapons::all, projectilePrefabs::instantiate) {
                 physicsSystem.queries

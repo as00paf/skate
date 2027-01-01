@@ -25,7 +25,7 @@ data class SurfaceType(
     val deform: SurfaceDeform,
     /** Game seconds; [NEVER] keeps it until reset. */
     val trailRecoverySeconds: Float,
-    /** Prefix of the sound sets: `.footstep`, `.roll`, `.land`, `.slide`. */
+    /** Whose engine sounds are heard: `surface.<id>` of a built-in or zone-only surface. */
     val audio: String,
     /** Empty for none. */
     val particles: String,
@@ -34,6 +34,8 @@ data class SurfaceType(
     val sparkle: Float,
     /** `0xRRGGBB`, picked to tell surfaces apart, not to look like them. */
     val debugColor: Int,
+    /** Clips by kind (`roll`, `footstep`...) heard instead of those of [audio]; an empty list is silent. */
+    val sounds: Map<String, List<String>> = emptyMap(),
 ) {
     val debugRed: Float get() = ((debugColor shr 16) and 255) / 255f
     val debugGreen: Float get() = ((debugColor shr 8) and 255) / 255f

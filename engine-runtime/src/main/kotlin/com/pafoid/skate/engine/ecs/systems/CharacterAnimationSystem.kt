@@ -25,7 +25,10 @@ class CharacterAnimationSystem : System() {
         characters.forEach { go ->
             val animation = go.getComponent<CharacterAnimationComponent>()?.takeIf { it.enabled } ?: return@forEach
             strides.fit(go)
-            CharacterAnimationDriver.apply(animation, go.getComponent<Animator>())
+            val animator = go.getComponent<Animator>()
+            val played = animator?.currentAnimation
+            CharacterAnimationDriver.apply(animation, animator)
+            if (animator != null && animator.currentAnimation !== played) strides.stepIn(go, animator)
         }
     }
 }

@@ -104,8 +104,7 @@ Found by reading the code, not by playing. The stations are built all the same, 
 - Row 4, seen in step 1: he grabs a wall whose top rises 10° away from him, but cannot climb onto it (`Ledge.climb` finds
   no room for his body).
 - Rows 5 to 12, seen when building them; each station expects today's result, so a fix shows as a failing check:
-  - 5.6: a shimmy goes on into a wall that stands across the edge, up to its middle. `LedgePlanner.shimmy` looks only for
-    the edge's ends.
+  - 5.5, 5.6: corrected by GPL-166, he goes round outer and inner corners.
   - 6.3, 6.4: a leaning wall is climbed straight up, so the hands lose it, and he never gets onto the top.
   - 7.6: he can catch the front end of low monkey bars as a ledge.
   - 7.9 to 7.11: how far a swing throws him depends a lot on when he lets go: 7 to 21 m in the first
@@ -115,7 +114,7 @@ Found by reading the code, not by playing. The stations are built all the same, 
   - Row 11 and line B: with the shipped clip `swim_dive_in` the dive carries him 3 m backwards, so the Runner has the other
     swim clips but not this one. The dive follows the built-in arc and shows the jump pose until the clip is right.
   - Put back on a pad by `teleport` he keeps his running speed for about half a second and slides on.
-- ANI-92: no shimmy round a corner, no hop to a ledge above or beside, no jump back off a ledge, wall or
+- ANI-92: no hop to a ledge above or beside, no jump back off a ledge, wall or
   ladder, no sideways climbing, no way down onto a ledge or ladder from the top, no step off the top of a pole or the end
   of the bars (rows 5, 6, 7).
 - SMP-97: 5.12 to 5.18, 6.17 and 6.18 are ANI-92's moves that had no station. They expect today's result too.

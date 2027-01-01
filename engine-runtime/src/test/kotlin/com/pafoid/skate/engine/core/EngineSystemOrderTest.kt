@@ -44,6 +44,7 @@ class EngineSystemOrderTest {
             "PRE_UPDATE ui.skills.SkillTreeSystem",
             "PRE_UPDATE ui.skills.SkillBarSystem",
             "FIXED_UPDATE ecs.systems.EnvironmentClockSystem",
+            "FIXED_UPDATE gameplay.vehicle.VehicleDriverSystem",
             "FIXED_UPDATE ecs.systems.PhysicsSystem",
             "FIXED_UPDATE ecs.systems.DestructionSystem",
             "FIXED_UPDATE ecs.systems.DebrisSystem",

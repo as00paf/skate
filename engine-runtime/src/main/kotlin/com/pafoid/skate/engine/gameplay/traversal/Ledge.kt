@@ -67,7 +67,8 @@ enum class LedgeRefusal {
 }
 
 /** [normal] points toward the character; [offset] runs along [right] within [minOffset]..[maxOffset]. */
-class LedgeHold(
+@Suppress("LongParameterList")
+class LedgeHold internal constructor(
     val edge: Vector3f,
     val normal: Vector3f,
     val right: Vector3f,
@@ -75,24 +76,40 @@ class LedgeHold(
     val maxOffset: Float,
     val drop: Float,
     val obstacle: GameObject?,
+    /** The corner he is on. Then [edge], [normal] and [right] are those of his own place on it. */
+    internal val corner: LedgeCorner?,
 ) {
+    constructor(
+        edge: Vector3f, normal: Vector3f, right: Vector3f, minOffset: Float, maxOffset: Float, drop: Float,
+        obstacle: GameObject?,
+    ) : this(edge, normal, right, minOffset, maxOffset, drop, obstacle, null)
+
     var offset = 0f
+
+    internal val length: Float get() = maxOffset - minOffset
 
     /** Into the wall. */
     val yaw: Float get() = MotionMath.yawOfDirection(Vector3f(normal).negate())
 
     fun point(out: Vector3f = Vector3f()): Vector3f = out.set(edge).fma(offset, right)
 
-    fun feet(tuning: LedgeTuning, out: Vector3f = Vector3f()): Vector3f = point(out).fma(tuning.wallGap, normal).sub(0f, drop, 0f)
+    fun feet(tuning: LedgeTuning, out: Vector3f = Vector3f()): Vector3f {
+        if (corner == null) point(out).fma(tuning.wallGap, normal) else out.set(corner.body(tuning))
+        return out.sub(0f, drop, 0f)
+    }
 
     fun leftHand(tuning: LedgeTuning): Vector3f = hand(-tuning.handSpread, tuning)
     fun rightHand(tuning: LedgeTuning): Vector3f = hand(tuning.handSpread, tuning)
 
     /** The wrist of a hand on the edge, [aside] metres to the right of him, never past the edge's ends. */
     internal fun hand(aside: Float, tuning: LedgeTuning): Vector3f {
+        if (corner != null) return corner.hand(aside, tuning)
         val along = maxOf(minOffset, minOf(maxOffset, offset + aside))
         return Vector3f(edge).fma(along, right).add(tuning.palm(normal))
     }
+
+    /** Away from the wall where that hand is. */
+    internal fun handNormal(aside: Float): Vector3f = corner?.normal(aside) ?: Vector3f(normal)
 
     /** Keeps both hands on the edge. */
     fun offsetRange(tuning: LedgeTuning): ClosedFloatingPointRange<Float> =
@@ -102,6 +119,7 @@ class LedgeHold(
 
     /** There is wall under both feet: he hangs with them on it. */
     internal fun braced(tuning: LedgeTuning, probe: Probe): Boolean {
+        if (corner != null) return corner.braced
         val feet = feet(tuning).add(0f, tuning.wallFootHeight, 0f)
         return listOf(-tuning.wallFootSpread, tuning.wallFootSpread).all { side ->
             val from = Vector3f(feet).fma(side, right)
@@ -261,6 +279,7 @@ object LedgePlanner {
     /** [stick] -1..1, + = right; kept on the edge. */
     fun shimmy(hold: LedgeHold, stick: Float, tuning: LedgeTuning, dt: Float): Float {
         val range = hold.offsetRange(tuning)
+        if (range.isEmpty()) return hold.offset
         return (hold.offset + stick.coerceIn(-1f, 1f) * tuning.shimmySpeed * dt).coerceIn(range.start, range.endInclusive)
     }
 
@@ -326,8 +345,18 @@ object LedgePlanner {
         }
         val feet = hold.feet(tuning)
         val probe = WallProbe(hold.normal, tuning.wallGap + WALL_PROBE, queries, layerMask, exclude)
-        fun onWall(name: String, side: Float, height: Float, gap: Float) =
-            probe.goal(name, Vector3f(feet).fma(side, hold.right).add(0f, height, 0f), gap, wall)
+        fun onWall(name: String, side: Float, height: Float, gap: Float): TraversalGoal {
+            val from = Vector3f(feet).fma(side, hold.right).add(0f, height, 0f)
+            val corner = hold.corner?.takeIf { it.turning } ?: return probe.goal(name, from, gap, wall)
+            val place = if (side == 0f) {
+                from.fma(gap - tuning.wallGap, hold.normal)
+            } else {
+                corner.foot(side, gap).setComponent(1, from.y)
+            }
+            val inside = Vector3f(place).fma(-gap - WALL_PROBE, hold.handNormal(side))
+            val there = queries.raycast(place, inside, layerMask, exclude) != null
+            return TraversalGoal(name, place, if (there) wall else 0f)
+        }
         return listOf(
             TraversalGoal(TraversalGoals.LEFT_HAND, hold.leftHand(tuning), hands),
             TraversalGoal(TraversalGoals.RIGHT_HAND, hold.rightHand(tuning), hands),
@@ -367,7 +396,7 @@ object LedgePlanner {
     private const val TOP_INSET = 0.05f
     private const val PROBE = 0.3f
     private const val WALL_DROP = 0.1f
-    private const val HEIGHT_TOLERANCE = 0.05f
+    internal const val HEIGHT_TOLERANCE = 0.05f
     private const val MIN_TOP_UP = 0.8f
     private const val CLIMB_LIFT = 0.05f
     /** Metres past the wall gap the feet and hips look for the wall, and how far off it they stay. */

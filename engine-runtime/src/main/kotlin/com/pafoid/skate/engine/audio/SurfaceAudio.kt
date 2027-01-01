@@ -96,11 +96,11 @@ data class SurfaceAudioConfig(
     val clips: Map<String, List<String>> = emptyMap(),
 ) {
     /**
-     * A grind falls back to the slide (the game's or the placeholder) when neither the game nor the engine has a grind
-     * set for the surface.
+     * These [clips], then the surface's own [SurfaceType.sounds], then the engine's. A grind falls back to the slide
+     * when none of them has a grind set for the surface.
      */
     fun clips(surface: SurfaceType, kind: SurfaceSoundKind): List<String> {
-        val own = clips[SurfaceSounds.setName(surface, kind)]
+        val own = clips[SurfaceSounds.setName(surface, kind)] ?: surface.sounds[kind.suffix]
         return when {
             own != null -> own
             kind == SurfaceSoundKind.GRIND && !SurfaceSounds.hasGrindPlaceholder(surface) ->
@@ -109,6 +109,12 @@ data class SurfaceAudioConfig(
         }
     }
 }
+
+private val ENGINE_SETS: Set<String> = (SurfaceTypes.BUILT_IN + OverlaySurfaces.ALL).map { it.id }.toSet()
+
+/** The built-in or overlay surface whose files [surface] plays; null when its [SurfaceType.audio] names none. */
+private fun engineSet(surface: SurfaceType): String? =
+    surface.audio.removePrefix("surface.").takeIf { it in ENGINE_SETS }
 
 object SurfaceSounds {
     const val ROOT = "engine:Sounds/Surfaces"
@@ -124,7 +130,7 @@ object SurfaceSounds {
     /** The built-ins with a grind file of their own; every other surface grinds with its slide. */
     val GRIND_PLACEHOLDERS: Set<String> = setOf(SurfaceTypes.COPING.id, SurfaceTypes.METAL.id)
 
-    fun hasGrindPlaceholder(surface: SurfaceType): Boolean = surface.id in GRIND_PLACEHOLDERS
+    fun hasGrindPlaceholder(surface: SurfaceType): Boolean = engineSet(surface) in GRIND_PLACEHOLDERS
 
     fun setName(surface: SurfaceType, kind: SurfaceSoundKind): String = "${surface.audio}.${kind.suffix}"
 
@@ -133,19 +139,22 @@ object SurfaceSounds {
      * are the tyre spray and skid. Only [GRIND_PLACEHOLDERS] have grind files, and only [TyreSounds.PLACEHOLDERS] tyre
      * and skid files: the rest have no placeholder for those kinds.
      */
-    fun placeholderClips(surface: SurfaceType, kind: SurfaceSoundKind): List<String> = when {
-        TyreSounds.isTyreKind(kind) && surface.id !in TyreSounds.PLACEHOLDERS -> emptyList()
-        TyreSounds.isTyreKind(kind) -> List(placeholderCount(kind)) { i -> clipPath(surface.id, kind, i + 1) }
-        surface.id == SurfaceTypes.WATER.id -> if (kind.looping) emptyList() else WaterAudio.DEFAULT_SPLASHES
-        kind == SurfaceSoundKind.GRIND && !hasGrindPlaceholder(surface) -> emptyList()
-        else -> List(placeholderCount(kind)) { i -> clipPath(surface.id, kind, i + 1) }
+    fun placeholderClips(surface: SurfaceType, kind: SurfaceSoundKind): List<String> {
+        val set = engineSet(surface) ?: return emptyList()
+        return when {
+            TyreSounds.isTyreKind(kind) && set !in TyreSounds.PLACEHOLDERS -> emptyList()
+            TyreSounds.isTyreKind(kind) -> List(placeholderCount(kind)) { i -> clipPath(set, kind, i + 1) }
+            set == SurfaceTypes.WATER.id -> if (kind.looping) emptyList() else WaterAudio.DEFAULT_SPLASHES
+            kind == SurfaceSoundKind.GRIND && !hasGrindPlaceholder(surface) -> emptyList()
+            else -> List(placeholderCount(kind)) { i -> clipPath(set, kind, i + 1) }
+        }
     }
 
     fun clipPath(surfaceId: String, kind: SurfaceSoundKind, index: Int): String =
         "$ROOT/$surfaceId/${kind.suffix}_${index.toString().padStart(2, '0')}.wav"
 
     /** Every placeholder file of the built-in and overlay surfaces, for packing exports (not the water splashes). */
-    val ALL_PLACEHOLDERS: List<String> = (SurfaceTypes.ALL + OverlaySurfaces.ALL).distinctBy { it.id }
+    val ALL_PLACEHOLDERS: List<String> = (SurfaceTypes.BUILT_IN + OverlaySurfaces.ALL)
         .flatMap { s -> SurfaceSoundKind.entries.flatMap { k -> placeholderClips(s, k) } }
         .filter { it.startsWith("$ROOT/") }
 

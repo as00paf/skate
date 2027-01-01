@@ -10,6 +10,8 @@ import com.pafoid.skate.engine.assets.meta.AssetId
 import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.pack.PackedImportSettings
 import com.pafoid.skate.engine.ecs.prefab.PrefabOverrideKey
+import com.pafoid.skate.engine.render.rhi.BlockFormat
+import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.utils.AssetsResolver
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -267,10 +269,19 @@ class AssetPaths {
             CookedModelFormat.cookedPath(resolved).takeIf(::packed)?.let(::extract)
         }
         CookedFontFormat.cookedPath(resolved).takeIf(::packed)?.let(::extract)
+        cookedForDevice(resolved)?.let(::extract)
         val extension = resolved.substringAfterLast('.').lowercase()
         if (extension in MODEL_EXTENSIONS) siblingsInPack(resolved).forEach(::extract)
         if (extension == "gltf") gltfReferencesInPack(resolved, target).forEach(::extract)
         return target.path
+    }
+
+    /** The cooked version of the image at [path] the GPU takes as it is; null on a desktop GPU, which takes none. */
+    private fun cookedForDevice(path: String): String? {
+        val formats = RhiContext.caps?.blockFormats.orEmpty()
+        if (formats.isEmpty() || !TextureCooker.isCookable(path)) return null
+        val preferred = TextureCooker.cookedPathFor(path, BlockFormat.ASTC_4X4 in formats)
+        return (listOf(preferred) + TextureCooker.cookedPaths(path)).firstOrNull(::packed)
     }
 
     /** The texture loader falls back to the cooked file when the image is missing, so the image's path is returned. */

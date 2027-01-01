@@ -90,6 +90,9 @@ class WheelState {
      */
     var contactSurface: String? = null
 
+    /** Most sideways force the tyre can take on the ground it touches, as a share of [load]; 0 while not [grounded]. */
+    var sideGrip = 0f
+
     /** How far the suspension is compressed from full extension, in metres. */
     var compression = 0f
 

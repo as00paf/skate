@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.physics3d.IkProbes
 import com.pafoid.skate.engine.physics3d.LedgeSearch
 import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
+import org.joml.Vector2f
 import org.joml.Vector3f
 import kotlin.math.cos
 
@@ -61,6 +62,8 @@ data class TraversalInput(
     val dropPressed: Boolean = false,
     val layerMask: Int = ALL_LAYERS,
     val exclude: IPhysicsBody3D? = null,
+    /** As the player holds it, whichever way the camera looks. */
+    val stick: Vector2f = Vector2f(move.x, move.z),
 )
 
 /**
@@ -495,6 +498,8 @@ class TraversalStep(internal val queries: ScenePhysicsQueries) {
         if (!flies) c.lettingGo()
         c.plan = null
         c.hold = null
+        c.keptWay = null
+        c.behindCorner = false
         c.path = null
         c.climbHold = null
         c.barHold = null

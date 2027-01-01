@@ -1,5 +1,7 @@
 package com.pafoid.skate.engine.render.shader
 
+import com.pafoid.skate.engine.assets.loading.FileCheck
+
 /**
  * The caller recompiles on its GL thread. A change is reported once stable for two polls, so a half-written file is not
  * compiled. [folderSignature] catches new overrides no watched id would see.
@@ -14,6 +16,7 @@ class ShaderHotReloader(
 ) {
     private val stamps = HashMap<String, String>()
     private val pending = HashMap<String, String>()
+    private val check = FileCheck<Map<String, String>>()
     private var folder: String? = null
     private var lastPoll = Long.MIN_VALUE
 
@@ -29,28 +32,39 @@ class ShaderHotReloader(
         pending.keys.retainAll(ids)
     }
 
-    /** Call once per frame; checks at most every [intervalMs]. */
-    fun poll() {
+    /**
+     * Call once per frame; checks at most every [intervalMs]. [runCheck] may take the look at the files ([fingerprint],
+     * [folderSignature] and [onFolderChanged]) to a worker; a later call reports what it found.
+     */
+    fun poll(runCheck: (() -> Unit) -> Unit = { it() }) {
         val now = clock()
-        if (lastPoll != Long.MIN_VALUE && now - lastPoll < intervalMs) return
-        lastPoll = now
+        if (lastPoll == Long.MIN_VALUE || now - lastPoll >= intervalMs) {
+            lastPoll = now
+            val ids = stamps.keys.toList()
+            check.start(runCheck) { look(ids) }
+        }
+        check.take()?.let(::compare)
+    }
+
+    private fun look(ids: List<String>): Map<String, String> {
         val signature = folderSignature()
         if (folder != null && signature != folder) onFolderChanged()
         folder = signature
+        return ids.associateWith(fingerprint)
+    }
 
+    private fun compare(seen: Map<String, String>) {
         val changed = LinkedHashSet<String>()
-        for ((id, old) in stamps.entries.toList()) {
-            val current = fingerprint(id)
-            if (current == old) {
-                pending.remove(id)
-                continue
-            }
-            if (pending[id] == current) { // the same new state two polls in a row: settled
-                pending.remove(id)
-                stamps[id] = current
-                changed += id
-            } else {
-                pending[id] = current
+        for ((id, current) in seen) {
+            val old = stamps[id]
+            when {
+                old == null || current == old -> pending.remove(id)
+                current == pending[id] -> {
+                    pending.remove(id)
+                    stamps[id] = current
+                    changed += id
+                }
+                else -> pending[id] = current
             }
         }
         if (changed.isNotEmpty()) onChanged(changed)

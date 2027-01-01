@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.assets.surface
 
 import com.pafoid.skate.engine.assets.loading.AssetReloader
+import com.pafoid.skate.engine.assets.loading.FileCheck
 import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.terrain.surface.SurfaceType
@@ -34,6 +35,7 @@ object ProjectSurfaces {
         private set
     private var stamps: Map<String, Pair<Long, Long>> = emptyMap()
     private var pending: Map<String, Pair<Long, Long>>? = null
+    private val check = FileCheck<Map<String, Pair<Long, Long>>>()
     private var lastPoll = Long.MIN_VALUE
 
     fun find(id: String): SurfaceType? = current[id]
@@ -56,39 +58,53 @@ object ProjectSurfaces {
         version++
     }
 
-    /** True when it was reloaded. */
+    /**
+     * True when it was reloaded. [runCheck] may take the search for changed files to a worker; a later call reloads.
+     */
     @Synchronized
-    fun sync(paths: AssetPaths): Boolean {
+    fun sync(paths: AssetPaths, runCheck: (() -> Unit) -> Unit = { it() }): Boolean {
         val root = paths.projectRoot
         val pack = paths.pack?.takeIf { root == null && it.initialized }
         val key: Any? = root?.absolutePath ?: pack
-        if (key != source) {
-            source = key
-            pending = null
-            lastPoll = clock()
-            return when {
-                root != null -> { stamps = stampsOf(root); load(readFolder(root)); true }
-                pack != null -> { stamps = emptyMap(); load(readPack(paths)); true }
-                else -> { stamps = emptyMap(); val had = current.isNotEmpty() || failures.isNotEmpty(); if (had) load(emptyList()); had }
-            }
-        }
-        if (root == null) return false
-        val now = clock()
-        if (!AssetReloader.isPollDue(lastPoll, now, pollIntervalMs)) return false
-        lastPoll = now
-        val seen = stampsOf(root)
-        if (seen == stamps) { pending = null; return false }
-        if (seen != pending) { pending = seen; return false }
-        stamps = seen
+        if (key == source) return root != null && reloadChanged(root, runCheck)
+        source = key
         pending = null
-        load(readFolder(root))
-        return true
+        check.drop()
+        lastPoll = clock()
+        stamps = root?.let(::stampsOf).orEmpty()
+        val files = root?.let(::readFolder) ?: pack?.let { readPack(paths) }
+        val reloads = files != null || current.isNotEmpty() || failures.isNotEmpty()
+        if (reloads) load(files.orEmpty())
+        return reloads
+    }
+
+    private fun reloadChanged(root: File, runCheck: (() -> Unit) -> Unit): Boolean {
+        val now = clock()
+        if (AssetReloader.isPollDue(lastPoll, now, pollIntervalMs)) {
+            lastPoll = now
+            check.start(runCheck) { stampsOf(root) }
+        }
+        val seen = check.take() ?: return false
+        val settled = seen != stamps && seen == pending
+        pending = seen.takeIf { it != stamps && !settled }
+        if (settled) {
+            stamps = seen
+            load(readFolder(root))
+        }
+        return settled
+    }
+
+    /** Reads the files again now, rather than once they are stable. */
+    @Synchronized
+    fun reload(paths: AssetPaths) {
+        source = null
+        sync(paths)
     }
 
     /** The next [sync] reloads. */
     @Synchronized
     fun reset() {
-        source = null; stamps = emptyMap(); pending = null; lastPoll = Long.MIN_VALUE
+        source = null; stamps = emptyMap(); pending = null; lastPoll = Long.MIN_VALUE; check.drop()
         current = emptyMap(); failures = emptyList(); version++
     }
 

@@ -6,6 +6,9 @@ internal object ParkourLabEdges {
     private const val TOP = 2f
     private const val DEPTH = 2f
     private const val OPEN = -0.3f
+    private const val BLOCK = 1.2f
+    private const val SIDE_WALL = 1.3f
+    private const val SIDE_FACE = 1f
 
     val edges: List<LabStation> = listOf(
         width(0.4f, LabLimit.PAST),
@@ -21,16 +24,26 @@ internal object ParkourLabEdges {
             listOf(LabDrive(390) { near(); jump(100); left(170, 285); walk(355, from = 290) }),
         ),
         LabStation(
-            "edge_corner_out", emptyList(), "hangs_corner",
-            listOf(labBox(0f, DEPTH, 0f, TOP, LabLimit.PAST, right = 0.6f)), hanging(0f, 0.7f), listOf(RIGHT),
+            "edge_corner_out", emptyList(), "rounds_block",
+            listOf(labBox(0f, BLOCK, 0f, TOP, LabLimit.WITHIN, -BLOCK / 2f, BLOCK / 2f)),
+            labBox(BLOCK, BLOCK + 0.6f, 0.05f, 0.9f, LabLimit.PLAIN, -BLOCK / 2f, BLOCK / 2f),
+            listOf(
+                LabDrive(400) { near(); jump(100); right(170, 365) },
+                LabDrive(400) { near(); jump(100); left(170, 365) },
+            ),
         ),
         LabStation(
-            "edge_corner_in", emptyList(), "enters_wall",
+            "edge_corner_in", emptyList(), "rounds_wall",
             listOf(
-                labBox(0f, DEPTH, 0f, TOP, LabLimit.PAST),
-                labBox(-1.2f, DEPTH, 0f, TOP + 1f, LabLimit.PAST, 0.9f, 1.5f),
+                labBox(0f, DEPTH, 0f, TOP, LabLimit.WITHIN),
+                labBox(-SIDE_WALL, 0f, 0f, TOP, LabLimit.WITHIN, -LAB_HALF, -SIDE_FACE),
+                labBox(-SIDE_WALL, 0f, 0f, TOP, LabLimit.WITHIN, SIDE_FACE, LAB_HALF),
             ),
-            hanging(0.9f, 1.5f), listOf(RIGHT),
+            labBox(-SIDE_WALL, -0.35f, 0.05f, 0.9f, LabLimit.PLAIN, -SIDE_FACE, SIDE_FACE),
+            listOf(
+                LabDrive(350) { near(); jump(100); right(170, 325) },
+                LabDrive(350) { near(); jump(100); left(170, 325) },
+            ),
         ),
         level(0.04f, LabLimit.AT),
         level(0.1f, LabLimit.PAST),
@@ -76,7 +89,7 @@ internal object ParkourLabEdges {
                 labBox(0f, DEPTH, 0f, TOP + change, limit, 0.4f, 2f),
             ),
             if (past) hanging(0f, 0.5f) else labBox(0f, DEPTH, TOP - 0.05f, TOP + 0.5f, LabLimit.PLAIN, 0.4f, 2f),
-            listOf(if (past) RIGHT else LabDrive(420) { near(); jump(100); right(170, 310); walk(385, from = 320) }),
+            listOf(if (past) RIGHT else LabDrive(420) { near(); jump(100); right(170, 270); walk(385, from = 320) }),
         )
     }
 

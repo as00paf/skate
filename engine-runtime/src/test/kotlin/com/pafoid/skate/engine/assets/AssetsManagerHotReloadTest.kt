@@ -5,9 +5,11 @@ import com.pafoid.skate.engine.assets.loading.AssetCodec
 import com.pafoid.skate.engine.assets.pack.ByteArrayPackSource
 import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.serialization.Serializer
+import com.pafoid.skate.engine.core.JobSystem
 import com.pafoid.skate.engine.utils.Atlas
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -36,6 +38,27 @@ class AssetsManagerHotReloadTest {
     @Test
     fun `HotReload reloads an edited texture of a project`() {
         assertEquals(listOf(File(folder, "suit.png").absolutePath), reloadedAfterAnEdit())
+    }
+
+    @Test
+    fun `HotReload reloads an edited texture when a worker looks at the files`() {
+        val jobs = JobSystem()
+        try {
+            assets.attachAsyncLoading(jobs, null)
+            val file = File(folder, "suit.png").apply { writeText("one") }
+            assets.getTexture(file.path)
+            fun poll(): List<String> = assets.pollHotReload(intervalMs = 0).also { Thread.sleep(1) }
+            repeat(50) { assertEquals(emptyList<String>(), poll()) }
+            file.writeText("a longer one")
+
+            val end = System.nanoTime() + 20_000_000_000L
+            val reloaded = generateSequence { poll() }.first { it.isNotEmpty() || System.nanoTime() > end }
+
+            assertEquals(listOf(file.absolutePath), reloaded)
+            verify(timeout = 20_000, exactly = 2) { codec.decodeTexture(file.path) }
+        } finally {
+            jobs.destroy()
+        }
     }
 
     @Test

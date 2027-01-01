@@ -8,7 +8,8 @@ object EditorOperations {
         ProjectAiFilesOps.all + OperationSearch.all + CaptureOps.all + PlayOps.all + CodeOps.all + ScenarioOps.all +
         OnlineOps.all + PlacementOps.all + AchievementOps.all + StatsOps.all + QuestOps.all + CurrencyOps.all +
         ShopOps.all + SkillOps.all + WeaponOps.all + ViewportOps.all + EditorAutomationOps.all +
-        ImportCacheOps.all + ReplayOps.all + ReplaySettingsOps.all + ClothOps.all + GameTextOps.all
+        ImportCacheOps.all + ReplayOps.all + ReplaySettingsOps.all + ClothOps.all + GameTextOps.all +
+        SurfaceOps.all
 
     init {
         val duplicates = all.groupBy { it.id }.filterValues { it.size > 1 }.keys

@@ -367,6 +367,10 @@ internal object LuaContextWrapper {
         fn("destroy") { a -> bool((a.arg(1) as? EntityTable)?.let { scene.destroy(it.entity) } ?: false) }
         fn("load") { a -> bool(scene.load(a.checkjstring(1))) }
         fn("restart") { bool(scene.restart()) }
+        fn("preload") { a ->
+            val onReady = a.arg(2).takeIf { it.isfunction() }
+            preloadTable(scene.preload(a.strings(1)) { onReady?.call(preloadTable(it)) })
+        }
         fn("spawn") { a ->
             val spawned = scene.spawn(a.checkjstring(1), optVector(a.arg(2)), (a.arg(3) as? EntityTable)?.entity)
             spawned?.let { entity(it) } ?: LuaValue.NIL

@@ -6,13 +6,14 @@ import com.pafoid.skate.engine.assets.navigation.NavFormat
 import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.assets.project.FileType
 import com.pafoid.skate.engine.assets.project.ProjectLayout
+import com.pafoid.skate.engine.assets.surface.SurfaceAsset
 import com.pafoid.skate.engine.scripting.host.ScriptLanguage
 import java.io.File
 
 object AssetFolders {
     private val MODEL_COMPANIONS = setOf("mtl", "bin")
 
-    private val DATA_EXTENSIONS = setOf(AiProfile.EXTENSION, NavFormat.EXTENSION)
+    private val DATA_EXTENSIONS = setOf(AiProfile.EXTENSION, NavFormat.EXTENSION, SurfaceAsset.EXTENSION)
 
     fun folderFor(file: File): AssetFolder? {
         val name = file.name.lowercase()

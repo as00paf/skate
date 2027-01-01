@@ -37,6 +37,8 @@ data class FollowTarget(
     val bodyMiddle: Vector3f? = null,
     /** From [position], in world axes: a first-person camera stays ahead of them. Null without a skeleton. */
     val eyes: Vector3f? = null,
+    /** He hangs round a corner: the camera swings behind him however far he turned, and if he stops. */
+    val behindCorner: Boolean = false,
 )
 
 /** Null where there is no water. */
@@ -207,9 +209,10 @@ object FollowCameraRig {
     private fun autoAlign(camera: FollowCameraComponent, target: FollowTarget, dt: Float) {
         val s = camera.state
         s.idle += dt
-        if (!camera.autoAlign || s.idle < camera.autoAlignDelay || target.speed < camera.autoAlignMinSpeed) return
+        if (!camera.autoAlign || s.idle < camera.autoAlignDelay) return
         val behind = deltaDegrees(s.yaw, yawBehind(target.yaw))
-        if (abs(behind) > camera.autoAlignMaxAngle) return
+        val stays = target.speed < camera.autoAlignMinSpeed || abs(behind) > camera.autoAlignMaxAngle
+        if (stays && !target.behindCorner) return
         val k = CameraMotion.smoothing(camera.autoAlignSharpness, dt)
         s.yaw += behind * k
         s.pitch += (camera.clampPitch(camera.pitch) - s.pitch) * k

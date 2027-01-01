@@ -141,6 +141,15 @@ class FollowCameraRigTest {
     }
 
     @Test
+    fun FollowCamera_SwingsBehindATargetThatHangsRoundACorner_EvenIfItStops() {
+        val cam = camera { autoAlign = true; autoAlignDelay = 0.5f; autoAlignSharpness = 6f }
+        FollowCameraRig.update(cam, target(), dt, null, out)
+        FollowCameraRig.update(cam, target(look = Vector2f(90f, 0f)), dt, null, out)
+        repeat(240) { FollowCameraRig.update(cam, target().copy(behindCorner = true), dt, null, out) }
+        assertTrue(abs(out.rotation.y - FollowCameraRig.yawBehind(0f)) < 1f, "yaw ${out.rotation.y}")
+    }
+
+    @Test
     fun FollowCamera_PlayerPresetBlendsDistanceAndPivotHeight() {
         val cam = camera()
         val ride = CameraPreset(distance = 6f, height = 1f)

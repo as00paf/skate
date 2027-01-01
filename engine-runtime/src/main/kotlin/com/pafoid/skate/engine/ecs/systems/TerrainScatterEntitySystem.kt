@@ -23,6 +23,7 @@ import java.io.File
 import java.util.Collections
 import java.util.IdentityHashMap
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
 
 /** Null when the prefab cannot be resolved. */
 fun interface ScatterPrefabResolver {
@@ -38,17 +39,39 @@ fun interface ScatterPrefabResolver {
     fun overridesOf(prefab: String, entity: GameObject): Map<String, String> = emptyMap()
 }
 
-/** Prefab files read once, failures included. Any thread. */
-class PrefabTemplates(serializer: Serializer, private val localPath: (String) -> String) {
+/**
+ * Prefab files, read again only when they changed since; an exported game's never do. Failures are kept as well. Any
+ * thread.
+ */
+class PrefabTemplates(private val serializer: Serializer, private val localPath: (String) -> String) {
     private val store = PrefabStore(serializer)
-    private val read = ConcurrentHashMap<String, Result<PrefabAsset>>()
-    private val used = ConcurrentHashMap.newKeySet<String>()
+    private val read = ConcurrentHashMap<String, Held>()
 
-    operator fun get(prefab: String): Result<PrefabAsset> =
-        read.computeIfAbsent(prefab) { runCatching { store.load(File(localPath(it))) } }
+    private class Held(val file: File, val asset: Result<PrefabAsset>, val modified: Long, val length: Long) {
+        val isUsed = AtomicBoolean()
 
-    /** True once per prefab: its assets are not loaded yet, unless something else uses them. */
-    fun firstUse(prefab: String): Boolean = used.add(prefab)
+        fun isCurrent(now: File) = file == now && now.lastModified() == modified && now.length() == length
+    }
+
+    operator fun get(prefab: String): Result<PrefabAsset> = held(prefab).asset
+
+    /** True once per prefab and edit of it: its assets are not loaded yet, unless something else uses them. */
+    fun firstUse(prefab: String): Boolean = held(prefab).isUsed.compareAndSet(false, true)
+
+    private fun held(prefab: String): Held {
+        val known = read[prefab]
+        if (known != null && (isExported || known.isCurrent(File(localPath(prefab))))) return known
+        return checkNotNull(read.compute(prefab) { _, other -> if (other === known) load(prefab) else other })
+    }
+
+    private val isExported: Boolean get() = serializer.assetPaths.pack?.initialized == true
+
+    private fun load(prefab: String): Held {
+        val file = File(localPath(prefab))
+        val modified = file.lastModified()
+        val length = file.length()
+        return Held(file, runCatching { store.load(file) }, modified, length)
+    }
 }
 
 /**

@@ -27,6 +27,7 @@
 | `asset.reimport` | file | skate-project | Imports a model, texture or font again from its source file: deletes its import cache entry, so the next use or export cooks it again, and reloads it where it is loaded |
 | `asset.replaceWithEngine` | edit | skate-project | Overwrites project copies of engine defaults with the engine's version |
 | `asset.saveConfigFile` | edit | skate-project | Writes a JSON data file (config, item, damage types, AI profile, fracture data), as its inspector's Apply does |
+| `asset.saveSurface` | edit | skate-project | Creates a ground surface (Assets/Data/Surfaces/<id>.sksurface), or changes the given fields of the project's file with that id |
 | `asset.searchStores` | query | skate-project | Searches the stores of the editor's Asset Store window: polyhaven (Poly Haven: models, texture sets), ambientcg (ambientCG: texture sets), kenney (Kenney: model packs), quaternius (Quaternius: model packs), simready (NVIDIA SimReady: models), fontsource (Fontsource: fonts) |
 | `asset.setFontImport` | edit | skate-project | Writes a font's import settings into its .meta sidecar and reimports it |
 | `asset.setModelImport` | edit | skate-project | Writes a model's import settings into its .meta sidecar and reimports it |

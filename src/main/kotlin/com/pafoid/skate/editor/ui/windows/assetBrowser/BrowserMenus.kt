@@ -26,6 +26,7 @@ enum class EmptySpaceItem(val labelKey: String, val icon: String, val group: Gro
     NEW_SHADER("context.browser.new_shader", Icons.PLUS, Group.CREATE),
     NEW_ITEM("context.browser.new_item", Icons.PLUS, Group.CREATE),
     NEW_DAMAGE_TYPES("context.browser.new_damage_types", Icons.PLUS, Group.CREATE),
+    NEW_SURFACE("context.browser.new_surface", Icons.PLUS, Group.CREATE),
     CITY_FROM_OSM("menu.file.import_city", Icons.CITY, Group.CREATE),
     REFRESH("context.browser.refresh", Icons.ARROW_ROTATE, Group.MAIN),
     SHOW_FOLDER("context.browser.show_folder", Icons.EXTERNAL_LINK, Group.MAIN),

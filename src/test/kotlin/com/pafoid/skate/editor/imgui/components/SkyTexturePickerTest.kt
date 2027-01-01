@@ -37,7 +37,6 @@ class SkyTexturePickerTest {
         val old = Texture(filePath = "engine:Textures/sky_hdri.png")
         val env = EnvironmentComponent(skyTexture = old)
         val path = hdri("sunset.hdr")
-        assertNull(assets.resolveTexture(path))
 
         val edit = env.skyTextureEdit(assets.getTexture(path)).also(::assertNotNull).orFail()
         val command = run(edit)

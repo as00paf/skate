@@ -49,6 +49,7 @@ ctx.reloadCount says how many times it happened. In the `.kts` file, the script 
 | Achievements | `ctx.achievements.report("stars")`, `ctx.achievements.progress("stars")`, `ctx.achievements.goal("stars")` (below) |
 | Saves | `ctx.saves.save("slot1")`, `ctx.saves.load("slot1")`, `ctx.saves.exists("slot1")` |
 | Change scene | `ctx.scene.load("Level2")` (the scene must be in the project); it is always entered as saved, even the running one, so values that must survive go in `ctx.saves.data`; `ctx.scene.name` is the running one |
+| Load prefabs ahead (loading screen, behind a menu) | `ctx.scene.preload(listOf("Assets/Prefabs/RiderA.prefab")) { ctx.scene.load("Level1") }` in `onCreate`: spawning them later does not stop the game. It returns `progress` (0 to 1), `ready` and `failures`. Sounds, UI images and scripts of a prefab are not loaded ahead; a scene change cancels what is still loading, so change scene in the callback. Loaded prefabs stay loaded in the next scene |
 | Online play, leaderboards | `ctx.net` (host, join, shared state, messages), `ctx.leaderboards` (submit, top): see `skate-online` |
 | Replays, highlight videos | `ctx.replay` (open, export, cancel; below) |
 | Inspector values | `ctx.properties["speed"]` (a string; declare it, below) |

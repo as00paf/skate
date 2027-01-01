@@ -49,6 +49,7 @@ object RacingTemplate : ProjectTemplate {
     const val CAR = "Car"
     const val CAR_BODY = "Body"
     const val CAMERA = "Camera"
+    const val RACING_LINE = "RacingLine"
     const val CONTROLLER = "RaceController"
     const val GATE_PREFIX = "Gate_"
     private const val HINT_PANEL = "HintPanel"
@@ -284,6 +285,7 @@ object RacingTemplate : ProjectTemplate {
         scene.addChild(road)
         RacingScenery(props).groups().forEach(scene::addChild)
         GATES.forEachIndexed { i, g -> scene.addChild(gate(g, start = i == 0)) }
+        scene.addChild(racingLine(RACING_LINE, START_LINE))
         scene.addChild(car(props))
         scene.addChild(
             GameObject(CAMERA).addComponent(CameraComponent(isDefault = true))
