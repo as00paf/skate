@@ -23,6 +23,7 @@ The lead adds one line per idea, under its area. A line with an ID keeps its det
 
 - AST-136: the editor, the CLI and the tests remove the files they unpack in the temp folder.
 - AST-137: textures set to Compressed no longer hold up the main thread while they load.
+- The Surface lists of materials and terrain layers show the name of a surface the project made, not a raw text key.
 - SCR-97: compiled scripts are closed before their project folder is deleted, so nothing stays in the temp folder.
 - Scripts can fill a UI Progress Bar; the loading screen example uses a slider today.
 
