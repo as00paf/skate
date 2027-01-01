@@ -1,8 +1,8 @@
 id: SMP-99
 title: Retake the two showcase reference pictures from before MSAA (overview, surfaces)
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-samples
 deps: 
 note: 
 created: 2027-01-01
