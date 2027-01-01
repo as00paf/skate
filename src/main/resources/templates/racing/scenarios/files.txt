@@ -11,4 +11,7 @@ jump.jsonl
 jump.scenario.json
 landing.scenario.json
 launch.scenario.json
+mode.scenario.json
+race-again.scenario.json
+race.scenario.json
 reset.scenario.json

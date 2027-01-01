@@ -22,6 +22,7 @@ import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.TyreEffectsComponent
 import com.pafoid.skate.engine.ecs.components.VehicleDriveComponent
+import com.pafoid.skate.engine.ecs.components.VehicleDriverComponent
 import com.pafoid.skate.engine.ecs.components.VehicleWheelComponent
 import com.pafoid.skate.engine.ecs.components.WheelConfig
 import com.pafoid.skate.engine.ecs.components.meshColliderFromModel
@@ -33,10 +34,6 @@ import com.pafoid.skate.engine.input.ProjectActionSet
 import com.pafoid.skate.engine.input.listeners.GamepadConstants
 import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
-import com.pafoid.skate.engine.ui.UICanvasComponent
-import com.pafoid.skate.engine.ui.UIElementComponent
-import com.pafoid.skate.engine.ui.UIImageComponent
-import com.pafoid.skate.engine.ui.UITextComponent
 import org.joml.Vector3f
 import org.joml.Vector4f
 import java.io.File
@@ -52,8 +49,6 @@ object RacingTemplate : ProjectTemplate {
     const val RACING_LINE = "RacingLine"
     const val CONTROLLER = "RaceController"
     const val GATE_PREFIX = "Gate_"
-    private const val HINT_PANEL = "HintPanel"
-    private const val NEXT_PANEL = "NextPanel"
     const val SCRIPT_FILE = "race.kts"
     const val SCRIPT_RESOURCE = "/templates/racing/race.kts"
     const val SCENARIOS = "racing"
@@ -62,6 +57,7 @@ object RacingTemplate : ProjectTemplate {
     const val STEER_ACTION = "racing.steer"
     const val RESET_ACTION = "racing.reset"
     const val HANDBRAKE_ACTION = "racing.handbrake"
+    const val MODE_ACTION = "racing.mode"
 
     const val LAPS = 3
 
@@ -73,6 +69,7 @@ object RacingTemplate : ProjectTemplate {
     const val CAR_MASS = 1500f
     const val START_BEHIND_LINE = 8f
     const val START_HEIGHT = 1.1f
+    private const val GRID_COLUMN = 3f
     val START: Vector3f get() = RacingTrack.at(START_LINE - START_BEHIND_LINE).position.add(0f, START_HEIGHT, 0f)
 
     data class Gate(val name: String, val x: Float, val z: Float, val yaw: Float) {
@@ -94,23 +91,6 @@ object RacingTemplate : ProjectTemplate {
     private val YELLOW = Vector4f(1f, 0.85f, 0.1f, 1f)
     private val WHITE = Vector4f(0.95f, 0.95f, 0.95f, 1f)
 
-    private val strings = mapOf(
-        "racing.lap" to TemplateText("Lap  %s / %s", "Tour  %s / %s"),
-        "racing.time" to TemplateText("Time  %s", "Temps  %s"),
-        "racing.last" to TemplateText("Last lap  %s", "Dernier tour  %s"),
-        "racing.best" to TemplateText("Best lap  %s", "Meilleur tour  %s"),
-        "racing.speed" to TemplateText("%s km/h", "%s km/h"),
-        "racing.ready" to TemplateText(
-            "Drive through the start line to start the clock",
-            "Franchissez la ligne de départ pour lancer le chrono",
-        ),
-        "racing.next" to TemplateText("Next: the yellow gate", "Prochaine porte : la jaune"),
-        "racing.finished" to TemplateText(
-            "Finished in %s!  Best lap %s.  {action:$RESET_ACTION} to race again",
-            "Terminé en %s !  Meilleur tour %s.  {action:$RESET_ACTION} pour recommencer",
-        ),
-    )
-
     override val id = ID
     override val category = TemplateCategory.SAMPLE
     override val icon = Icons.CLOCK
@@ -118,8 +98,8 @@ object RacingTemplate : ProjectTemplate {
     override val pauseMenu = TemplatePauseMenu.CHASE_CAMERA
 
     override val instructions = TemplateInstructions(
-        "Drive three laps through the yellow gates, fast",
-        "Faites trois tours en passant les portes jaunes, vite",
+        "Three laps through the yellow gates: beat the clock or the cars",
+        "Trois tours par les portes jaunes : battez le chrono ou les autres",
         listOf(
             InstructionLine("drive", listOf(DRIVE_ACTION), "throttle, brake, reverse", "accélérer, freiner, reculer"),
             InstructionLine("steer", listOf(STEER_ACTION), "steer", "tourner"),
@@ -128,6 +108,7 @@ object RacingTemplate : ProjectTemplate {
                 "restart", listOf(RESET_ACTION),
                 "restart; hold: back to the last gate", "recommencer ; maintenir : retour à la dernière porte",
             ),
+            InstructionLine("mode", listOf(MODE_ACTION), "time trial or race", "contre la montre ou course"),
         ),
         scale = 0.7f,
     )
@@ -161,6 +142,12 @@ object RacingTemplate : ProjectTemplate {
                 id = RESET_ACTION, name = "Restart", category = "Racing",
                 defaults = listOf(ActionBinding.Key(Keys.R), ActionBinding.GamepadButton(GamepadConstants.BUTTON_Y)),
             ),
+            ProjectAction(
+                id = MODE_ACTION, name = "Time trial or race", category = "Racing",
+                defaults = listOf(
+                    ActionBinding.Key('M'.code), ActionBinding.GamepadButton(GamepadConstants.BUTTON_BACK),
+                ),
+            ),
         ),
     )
 
@@ -170,7 +157,7 @@ object RacingTemplate : ProjectTemplate {
         val input = RacingTemplate::class.java.getResourceAsStream(SCRIPT_RESOURCE) ?: error("Missing resource $SCRIPT_RESOURCE")
         input.use { source -> script.outputStream().use { source.copyTo(it) } }
         RacingModels.write(ctx.projectDir, ctx.assetsDir)
-        TemplateStrings.write(ctx.assetsDir, strings)
+        TemplateStrings.write(ctx.assetsDir, RACING_STRINGS)
     }
 
     override fun buildScenes(ctx: TemplateContext, prefabs: PrefabsGenerator): List<Scene> {
@@ -179,7 +166,7 @@ object RacingTemplate : ProjectTemplate {
     }
 
     override fun configure(project: Project) {
-        project.description = "Car racing time trial: three laps through the gates of a closed circuit"
+        project.description = "Car racing: three laps of a circuit, against the clock or other cars"
     }
 
     private fun material(color: Vector4f, glow: Float = 0f) = Material(
@@ -225,10 +212,18 @@ object RacingTemplate : ProjectTemplate {
         return root
     }
 
-    private fun car(props: RacingProps): GameObject {
+    private fun rival(slot: Int, rival: RacingRival, props: RacingProps): GameObject {
+        val row = RacingTrack.at(START_LINE - START_BEHIND_LINE * (1 + slot / 2))
+        val place = row.beside(if (slot % 2 == 0) -GRID_COLUMN else GRID_COLUMN).add(0f, START_HEIGHT, 0f)
+        return car(rival.car, rival.model, place, props)
+            .addComponent(VehicleDriverComponent(RACING_LINE, rival.skill, driving = false))
+            .also { it.isEnabled = false }
+    }
+
+    private fun car(name: String, body: String, place: Vector3f, props: RacingProps): GameObject {
         val vehicle = racingVehicle()
-        val car = GameObject(CAR)
-            .addComponent(Transform(START))
+        val car = GameObject(name)
+            .addComponent(Transform(place))
             .addComponent(racingChassis())
             .addComponent(BoxCollider3D(CAR_HALF_EXTENTS))
             .addComponent(vehicle)
@@ -236,7 +231,7 @@ object RacingTemplate : ProjectTemplate {
             .addComponent(TyreEffectsComponent())
         car.addChild(
             GameObject(CAR_BODY).addComponent(Transform(Vector3f(0f, -GROUND_BELOW_CAR, 0f), Vector3f(CAR_SCALE)))
-                .addComponent(props.pack(RacingModels.CAR)),
+                .addComponent(props.pack(body)),
         )
         vehicle.wheels.forEachIndexed { i, w -> car.addChild(wheel(i, w, props)) }
         return car
@@ -247,27 +242,6 @@ object RacingTemplate : ProjectTemplate {
             .addComponent(Transform(Vector3f(w.offset.x, w.radius - GROUND_BELOW_CAR, w.offset.z), Vector3f(CAR_SCALE)))
             .addComponent(props.pack(if (w.offset.x > 0f) RacingModels.WHEEL_LEFT else RacingModels.WHEEL_RIGHT))
             .addComponent(VehicleWheelComponent(wheel = index))
-
-    private fun text(name: String, key: String, args: List<String>, y: Float, size: Float, color: Vector4f = Vector4f(1f), anchorX: Float = 0.5f, x: Float = 0f) =
-        GameObject(name)
-            .addComponent(UIElementComponent().placed(anchorX, 0f, x, y, 1600f, size * 1.4f))
-            .addComponent(UITextComponent(key, args, Vector4f(color), size, alignX = anchorX))
-
-    private fun panel(name: String, element: UIElementComponent) = GameObject(name).addComponent(element)
-        .addComponent(UIImageComponent(tint = Vector4f(0.03f, 0.06f, 0.14f, 0.66f)))
-
-    private fun hud() = GameObject("Hud").addComponent(UICanvasComponent()).also {
-        it.addChild(panel("LapPanel", UIElementComponent().placed(0f, 0f, 20f, 16f, 400f, 226f)))
-        it.addChild(panel("SpeedPanel", UIElementComponent().placed(1f, 0f, -20f, 16f, 270f, 90f)))
-        it.addChild(panel(HINT_PANEL, UIElementComponent().placed(0.5f, 0f, 0f, 238f, 1000f, 74f)))
-        it.addChild(panel(NEXT_PANEL, UIElementComponent(visible = false).placed(0.5f, 0f, 0f, 238f, 560f, 74f)))
-        it.addChild(text("LapText", "racing.lap", listOf("0", "$LAPS"), 30f, 44f, YELLOW, anchorX = 0f, x = 40f))
-        it.addChild(text("TimeText", "racing.time", listOf("0:00.0"), 90f, 36f, anchorX = 0f, x = 40f))
-        it.addChild(text("LastLapText", "racing.last", listOf("-"), 140f, 30f, anchorX = 0f, x = 40f))
-        it.addChild(text("BestText", "racing.best", listOf("-"), 185f, 30f, anchorX = 0f, x = 40f))
-        it.addChild(text("SpeedText", "racing.speed", listOf("0"), 30f, 44f, YELLOW, anchorX = 1f, x = -40f))
-        it.addChild(text("HintText", "racing.ready", emptyList(), 250f, 36f, Vector4f(0.85f, 0.95f, 1f, 1f)))
-    }
 
     fun circuit(
         assetsPrefix: String = "Assets/",
@@ -286,7 +260,8 @@ object RacingTemplate : ProjectTemplate {
         RacingScenery(props).groups().forEach(scene::addChild)
         GATES.forEachIndexed { i, g -> scene.addChild(gate(g, start = i == 0)) }
         scene.addChild(racingLine(RACING_LINE, START_LINE))
-        scene.addChild(car(props))
+        scene.addChild(car(CAR, RacingModels.CAR, START, props))
+        RacingRival.entries.forEachIndexed { i, rival -> scene.addChild(rival(i, rival, props)) }
         scene.addChild(
             GameObject(CAMERA).addComponent(CameraComponent(isDefault = true))
                 .addComponent(Transform(Vector3f(START).add(0f, 3f, -8f)))
@@ -300,7 +275,8 @@ object RacingTemplate : ProjectTemplate {
                     it.lookAhead = 0.6f
                 })
         )
-        scene.addChild(hud())
+        scene.addChild(RacingHud.hud())
+        scene.addChild(RacingChoice.canvas())
         if (scripted) {
             val script = ScriptComponent("${assetsPrefix}Scripts/$SCRIPT_FILE")
             scene.addChild(GameObject(CONTROLLER).addComponent(script))

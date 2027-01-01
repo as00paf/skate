@@ -4,7 +4,8 @@ Builds the Racing template's models (src/main/resources/templates/racing/models/
 Quaternius, credited in THIRD_PARTY_NOTICES.md: "Cars" and "Modular Streets". Each OBJ becomes one GLB with a flat
 colour per material. The player's car is split into its body and its two front wheels, each wheel centred on its hub:
 the pack joins the rear wheels in one mesh, so the template draws the front wheels at the rear too. The script prints
-where the four hubs are and how large the wheels are, which RacingCar.kt repeats.
+where the four hubs are and how large the wheels are, which RacingCar.kt repeats. The computer's cars are the player's
+car in other colours (SportsCar_<Colour>.glb).
 
 Needs python3 only, and the two downloads named in THIRD_PARTY_NOTICES.md, each unzipped to a folder of its own:
 
@@ -18,6 +19,14 @@ import sys
 PLAYER = "SportsCar"
 CARS = ["Taxi", "NormalCar1"]
 STREETS = ["Street_Straight", "Street_Curve", "Streetlight_Single", "TrafficLight", "Sign_Triangle"]
+PLAYER_PAINT = ("Orange", "DarkOrange")
+RIVALS = {
+    "Blue": (0.03, 0.14, 0.55),
+    "Green": (0.05, 0.35, 0.08),
+    "White": (0.75, 0.75, 0.75),
+    "Purple": (0.28, 0.05, 0.45),
+    "Red": (0.5, 0.02, 0.02),
+}
 WHEELS = ("FrontLeftWheel", "FrontRightWheel")
 REAR = "BackWheels"
 
@@ -166,10 +175,30 @@ def player(folder, out):
         print("rear hub %.3f %.3f %.3f, radius %.3f" % (*middle(box), (box[1][1] - box[0][1]) / 2))
 
 
+def repaint(out):
+    """Writes the player's car once more for every rival, with other paint."""
+    with open(os.path.join(out, PLAYER + ".glb"), "rb") as file:
+        glb = file.read()
+    length = struct.unpack_from("<I", glb, 12)[0]
+    rest = glb[20 + length:]
+    for colour, rgb in RIVALS.items():
+        gltf = json.loads(glb[20:20 + length])
+        for part in gltf["materials"]:
+            if part["name"] in PLAYER_PAINT:
+                shade = 1.0 if part["name"] == PLAYER_PAINT[0] else 0.87
+                part["pbrMetallicRoughness"]["baseColorFactor"] = [round(c * shade, 4) for c in rgb] + [1.0]
+        text = json.dumps(gltf, separators=(",", ":")).encode()
+        text += b" " * (-len(text) % 4)
+        with open(os.path.join(out, "%s_%s.glb" % (PLAYER, colour)), "wb") as file:
+            file.write(struct.pack("<4sII", b"glTF", 2, 20 + len(text) + len(rest)))
+            file.write(struct.pack("<I4s", len(text), b"JSON") + text + rest)
+
+
 def main():
     cars, streets, out = sys.argv[1:]
     os.makedirs(out, exist_ok=True)
     player(cars, out)
+    repaint(out)
     for folder, models in ((cars, CARS), (streets, STREETS)):
         for name in models:
             objects, palette = read(folder, name)

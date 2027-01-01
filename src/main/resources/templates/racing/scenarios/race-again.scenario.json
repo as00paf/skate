@@ -1,0 +1,25 @@
+{
+  "name": "Racing race again: racing.reset puts all six cars back on the grid, the fastest first, where they wait for the countdown",
+  "scene": "Racing",
+  "frames": 800,
+  "input": [
+    {"frame": 10, "action": "ui.down", "tap": true},
+    {"frame": 16, "action": "ui.down", "tap": true},
+    {"frame": 22, "action": "ui.down", "tap": true},
+    {"frame": 28, "action": "ui.confirm", "tap": true},
+    {"frame": 200, "action": "racing.drive", "value": 1},
+    {"frame": 640, "action": "racing.drive", "value": 0},
+    {"frame": 660, "action": "racing.reset", "tap": true}
+  ],
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "Car": {"at": [3, 0.88, 66], "within": [0.3, 0.2, 0.5]},
+      "Car_Blue": {"at": [3, 0.88, 74], "within": [0.3, 0.2, 0.5]},
+      "Car_Green": {"at": [-3, 0.88, 66], "within": [0.3, 0.2, 0.5]},
+      "Car_White": {"at": [-3, 0.88, 74], "within": [0.3, 0.2, 0.5]},
+      "Car_Purple": {"at": [3, 0.88, 82], "within": [0.3, 0.2, 0.5]},
+      "Car_Red": {"at": [-3, 0.88, 82], "within": [0.3, 0.2, 0.5]}
+    }
+  }
+}
