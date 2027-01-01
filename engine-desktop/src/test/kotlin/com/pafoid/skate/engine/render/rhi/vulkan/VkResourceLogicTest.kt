@@ -50,6 +50,14 @@ class VkResourceLogicTest {
     }
 
     @Test
+    fun SampleCount_IsTheNextOneTheDeviceHas() {
+        val all = 1 or 2 or 4 or 8
+        assertEquals(listOf(2, 4, 4, 8), listOf(2, 3, 4, 8).map { VkTranslate.sampleCount(it, all) })
+        assertEquals(4, VkTranslate.sampleCount(2, 1 or 4 or 8), "no 2 on this device")
+        assertEquals(4, VkTranslate.sampleCount(8, 1 or 4), "capped at the most it has")
+    }
+
+    @Test
     fun UploadRects_AskForABarrierOnlyWhereRegionsOverlap() {
         val rects = UploadRects()
         assertFalse(rects.add(0, 0, 8, 8))

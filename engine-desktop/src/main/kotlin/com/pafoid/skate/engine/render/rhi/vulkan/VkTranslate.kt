@@ -106,6 +106,17 @@ object VkTranslate {
         PixelFormat.DEPTH32F -> VK_FORMAT_D32_SFLOAT
     }
 
+    /** The smallest count in [supported] (a mask of `VK_SAMPLE_COUNT_n_BIT`) with at least [wanted] samples. */
+    fun sampleCount(wanted: Int, supported: Int): Int {
+        var count = maxOf(1, Integer.highestOneBit(supported))
+        var smaller = count shr 1
+        while (smaller >= maxOf(1, wanted)) {
+            if (supported and smaller != 0) count = smaller
+            smaller = smaller shr 1
+        }
+        return count
+    }
+
     fun imageTexelSize(format: PixelFormat): Int = when (format) {
         PixelFormat.RGB8 -> 4
         PixelFormat.RGB32F -> 16

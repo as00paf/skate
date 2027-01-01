@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.render.rhi.gles.LwjglGlesApi
 import com.pafoid.skate.engine.render.rhi.opengl.OpenGlDevice
 import com.pafoid.skate.engine.render.rhi.vulkan.BackendParityHarness
 import com.pafoid.skate.engine.render.rhi.vulkan.ParityView
+import com.pafoid.skate.engine.render.rhi.vulkan.VulkanDevice
 import com.pafoid.skate.engine.render.rhi.vulkan.focus
 import com.pafoid.skate.engine.render.rhi.vulkan.look
 import com.pafoid.skate.templates.showcase.FeatureShowcase
@@ -98,6 +99,15 @@ class GraphicsSettingsGpuTest {
         } finally {
             GlesTestContext.unloadFunctions()
         }
+    }
+
+    @Test
+    fun Msaa_SmoothsTheEdges_OnVulkan() {
+        val errors = BackendParityHarness.assumeVulkan()
+        assertSmoother("vulkan", gl = false, {
+            VulkanDevice.create().also { assertTrue(it.validation, "no Vulkan validation layer") }
+        })
+        BackendParityHarness.assertNoValidationErrorsSince(errors)
     }
 
     private fun assertSmoother(tag: String, gl: Boolean, device: () -> RhiDevice, hints: (() -> Unit)? = null) {
