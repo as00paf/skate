@@ -16,7 +16,7 @@ object SurfaceSoundSets {
 
     /** On any built-in or overlay surface, water splashes included. */
     private fun clips(vararg kinds: SurfaceSoundKind): List<String> =
-        (SurfaceTypes.ALL + OverlaySurfaces.ALL)
+        (SurfaceTypes.BUILT_IN + OverlaySurfaces.ALL)
             .flatMap { surface -> kinds.flatMap { SurfaceSounds.placeholderClips(surface, it) } }
             .distinct()
 }

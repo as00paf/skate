@@ -9,9 +9,10 @@ import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Resolves `engine:` references to files: a project override (a file whose `.meta` `engine.source` names the logical
- * path, wherever it moved; an unchanged shader copy is not one), else `<engineRoot>/assets/<path>`, else the classpath
- * copy extracted to a temp folder. The override index is rebuilt lazily when an indexed file is gone or after
- * [invalidate]. Never builds a [File] from a reference string.
+ * path, wherever it moved; an unchanged shader copy is not one), else for a sound the project's file at the same path
+ * (`Assets/Sounds/...`), else `<engineRoot>/assets/<path>`, else the classpath copy extracted to a temp folder. The
+ * override index is rebuilt lazily when an indexed file is gone or after [invalidate]; sounds at the engine's path are
+ * looked up each time.
  */
 class EngineDefaultResolver(
     private val engineRoot: File = EngineRoot.dir,
@@ -64,6 +65,7 @@ class EngineDefaultResolver(
             entry = overrides()[logicalPath]
         }
         return entry?.takeIf { it.file.isFile }
+            ?: projectRoot()?.let { soundAtEnginePath(it.absoluteFile, logicalPath) }?.let { Override(it, null) }
     }
 
     fun referenceFor(file: File): String? {
@@ -114,3 +116,14 @@ class EngineDefaultResolver(
         return target
     }
 }
+
+private const val SOUNDS_DIR = "Sounds/"
+
+/** A copy of another engine file is that file's override, not this one's. */
+private fun soundAtEnginePath(projectRoot: File, logicalPath: String): File? =
+    File(ProjectLayout.assetsDir(projectRoot), logicalPath)
+        .takeIf { logicalPath.startsWith(SOUNDS_DIR) && it.isFile }
+        ?.takeIf { file ->
+            val settings = runCatching { AssetMeta.read(file) }.getOrNull()?.settings.orEmpty()
+            settings.getOrDefault(EngineDefaults.META_SOURCE, logicalPath) == logicalPath
+        }

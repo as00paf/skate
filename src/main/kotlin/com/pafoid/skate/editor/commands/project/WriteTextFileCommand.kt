@@ -68,6 +68,9 @@ class SaveScriptCommand(file: File, text: String) :
     override val opKind: OpKind get() = OpKind.FILE
 }
 
+class SaveSurfaceCommand(file: File, text: String, reload: () -> Unit) :
+    WriteTextFileCommand(file, "error.save_config.title", afterChange = reload, text = { text })
+
 class SaveMaterialFileCommand(file: File, text: String, reload: () -> Unit) :
     WriteTextFileCommand(file, "error.save_material.title", afterChange = reload, text = { text })
 
