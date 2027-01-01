@@ -2,7 +2,6 @@ package com.pafoid.skate.engine.gameplay.traversal
 
 import com.pafoid.skate.engine.ecs.components.ClimbKind
 import com.pafoid.skate.engine.ecs.components.TraversalComponent
-import org.joml.Vector3f
 
 internal fun TraversalStep.probeOf(input: TraversalInput) = Probe(queries, input.layerMask, input.exclude)
 
@@ -49,37 +48,6 @@ internal fun TraversalStep.startOverhead(c: TraversalComponent, body: TraversalB
     body.kinematic = true
     body.face(hold.yaw)
     return TraversalEvent.STARTED
-}
-
-/** The stick moves the hands along the bars while the bars go on; crouch or jump lets go. */
-internal fun TraversalStep.onBars(
-    c: TraversalComponent, body: TraversalBody, input: TraversalInput, dt: Float,
-): TraversalEvent {
-    val hold = c.barHold ?: return finish(c, body, null, null)
-    val t = c.overheadTuning
-    val stick = Vector3f(input.move).setComponent(1, 0f)
-    c.time += dt
-    val moving = stick.length() >= c.ledgeTuning.stickThreshold
-    val next = Vector3f(hold.hands).fma(t.barsSpeed * dt, if (moving) stick.normalize() else stick)
-    val bar = if (moving) OverheadPlanner.barsAt(next, probeOf(input)) else null
-    return when {
-        input.dropPressed || input.jumpPressed -> {
-            val pace = if (moving) t.barsSpeed else 0f
-            finish(c, body, c.placedFeet, Vector3f(hold.along).mul(pace))
-        }
-        bar == null -> {
-            moveTo(c, body, hold.feet(t.handReach), dt)
-            TraversalEvent.MOVING
-        }
-        else -> {
-            hold.hands.set(bar.point)
-            hold.obstacle = bar.gameObject
-            hold.along.set(stick)
-            body.face(hold.yaw)
-            moveTo(c, body, hold.feet(t.handReach), dt)
-            TraversalEvent.MOVING
-        }
-    }
 }
 
 /** A pendulum about the bar: the stick along the swing pumps it, jump lets go with its speed, crouch drops. */

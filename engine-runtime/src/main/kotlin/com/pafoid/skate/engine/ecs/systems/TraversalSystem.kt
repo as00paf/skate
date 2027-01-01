@@ -46,6 +46,7 @@ import com.pafoid.skate.engine.gameplay.traversal.TraversalStep
 import com.pafoid.skate.engine.gameplay.traversal.VaultPlanner
 import com.pafoid.skate.engine.gameplay.traversal.fliesOn
 import com.pafoid.skate.engine.gameplay.traversal.holdPushing
+import com.pafoid.skate.engine.gameplay.traversal.leavingPole
 import com.pafoid.skate.engine.gameplay.traversal.poleCycle
 import com.pafoid.skate.engine.gameplay.traversal.turnedAfter
 import com.pafoid.skate.engine.getComponent
@@ -213,6 +214,7 @@ class TraversalSystem(
             c.holdPushing(ik)
             return
         }
+        if (c.state == TraversalState.STEP_UP) c.leavingPole(ik)
         val hold = c.hold
         if (hold != null) {
             if (c.state == TraversalState.WALL_RUN || c.state == TraversalState.DROP) {
@@ -229,10 +231,10 @@ class TraversalSystem(
             }
         }
         c.barHold?.let { bar ->
-            val right = LedgePlanner.rightOf(bar.along).mul(c.climbTuning.handSpread)
+            val spread = c.climbTuning.handSpread
             val weight = MotionWarp.ease(c.time / HANDS_UP_SECONDS)
-            ik.setGoal(TraversalGoals.LEFT_HAND, Vector3f(bar.hands).sub(right), weight = weight)
-            ik.setGoal(TraversalGoals.RIGHT_HAND, Vector3f(bar.hands).add(right), weight = weight)
+            ik.setGoal(TraversalGoals.LEFT_HAND, bar.hand(left = true, spread), weight = weight)
+            ik.setGoal(TraversalGoals.RIGHT_HAND, bar.hand(left = false, spread), weight = weight)
         }
         c.climbHold?.takeIf { it.pole == null }?.let { climbing ->
             val goals = if (limbs.isEmpty()) {
@@ -253,12 +255,12 @@ class TraversalSystem(
         val feet = Vector3f(c.placedFeet ?: hold.feet).add(0f, footOffset, 0f)
         val world = Matrix4f().translation(feet).rotateY(hold.yaw)
             .scale(go.getComponent<Transform>()?.worldMatrix?.getScale(Vector3f()) ?: Vector3f(1f))
-        PoleGrip.goals(pole, skeleton, world, c.climbTuning.wallGap, step.poleCycle(c))
-            .forEach {
-                val goal = ik.setGoal(it.name, it.position, it.rotation, it.weight * pole.hold)
-                goal.pole = it.bend
-                goal.handShape = it.handShape
-            }
+        c.grips = PoleGrip.goals(pole, skeleton, world, c.climbTuning.wallGap, step.poleCycle(c))
+        c.grips.forEach {
+            val goal = ik.setGoal(it.name, it.position, it.rotation, it.weight * pole.hold)
+            goal.pole = it.bend
+            goal.handShape = it.handShape
+        }
     }
 
     /**

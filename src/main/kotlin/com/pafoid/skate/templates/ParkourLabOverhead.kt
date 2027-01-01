@@ -8,6 +8,7 @@ internal object ParkourLabOverhead {
     private const val HEIGHT = 2.4f
     private const val SWING_HEIGHT = 2.6f
     private const val PIT = 4f
+    private const val BEND_PIT = 4.5f
     private const val FIRST_BAR = 1.5f
     private const val STOPS = 1f
     private const val SWING_FAR = FIRST_BAR + 10f + STOPS
@@ -26,9 +27,9 @@ internal object ParkourLabOverhead {
                 run(-1f, 3f, HEIGHT, LabLimit.WITHIN),
                 labBox(3f - 2f * HALF, 3f, HEIGHT, HEIGHT + THIN, LabLimit.WITHIN, HALF, 2.4f).climbs(ClimbKind.BARS),
             ),
-            labBox(-1f, 5f, -0.1f, 0.5f, LabLimit.PLAIN, 1.2f, 3f),
-            listOf(LabDrive(300) { run(60); jump(42); walk(195, from = 60); right(197, 260); jump(262, 266) }),
-            pits = listOf(labBox(0f, PIT, -ParkourLab.PIT, 0f, LabLimit.PLAIN, -1.5f, 1.2f)),
+            labBox(-1f, 5f, -0.1f, 0.5f, LabLimit.PLAIN, 1.2f, 4.2f),
+            listOf(LabDrive(300) { run(60); jump(42); walk(195, from = 60); right(197, 260) }),
+            pits = listOf(labBox(0f, BEND_PIT, -ParkourLab.PIT, 0f, LabLimit.PLAIN, -1.5f, 1.2f)),
         ),
         LabStation(
             "bars_slope", listOf(degrees(10f)), "crosses_hanging",
@@ -75,9 +76,9 @@ internal object ParkourLabOverhead {
     )
 
     private fun broken(gap: Float) = LabStation(
-        "bars_break", listOf(metres(gap)), "hangs_bars",
-        listOf(run(-1f, 2f, HEIGHT, LabLimit.PAST), run(2f + gap, 5f, HEIGHT, LabLimit.PAST)),
-        labGoal(1.5f, 2.2f, 0f, 1f), listOf(LabDrive(200) { run(60); jump(42); walk(190, from = 60) }), pits = pit(PIT),
+        "bars_break", listOf(metres(gap)), "crosses_hanging",
+        listOf(run(-1f, 2f, HEIGHT, LabLimit.WITHIN), run(2f + gap, 5f, HEIGHT, LabLimit.WITHIN)),
+        labGoal(PIT, 8f, -0.1f), listOf(LabDrive(290) { run(60); jump(42); walk(260, from = 60) }), pits = pit(PIT),
     )
 
     private fun swing(gap: Float, limit: LabLimit, vararg letGo: Int) = LabStation(

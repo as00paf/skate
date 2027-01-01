@@ -172,6 +172,23 @@ object ParkourFlowCourses {
         back("ladder-deck", listOf(ladderAhead)) { backOffClimb() },
     )
 
+    private fun beam(deep: Extent) = block("Bars $deep", deep, 2.4f..2.48f, ClimbKind.BARS)
+    private val post = block("Pole", -8.15f..-8f, 0f..3f, ClimbKind.POLE).let {
+        it.copy(min = Vector3f(-0.075f, 0f, it.min.z), max = Vector3f(0.075f, 3f, it.max.z))
+    }
+
+    val stepsOff = listOf(
+        FlowRun("bars-gap", listOf(beam(-11f..-7f), beam(-15f..-11.6f)), 460) {
+            run()
+            tapOnce(jump, whenever = z < -7f)
+        },
+        FlowRun("pole-deck", listOf(post, block("Deck", -12f..-8.65f, 0f..1.2f)), 360) {
+            if (z > -7f) run() else walk()
+            if (z < -7f) hold(CharacterActions.SPRINT, 0f)
+            tapOnce(jump, whenever = z < -7f)
+        },
+    )
+
     private fun block(name: String, left: Float, right: Float, deep: Extent) =
         block(name, deep, 0f..2f)
             .copy(min = Vector3f(left, 0f, deep.start), max = Vector3f(right, 2f, deep.endInclusive))

@@ -81,7 +81,7 @@ data class TraversalInput(
  * - in the air, with `wallRun`, a wall beside the body near parallel to the run is run along (WALL_RUN_SIDE) until
  *   it ends, the run's time is up or the ground; jump kicks off it, crouch drops;
  * - in the air, with `climb`, a pole ahead, monkey BARS above or a SWING bar is caught; with `airGrab`, a ledge ahead.
- *   On BARS the stick moves the hands along, crouch or jump lets go. On a SWING the stick pumps, jump lets go with the
+ *   On BARS the stick moves the hands along, over gaps and off their end onto a floor, crouch or jump lets go. On a SWING the stick pumps, jump lets go with the
  *   swing's speed, crouch drops. What he let go of is not caught again under
  *   `regrabDelay`.
  */

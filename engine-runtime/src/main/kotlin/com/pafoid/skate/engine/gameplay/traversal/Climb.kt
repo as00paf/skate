@@ -48,6 +48,8 @@ data class ClimbTuning(
     /** Jumping off a pole: away from it, and up. */
     @field:Range(min = 0.0) var poleJumpSpeed: Float = 4f,
     @field:Range(min = 0.0) var poleJumpUp: Float = 3.5f,
+    /** From the feet at the top of a pole to a deck he steps onto. */
+    @field:Range(min = 0.0) var poleDeckReach: Float = 1.2f,
 ) {
     val limits: WarpLimits get() = WarpLimits(stretch = maxStretch, maxYawDegrees = 180f)
 }
@@ -104,6 +106,10 @@ class ClipMove(
 
     /** Seconds from when his feet are on the top, so he may run on; never for a move that does not end on one. */
     var free: Float = Float.POSITIVE_INFINITY
+        internal set
+
+    /** Of the clip, in seconds, over the whole move; null: the clip from its start, at its own pace. */
+    var part: ClosedFloatingPointRange<Float>? = null
         internal set
 
     fun at(time: Float): Vector3f = MotionWarp.sample(path, time).position
