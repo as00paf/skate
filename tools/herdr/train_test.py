@@ -135,6 +135,17 @@ class TrainTest(Scratch):
         self.assertEqual(75, self.train("run", "--wait-max", "0").returncode)
         self.assertEqual([self.tip()], self.pushes())
 
+    def test_a_batch_names_the_landings_whose_jolt_tests_windows_blocked(self):
+        self.work(self.audio, "AUD-1", "b.txt", "1\n")
+        (self.fake / "jolt").write_text("a.FooTest")
+        merge = self.work(self.render, "REN-1", "a.txt", "1\n")
+        line = f"not proven before CI: REN-1 (merge {merge[:9]}); Jolt tests left to CI: FooTest"
+        self.assertIn(line, self.train("status").stdout)
+        out = self.train("run", "--now", "--wait-max", "0").stdout
+        self.assertIn(line, out)
+        self.assertNotIn("CI: AUD-1", out)
+        self.assertIn("Jolt tests left to CI: FooTest", self.pr()["body"])
+
     def test_one_old_landing_is_enough(self):
         self.env["GIT_COMMITTER_DATE"] = f"@{int(time.time()) - 7300} +0000"
         self.work(self.render, "REN-1", "a.txt", "1\n")

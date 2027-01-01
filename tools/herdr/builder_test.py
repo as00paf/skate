@@ -486,6 +486,62 @@ FAKE_RUN_HOST = textwrap.dedent(r'''
 ''').lstrip()
 
 
+class JoltBlockedTest(unittest.TestCase):
+    """TLG-205, on the real job 20261231-214936-landing-f29f (its log without the stack frames)."""
+    FAILED = "\nJoltCharacterTest > JoltCharacter_OnFlatGround_StaysOnGround() FAILED\n"
+
+    def setUp(self):
+        self.res = json.loads((HERE / "testdata/jolt-blocked.json").read_text(encoding="utf-8"))
+        self.log = (HERE / "testdata/jolt-blocked.txt").read_text(encoding="utf-8")
+
+    def last(self, old, new):
+        """The log with the last [old] replaced: the attempt that counts."""
+        head, found, tail = self.log.rpartition(old)
+        self.assertTrue(found, old)
+        return head + new + tail
+
+    def test_a_job_with_only_blocked_tests_names_their_classes(self):
+        classes = ["com.pafoid.skate.engine.ecs.systems.TraversalGapTest", "com.pafoid.skate.engine.physics3d.CharacterSyncTest",
+                   "com.pafoid.skate.engine.physics3d.jolt.JoltCharacterTest", "com.pafoid.skate.templates.SkateParkEdgeTest"]
+        self.assertEqual(classes, builder.jolt_blocked(self.res, self.log))
+        with tempfile.TemporaryDirectory() as tmp:
+            job = Path(tmp) / "jobs/J1"
+            job.mkdir(parents=True)
+            (job / "log.txt").write_text(self.log, encoding="utf-8")
+            (job / "result.json").write_text(json.dumps(self.res), encoding="utf-8")
+            out = []
+            self.assertEqual(71, builder.wait_for(Path(tmp), "J1", 0, out.append))
+            self.assertIn(f"\nJolt untested: {', '.join(classes)}\nJOLT BLOCKED, not green", out[-1])
+            self.assertNotIn("report BLOCKED", out[-1])
+            (job / "log.txt").write_text(self.last(self.FAILED, "\nFooTest > works() FAILED\n    java.lang.AssertionError: 1\n" + self.FAILED),
+                                         encoding="utf-8")
+            self.assertEqual(70, builder.wait_for(Path(tmp), "J1", 0, out.append))
+
+    def test_anything_else_that_went_wrong_is_no_block(self):
+        real = {"test": "a.FooTest > works()", "message": "java.lang.AssertionError: 1"}
+        last = self.res["failed"][-1]
+        block = self.log[self.log.rindex(self.FAILED) + len(self.FAILED):].split("\n", 1)[0]
+        logs = {
+            "a real failure among the blocked ones": self.last(self.FAILED + block, self.FAILED + "    java.lang.AssertionError: 1"),
+            "one in the first attempt only": self.log.replace(self.FAILED + block, self.FAILED + "    java.lang.AssertionError: 1", 1),
+            "another blocked library": self.last(self.FAILED + block, self.FAILED + block.replace("joltjni.dll", "other.dll")),
+            "a failure that the log does not show": self.last("175 tests completed, 2 failed", "175 tests completed, 3 failed"),
+            "a crashed test process": self.last("> There were failing tests.", "> Process 'Gradle Test Executor 3' finished with non-zero exit value 1."),
+            "a task that did not run": self.log.replace("> Task :guards:test\n", ""),
+            "a compile error": self.last("* What went wrong:\n", "* What went wrong:\nExecution failed for task ':compileKotlin'.\n> Compilation error\n"),
+            "a log that ends early": self.log[:self.log.rindex("BUILD FAILED")],
+        }
+        for why, log in logs.items():
+            with self.subTest(why):
+                self.assertNotEqual(self.log, log)
+                self.assertEqual([], builder.jolt_blocked(self.res, log))
+        for change in ({"failed": [*self.res["failed"], real]}, {"failed": []}, {"failed": [{**last, "message": "x"}]},
+                       {"totals": {**self.res["totals"], "failures": 23}}, {"status": "failed"}, {"tree_changed": True},
+                       {"infra": ["smart_app_control", "compile_oom"]}, {"compile_errors": ["e: x"]}, {"requester": "skate-audio"}):
+            with self.subTest(change=list(change)):
+                self.assertEqual([], builder.jolt_blocked({**self.res, **change}, self.log))
+
+
 class BuilderTest(unittest.TestCase):
     def setUp(self):
         # Removed after a test's own cleanups, which stop the builder processes still writing to it
