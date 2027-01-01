@@ -381,7 +381,7 @@ class PauseMenuSystem(
     fun settingsChanged() {
         applyOptions()
         relabelOptions()
-        player.applySavedVolume()
+        player.applySavedVolumes()
     }
 
     /**
@@ -503,7 +503,7 @@ class PauseMenuSystem(
         super.init(scene)
         follow()
         if (!syncOptions(scan = true)) applyOptions()
-        player.applySavedVolume()
+        player.applySavedVolumes()
     }
 
     fun open() = show(Mode.PAUSE)

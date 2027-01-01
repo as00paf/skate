@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.ui
 
 import com.pafoid.skate.engine.assets.serialization.engineJson
+import com.pafoid.skate.engine.audio.BusId
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.random.resolveSeed
@@ -44,6 +45,8 @@ data class GameSettings(
     val localeChosen: Boolean = false,
     /** The player's master volume (pause menu slider, 0..1); null until they move it, so the game's own level stays. */
     val masterVolume: Float? = null,
+    /** The player's volumes of the buses under the master, 0 to 1 on top of the project's mix; absent ones are 1. */
+    val busVolumes: Map<BusId, Float> = emptyMap(),
     /** The bindings the player changed, by action id; the project's bindings stay the defaults. */
     val bindings: Map<String, List<ActionBinding>> = emptyMap(),
 ) {

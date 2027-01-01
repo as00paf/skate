@@ -40,7 +40,7 @@ class EditAudioComponentCommandTest {
         val component = AudioComponent("a.wav")
         val edited = AudioComponentSettings(
             "music.mp3", listOf("b.wav", "c.wav"), BusId.MUSIC, 0.5f, true, false, StreamMode.ALWAYS, 200, false,
-            AttenuationModel.LINEAR, 2f, 30f, 0.5f, 0f, PausePlayback.HOLD, 0.2f, true,
+            AttenuationModel.LINEAR, 2f, 30f, 0.5f, 0f, PausePlayback.HOLD, 0.2f, true, 1.5f,
         )
         val command = EditAudioComponentCommand(component, edited)
         command.execute()
