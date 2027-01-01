@@ -140,13 +140,9 @@ class ProjectSettingsWindow(
     }
 
     private fun restoreValues() {
-        val samples = projectManager.currentProject?.msaaSamples
         deadZonePanel.cancelEdit()
         onlinePanel.discardDraft()
         edits.cancel()
-        projectManager.currentProject?.msaaSamples?.takeIf { it != samples }?.let {
-            settingsManager.onMsaaChanged?.invoke(it)
-        }
     }
 
     override fun content() {
@@ -334,10 +330,10 @@ class ProjectSettingsWindow(
         MImGui.helpedRow(
             label = stringManager.getString("settings.project.graphics.msaa_samples"),
             helpTooltip = stringManager.getString("settings.project.graphics.msaa_samples.desc"),
-            onReset = { EditorViews.project.setMsaaSamples(4) }
+            onReset = { edit(ProjectSettingsOps.setMsaaSamples, 4) }
         ) {
             if (combo("##msaa_samples", msaaSel, msaaLabels, msaaLabels.size)) {
-                EditorViews.project.setMsaaSamples(msaaOptions[msaaSel.get()])
+                edit(ProjectSettingsOps.setMsaaSamples, msaaOptions[msaaSel.get()])
             }
         }
 

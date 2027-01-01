@@ -14,6 +14,7 @@ import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.rhi.RhiDevice
 import com.pafoid.skate.engine.render.rhi.TextureDesc
 import com.pafoid.skate.engine.render.rhi.TextureType
+import com.pafoid.skate.engine.render.texture.TextureQualitySettings
 import java.io.File
 import java.nio.ByteBuffer
 
@@ -135,7 +136,7 @@ class TextureLoader(
     }
 
     fun delete(texture: Texture) {
-        texture.rhi?.close()
+        texture.rhi?.let(TextureQualitySettings::close)
         texture.rhi = null
         texture.texId = -1
     }
@@ -151,8 +152,8 @@ class TextureLoader(
 
     /** GL thread only. Every cooked level as it is; the device builds no mips. */
     private fun uploadBlocks(texture: Texture, image: Ktx2.Image, settings: TextureImportSettings) {
-        texture.rhi?.close()
-        val rhi = device().createTexture(blockDesc(image, settings))
+        texture.rhi?.let(TextureQualitySettings::close)
+        val rhi = TextureQualitySettings.createTexture(device(), blockDesc(image, settings))
         try {
             image.levels.forEachIndexed { level, bytes ->
                 val buffer = NativeMemory.alloc(bytes.size).put(bytes).flip()
@@ -163,7 +164,7 @@ class TextureLoader(
                 }
             }
         } catch (e: Throwable) {
-            rhi.close()
+            TextureQualitySettings.close(rhi)
             throw e
         }
         texture.rhi = rhi
@@ -172,8 +173,8 @@ class TextureLoader(
 
     private fun uploadToGPU(texture: Texture, pixels: ByteBuffer, settings: TextureImportSettings) { // GL thread only
         try {
-            texture.rhi?.close()
-            val rhi = device().createTexture(desc(texture.width, texture.height, settings))
+            texture.rhi?.let(TextureQualitySettings::close)
+            val rhi = TextureQualitySettings.createTexture(device(), desc(texture.width, texture.height, settings))
             rhi.upload(0, 0, pixels)
             if (rhi.desc.mipLevels > 1) rhi.generateMips()
             texture.rhi = rhi

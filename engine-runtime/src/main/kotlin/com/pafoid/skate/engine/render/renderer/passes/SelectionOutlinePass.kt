@@ -72,6 +72,7 @@ class SelectionOutlinePass(
         val height = frameBuffer.height
         mask.ensure(width, height)
         val cmd = device().commandList()
+        val target = frameBuffer.target
 
         cmd.beginPass(mask.target, clear = CLEAR)
         cmd.setScissor(null)
@@ -82,7 +83,7 @@ class SelectionOutlinePass(
         maskProgram.uploadMat4f(Uniforms.INVERSE_PROJECTION, camera.projection.invert(inverseProjection))
         maskProgram.uploadVec2f(Uniforms.INV_TARGET_SIZE, invTargetSize.set(1f / width, 1f / height))
         maskProgram.uploadTexture(Uniforms.SCENE_DEPTH, DEPTH_SLOT)
-        cmd.setTexture(DEPTH_SLOT, frameBuffer.target.depthTexture())
+        cmd.setTexture(DEPTH_SLOT, target.depthTexture())
         maskProgram.uploadFloat(Uniforms.OUTLINE_HOVER, 0f)
         selected.forEach { drawMask(it, maskProgram) }
         maskProgram.uploadFloat(Uniforms.OUTLINE_HOVER, 1f)
@@ -91,7 +92,7 @@ class SelectionOutlinePass(
         cmd.setTexture(DEPTH_SLOT, null) // the next pass renders into the target owning this depth texture
         cmd.endPass()
 
-        cmd.beginPass(frameBuffer.target)
+        cmd.beginPass(target)
         outlineProgram.start()
         outlineProgram.uploadTexture(Uniforms.SELECTION_MASK, MASK_SLOT)
         outlineProgram.uploadFloat(Uniforms.OUTLINE_WIDTH, if (selected.isEmpty()) 0f else SelectionOutline.width)

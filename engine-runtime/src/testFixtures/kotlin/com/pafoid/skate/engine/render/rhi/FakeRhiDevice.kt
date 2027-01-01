@@ -4,8 +4,8 @@ import java.nio.ByteBuffer
 import java.nio.FloatBuffer
 
 /** Records what was created and closed, in order. */
-class FakeRhiDevice : RhiDevice {
-    override val caps = RhiCaps("fake", "fake", "0", 4096, 256, 16f, false)
+class FakeRhiDevice(maxSamples: Int = 0) : RhiDevice {
+    override val caps = RhiCaps("fake", "fake", "0", 4096, 256, 16f, false, maxSamples = maxSamples)
     val events = ArrayList<String>()
     private var nextHandle = 1L
 

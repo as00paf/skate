@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.render.shadow.ShadowSettings
 import com.pafoid.skate.engine.render.texture.TextureQualityLevel
 import com.pafoid.skate.engine.render.texture.TextureQualitySettings
 import com.pafoid.skate.engine.terrain.streaming.TerrainStreamingSettings
+import com.pafoid.skate.engine.ui.GameSettings
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -35,7 +36,7 @@ data class GraphicsSettings(
     fun applyToEngine() {
         ShadowSettings.quality = shadowQualityLevel
         MsaaSettings.samples = msaa.coerceIn(0, 8)
-        TextureQualitySettings.apply(textureQualityLevel, emptyList())
+        TextureQualitySettings.level = textureQualityLevel
         PostProcessConfig.shared.quality = postProcessQuality
         TerrainStreamingSettings.applyQuality(quality.name)
         DebrisSettings.applyQuality(quality.name)
@@ -66,3 +67,17 @@ fun ShadowQualityLevel.toSetting(): ShadowQuality = ShadowQuality.valueOf(name)
 
 fun Project.graphicsSettings(): GraphicsSettings =
     GraphicsSettings(graphicsQuality, msaaSamples, shadowQuality, textureQuality, lodErrorScale, lodBias)
+
+/** The exported game's: [player]'s own file wins where it has a known value. */
+fun Project.graphicsSettings(player: GameSettings): GraphicsSettings {
+    val own = graphicsSettings()
+    return own.copy(
+        quality = named<GraphicsQuality>(player.graphicsQuality) ?: own.quality,
+        msaa = player.msaaSamples ?: own.msaa,
+        shadowQuality = named<ShadowQuality>(player.shadowQuality) ?: own.shadowQuality,
+        textureQuality = named<TextureQuality>(player.textureQuality) ?: own.textureQuality,
+    )
+}
+
+private inline fun <reified T : Enum<T>> named(name: String?): T? =
+    enumValues<T>().firstOrNull { it.name.equals(name, ignoreCase = true) }

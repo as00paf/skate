@@ -44,7 +44,7 @@ class WaterPassTest {
     }
     private val frame = SceneFrame(LightingUniformsLoader())
     private val shader = mockk<Shader>(relaxed = true)
-    private val frameBuffer = FrameBuffer(640, 360, msaaSamples = 0) { device }
+    private val frameBuffer = FrameBuffer(640, 360) { device }
 
     @BeforeEach fun setUp() { RhiContext.device = device; frameBuffer.initialize() }
     @AfterEach fun tearDown() { RhiContext.device = null }
@@ -90,7 +90,7 @@ class WaterPassTest {
 
     @Test
     fun Water_WithoutFbo_DrawsIntoTheBackBuffer_OverAClearedFallbackCopy() {
-        val unused = FrameBuffer(800, 450, msaaSamples = 0) { device }
+        val unused = FrameBuffer(800, 450) { device }
         val pass = WaterPass({ shader }, { shader }, WaterRenderer(), unused, frame, cameraManager, ssrSteps = { 16 }, useFbo = false)
         val scene = sceneWithWater()
         val uploads = ShaderUploads.record(shader)

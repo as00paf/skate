@@ -2,6 +2,7 @@ package com.pafoid.skate.android.game
 
 import com.pafoid.skate.engine.core.DebrisSettings
 import com.pafoid.skate.engine.gameplay.DebugDrawSettings
+import com.pafoid.skate.engine.physics3d.cloth.ClothSettings
 import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.render.MobileQualityTier
 import com.pafoid.skate.engine.render.MsaaSettings
@@ -29,6 +30,7 @@ class MobileGraphicsTest {
     private val lodScale = LodSettings.pixelErrorScale
     private val lodBias = LodSettings.bias
     private val texture = TextureQualitySettings.level
+    private val cloth = ClothSettings.quality
     private val rings = TerrainStreamingSettings.rings
 
     @After
@@ -40,6 +42,7 @@ class MobileGraphicsTest {
         LodSettings.pixelErrorScale = lodScale
         LodSettings.bias = lodBias
         TextureQualitySettings.level = texture
+        ClothSettings.quality = cloth
         DebrisSettings.applyQuality(null)
         TerrainStreamingSettings.rings = rings
     }
@@ -102,18 +105,20 @@ class MobileGraphicsTest {
     }
 
     @Test
-    fun apply_writesTheEngineSettings_andKeepsTheProjectsTextureLevel() {
+    fun apply_writesTheEngineSettings_andKeepsALowerTextureLevel() {
         val config = PostProcessConfig()
         MsaaSettings.samples = 4
 
-        val resolved = MobileGraphics.apply(project(lodBias = 2), postConfig = config)
+        val project = project(GraphicsQuality.LOW, lodBias = 2).apply { textureQuality = TextureQuality.LOW }
+        val resolved = MobileGraphics.apply(project, postConfig = config)
 
         assertEquals(ShadowQualityLevel.LOW, ShadowSettings.quality)
         assertEquals(0, MsaaSettings.samples)
-        assertEquals(PostProcessQuality.MEDIUM, config.quality)
+        assertEquals(PostProcessQuality.LOW, config.quality)
         assertEquals(resolved.lodErrorScale, LodSettings.pixelErrorScale)
         assertEquals(2, LodSettings.bias)
-        assertEquals(TextureQualityLevel.MEDIUM, TextureQualitySettings.level)
+        assertEquals(TextureQualityLevel.LOW, TextureQualitySettings.level)
+        assertEquals(GraphicsQuality.LOW, ClothSettings.quality)
         assertEquals(DebrisSettings.budgetFor("LOW"), DebrisSettings.maxActiveDebris)
         assertEquals(MobileGraphics.LOCAL_SHADOW_UPDATES_PER_FRAME, ShadowSettings.localUpdatesPerFrame)
         assertEquals(false, DebugDrawSettings.enabled)

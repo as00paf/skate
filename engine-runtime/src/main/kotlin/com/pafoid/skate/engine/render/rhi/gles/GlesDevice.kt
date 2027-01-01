@@ -307,6 +307,7 @@ class GlesDevice private constructor(
             blockCompression = false,
             blockFormats = GlesFormats.blockFormats(f),
             asyncReadback = true,
+            maxSamples = api.getInteger(Gl.MAX_SAMPLES),
             shaderLimits = if (f.es32) emptyMap() else GlslToGles.ES30_LIMITS,
         )
     }

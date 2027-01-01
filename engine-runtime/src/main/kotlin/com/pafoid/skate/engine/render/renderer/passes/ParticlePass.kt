@@ -99,7 +99,10 @@ class ParticlePass(
 
         val cmd = device().commandList()
         val sceneDepth = if (useFbo && emitters.any { it.softness > 0f }) copyDepth(cmd) else null
-        cmd.beginPass(if (useFbo) frameBuffer.target else null, viewport = presentedViewport.of(frameBuffer, useFbo))
+        cmd.beginPass(
+            if (useFbo) frameBuffer.sceneTarget else null,
+            viewport = presentedViewport.of(frameBuffer, useFbo),
+        )
         if (input == null) createBuffers()
         val vertexInput = input ?: return
 
@@ -149,7 +152,7 @@ class ParticlePass(
     private val presentedViewport = PresentedViewport()
 
     private fun copyDepth(cmd: RhiCommandList): RhiTexture? {
-        val source = frameBuffer.target
+        val source = frameBuffer.sceneTarget
         val copy = depthCopy
             ?: device().createRenderTarget(depthCopyDesc(source.width, source.height)).also { depthCopy = it }
         copy.resize(source.width, source.height)
