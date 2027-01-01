@@ -112,6 +112,7 @@ import com.pafoid.skate.engine.gameplay.skills.SkillService
 import com.pafoid.skate.engine.gameplay.skills.SkillsSystem
 import com.pafoid.skate.engine.gameplay.stats.StatsSaves
 import com.pafoid.skate.engine.gameplay.vehicle.TyreEffectsSystem
+import com.pafoid.skate.engine.gameplay.vehicle.VehicleDriverSystem
 import com.pafoid.skate.engine.gameplay.weapons.ImpactEffectsSystem
 import com.pafoid.skate.engine.gameplay.weapons.WeaponLibrary
 import com.pafoid.skate.engine.gameplay.weapons.Weapons
@@ -695,6 +696,7 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
             RagdollSystem(),
             destructionDust,
             ImpactEffectsSystem(eventSystem),
+            VehicleDriverSystem(),
             TyreEffectsSystem(),
             ExplosionEffectsSystem(eventSystem, impactSurface, weapons::all, projectilePrefabs::instantiate) {
                 physicsSystem.queries

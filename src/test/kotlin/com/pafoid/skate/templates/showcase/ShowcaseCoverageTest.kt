@@ -7,12 +7,14 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.AreaEffectComponent
 import com.pafoid.skate.engine.ecs.components.ComponentRegistry
+import com.pafoid.skate.engine.ecs.components.DrivingPathComponent
 import com.pafoid.skate.engine.ecs.components.MotionIntent
 import com.pafoid.skate.engine.ecs.components.NativeScriptComponent
 import com.pafoid.skate.engine.ecs.components.ProjectileComponent
 import com.pafoid.skate.engine.ecs.components.SpriteRenderer
 import com.pafoid.skate.engine.ecs.components.TyreEffectsComponent
 import com.pafoid.skate.engine.ecs.components.VehicleDriveComponent
+import com.pafoid.skate.engine.ecs.components.VehicleDriverComponent
 import com.pafoid.skate.engine.ecs.components.VehicleWheelComponent
 import com.pafoid.skate.engine.ecs.components.WalletComponent
 import com.pafoid.skate.templates.NewProjectSettings
@@ -29,6 +31,8 @@ private val EXCLUDED = mapOf(
     MotionIntent::class to "runtime only: the character systems add and consume it, nothing is saved",
     NativeScriptComponent::class to "Kotlin lambdas set from code, not saved data; scenes use ScriptComponent (.kts)",
     VehicleDriveComponent::class to "the Racing template's car has it (RacingTemplateTest)",
+    DrivingPathComponent::class to "the Racing template's RacingLine has it (RacingTemplateTest)",
+    VehicleDriverComponent::class to "its demo beside the toy car is the next slice (GPL-151c)",
     TyreEffectsComponent::class to "the Racing template's car has it (RacingTyreEffectsTest)",
     VehicleWheelComponent::class to
         "the toy car is one unevenly scaled box; the Racing template's car shows it (TLG-58, RacingTemplateTest)",
