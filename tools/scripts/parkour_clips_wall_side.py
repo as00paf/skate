@@ -15,6 +15,7 @@ class WallSide(climb.Climb):
     name, duration, loop = "parkour_wall_side_right", 50 / FPS, True
     TRAVEL = -.5
     step = (TRAVEL, 0., 0.)
+    limbs = ("Hand", "Foot")
     # When each leaves the wall and is back on it, in frames.
     MOVES = {"RightHand": (1, 13), "RightFoot": (14, 25), "LeftHand": (26, 38), "LeftFoot": (38, 49)}
     GAP = .05

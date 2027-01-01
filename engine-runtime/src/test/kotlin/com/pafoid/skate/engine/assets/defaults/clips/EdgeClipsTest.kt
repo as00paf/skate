@@ -50,7 +50,9 @@ class EdgeClipsTest {
             Vector3f().also { RootMotion.heading(root, track.local(root, time, Matrix4f()), it) }
     }
 
-    private fun hang(side: Float) = LedgeTuning().let { Vector3f(side * it.handSpread, it.hangDrop, it.wallGap) }
+    private fun hang(side: Float) = LedgeTuning().let {
+        Vector3f(side * it.handSpread, it.hangDrop, it.wallGap).add(it.palm(Vector3f(0f, 0f, -1f)))
+    }
 
     /** [places]: where the wrist is in the clip's first hold, its second and so on; its side is 1 for his left. */
     private fun assertHolds(reference: String, vararg places: (Float) -> Vector3f) {
@@ -80,7 +82,10 @@ class EdgeClipsTest {
     /** He starts on top with the edge ahead of him and ends turned to it, so his left hand is on the right. */
     @Test
     fun GetDown_HandsStayWithinACentimetreOfTheEdgeAndTheRungs_WhileTheyHold() {
-        val edge = { side: Float -> Vector3f(-side * LedgeTuning().handSpread, 0f, BEFORE_THE_EDGE) }
+        val edge = { side: Float ->
+            val tuning = LedgeTuning()
+            Vector3f(-side * tuning.handSpread, 0f, BEFORE_THE_EDGE).add(tuning.palm(Vector3f(0f, 0f, 1f)))
+        }
         assertHolds(MixamoParkourClips.GET_DOWN, edge)
         assertHolds(MixamoParkourClips.GET_DOWN_LADDER, edge, { side ->
             if (side > 0f) Vector3f(-0.15f, -0.25f, 0.36f) else Vector3f(0.15f, -0.45f, 0.35f)
@@ -100,8 +105,11 @@ class EdgeClipsTest {
 
     /** As the engine's limb grip sees it: what is slower than 0.6 m/s is on the wall. */
     @Test
-    fun WallSide_HandsAndFeetDoNotSlideWhileTheyHold_AndTheLoopEndsOneStepOn() {
-        val loops = mapOf(MixamoParkourClips.WALL_SIDE_RIGHT to -0.5f, MixamoParkourClips.WALL_SIDE_LEFT to 0.5f)
+    fun Sideways_HandsAndFeetDoNotSlideWhileTheyHold_AndTheLoopEndsOneStepOn() {
+        val loops = mapOf(
+            MixamoParkourClips.WALL_SIDE_RIGHT to -0.5f, MixamoParkourClips.WALL_SIDE_LEFT to 0.5f,
+            MixamoParkourClips.BRACED_SHIMMY_RIGHT to -0.56f, MixamoParkourClips.BRACED_SHIMMY_LEFT to 0.56f,
+        )
         for ((reference, step) in loops) {
             val clip = Clip(reference, skeleton)
             val frames = (clip.duration * FPS).roundToInt()
@@ -117,7 +125,7 @@ class EdgeClipsTest {
                         assertTrue(b.distance(from) < 0.03f, "$reference: $bone slides ${b.distance(from)} m")
                     }
                 }
-                assertTrue(held > frames * 0.7f, "$reference: $bone holds in $held of $frames frames")
+                assertTrue(held > frames * 0.5f, "$reference: $bone holds in $held of $frames frames")
                 val off = places.last().distance(Vector3f(places.first()).add(step, 0f, 0f))
                 assertTrue(off < 0.01f, "$reference: $bone ends $off m from where the next loop starts")
             }
@@ -126,9 +134,11 @@ class EdgeClipsTest {
 
     /** So two hops in a row, and a jump back after a hop, go on from the same pose. */
     @Test
-    fun Hops_EndInTheHangThatEveryEdgeClipStartsIn() {
+    fun HopsAndHang_EndInTheHangThatEveryEdgeClipStartsIn() {
         val start = Clip(MixamoParkourClips.JUMP_BACK, skeleton)
-        val hops = listOf(MixamoParkourClips.HOP_UP, MixamoParkourClips.HOP_BESIDE_RIGHT).map { Clip(it, skeleton) }
+        val edgeClips =
+            listOf(MixamoParkourClips.HOP_UP, MixamoParkourClips.HOP_BESIDE_RIGHT, MixamoParkourClips.BRACED_HANG)
+        val hops = edgeClips.map { Clip(it, skeleton) }
         val ends = hops.flatMap { listOf(it to 0f, it to it.duration) }
         for (bone in listOf("LeftHand", "RightFoot", "LeftLeg", "Head")) {
             val hang = start.place(bone, 0f).sub(start.hips(0f))

@@ -45,6 +45,7 @@ class JumpBackClipTest {
         val tuning = LedgeTuning()
         for ((hand, side) in listOf("LeftHand" to 1f, "RightHand" to -1f)) {
             val edge = Vector3f(side * tuning.handSpread, tuning.hangDrop, tuning.wallGap)
+                .add(tuning.palm(Vector3f(0f, 0f, -1f)))
             val weights = authored.ikCurves.single { it.chain.replace(" h", "H") == hand }.keys
             val letGo = weights.last { it.weight == 1f }.time
             assertTrue(letGo > mark("push"), "$hand holds while the legs coil")

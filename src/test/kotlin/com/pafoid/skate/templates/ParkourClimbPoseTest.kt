@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.TraversalComponent
+import com.pafoid.skate.engine.gameplay.traversal.LedgeTuning
 import com.pafoid.skate.engine.gameplay.traversal.TraversalState
 import com.pafoid.skate.engine.requireComponent
 import org.joml.Matrix4f
@@ -272,8 +273,9 @@ class ParkourClimbPoseTest {
 
     private fun assertPullsUpByTheEdge(poses: List<Pose>, height: Float, z: Float, pull: Float = 0.5f) {
         val climb = poses.filter { it.state == TraversalState.CLIMB_UP }
+        val palm = LedgeTuning()
         for (pose in climb.take((climb.size * pull).toInt())) for (hand in GRIPPING) {
-            val off = offTheEdge(pose.at.getValue(hand), height, z)
+            val off = offTheEdge(pose.at.getValue(hand), height + palm.palmUp, z + palm.palmOut)
             assertTrue(off < HAND_BY_THE_EDGE, "$hand is $off m off the edge while he pulls himself up")
         }
     }
@@ -334,7 +336,7 @@ class ParkourClimbPoseTest {
 
         const val LEDGE_TOP = 2f
         const val LEAST_OVER_TOP = 0.3f
-        const val HAND_BY_THE_EDGE = 0.25f
+        const val HAND_BY_THE_EDGE = 0.21f
         val TURNS = 399..400
         const val AFTER_FRAMES = 18
         const val HAND_AT_REST = 0.006f

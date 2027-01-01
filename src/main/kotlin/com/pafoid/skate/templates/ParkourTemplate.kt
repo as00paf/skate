@@ -491,7 +491,7 @@ object ParkourTemplate : ProjectTemplate {
         EngineDefaults.Animations.FALLING_IDLE,
         EngineDefaults.Animations.LANDING,
     ) + (RUNNER_PARKOUR_CLIPS + RUNNER_SWIM_CLIPS).map(MixamoParkourClips::reference) +
-        CrouchClips.SPECS.map { it.reference } + MixamoParkourClips.JUMP_BACK
+        CrouchClips.SPECS.map { it.reference } + MixamoParkourClips.OWN_STATE_CLIPS.values
 
     fun course(prefabs: PrefabsGenerator, scripts: String? = null): Scene {
         val scene = Scene(SCENE_NAME)

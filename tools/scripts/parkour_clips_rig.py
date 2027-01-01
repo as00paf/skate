@@ -18,14 +18,15 @@ SOFT, LOOSE = .7, .05
 
 
 class Edge:
-    """`middle` is between the hands, on the corner of the wall's face and its top. A hand is its wrist, as in the
-    engine's ledge hold (LedgeHold.leftHand)."""
+    """`middle` is between the hands, on the corner of the wall's face and its top. A hand is its wrist, UP over the
+    corner and OUT from the wall, so the palm lies on it: as in the engine's ledge hold (LedgeHold.leftHand)."""
+    UP, OUT = .03, .03
 
     def __init__(self, middle=(0., 2., .3), spread=.25):
         self.middle, self.spread = np.array(middle, float), spread
 
     def hand(self, side):
-        return self.middle + (rig.SIDES[side] * self.spread, 0, 0)
+        return self.middle + (rig.SIDES[side] * self.spread, self.UP, -self.OUT)
 
     @property
     def wall(self):
@@ -128,6 +129,10 @@ class Climb:
     marks = {}
     held = {}
     step = (0., 0., 0.)
+    # Whose weights the clip has for the engine's IK.
+    limbs = ("Hand",)
+    # What the engine's IK leaves as the clip has it.
+    own = ()
 
     def __init__(self, edge, shoes):
         self.edge, self.shoes = edge, shoes
@@ -153,8 +158,11 @@ class Climb:
         return [((-reach, max(low, self.edge.middle[1] - 2.2), face), (reach, top, face + .5)) for low, top, face in self.solids()]
 
     def root(self, t):
-        """Takes out the height of the board that motion.bake lowers a rider by."""
-        return -rig.RIDE_HEIGHT
+        return 0.
+
+    def hover(self, t):
+        """There is no board under him."""
+        return 0.
 
     def foot(self, side, t, run, hips, pelvis):
         row = run[3](t)
@@ -233,6 +241,7 @@ class Wrapped(Climb):
         super().__init__(move.edge, move.shoes)
         self.move, self.name, self.duration, self.loop, self.marks = move, name, move.duration, move.loop, move.marks
         self.flip, self.moved = flip, np.array(moved, float)
+        self.limbs, self.own = move.limbs, move.own
         self.held, self.step = {self.bones(b): t for b, t in move.held.items()}, flip @ np.array(move.step, float)
 
     def bones(self, bone):
