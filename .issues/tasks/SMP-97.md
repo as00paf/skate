@@ -1,6 +1,6 @@
 id: SMP-97
 title: Parkour course: stations for the moves that are missing
-status: doing
+status: done
 priority: P2
 assignee: skate-samples
 deps: SMP-94
