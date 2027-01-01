@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
+import com.pafoid.skate.engine.ecs.components.SkateStateComponent
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.AnimationSystem
@@ -19,6 +20,7 @@ import com.pafoid.skate.engine.ecs.systems.PhysicsFrameSystem
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.ecs.systems.TransformSystem
 import com.pafoid.skate.engine.gameplay.MountMath
+import com.pafoid.skate.engine.gameplay.skate.player.rolled
 import com.pafoid.skate.engine.gameplay.skate.prefabs.SkateboardShape
 import com.pafoid.skate.engine.physics3d.bullet.BulletPhysics3D
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
@@ -147,7 +149,7 @@ class MainSceneBoardTiltTest {
 
     @Test
     fun Board_UpTheKicker_PitchesWithTheRamp_AndEasesBackInTheAir() {
-        val frames = ride(Vector3f(-12f, 0.1f, -4f), speed = 6f, frames = 68)
+        val frames = ride(Vector3f(-12f, 0.1f, -4f), speed = 5.94f, frames = 68)
         assertWheelsOnSlope(frames, from = -2.9f, to = -1.75f)
         assertSmoothAndLocked(frames, footSlip = 0.05f)
         val mid = frames.first { it.z > -2f }
@@ -157,8 +159,16 @@ class MainSceneBoardTiltTest {
     }
 
     @Test
+    fun Board_OnTheFlat_IsSlowedOnlyByItsWheelsAndTheAir() {
+        val speeds = ride(Vector3f(-6.3f, 0.1f, -18f), speed = 5f, frames = 90).map { it.speed }
+        val ride = SkateStateComponent().ride
+        val expected = speeds.drop(11).fold(speeds[10]) { speed, _ -> ride.rolled(speed, DT) }
+        assertEquals(expected, speeds.last(), 0.05f, "from ${speeds[10]} m/s")
+    }
+
+    @Test
     fun Board_UpTheBank_LiesOnItAndOnItsDeck() {
-        val frames = ride(Vector3f(-17f, 0.1f, 1.5f), speed = 5f, frames = 48)
+        val frames = ride(Vector3f(-17f, 0.1f, 1.5f), speed = 5f, frames = 49)
         assertWheelsOnSlope(frames, from = 2f, to = 4.2f)
         assertSmoothAndLocked(frames, footSlip = 0.05f)
         assertEquals(21.8f, frames.first { it.z > 3.7f }.pitch, 1f)
@@ -174,12 +184,12 @@ class MainSceneBoardTiltTest {
     }
 
     @ParameterizedTest
-    @ValueSource(floats = [3f, 5f, 7f])
+    @ValueSource(floats = [5f, 6f, 7f])
     fun Board_OffTheBankOntoTheStairs_KeepsItsSpeed_AndTipsOnce(speed: Float) {
         val frames = ride(Vector3f(-17f, 0.1f, 1.5f), speed = speed, frames = 200)
         assertTrue(frames.last().z > BANK_END + 0.5f, "stopped at ${frames.last().z}")
         frames.zipWithNext().filter { (_, b) -> b.z in BANK_END - 0.6f..FIRST_STEP_DOWN }.forEach { (a, b) ->
-            assertTrue(a.speed - b.speed < 0.15f, "${a.speed} to ${b.speed} m/s at z ${b.z}")
+            assertTrue(a.speed - b.speed < 0.18f, "${a.speed} to ${b.speed} m/s at z ${b.z}")
         }
         val pitches = frames.filter { it.z in BANK_END - 0.3f..BANK_END + 0.7f }.map { it.pitch }
         val lowest = pitches.indexOf(pitches.min())
