@@ -124,6 +124,8 @@ object ComponentRegistry {
         component<DestructibleComponent>(PHYSICS) { DestructibleComponent() },
         component<VehicleComponent>(PHYSICS) { VehicleComponent() },
         component<VehicleDriveComponent>(PHYSICS) { VehicleDriveComponent() },
+        component<VehicleDriverComponent>(PHYSICS) { VehicleDriverComponent() },
+        component<DrivingPathComponent>(PHYSICS) { DrivingPathComponent() },
         component<TyreEffectsComponent>(PHYSICS) { TyreEffectsComponent() },
         component<VehicleWheelComponent>(PHYSICS) { VehicleWheelComponent() },
 

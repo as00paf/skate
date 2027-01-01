@@ -613,6 +613,7 @@ class RaycastVehicleSolver(private val physics: IPhysics3D) {
             if (w.contact) out.contactPoint.set(w.contactPos) else out.contactPoint.zero()
             if (w.contact) out.contactNormal.set(w.contactNormal) else out.contactNormal.zero()
             out.contactSurface = if (w.contact) w.surface else null
+            out.sideGrip = if (w.contact) vehicle.wheels[i].peakSideGrip(w.groundFriction) * w.surfaceGrip else 0f
             out.compression = if (w.contact) vehicle.wheels[i].suspensionMaxLength - w.suspensionLength else 0f
             out.steerAngle = -w.steerAngle
             out.load = if (w.contact) (w.suspensionLambda + w.bumpStopLambda) / dt else 0f

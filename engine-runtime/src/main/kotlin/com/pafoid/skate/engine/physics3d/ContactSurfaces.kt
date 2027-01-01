@@ -1,10 +1,12 @@
 package com.pafoid.skate.engine.physics3d
 
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.components.WheelConfig
 import com.pafoid.skate.engine.terrain.surface.SurfaceType
 import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
 import org.joml.Vector3f
 import kotlin.math.max
+import kotlin.math.sqrt
 
 /** A surface's response at one contact point: what [ContactSurfaces.lookup] fills. */
 class ContactSurface {
@@ -45,6 +47,10 @@ internal fun ContactSurfaces?.wheelSurface(ground: GameObject?, point: Vector3f,
 }
 
 /** The surface a wheel of a vehicle with `surfaceGrip` follows; null: unknown, the ground's own friction only. */
+/** The most sideways grip this tyre's curve gives on ground of [groundFriction], combined as the solvers do. */
+internal fun WheelConfig.peakSideGrip(groundFriction: Float): Float =
+    sqrt((lateralFriction.maxOfOrNull { it.y } ?: 0f).coerceAtLeast(0f) * groundFriction)
+
 internal fun wheelSurfaceType(id: String?): SurfaceType? = id?.let { SurfaceTypes.find(it) }
 
 /** Rolling resistance as a speed drag, the same on every backend (Jolt has no rolling friction). */
