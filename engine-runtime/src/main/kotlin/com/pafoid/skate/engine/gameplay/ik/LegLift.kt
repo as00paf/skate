@@ -44,7 +44,8 @@ internal class LegLift(private val skeleton: Skeleton, leg: LegIk) {
             .mul(end.getUnnormalizedRotation(Quaternionf()).normalize())
         bones.forEachIndexed { i, bone -> clip[i].set(locals[bone]) }
         applied = IkSolvers.solveTwoBone(
-            parents, locals, sole.root, sole.mid, sole.end, target, kneeAt(parents, locals, target, lift.height * share),
+            parents, locals, sole.root, sole.mid, sole.end, target,
+            pole = kneeAt(parents, locals, target, lift.height * share),
             endRotation = rotation, softness = FootIkBinder.LEG_SOFTNESS,
         )
         bones.forEachIndexed { i, bone -> lifted[i].set(locals[bone]) }

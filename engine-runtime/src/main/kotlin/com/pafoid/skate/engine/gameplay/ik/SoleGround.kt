@@ -106,12 +106,12 @@ internal class SoleGround {
         grounds[at] = upper
     }
 
-    /** How far the foot is inside the ground at its deepest when it turns by [angle] around the [ankle]. */
-    fun deepest(ankle: Vector3f, angle: Float): Float = (0 until count + edges).maxOf { depth(it, ankle, angle) }
-
-    /** The same once the character has sunk by [metres]; the ground is known no further than it was searched. */
-    fun sunk(ankle: Vector3f, angle: Float, metres: Float): Float =
-        if (found) deepest(ankle, angle) + metres.coerceIn(0f, DEPTH) else 0f
+    /**
+     * How far the foot is inside the ground at its deepest when it turns by [angle] around the [ankle] and the
+     * character has [sunk] by some metres; the ground is known no further than it was searched.
+     */
+    fun deepest(ankle: Vector3f, angle: Float, sunk: Float = 0f): Float =
+        (0 until count + edges).maxOf { depth(it, ankle, angle) } + sunk.coerceIn(0f, DEPTH)
 
     /** The same at point [i], an edge of the shoe beside it included; negative above the ground. */
     fun depth(i: Int, ankle: Vector3f, angle: Float): Float {

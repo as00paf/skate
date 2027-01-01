@@ -44,7 +44,8 @@ internal class Sole(skeleton: Skeleton, leg: LegIk) {
             val ball = at(toes.name).getTranslation(Vector3f())
             side.set(ball).sub(ankle).setComponent(1, 0f)
             forward.set(side).normalize()
-            skeleton.getAllBones().firstOrNull { it.index == pelvis }?.let { at(it.name).invert().transformDirection(forward) }
+            skeleton.getAllBones().firstOrNull { it.index == pelvis }
+                ?.let { at(it.name).invert().transformDirection(forward) }
             side.cross(WORLD_UP).mul(SIDE_SHARE)
             val tip = toes.children.firstOrNull()?.let { at(it.name).getTranslation(Vector3f()) }
                 ?: Vector3f(ankle).lerp(ball, 1f + TIP_SHARE)

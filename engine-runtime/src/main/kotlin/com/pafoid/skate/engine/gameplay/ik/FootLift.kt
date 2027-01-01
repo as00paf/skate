@@ -70,7 +70,7 @@ internal class FootLift {
         val least = ground.deepest(ankle, pitch).coerceAtLeast(0f)
         watch(ankle, setting, dt)
         val sinking = -setting.rise(AHEAD_SECONDS / LOOKS)
-        val goal = maxOf(least, ground.sunk(ankle, pitch, sinking), needAhead(setting))
+        val goal = maxOf(least, ground.deepest(ankle, pitch, sinking), needAhead(setting))
         when {
             dt.isInfinite() -> height = least
             dt > 0f -> move(goal, least, dt)
@@ -91,10 +91,10 @@ internal class FootLift {
 
     private fun watch(ankle: Vector3f, setting: LiftSetting, dt: Float) {
         val now = Vector3f(ankle).sub(0f, setting.origin.y, 0f)
-        val before = overGround()
+        val before = overGround(velocity)
         if (known && dt > 0f) {
             velocity.set(now).sub(ankleBefore).div(dt).sub(setting.groundVelocity.x(), 0f, setting.groundVelocity.z())
-            slowing = if (before > 0f) ((before - overGround()) / dt).coerceAtLeast(0f) else 0f
+            slowing = if (before > 0f) ((before - overGround(velocity)) / dt).coerceAtLeast(0f) else 0f
         } else {
             velocity.zero()
             slowing = 0f
@@ -102,8 +102,6 @@ internal class FootLift {
         ankleBefore.set(now)
         known = true
     }
-
-    private fun overGround(): Float = GroundMath.horizontalLength(velocity.x, velocity.z)
 
     /** Towards [goal] so that it stops there, but never under [least]. */
     private fun move(goal: Float, least: Float, dt: Float) {
@@ -156,7 +154,7 @@ internal class FootLift {
     private fun needIn(seconds: Float, setting: LiftSetting): Float {
         val config = setting.config
         val ahead = Vector3f()
-        val pace = overGround()
+        val pace = overGround(velocity)
         val reached = (pace - slowing * seconds / 2f).coerceAtLeast(pace / 2f) * seconds
         val swings = FootPlacement.landingPoint(ground.tip, velocity, seconds, reached, config.swingSpeed, ahead)
         val hit = if (swings) ground.under(ahead, setting) else null
@@ -183,3 +181,5 @@ internal class FootLift {
         const val SHORTEST = 0.01f
     }
 }
+
+private fun overGround(velocity: Vector3f): Float = GroundMath.horizontalLength(velocity.x, velocity.z)

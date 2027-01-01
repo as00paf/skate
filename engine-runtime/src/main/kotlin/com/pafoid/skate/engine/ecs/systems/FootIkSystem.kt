@@ -186,13 +186,14 @@ class FootIkSystem(private val queries: GroundQueries) : System() {
     private fun riseIn(state: GroundStateComponent, body: IPhysicsBody3D?, seconds: Float): Float {
         val velocity = body?.let(CharacterBodies::velocity) ?: return 0f
         val climb = state.climb
-        if (climb.active) {
+        return if (climb.active) {
             val speed = GroundMath.horizontalLength(velocity.x, velocity.z)
             val rise = climb.velocity(speed, seconds, state.config.maxSnapSpeed) * seconds
-            return minOf(rise, climb.remaining.coerceAtLeast(0f))
+            minOf(rise, climb.remaining.coerceAtLeast(0f))
+        } else {
+            val lowest = if (state.ground.found) -state.ground.distance.coerceAtLeast(0f) else 0f
+            (velocity.y * seconds).coerceAtLeast(lowest)
         }
-        val lowest = if (state.ground.found) -state.ground.distance.coerceAtLeast(0f) else 0f
-        return (velocity.y * seconds).coerceAtLeast(lowest)
     }
 
     /** The feet stand on the ground in the first frame already instead of moving there in the next ones. */
