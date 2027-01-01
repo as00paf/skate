@@ -15,6 +15,7 @@ import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.ecs.components.characterAnimationOf
 import com.pafoid.skate.engine.events.NoiseEvent
+import com.pafoid.skate.engine.events.Teleported
 import com.pafoid.skate.engine.gameplay.CharacterBodies
 import com.pafoid.skate.engine.gameplay.CharacterInput
 import com.pafoid.skate.engine.gameplay.LocomotionState
@@ -39,6 +40,10 @@ class LocomotionSystem(
         PlayerController::class, LocomotionComponent::class, GroundStateComponent::class, InputStateComponent::class,
         IPhysicsBody3D::class, nesting = Nesting.OUTERMOST,
     )
+
+    init {
+        events?.subscribe<Teleported> { moved -> moved.target.getComponent<LocomotionComponent>()?.let(step::stop) }
+    }
 
     override fun update(dt: Float) {
         walkers.forEach { go ->

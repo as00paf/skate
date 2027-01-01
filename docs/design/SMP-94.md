@@ -20,7 +20,7 @@ measured in step 1, with a bar or wall moved a little between runs. **Bold** is 
 | 3 Vault | VAULT | Height over 0.45 to 1.2, depth 1.0, within 45°, on its own from 4 m/s, else jump 0.56 to 1.04 before it; needs 1.5 to 2 of floor behind*. Past 45° he slides along the box and past it | 1.0 by 0.4 | Heights 0.5, 0.8, 1.15, **1.3**; depths 0.1, 1.0, **1.2**; turned 30, 45, **55°**; a beam above; a pit behind; floor 1 lower behind; two boxes **1.5**, 2 and 3 apart |
 | 4 Walls | GRAB, CLIMB_UP, WALL_RUN | Grab over 1.2 to 2.2 from 0.52 away; after a jump up to 3.15*. WALL_RUN 1.4 to 2.2, from 4 m/s, jump 1.8 to 3.2 before it*, nearer he grabs. Top needs 1.75 of headroom. A top rising 10° leaves him hanging*, 40° cannot be held | 2.0 twice, 1.8 | Heights 1.3, 1.45, 2.2, 2.3, 3.1, **3.3**; turned 30, 45, **55°**; 0.1 thin; top falling 20, rising **10** and **40°**; headroom 1.8 and **1.6** |
 | 5 Edges | HANG, SHIMMY, DROP | Edge at least 0.5 wide, level within 0.05; stops at its end; 0.8 m/s | 2.0 wall, roof open on the right | Widths **0.4**, 0.5, 1.0; roof open on the left; outer and inner corner; 0.04 and **0.10** level change; a break of 0.5; edge falling 10°; a second ledge 1.8 above; jump back off a ledge, wall and ladder to **2** and **3** behind; get down from **2.2** and **3** |
-| 6 Climbing | WALL_CLIMB, LADDER, POLE | Found within 0.8 and 60°; wall leans up to 17°, but he climbs straight up: at 5° he sticks at the top, at 15° after 0.2*. 0.57, 0.60 and 0.92 m/s up; pole slide 6 m/s | 3.2 wall, 3.0 ladder, 6.0 pole | Walls 3 and 6, leaning **5** and **15°**, roof over the top; ladders 3 and 6, met at 45, 60, **70°**, met from the top; poles 0.05, 0.15 and 0.5 thick; pole to a ledge 1.5 and 3 away; a wall 4 wide, climbed **sideways**; pole to a **deck** 1 ahead |
+| 6 Climbing | WALL_CLIMB, LADDER, POLE | Found within 0.8 and 60°; wall leans up to 17°, he climbs along it. 0.57, 0.60 and 0.92 m/s up; pole slide 6 m/s | 3.2 wall, 3.0 ladder, 6.0 pole | Walls 3 and 6, leaning 5 and 15°, roof over the top; ladders 3 and 6, met at 45, 60, **70°**, met from the top; poles 0.05, 0.15 and 0.5 thick; pole to a ledge 1.5 and 3 away; a wall 4 wide, climbed **sideways**; pole to a **deck** 1 ahead |
 | 7 Overhead | BARS, SWING | Hands at 2.1, catch 0.6 around them, so an underside up to 3.6 with a jump*; bars 2.4 m/s; a break of 0.2 already stops him*; swing up to 97°, nothing is caught for 0.5 s after letting go | Bars 2.4, swing 2.6 over 5 | Bars at 2.2, 2.7, 3.6, **3.8**; a 90° bend; a 10° slope; breaks of **0.2** and **0.5**; swing over 5, 7, 9; two swings 4 and 6 apart; swing to a ledge |
 | 8 Low | SLIDE, CROUCH, CRAWL | Body 1.1 when down, 1.82 standing; crawls under 1.3. Slide from 4.5 m/s, 1.2 s, 7.9 long* | Slide 1.4, crawl 1.2 | Openings **1.05**, 1.15, 1.25, 1.35, 1.75, 1.85; slide tunnels 1, 4, 7, **9** long; slide at 30°, down a slope, off an edge; a bend while crawling; standing up under a roof |
 | 9 Jumps | Jump, air grab, ROLL, hard landing | 1.0 high. Gap 2.2 walking, 7.75 running*; past that he falls and catches the far edge, up to 3 walking and 9 running*. Fall of 2.5 or more: roll when moving, else hard | None on their own | Gaps walking 2.0, 2.5 (caught); running 5, 7, 7.5 and 9 (caught), **11**; onto a block 0.5 and 1.0 higher; falls of 2.3, 2.6, 5, moving and standing; landing on a slope |
@@ -105,15 +105,14 @@ Found by reading the code, not by playing. The stations are built all the same, 
   no room for his body).
 - Rows 5 to 12, seen when building them; each station expects today's result, so a fix shows as a failing check:
   - 5.5, 5.6: corrected by GPL-166, he goes round outer and inner corners.
-  - 6.3, 6.4: a leaning wall is climbed straight up, so the hands lose it, and he never gets onto the top.
-  - 7.6: he can catch the front end of low monkey bars as a ledge.
-  - 7.9 to 7.11: how far a swing throws him depends a lot on when he lets go: 7 to 21 m in the first
-    0.3 s of the swing forward, and under 7 m near the top.
+  - 6.3, 6.4: corrected by GPL-162, he climbs along a leaning wall and gets onto the top.
+  - 7.6: corrected by GPL-162, the end of monkey bars is no ledge.
+  - 7.9 to 7.11: corrected by GPL-162, let go in the forward half of the swing he lands 5 to 10 m from the bar.
   - 12.6, 12.8: corrected by GPL-153, he goes along with the ledge and the bars.
-  - 12.9: pushing the crate, his ground state flickers between standing, balancing and falling.
+  - 12.9: corrected by GPL-162. The crate was not the cause: on Bullet short rays missed the wide floor now and then.
   - Row 11 and line B: with the shipped clip `swim_dive_in` the dive carries him 3 m backwards, so the Runner has the other
     swim clips but not this one. The dive follows the built-in arc and shows the jump pose until the clip is right.
-  - Put back on a pad by `teleport` he keeps his running speed for about half a second and slides on.
+  - Corrected by GPL-162: put back on a pad by `teleport` he stands still at once.
 - ANI-92: no hop to a ledge above or beside, no jump back off a ledge, wall or
   ladder, no sideways climbing, no way down onto a ledge or ladder from the top, no step off the top of a pole or the end
   of the bars (rows 5, 6, 7).

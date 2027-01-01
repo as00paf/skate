@@ -9,7 +9,7 @@ import org.joml.Vector3f
  */
 internal fun ontoFace(hold: ClimbHold, tuning: ClimbTuning, probe: Probe): ClimbHold {
     val from = Vector3f(hold.feet).add(0f, tuning.climbProbeHeight, 0f)
-    val reach = tuning.wallGap + DEPTH
+    val reach = tuning.wallGap + hold.slope * tuning.climbProbeHeight + DEPTH
     fun faceAt(side: Float): PhysicsHit? {
         val at = Vector3f(from).fma(side, hold.right)
         return probe.ray(at, Vector3f(at).fma(-reach, hold.normal))
@@ -18,11 +18,7 @@ internal fun ontoFace(hold: ClimbHold, tuning: ClimbTuning, probe: Probe): Climb
 
     val side = sideOnFace(tuning.handSpread) { faceAt(it) != null }
     val face = if (side == 0f) null else faceAt(side)
-    return face?.let {
-        val normal = Vector3f(it.normal).setComponent(1, 0f).normalize()
-        val feet = Vector3f(it.point).fma(tuning.wallGap, normal).setComponent(1, hold.feet.y)
-        ClimbHold(hold.kind, normal, feet, it.gameObject)
-    } ?: hold
+    return face?.let { ClimbPlanner.holdAt(hold.kind, it, hold.feet.y, tuning) } ?: hold
 }
 
 /** Metres to the side from which the face is there [spread] to the left and to the right, as far as it is that wide. */

@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.gameplay.DebugLines
 import com.pafoid.skate.engine.physics3d.ALL_LAYERS
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.physics3d.IkProbes
+import com.pafoid.skate.engine.physics3d.LedgeEdge
 import com.pafoid.skate.engine.physics3d.LedgeSearch
 import com.pafoid.skate.engine.physics3d.ProbeHold
 import kotlinx.serialization.Serializable
@@ -167,7 +168,7 @@ class TraversalSensor(private val probes: IkProbes, bands: TraversalBands = Trav
         f.normalize()
 
         val ledge = probes.findLedge(origin, f, u, bands.ledgeSearch(speed), layerMask, exclude)
-            ?.takeIf { counts(it.height, Vector3f(it.point).sub(origin).dot(f)) }
+            ?.takeIf { counts(it, Vector3f(it.point).sub(origin).dot(f)) }
         if (ledge == null) return step(origin, f, u, layerMask, exclude)
 
         val inward = Vector3f(ledge.wallNormal).negate()
@@ -193,9 +194,15 @@ class TraversalSensor(private val probes: IkProbes, bands: TraversalBands = Trav
         return if (tooNear) vault.copy(move = TraversalMove.NONE, refusal = TraversalRefusal.TOO_NEAR) else vault
     }
 
-    /** Not a step, and only what can be vaulted is seen farther out than the reach. */
-    private fun counts(height: Float, distance: Float): Boolean =
-        !isStep(height) && (height <= bands.vaultMaxHeight || distance <= bands.reach)
+    /**
+     * Not a step, and only what can be vaulted is seen farther out than the reach. Bars over that height are hung from,
+     * not climbed onto.
+     */
+    private fun counts(ledge: LedgeEdge, distance: Float): Boolean {
+        val vaults = ledge.height <= bands.vaultMaxHeight
+        val isLedge = distance <= bands.reach && OverheadPlanner.overheadOf(ledge.gameObject) == null
+        return !isStep(ledge.height) && (vaults || isLedge)
+    }
 
     /** [seen] with how deep it is and where the vault lands, or why it cannot be vaulted. */
     private fun vaultOver(

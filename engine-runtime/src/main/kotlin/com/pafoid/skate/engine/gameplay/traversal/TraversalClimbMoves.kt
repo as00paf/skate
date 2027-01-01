@@ -94,7 +94,7 @@ private fun TraversalStep.climbOn(
 ): TraversalEvent {
     val t = c.climbTuning
     val rise = climbRise(c, hold, input, dt)
-    val next = Vector3f(hold.feet).add(0f, rise ?: 0f, 0f)
+    val next = hold.up(rise ?: 0f)
     val ground = if (rise != null && rise < 0f) groundBelow(hold, next, input) else null
     when {
         ground != null -> return finish(c, body, Vector3f(hold.feet.x, ground, hold.feet.z), Vector3f())
@@ -141,7 +141,7 @@ private fun TraversalStep.overTop(
         hold.feet.set(next)
         moveTo(c, body, next, dt)
         c.hold = ledge
-        c.path = path
+        c.path = path.startingAt(next, TraversalStep.CLIMB_JOIN, bodyToo = true)
         c.climbHold = null
         c.state = TraversalState.CLIMB_UP
         c.pose = ""

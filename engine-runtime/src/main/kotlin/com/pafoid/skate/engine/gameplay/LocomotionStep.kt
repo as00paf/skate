@@ -156,6 +156,14 @@ class LocomotionStep {
         c.landing = Landing.NONE
     }
 
+    /** Put somewhere else: he stands still there, whatever he did before. */
+    fun stop(c: LocomotionComponent) {
+        interrupt(c)
+        c.speed = 0f
+        c.heading.zero()
+        c.jumpBuffer = 0f
+    }
+
     /** A hop off a beam, too short for a fall, does not end the balance. */
     private fun balances(c: LocomotionComponent, input: CharacterInput): Boolean {
         val hops = c.balancing && !input.grounded && c.posture == Posture.STAND

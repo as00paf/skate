@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.physics3d.bullet
 import com.jme3.bullet.PhysicsSpace
+import com.jme3.bullet.RayTestFlag
 import com.jme3.bullet.RotationOrder
 import com.jme3.bullet.collision.ManifoldPoints
 import com.jme3.bullet.collision.PhysicsCollisionListener
@@ -199,7 +200,26 @@ class BulletPhysics3D(
             val fraction = fractionOf(hit, from, to)
             if (closest == null || fraction < closest) closest = fraction
         }
-        return closest
+        return closest ?: missedBox(from, to, ALL_LAYERS, excluded)?.let { fractionOf(it, from, to) }
+    }
+
+    /**
+     * Bullet's fast ray now and then goes through a wide, flat box, such as a floor. When [rayStart] to [rayEnd] found
+     * nothing, its slower one looks again; only a box the ray does enter counts, as that one differs for other shapes.
+     */
+    private fun missedBox(
+        from: JomlVector3f, to: JomlVector3f, layerMask: Int, excluded: PhysicsCollisionObject?,
+    ): PhysicsRayTestResult? {
+        val fast = physicsSpace.rayTestFlags
+        physicsSpace.rayTestFlags = RayTestFlag.GjkRaytest
+        rayResults.clear()
+        physicsSpace.rayTestRaw(rayStart, rayEnd, rayResults)
+        physicsSpace.rayTestFlags = fast
+        return rayResults
+            .filter { isQueryable(it.collisionObject, layerMask, excluded) }
+            .mapNotNull { hit -> boxRay.enter(hit.collisionObject, from, to)?.let { hit to it } }
+            .minByOrNull { it.second }?.first
+            .also { rayResults.clear() }
     }
 
     /** The closest hit without sorting or a hit list: ground probes cast several rays per character every step. */
@@ -225,7 +245,7 @@ class BulletPhysics3D(
             }
         }
         rayResults.clear()
-        return closest?.let { rayHit(it, from, to) }
+        return (closest ?: missedBox(from, to, layerMask, excluded))?.let { rayHit(it, from, to) }
     }
 
     private val boxRay = BulletBoxRay()

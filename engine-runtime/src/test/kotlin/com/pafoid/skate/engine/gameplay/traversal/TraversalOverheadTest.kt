@@ -120,6 +120,31 @@ class TraversalOverheadTest {
     }
 
     @Test
+    fun Bars_LowFrontEnd_IsNotCaughtAsALedge() {
+        bars()
+        val b = SlidingBody(Vector3f(0f, 0.8f, -1.4f), Vector3f(0f, 0f, 4f))
+        c.climb = false
+        assertEquals(TraversalEvent.NONE, step.update(c, b, input(grounded = false, speed = 4f), dt), "${c.state}")
+    }
+
+    @Test
+    fun Swing_WeakOneIsLeftWithItsOwnSpeed_AGoodOneLandsInReach() {
+        val t = OverheadTuning()
+        val still = BarHold(ClimbKind.SWING, Vector3f(0f, 2.6f, 0f), north, null)
+        assertEquals(0f, SwingRelease.velocity(still, t).z, 1e-4f, "a still hang throws him nowhere")
+        for (angle in listOf(0f, 0.4f, 0.8f, 1.2f, 1.6f)) {
+            val hold = BarHold(ClimbKind.SWING, Vector3f(0f, 2.6f, 0f), north, null).also {
+                it.angle = angle
+                it.rate = 4f
+            }
+            val v = SwingRelease.velocity(hold, t)
+            val fall = hold.feet(t.handReach).y
+            val lands = hold.feet(t.handReach).z + v.z * (v.y + kotlin.math.sqrt(v.y * v.y + 2f * 9.81f * fall)) / 9.81f
+            assertTrue(lands in 5f..10f, "let go at $angle he lands $lands m from the bar")
+        }
+    }
+
+    @Test
     fun Swing_PendulumSettles_WithoutTheStick() {
         val hold = BarHold(ClimbKind.SWING, Vector3f(0f, 2f, 0f), north, null).also { it.angle = 1f }
         val t = OverheadTuning()
