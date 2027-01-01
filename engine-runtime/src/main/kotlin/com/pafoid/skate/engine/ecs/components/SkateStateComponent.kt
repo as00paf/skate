@@ -121,6 +121,13 @@ class SkateStateComponent(
     /** Off where the steering stick picks the flip (buttons). */
     @Transient var spinWithTrick: Boolean = true
     @Transient var grindType: GrindType = GrindType.FIFTY_FIFTY
+
+    /** The way along the rail, radians; NaN before the first step of a grind. */
+    @Transient var grindYaw: Float = Float.NaN
+
+    /** A boardslide that goes the way his back looks. */
+    @Transient var slidesBackFirst: Boolean = false
+
     @Transient var manualType: ManualType = ManualType.MANUAL
     /** Degrees; 0 = perfectly balanced. */
     @Transient var manualAngle: Float = 0f

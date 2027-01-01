@@ -62,6 +62,7 @@ internal object CharacterInputs {
             groundNormal = Vector3f(if (mounted && stands) ground.ground.normal else WORLD_UP),
             linearDamping = (body as? RigidBody3D)?.linearDamping ?: 0f,
             groundTag = ground.groundTag,
+            grindEdge = ground.grindEdge,
             landingIn = ground.landingIn,
             velocityYaw = if (speed > MIN_HEADING_SPEED) atan2(velocity.x, velocity.z) else Float.NaN,
             yaw = MotionMath.yawOfRotation(body.getRotation()),

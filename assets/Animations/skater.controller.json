@@ -223,13 +223,43 @@
     },
     {
       "name": "grind",
-      "motion": "grind",
+      "motion": "skate_grind",
+      "loop": true,
+      "mirrorBy": "goofy"
+    },
+    {
+      "name": "five_o",
+      "motion": "skate_five_o",
+      "loop": true,
+      "mirrorBy": "goofy"
+    },
+    {
+      "name": "nosegrind",
+      "motion": "skate_nosegrind",
+      "loop": true,
+      "mirrorBy": "goofy"
+    },
+    {
+      "name": "boardslide",
+      "motion": "skate_boardslide",
+      "loop": true,
+      "mirrorBy": "goofy"
+    },
+    {
+      "name": "boardslide_back",
+      "motion": "skate_boardslide_back",
       "loop": true,
       "mirrorBy": "goofy"
     },
     {
       "name": "manual",
       "motion": "manual",
+      "loop": true,
+      "mirrorBy": "goofy"
+    },
+    {
+      "name": "nose_manual",
+      "motion": "nose_manual",
       "loop": true,
       "mirrorBy": "goofy"
     },
@@ -2116,10 +2146,65 @@
     },
     {
       "from": null,
+      "to": "five_o",
+      "conditions": [
+        {
+          "parameter": "five_o",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.2
+    },
+    {
+      "from": null,
+      "to": "nosegrind",
+      "conditions": [
+        {
+          "parameter": "nosegrind",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.2
+    },
+    {
+      "from": null,
+      "to": "boardslide",
+      "conditions": [
+        {
+          "parameter": "boardslide",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.2
+    },
+    {
+      "from": null,
+      "to": "boardslide_back",
+      "conditions": [
+        {
+          "parameter": "boardslide_back",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.2
+    },
+    {
+      "from": null,
       "to": "manual",
       "conditions": [
         {
           "parameter": "manual",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.2
+    },
+    {
+      "from": null,
+      "to": "nose_manual",
+      "conditions": [
+        {
+          "parameter": "nose_manual",
           "op": "TRUE"
         }
       ],
@@ -2394,52 +2479,6 @@
           }
         }
       ]
-    },
-    "grind": {
-      "keys": [
-        {
-          "time": 0,
-          "pose": {
-            "hipDrop": 0.18,
-            "leanDeg": 12,
-            "armDownDeg": 30,
-            "armFrontDeg": 20,
-            "frontFoot": {
-              "along": 0.3,
-              "side": 0,
-              "up": 0
-            },
-            "backFoot": {
-              "along": -0.3,
-              "side": 0,
-              "up": 0
-            }
-          }
-        }
-      ]
-    },
-    "manual": {
-      "keys": [
-        {
-          "time": 0,
-          "pose": {
-            "hipDrop": 0.1,
-            "hipShift": -0.12,
-            "leanDeg": 4,
-            "armDownDeg": 25,
-            "frontFoot": {
-              "along": 0.3,
-              "side": 0,
-              "up": 0.1
-            },
-            "backFoot": {
-              "along": -0.3,
-              "side": 0,
-              "up": 0
-            }
-          }
-        }
-      ]
     }
   },
   "clips": [
@@ -2479,6 +2518,17 @@
     "engine:Animations/Skate/skate_step_off_walk.skanim",
     "engine:Animations/Skate/skate_step_off_run.skanim",
     "engine:Animations/Skate/skate_air.skanim",
+    "engine:Animations/Skate/skate_grind.skanim",
+    "engine:Animations/Skate/skate_five_o.skanim",
+    "engine:Animations/Skate/skate_nosegrind.skanim",
+    "engine:Animations/Skate/skate_boardslide.skanim",
+    "engine:Animations/Skate/skate_boardslide_back.skanim",
+    "engine:Animations/Skate/skate_manual.skanim",
+    "engine:Animations/Skate/skate_manual_flat.skanim",
+    "engine:Animations/Skate/skate_manual_steep.skanim",
+    "engine:Animations/Skate/skate_nose_manual.skanim",
+    "engine:Animations/Skate/skate_nose_manual_flat.skanim",
+    "engine:Animations/Skate/skate_nose_manual_steep.skanim",
     "engine:Animations/Swim/Mixamo/swim_tread.skanim",
     "engine:Animations/Swim/Mixamo/swim_surface.skanim",
     "engine:Animations/Swim/Mixamo/swim_under_idle.skanim",
@@ -2668,6 +2718,60 @@
           }
         }
       ]
+    },
+    "manual": {
+      "type": "blend1d",
+      "parameter": "manualBalance",
+      "children": [
+        {
+          "threshold": -1.0,
+          "motion": {
+            "type": "clip",
+            "clip": "skate_manual_flat"
+          }
+        },
+        {
+          "threshold": 0.0,
+          "motion": {
+            "type": "clip",
+            "clip": "skate_manual"
+          }
+        },
+        {
+          "threshold": 1.0,
+          "motion": {
+            "type": "clip",
+            "clip": "skate_manual_steep"
+          }
+        }
+      ]
+    },
+    "nose_manual": {
+      "type": "blend1d",
+      "parameter": "manualBalance",
+      "children": [
+        {
+          "threshold": -1.0,
+          "motion": {
+            "type": "clip",
+            "clip": "skate_nose_manual_flat"
+          }
+        },
+        {
+          "threshold": 0.0,
+          "motion": {
+            "type": "clip",
+            "clip": "skate_nose_manual"
+          }
+        },
+        {
+          "threshold": 1.0,
+          "motion": {
+            "type": "clip",
+            "clip": "skate_nose_manual_steep"
+          }
+        }
+      ]
     }
   },
   "tilts": [
@@ -2793,7 +2897,12 @@
       "skate_crouch",
       "land",
       "grind",
-      "manual"
+      "five_o",
+      "nosegrind",
+      "boardslide",
+      "boardslide_back",
+      "manual",
+      "nose_manual"
     ]
   }
 }

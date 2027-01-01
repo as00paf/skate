@@ -31,10 +31,15 @@ class SkateFacing {
         spinLead = 0f
     }
 
-    /** Radians between the front of the board and where he goes, a moment ahead while he spins. */
+    /**
+     * Radians between the front of the board and where he goes, a moment ahead while he spins. The clips of a
+     * boardslide look that way themselves, and off one that went back first he keeps looking over his shoulder.
+     */
     private fun turnedAway(s: SkateStateComponent, input: CharacterInput): Float {
+        val slides = s.state == SkateState.GRIND && s.grindType == GrindType.BOARDSLIDE ||
+            s.slidesBackFirst && s.state == SkateState.AIR && s.previousState == SkateState.GRIND && !s.spinning
         val offTheGround = s.state == SkateState.AIR || s.state == SkateState.GRIND
-        if (!offTheGround || input.velocityYaw.isNaN()) return if (s.fakie) PI.toFloat() else 0f
+        if (slides || !offTheGround || input.velocityYaw.isNaN()) return if (s.fakie) PI.toFloat() else 0f
         val ahead = if (s.state == SkateState.AIR) timeLeft(input).coerceAtMost(LOOK_AHEAD) else 0f
         val rate = if (s.spinning) s.tricks.spinTurnRate else 0f
         return input.yaw - s.move.x * rate * ahead - input.velocityYaw

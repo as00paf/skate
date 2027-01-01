@@ -18,6 +18,7 @@ import com.pafoid.skate.engine.gameplay.skate.input.SkateInputContext
 import com.pafoid.skate.engine.gameplay.skate.input.SkateIntent
 import com.pafoid.skate.engine.gameplay.skate.input.SkateTrickInput
 import com.pafoid.skate.engine.gameplay.skate.input.TrickStyle
+import com.pafoid.skate.engine.gameplay.skate.prefabs.SkateboardShape
 import com.pafoid.skate.engine.gameplay.skate.skateboard.PreferredStance
 import com.pafoid.skate.engine.getComponent
 import org.joml.Quaternionf
@@ -187,7 +188,7 @@ class SkateCharacter(
         }
         locomotion.speedScale = SkateSurfaceResponse.walkScale(surface, tuning)
         val sink = SkateSurfaceResponse.sink(surface, tuning)
-        rider.sinkDepth = if (mounted) sink else 0f
+        rider.sinkDepth = if (mounted) sink + skate.ontoRail(input) else 0f
         footIk?.sinkDepth = if (mounted) 0f else sink
         val clip = skate.trickClip
         val motion = move(input, dt)
@@ -287,6 +288,19 @@ class SkateCharacter(
 }
 
 private const val CROUCH = "CROUCH"
+
+/** Metres. */
+private const val WHEELS_TO_TRUCKS = 0.029f
+private const val WHEELS_TO_DECK = SkateboardShape.DECK_BOTTOM
+
+/** Metres from the wheels up to what lies on a rail: the trucks, or the deck in a boardslide. */
+private fun SkateStateComponent.ontoRail(input: CharacterInput): Float {
+    val edge = input.grindEdge?.takeIf { state == SkateState.GRIND } ?: return 0f
+    return when {
+        grindType == GrindType.BOARDSLIDE -> if (edge.fitsDeck) WHEELS_TO_DECK else 0f
+        else -> if (edge.narrow) WHEELS_TO_TRUCKS else 0f
+    }
+}
 
 private fun SkateStateComponent.followTrick(before: String?, marks: (String) -> List<ClipMark>, dt: Float) {
     if (ollie || trickClip != before) popMarks = trickClip?.let { animations[it] }?.let(marks).orEmpty()
