@@ -5,11 +5,13 @@ import com.pafoid.skate.engine.render.rhi.RhiRenderTarget
 import com.pafoid.skate.engine.render.rhi.RhiTexture
 import com.pafoid.skate.engine.render.rhi.TextureDesc
 import com.pafoid.skate.engine.render.rhi.glcommon.GlFramebuffer
+import com.pafoid.skate.engine.render.rhi.glcommon.GlRenderbuffers
 import com.pafoid.skate.engine.render.rhi.glcommon.GlTarget
 
 /**
  * A layered target attaches one layer at a time ([attachLayer], from `beginPass`). [restore] keeps the same texture
- * objects (callers may hold them), with undefined contents. No MSAA, like the GL 3.3 backend.
+ * objects (callers may hold them), with undefined contents. Multisampled attachments
+ * are renderbuffers, which have no texture to sample.
  */
 internal class GlesRenderTarget(
     private val device: GlesDevice,
@@ -20,7 +22,10 @@ internal class GlesRenderTarget(
     override val width: Int get() = desc.width
     override val height: Int get() = desc.height
 
-    private val framebuffer = GlFramebuffer(device.api, desc.layered)
+    private val framebuffer = GlFramebuffer(device.api, desc.layered, desc.multisampled)
+    private val samples = GlRenderbuffers(device.api) {
+        GlesFormats.texture(it, attachment = true, features = device.features).internal
+    }
     override val fbo: Int get() = framebuffer.fbo
     private var colors: List<GlesTexture> = emptyList()
     private var depth: GlesTexture? = null
@@ -53,6 +58,7 @@ internal class GlesRenderTarget(
 
     override fun lose() {
         framebuffer.lose()
+        samples.delete(deleteNames = false)
         colors.forEach { it.lose() }
         depth?.lose()
     }
@@ -60,23 +66,32 @@ internal class GlesRenderTarget(
     override fun restore() {
         colors.forEach { it.restore() }
         depth?.restore()
-        framebuffer.create(IntArray(colors.size) { colors[it].id }, depth?.id ?: 0, desc)
+        allocate()
         contentsLost = true
     }
 
+    /** Keeps the textures it already has. */
     private fun allocate() {
+        if (desc.multisampled) {
+            samples.allocate(desc)
+            framebuffer.create(samples.colors, samples.depth, desc)
+            return
+        }
         fun attachment(textureDesc: TextureDesc) =
             GlesTexture(device, textureDesc, retainContents = false, attachment = true).also {
                 it.owner = this
                 it.upload(0, 0, null)
             }
-        colors = desc.colors.indices.map { i -> attachment(desc.colorTexture(i)) }
-        depth = desc.depthTexture()?.let(::attachment)
+        if (colors.isEmpty() && depth == null) {
+            colors = desc.colors.indices.map { i -> attachment(desc.colorTexture(i)) }
+            depth = desc.depthTexture()?.let(::attachment)
+        }
         framebuffer.create(IntArray(colors.size) { colors[it].id }, depth?.id ?: 0, desc)
     }
 
     private fun release() {
         framebuffer.delete(deleteName = !device.isContextLost)
+        samples.delete(deleteNames = !device.isContextLost)
         colors.forEach { it.close() }
         depth?.close()
         colors = emptyList()

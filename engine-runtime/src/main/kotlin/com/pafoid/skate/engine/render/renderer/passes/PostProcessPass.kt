@@ -14,6 +14,7 @@ import com.pafoid.skate.engine.render.post.PostProcessResolver
 import com.pafoid.skate.engine.render.renderer.FullscreenQuad
 import com.pafoid.skate.engine.render.rhi.RhiCommandList
 import com.pafoid.skate.engine.render.rhi.RhiContext
+import com.pafoid.skate.engine.render.rhi.RhiRenderTarget
 import com.pafoid.skate.engine.render.rhi.RhiTexture
 import com.pafoid.skate.engine.render.rhi.RhiVertexInput
 import com.pafoid.skate.engine.render.state.PipelineCache
@@ -80,15 +81,16 @@ open class PostProcessPass(
         val steps = PostChain.plan(effects.size)
 
         val input = quad.input ?: return
+        val drawn = frameBuffer.target
         val cmd = RhiContext.require().commandList()
         for (i in effects.indices) {
             cmd.beginPass(targetOf(steps[i].destination).target)
-            apply(cmd, effects[i], textureOf(steps[i].source), input)
+            apply(cmd, effects[i], drawn, textureOf(steps[i].source, drawn), input)
             cmd.endPass()
         }
 
         val result = targetOf(PostChain.resultTarget(effects.size)).target
-        cmd.blit(checkNotNull(result) { "The post targets were not sized" }, frameBuffer.target)
+        cmd.blit(checkNotNull(result) { "The post targets were not sized" }, drawn)
     }
 
     private fun targetOf(target: PostChain.Target): ColorTarget = when (target) {
@@ -97,15 +99,17 @@ open class PostProcessPass(
         PostChain.Target.SCENE -> error("post effects never write the scene target")
     }
 
-    private fun textureOf(target: PostChain.Target): RhiTexture? = when (target) {
-        PostChain.Target.SCENE -> frameBuffer.target.colorTexture()
+    private fun textureOf(target: PostChain.Target, scene: RhiRenderTarget): RhiTexture? = when (target) {
+        PostChain.Target.SCENE -> scene.colorTexture()
         PostChain.Target.PING -> ping.target?.colorTexture()
         PostChain.Target.PONG -> pong.target?.colorTexture()
     }
 
     private val pipelines = PipelineCache(PipelineStates.FULLSCREEN)
 
-    private fun apply(cmd: RhiCommandList, effect: PostEffect, source: RhiTexture?, input: RhiVertexInput) {
+    private fun apply(
+        cmd: RhiCommandList, effect: PostEffect, scene: RhiRenderTarget, source: RhiTexture?, input: RhiVertexInput,
+    ) {
         val shader = when (effect) {
             PostEffect.SSAO -> ssaoShader
             PostEffect.BLOOM -> bloomShader
@@ -119,7 +123,7 @@ open class PostProcessPass(
                 shader.uploadFloat(Uniforms.SSAO_RADIUS, settings.ssaoRadius)
                 shader.uploadFloat(Uniforms.SSAO_INTENSITY, settings.ssaoIntensity)
                 shader.uploadInt(Uniforms.SSAO_DEPTH_TEXTURE, 1)
-                cmd.setTexture(1, frameBuffer.target.depthTexture())
+                cmd.setTexture(1, scene.depthTexture())
             }
             PostEffect.BLOOM -> {
                 shader.uploadFloat(Uniforms.BLOOM_INTENSITY, settings.bloomIntensity)

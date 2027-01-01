@@ -36,6 +36,8 @@ data class GroundInfo(
     val slopeDeg: Float = 0f,
     val grounded: Boolean = false,
     val walkable: Boolean = true,
+    /** A face ridden on wheels, up to vertical: [distance] is measured across it and not down. */
+    val steep: Boolean = false,
 ) {
     val standing: Boolean get() = grounded && walkable
 }

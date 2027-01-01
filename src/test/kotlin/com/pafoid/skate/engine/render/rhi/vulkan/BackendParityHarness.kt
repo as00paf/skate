@@ -17,6 +17,7 @@ import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.AnimationSystem
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.render.MsaaSettings
 import com.pafoid.skate.engine.render.clouds.CloudLayerComponent
 import com.pafoid.skate.engine.render.renderer.RenderTraversal
 import com.pafoid.skate.engine.render.rhi.IntRect
@@ -76,6 +77,8 @@ class BackendParityHarness(
         val window = glfwCreateWindow(64, 64, "parity", 0, 0)
         check(window != 0L) { "no window" }
         if (gl || contextHints != null) glfwMakeContextCurrent(window)
+        val samples = MsaaSettings.samples
+        MsaaSettings.samples = 0
         val device = createDevice()
         val engine = Engine()
         val dir = kotlin.io.path.createTempDirectory("skate-parity").toFile()
@@ -99,6 +102,7 @@ class BackendParityHarness(
             }
             return frames
         } finally {
+            MsaaSettings.samples = samples
             runCatching { engine.destroy() }
             runCatching { device.close() }
             glfwDestroyWindow(window)

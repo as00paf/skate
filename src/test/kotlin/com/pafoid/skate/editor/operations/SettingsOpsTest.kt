@@ -20,6 +20,7 @@ import com.pafoid.skate.engine.net.NetSettings
 import com.pafoid.skate.engine.physics3d.CollisionLayerTable
 import com.pafoid.skate.engine.project.AspectMode
 import com.pafoid.skate.engine.project.DisplaySettings
+import com.pafoid.skate.engine.render.MsaaSettings
 import com.pafoid.skate.engine.render.video.VideoPreset
 import com.pafoid.skate.engine.settings.GraphicsQuality
 import com.pafoid.skate.engine.ui.GameSettingsStore
@@ -278,6 +279,23 @@ class SettingsOpsTest {
         ok(ProjectSettingsOps.setLod, "{}")
         assertNull(project.lodErrorScale)
         assertNull(project.lodBias)
+    }
+
+    @Test
+    fun MsaaSamples_FollowTheQuality_UntilSet_AndAgainWithoutANumber() {
+        fun after(op: Operation<*>, args: String): Int {
+            ok(op, args)
+            return MsaaSettings.samples
+        }
+        assertEquals(4, after(ProjectSettingsOps.setGraphicsQuality, """{"quality":"ULTRA"}"""))
+        assertEquals(8, after(ProjectSettingsOps.setMsaaSamples, """{"samples":8}"""))
+        assertEquals(8, after(ProjectSettingsOps.setGraphicsQuality, """{"quality":"LOW"}"""))
+        assertEquals(0, after(ProjectSettingsOps.setMsaaSamples, "{}"))
+        assertNull(project.msaaSamples)
+        session.undo()
+        assertEquals(8, MsaaSettings.samples)
+        repeat(3) { session.undo() }
+        assertEquals(2, MsaaSettings.samples, "the showcase template follows its High quality")
     }
 
     @Test

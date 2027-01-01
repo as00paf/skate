@@ -1,10 +1,15 @@
 package com.pafoid.skate.engine.render.rhi.glcommon
 
 /**
- * A framebuffer over texture names: every color attachment and the depth one, a single layer at a time when
- * [layered]. [create] leaves GL_FRAMEBUFFER unbound and throws when GL reports the framebuffer incomplete.
+ * A framebuffer over texture names, or renderbuffer names when [renderbuffers] (multisampled targets): every color
+ * attachment and the depth one, a single layer at a time when [layered]. [create] leaves GL_FRAMEBUFFER unbound and
+ * throws when GL reports the framebuffer incomplete.
  */
-internal class GlFramebuffer(private val api: GlApi, private val layered: Boolean) {
+internal class GlFramebuffer(
+    private val api: GlApi,
+    private val layered: Boolean,
+    private val renderbuffers: Boolean = false,
+) {
     var fbo = 0
         private set
     var attachedLayer = 0
@@ -58,11 +63,11 @@ internal class GlFramebuffer(private val api: GlApi, private val layered: Boolea
         attachedLayer = layer
     }
 
-    private fun attach(attachment: Int, texture: Int, layer: Int) {
-        if (layered) {
-            api.framebufferTextureLayer(Gl.FRAMEBUFFER, attachment, texture, 0, layer)
-        } else {
-            api.framebufferTexture2D(Gl.FRAMEBUFFER, attachment, Gl.TEXTURE_2D, texture, 0)
+    private fun attach(attachment: Int, name: Int, layer: Int) {
+        when {
+            renderbuffers -> api.framebufferRenderbuffer(Gl.FRAMEBUFFER, attachment, Gl.RENDERBUFFER, name)
+            layered -> api.framebufferTextureLayer(Gl.FRAMEBUFFER, attachment, name, 0, layer)
+            else -> api.framebufferTexture2D(Gl.FRAMEBUFFER, attachment, Gl.TEXTURE_2D, name, 0)
         }
     }
 }

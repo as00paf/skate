@@ -74,9 +74,10 @@ internal fun TraversalStep.onWall(
 ): TraversalEvent {
     val hold = c.climbHold
     val off = hold?.let { letGo(c, it, input) }
+    hold?.let { it.time += dt }
     return when {
         hold == null -> finish(c, body, null, null)
-        hold.kind != ClimbKind.POLE && input.jumpPressed ->
+        hold.kind != ClimbKind.POLE && input.jumpPressed && hold.time > c.jumpBack.grace ->
             if (jumpBack(c, body, input, dt)) {
                 TraversalEvent.MOVING
             } else {

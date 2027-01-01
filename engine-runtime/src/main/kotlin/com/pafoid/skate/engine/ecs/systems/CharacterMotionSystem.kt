@@ -85,7 +85,8 @@ class CharacterMotionSystem : System() {
     ) {
         val velocity = CharacterBodies.velocity(body)
         val ridden = rider?.takeIf { it.mounted || it.steppingOff }
-        val followed = ridden != null && ride(intent, ground, ridden, velocity)
+        val weight = CharacterInputs.gravityOn(scene, body) * fixedTimeStep
+        val followed = ridden != null && ride(intent, ground, ridden, velocity, weight)
         val vertical = if (followed) null else walk(intent, ground, velocity, dt)
         if (vertical != null) velocity.y = vertical
         if (ridden != null || vertical != null) body.linearVelocity = velocity
@@ -94,9 +95,10 @@ class CharacterMotionSystem : System() {
     /** False when the mount is in the air: [velocity] then only lost its share along the slope. */
     private fun ride(
         intent: MotionIntent, ground: GroundStateComponent, rider: MountRiderComponent, velocity: Vector3f,
+        weight: Float,
     ): Boolean {
         if (intent.impulse == null) {
-            return rider.surface.follow(ground.ground, rider.hoverHeight, velocity, alongSurface = intent.hasVelocity)
+            return rider.surface.follow(ground.ground, rider.hoverHeight, velocity, intent.hasVelocity, weight)
         }
         rider.surface.leave(velocity, alongSurface = intent.hasVelocity)
         return false

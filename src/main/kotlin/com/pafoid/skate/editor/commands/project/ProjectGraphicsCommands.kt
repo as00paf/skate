@@ -14,8 +14,8 @@ open class ProjectGraphicsCommand<T>(project: Project, before: T, after: T, writ
 class SetProjectGraphicsQualityCommand(project: Project, quality: GraphicsQuality) :
     ProjectGraphicsCommand<GraphicsQuality>(project, project.graphicsQuality, quality, { graphicsQuality = it })
 
-class SetProjectMsaaSamplesCommand(project: Project, samples: Int) :
-    ProjectGraphicsCommand<Int>(project, project.msaaSamples, samples, { msaaSamples = it })
+class SetProjectMsaaSamplesCommand(project: Project, samples: Int?) :
+    ProjectGraphicsCommand<Int?>(project, project.msaaSamples, samples, { msaaSamples = it })
 
 class SetProjectShadowQualityCommand(project: Project, quality: ShadowQuality) :
     ProjectGraphicsCommand<ShadowQuality>(project, project.shadowQuality, quality, { shadowQuality = it })

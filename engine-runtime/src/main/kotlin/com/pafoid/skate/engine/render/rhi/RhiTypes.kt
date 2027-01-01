@@ -171,7 +171,8 @@ data class TextureDesc(
 
 /**
  * A [layered] target's attachments are 2D arrays and [RhiCommandList.beginPass] picks the layer (shadow cascades, spot
- * lights, cube faces). [msaaSamples] 0 is no multisampling.
+ * lights, cube faces). Above 1, [msaaSamples] makes a target that is only drawn into: it has no textures, and a blit
+ * of equal size into a single-sampled target of the same formats resolves it. Needs [RhiCaps.maxSamples].
  */
 data class RenderTargetDesc(
     val width: Int,
@@ -190,7 +191,10 @@ data class RenderTargetDesc(
         require(depth == null || depth.isDepth) { "Depth attachment needs a depth format" }
         require(colors.isNotEmpty() || depth != null) { "A render target needs at least one attachment" }
         require(layers >= 1 && (layers == 1 || layered)) { "Only a layered target has several layers, got $layers" }
+        require(!multisampled || !layered) { "A multisampled target has one layer" }
     }
+
+    val multisampled: Boolean get() = msaaSamples > 1
 
     val textureType: TextureType get() = if (layered) TextureType.TEXTURE_2D_ARRAY else TextureType.TEXTURE_2D
 

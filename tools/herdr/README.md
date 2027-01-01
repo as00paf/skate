@@ -615,7 +615,9 @@ more: start one when few agents build.
 
 ## Disk pruning
 
-`tools/herdr/prune.sh [--dry-run] [--days N] [--dist-days N] [--daemon-days N]` frees disk: Windows Gradle build-cache files not used for `--days` (2), per-worktree dists not installed for `--dist-days` (1; the lead's `skate` dist is kept, a dist Windows holds open is kept), and Gradle daemon `.out.log` files older than `--daemon-days` (7). The lead runs it after each merged batch, when no build is running.
+`tools/herdr/prune.sh [--dry-run] [--days N] [--cache-gb N] [--dist-days N] [--daemon-days N] [--temp-days N]` frees disk: Windows Gradle build-cache files not used for `--days` (2), with `--cache-gb` also the longest unused ones until the cache is at most that size (no limit by default), per-worktree dists not installed for `--dist-days` (1; the lead's `skate` dist is kept, a dist Windows holds open is kept), and Gradle daemon `.out.log` files older than `--daemon-days` (7). The lead runs it after each merged batch, when no build is running.
+
+It also deletes what our tests, the CLI and the editor leave in the Windows temp folder: only folders directly in it, named `<prefix><15 to 20 digits>` for a prefix listed in `tools/herdr/temp-prefixes.txt` (with who makes it), in which nothing changed for `--temp-days` (1) nor since the oldest running Java program started. A folder Windows holds open is kept and links are not followed. A new test's temp folder gets a `skate-` name and a line in that list. `--dry-run` names every folder, in use or not, and its size. Test: `tools/herdr/prune.test.sh`
 
 ## Copilot CLI as the lead
 

@@ -6,10 +6,12 @@ import com.pafoid.skate.engine.gameplay.CharacterMotion
 import com.pafoid.skate.engine.gameplay.MotionMath
 import com.pafoid.skate.engine.gameplay.StateMachine
 import com.pafoid.skate.engine.gameplay.SurfaceRide
+import com.pafoid.skate.engine.gameplay.ground.GroundMath
 import com.pafoid.skate.engine.gameplay.skate.skateboard.PreferredStance
 import org.joml.Vector3f
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.atan2
 import kotlin.math.pow
 import kotlin.math.sign
 import kotlin.math.sin
@@ -125,8 +127,24 @@ class SkateStep {
         requestedTrick = intent.trick ?: intent.airTrick
         move.set(intent.move)
         nearGrindable = input.groundTag == PrefabsGenerator.GRINDABLE_TAG
-        landingErrorDeg = if (input.velocityYaw.isNaN()) 0f
-        else Math.toDegrees(abs(MotionMath.wrapAngle(input.velocityYaw - input.yaw)).toDouble()).toFloat()
+        val travelYaw = if (onSteep(input)) landOnSteep(s, input) else input.velocityYaw
+        landingErrorDeg = if (travelYaw.isNaN()) {
+            0f
+        } else {
+            Math.toDegrees(abs(MotionMath.wrapAngle(travelYaw - input.yaw)).toDouble()).toFloat()
+        }
+    }
+
+    private fun onSteep(input: CharacterInput): Boolean = input.grounded && SurfaceRide.isSteep(input.groundNormal)
+
+    /** Falling along a wall is no impact, and it takes him down the wall: the way he then goes. */
+    private fun landOnSteep(s: SkateStateComponent, input: CharacterInput): Float {
+        val velocity = Vector3f(input.horizontalVelocity.x, input.verticalSpeed, input.horizontalVelocity.y)
+        val into = velocity.dot(input.groundNormal)
+        if (s.state == SkateState.AIR) s.fallSpeed = (-into).coerceAtLeast(0f)
+        velocity.fma(-into, input.groundNormal)
+        val moves = GroundMath.horizontalLength(velocity.x, velocity.z) > STILL
+        return if (moves) atan2(velocity.x, velocity.z) else Float.NaN
     }
 
     /** A flip asked after the pop (THPS, or off a ledge) replaces a plain ollie. */
@@ -176,13 +194,14 @@ class SkateStep {
         val ride = s.ride
         val speed = input.horizontalSpeed
         val turnRate = MotionMath.lerpClamped(speed, ride.slowSpeed, ride.fastSpeed, ride.turnRateSlow, ride.turnRateFast)
-        val steered = input.yaw - s.move.x * turnRate * dt
+        val travelOffset = if (s.fakie) PI.toFloat() else 0f
+        val slip = SurfaceRide.slip(input.groundNormal, input.yaw + travelOffset, speed, input.gravity) * dt
+        fun turned(angle: Float) = SurfaceRide.turned(input.groundNormal, input.yaw, angle + slip)
         val impulse = if (s.ollie) Vector3f(0f, s.air.ollieImpulse * s.popStrength, 0f) else null
         val clip = s.animations[state.name]
         val surface = s.responseSurface
         val response = s.surfaceResponse
 
-        val travelOffset = if (s.fakie) PI.toFloat() else 0f
         fun rolling(newSpeed: Float, yaw: Float, travelYaw: Float = yaw + travelOffset) = CharacterMotion(
             state = state.name,
             horizontalVelocity = MotionMath.directionOfYaw(travelYaw).mul(newSpeed),
@@ -193,7 +212,7 @@ class SkateStep {
 
         return when (state) {
             SkateState.IDLE, SkateState.PUSH, SkateState.RIDE, SkateState.MANUAL -> {
-                val yaw = if (state == SkateState.IDLE) input.yaw else steered
+                val yaw = turned(if (state == SkateState.IDLE) 0f else -s.move.x * turnRate * dt)
                 val signed = rolled(s, input, yaw + travelOffset, dt)
                 val newSpeed = undamped(SkateSurfaceResponse.roll(abs(signed), surface, response, dt), input, dt)
                 if (signed < 0f) {
@@ -226,18 +245,22 @@ class SkateStep {
                     animationTime = if (throwClip == STAND_IN_CLIP) hop else s.throwClipTime,
                 )
             }
-            SkateState.BAIL -> rolling(MotionMath.approach(speed, 0f, s.bail.drag * dt), input.yaw)
+            SkateState.BAIL -> if (onSteep(input)) {
+                CharacterMotion(state.name, animation = clip)
+            } else {
+                rolling(MotionMath.approach(speed, 0f, s.bail.drag * dt), input.yaw)
+            }
         }
     }
 
     /**
      * The speed toward [travel] after [dt] seconds of slope, wheels, brake and push; below 0 he rolls back. A brake
-     * holds a board that stands on any slope.
+     * holds a board that stands on any slope but a wall.
      */
     private fun rolled(s: SkateStateComponent, input: CharacterInput, travel: Float, dt: Float): Float {
         val noseManual = s.state == SkateState.MANUAL && s.manualType == ManualType.NOSE_MANUAL
         val braking = s.state != SkateState.PUSH && !noseManual && s.brakeHeld
-        if (braking && input.horizontalSpeed < s.ride.idleSpeed) return 0f
+        if (braking && input.horizontalSpeed < s.ride.idleSpeed && !onSteep(input)) return 0f
         val pull = SurfaceRide.pull(input.groundNormal, travel, input.gravity)
         val sloped = input.horizontalSpeed + pull * dt
         val slowed = if (braking) MotionMath.approach(sloped, 0f, s.ride.brakeDecel * dt) else s.ride.rolled(sloped, dt)
@@ -338,6 +361,9 @@ class SkateStep {
         const val DROP_OFF_LIFT = 0.7f
 
         const val MOST_DAMPING = 0.9f
+
+        /** m/s. */
+        const val STILL = 1e-2f
 
         /** 1/s. */
         const val THROW_YAW_RATE = 12f

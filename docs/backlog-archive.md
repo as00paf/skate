@@ -2304,6 +2304,16 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: docs/design/ANI-92.md (approved 2026-12-31, on agents/gameplay side branch 73491c66a until it lands) task 10. A loop, mirrored for the other way.
   - Done when: feet and hands slide at most 3 cm; replaces GPL-170's stand-in; strip.
   - Deps: ANI-110
+- [x] **ANI-96** `P2` Feet that hold the ground in walk and run
+  - Do: docs/design/ANI-90.md task 7 (fault 11). Question 2: the human's choice of keeping 8 m/s or slowing the run.
+  - Done when: a planted foot slides at most 15 % of the speed in walk and run; strips.
+  - Human, 2026-12-31 (question 2): keep 8 m/s, with longer and quicker steps.
+  - Deps: ANI-94, ANI-93
+- [x] **ANI-104** `P2` Skate throw-down and jump on, step off
+  - Do: ANI-91 note, proposed task 7, on the state GPL-152 prepares: throws the board down, jumps onto it, standing and running; steps off. Reference: /home/alex/skate-refs/ANI-91/clips/throwdown.mp4, look only.
+  - Done when: strips; feet land on the bolts, no pass through the board, speed kept.
+  - From GPL-152: the state is THROW_DOWN, mapped in skater.character.json: 0.5 s, the board leaves the hand at 0, lands at 55 %, the feet lock on at 85 %; MountFlight moves the board until the clip's own Mount track does. In first person the cap's brim shows for a moment during the throw: fix here.
+  - Deps: ANI-98, GPL-152
 
 ## Audio — `AUD` (`skate-audio`)
 
@@ -3258,6 +3268,12 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - From GPL-163 (b6ca715b9, MountSystem.slideOff): a riding skater's body has no friction any more, so nothing but the board's own rules keeps him from creeping down a slope while he stands still on it; test that with the change in.
   - Lead, 2026-12-31: 3d5ef432d accepted; lands with GPL-160 once ANI-99 is on landing.
   - Deps: GPL-160
+- [x] **GPL-165** `P2` Parkour: jump back off a ledge, wall and ladder
+  - Do: docs/design/ANI-92.md (approved 2026-12-31, on agents/gameplay side branch 73491c66a until it lands) task 1. Jump with the stick away from a ledge (also within 0.5 s of the drop), and jump on a wall or ladder whatever the stick does. The hang moves out of TraversalStep to TraversalLedgeMoves. The catch delay after a move holds only for the object he left. 4 m/s out, 3.5 up, in the tuning.
+  - Done when: from a ledge, wall and ladder he catches a ledge 2 m behind him and lands on a deck 3 m behind; stick back alone still drops. Proof as in section 5: planner rules, the course station on Bullet and Jolt, a ParkourFlowCourses run within ANI-90's targets, one strip on Jimbo.
+  - Lead, 2027-01-01: the clip is ready (ANI-110, 78e09f8ce, MixamoParkourClips.JUMP_BACK; docs/testing/ANI-110.md has marks and let-go times). Its half turn is in the hips: the body must not turn while it plays; turn the body 180 degrees at once when the next clip starts.
+  - Lead, 2027-01-01: reviewed 1f869fe01, good, but not landed: the switch to the next clip snaps about 1 m. skate-gameplay fixes it in PoseFade (engine/animation, allowed) on top of ANI-96.
+  - Deps: SMP-94
 
 ## In-game UI — `GUI` (`skate-gameui`)
 

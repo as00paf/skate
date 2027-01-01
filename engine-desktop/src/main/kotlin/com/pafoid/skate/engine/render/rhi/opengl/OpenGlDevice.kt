@@ -95,7 +95,7 @@ class OpenGlDevice internal constructor(
 
     override fun createPipeline(desc: PipelineDesc): RhiPipeline = GlPipeline(desc)
 
-    override fun createRenderTarget(desc: RenderTargetDesc): RhiRenderTarget = GlRenderTarget(this, desc, caps.maxAnisotropy > 1f, desc.msaaSamples)
+    override fun createRenderTarget(desc: RenderTargetDesc): RhiRenderTarget = GlRenderTarget(this, desc, caps.maxAnisotropy > 1f)
 
     override fun readPixels(target: RhiRenderTarget?, attachment: Int, rect: IntRect, format: PixelFormat, out: ByteBuffer) {
         require(!format.isDepth) { "readPixels reads color attachments" }
@@ -171,6 +171,7 @@ class OpenGlDevice internal constructor(
                 shaderLimits = shaderLimits,
                 texture3D = true,
                 asyncReadback = true,
+                maxSamples = api.getInteger(Gl.MAX_SAMPLES),
             )
             return OpenGlDevice(api, caps).also { RhiContext.device = it }
         }

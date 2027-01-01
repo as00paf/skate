@@ -22,6 +22,20 @@ object MixamoParkourClips {
     const val JUMP_BACK = "engine:Animations/Parkour/parkour_jump_back.skanim"
 
     /**
+     * By the same script, two loops on an edge with wall under it, the feet on the wall: the hang that every clip on an
+     * edge starts and ends in, and hand over hand along it, 0.56 m a loop.
+     */
+    const val BRACED_HANG = "engine:Animations/Parkour/parkour_braced_hang.skanim"
+    const val BRACED_SHIMMY_RIGHT = "engine:Animations/Parkour/parkour_braced_shimmy_right.skanim"
+    const val BRACED_SHIMMY_LEFT = "engine:Animations/Parkour/parkour_braced_shimmy_left.skanim"
+
+    /** Our own clips by the state or pose that plays them, beside [STATE_CLIPS]. */
+    val OWN_STATE_CLIPS: Map<String, String> = mapOf(
+        "JUMP_BACK" to JUMP_BACK, "HANG_BRACED" to BRACED_HANG, "SHIMMY_BRACED" to BRACED_SHIMMY_RIGHT,
+        "SHIMMY_BRACED_LEFT" to BRACED_SHIMMY_LEFT,
+    )
+
+    /**
      * From the hang on one edge to the hang on the next, by the same script: 1.8 m up, or 1.2 m beside. Their marks are
      * `push`, `off` (the last foot leaves the wall) and `catch` (the first hand is on the next edge).
      */

@@ -80,7 +80,10 @@ class TerrainPass(
         cameraManager.transform.worldMatrix.getTranslation(cameraPosition)
         renderer.updateTrails(draws, cameraPosition)
         val cmd = device().commandList()
-        cmd.beginPass(if (useFbo) frameBuffer.target else null, viewport = presentedViewport.of(frameBuffer, useFbo))
+        cmd.beginPass(
+            if (useFbo) frameBuffer.sceneTarget else null,
+            viewport = presentedViewport.of(frameBuffer, useFbo),
+        )
         program.start()
         sceneFrame.prepare(program)
         renderer.setFrustum(camera.projection, camera.view)

@@ -139,7 +139,5 @@ interface ProjectControls {
 
     fun <A> edit(op: Operation<A>, args: A): OpResult? = null
 
-    fun setMsaaSamples(samples: Int) = Unit
-
     object None : ProjectControls
 }

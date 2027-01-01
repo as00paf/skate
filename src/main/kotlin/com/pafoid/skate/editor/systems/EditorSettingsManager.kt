@@ -25,8 +25,6 @@ class EditorSettingsManager(
 ) {
     var editorSettings: EditorSettings = EditorSettings()
 
-    var onMsaaChanged: ((samples: Int) -> Unit)? = null
-
     val recentProjects: List<Project>
         get() = recentProjectPaths().mapNotNull { path -> ProjectFileReader.readOrNull(serializer, File(path)) }.take(5)
 
@@ -62,7 +60,6 @@ class EditorSettingsManager(
         }
         eventSystem.subscribe<ProjectEvent.Reloaded> { event ->
             event.project.graphicsSettings().applyToEngine()
-            onMsaaChanged?.invoke(event.project.msaaSamples)
         }
         eventSystem.subscribe<ProjectEvent.Created> { event ->
             addToRecentProjects(event.project.projectPath)

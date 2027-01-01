@@ -48,7 +48,7 @@ class WorldTextPassTest {
     private val shader = mockk<Shader>(relaxed = true)
     private val pass = WorldTextPass(
         shader = { shader }, pickingShader = { shader }, texts = texts,
-        frameBuffer = mockk(relaxed = true) { every { target } returns device.Target(TARGET) },
+        frameBuffer = mockk(relaxed = true) { every { sceneTarget } returns device.Target(TARGET) },
         sceneFrame = sceneFrame, cameraManager = cameras, device = { device },
     )
 
