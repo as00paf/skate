@@ -149,7 +149,8 @@ object ParkourFlowCourses {
 
     private fun FlowPilot.backOffClimb() {
         val gone = framesIn(TraversalState.JUMP_BACK) > 0
-        if (!gone) walk() else if (now.move == TraversalState.HANG || now.grounded) hold(CharacterActions.MOVE_Y, 0f)
+        val landsSoon = framesIn(TraversalState.JUMP_BACK) > 40
+        if (!gone) walk() else if (now.move == TraversalState.HANG || landsSoon) hold(CharacterActions.MOVE_Y, 0f)
         tapOnce(jump, "off", framesIn(TraversalState.WALL_CLIMB) + framesIn(TraversalState.LADDER) > 90)
     }
 

@@ -158,6 +158,7 @@ class TraversalSystem(
             c.poseName, animation = step.shownName(c),
             animationTime = clip?.let { TraversalPose.clipTime(c, it) } ?: Float.NaN,
             bodyMoves = clip?.let { TraversalPose.bodyMoves(c, it, behind) } ?: RootAxes.NONE,
+            blendTime = if (c.state == TraversalState.JUMP_BACK) PUSH_FADE else Float.NaN,
         ))
     }
 
@@ -260,7 +261,7 @@ class TraversalSystem(
         val held = ledge ?: c.grips.associateBy { it.name }
         TraversalGoals.ALL.forEach { ik.clearGoal(it) }
         for (hand in listOf(TraversalGoals.LEFT_HAND, TraversalGoals.RIGHT_HAND)) {
-            val weight = handHold(hand, c.time)
+            val weight = handHold(hand, c.time, ledge != null)
             held[hand]?.takeIf { weight > 0f }?.let { ik.setGoal(hand, it.position, weight = it.weight * weight) }
         }
     }
@@ -362,6 +363,9 @@ class TraversalSystem(
 
         /** He stands on what he climbed, which may move: his speed on it is what counts. */
         private val ONTO_IT = setOf(TraversalState.CLIMB_UP, TraversalState.STEP_UP, TraversalState.WALL_RUN)
+
+        /** Seconds: over before the hands let go, or the arms of the old pose pull them off the edge. */
+        private const val PUSH_FADE = 0.1f
 
         /** From the catch of a bar until the hands are on it. */
         private const val HANDS_UP_SECONDS = 0.15f

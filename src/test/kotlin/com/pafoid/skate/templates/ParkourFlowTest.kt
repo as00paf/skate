@@ -257,8 +257,41 @@ class ParkourFlowTest {
             }
         }
 
+    private fun handsMove(frames: List<FlowFrame>): Float =
+        listOf(HumanoidBone.LEFT_HAND, HumanoidBone.RIGHT_HAND).maxOf { hand ->
+            frames.maxOf { it.bones.getValue(hand).distance(frames.first().bones.getValue(hand)) }
+        } * 100f
+
+    @ParameterizedTest
+    @EnumSource(PhysicsBackend::class, names = ["BULLET", "JOLT"])
+    fun JumpsBack_PushOffFlyAndCatchWithoutAStop(backend: PhysicsBackend) = ParkourCourse(backend).use { world ->
+        val moves = ParkourFlow(world)
+        val worse = ParkourFlowCourses.backs.flatMap { run ->
+            val frames = moves.record(run)
+            val first = frames.indexOfFirst { it.move == TraversalState.JUMP_BACK }
+            assertTrue(first > 0, "${run.name}: jumps back")
+            val flight = frames.drop(first).takeWhile { it.move == TraversalState.JUMP_BACK }
+            val pushed = frames.subList(first - LEAD_IN, first + flight.size)
+            val caught = if (run.name.endsWith("ledge")) TraversalState.GRAB else TraversalState.NONE
+            assertEquals(caught, frames[first + flight.size].move, "${run.name}: after the jump")
+            val end = frames.last()
+            assertTrue(end.feet.z > OFF_THE_WALL || end.move == TraversalState.HANG, "${run.name}: ends at ${end.feet}")
+            val onEdge = if (run.name.startsWith("back-ledge")) flight.takeWhile { it.clipTime < 0.1f } else emptyList()
+            listOfNotNull(
+                over("${run.name}: the pose pops by cm", FlowMetrics.pop(pushed), 15f),
+                over("${run.name}: a fade turns by degrees", FlowMetrics.fadeTurn(pushed), 20f),
+                over("${run.name}: the body's step changes by cm", FlowMetrics.jolt(pushed), 10f),
+                over("${run.name}: the camera moves by m", FlowMetrics.cameraStep(pushed), 0.3f),
+                over("${run.name}: the hands leave the edge by cm", if (onEdge.isEmpty()) 0f else handsMove(onEdge), 3f),
+            )
+        }
+        assertEquals(emptyList<String>(), worse)
+    }
+
     private companion object {
         const val SETTLED = 10
+        const val LEAD_IN = 50
+        const val OFF_THE_WALL = -3.5f
         private val JUMP = CharacterActions.JUMP
         private val CROUCH = CharacterActions.CROUCH
         val EARLY = listOf(

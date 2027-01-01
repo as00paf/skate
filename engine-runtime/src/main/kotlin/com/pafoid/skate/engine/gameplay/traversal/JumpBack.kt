@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.gameplay.traversal
 
+import com.pafoid.skate.engine.animation.MotionWarp
 import com.pafoid.skate.engine.animation.WarpPoint
 import com.pafoid.skate.engine.ecs.components.Range
 import com.pafoid.skate.engine.ecs.components.TraversalComponent
@@ -187,10 +188,14 @@ private fun TraversalStep.flying(
     return if (ends) finish(c, body, null, null) else TraversalEvent.MOVING
 }
 
-/** Share of the hands' hold on the edge or the wall, [time] seconds into the push. */
-internal fun handHold(name: String, time: Float): Float {
+/**
+ * Share of the hands' hold, [time] seconds into the push. The clip has its hands on an [edge] and keeps them there; the
+ * grips of a wall or a ladder are elsewhere, so the hands leave them slowly from the start.
+ */
+internal fun handHold(name: String, time: Float, edge: Boolean): Float {
     val off = if (name == TraversalGoals.RIGHT_HAND) RIGHT_HAND_OFF else LEFT_HAND_OFF
-    return (1f - (time - off) / HAND_FADE).coerceIn(0f, 1f)
+    return if (edge) (1f - (time - off) / HAND_FADE).coerceIn(0f, 1f)
+    else 1f - MotionWarp.progress(0f, off + HAND_FADE, time)
 }
 
 /** Cosine of 60 degrees. */
