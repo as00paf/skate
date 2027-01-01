@@ -125,10 +125,21 @@ class GroundDetector(private val config: GroundConfig, private val caster: RayCa
             ?.let { StepAhead(it, face * config.stepProbeDistance) }
     }
 
+    /**
+     * A surface over the low ray just before the face is the grazed edge of a step, or a ramp that Bullet's collision
+     * margin raises. The ramp is still there further back.
+     */
     private fun isUpright(feet: Vector3f, ahead: Vector3f, face: Float): Boolean {
-        val before = (face - FACE_RUN / config.stepProbeDistance).coerceAtLeast(0f)
-        val foot = heightAt(feet, Vector3f(ahead).mul(before)) ?: 0f
-        return Math.toDegrees(atan2(LOW_RAY - foot, FACE_RUN).toDouble()) >= MIN_STEP_FACE_DEG
+        val near = heightBefore(feet, ahead, face, FACE_RUN)
+        if (near <= LOW_RAY) return isSteep(LOW_RAY - near, FACE_RUN)
+        return isSteep(near - heightBefore(feet, ahead, face, GRAZE_RUN), GRAZE_RUN - FACE_RUN)
+    }
+
+    private fun isSteep(rise: Float, run: Float) = Math.toDegrees(atan2(rise, run).toDouble()) >= MIN_STEP_FACE_DEG
+
+    private fun heightBefore(feet: Vector3f, ahead: Vector3f, face: Float, metres: Float): Float {
+        val before = (face - metres / config.stepProbeDistance).coerceAtLeast(0f)
+        return heightAt(feet, Vector3f(ahead).mul(before)) ?: 0f
     }
 
     /** Surface above the feet at a horizontal [offset] from them, up to the step height. */
@@ -156,6 +167,9 @@ class GroundDetector(private val config: GroundConfig, private val caster: RayCa
         const val MIN_STEP = 0.01f
         const val MIN_STEP_FACE_DEG = 65.0
         const val FACE_RUN = 0.01f
+
+        /** Metres before a face where its edge is no longer grazed: Bullet's rays hit a box up to 3 cm early. */
+        const val GRAZE_RUN = 0.05f
     }
 }
 

@@ -180,7 +180,7 @@ internal class JoltCharacter private constructor(
             groundId = id
             groundBody = if (grounded) bodyOf(id) else null
         }
-        val lift = carry.afterStep(grounded, groundBody)
+        val lift = carry.afterStep(grounded, groundBody, linearVelocity)
         if (lift != 0f) linearVelocity = linearVelocity.add(0f, lift, 0f)
     }
 

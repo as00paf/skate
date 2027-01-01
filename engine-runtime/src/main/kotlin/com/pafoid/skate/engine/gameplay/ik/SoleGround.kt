@@ -16,12 +16,13 @@ internal class LiftSetting(
     val groundNormal: Vector3fc,
     val groundVelocity: Vector3fc,
     val config: LiftConfig,
+    /** Metres the character itself is raised in the next seconds. */
+    val rise: (seconds: Float) -> Float,
     val raycast: (from: Vector3f, to: Vector3f) -> PhysicsHit?,
 )
 
 internal class LiftConfig(
     val maxReach: Float,
-    val maxLookahead: Float,
     /** Radians. */
     val maxPitch: Float,
     /** m/s: a slower foot is planted. */
@@ -105,8 +106,12 @@ internal class SoleGround {
         grounds[at] = upper
     }
 
-    /** How far the foot is inside the ground at its deepest when it turns by [angle] around the [ankle]. */
-    fun deepest(ankle: Vector3f, angle: Float): Float = (0 until count + edges).maxOf { depth(it, ankle, angle) }
+    /**
+     * How far the foot is inside the ground at its deepest when it turns by [angle] around the [ankle] and the
+     * character has [sunk] by some metres; the ground is known no further than it was searched.
+     */
+    fun deepest(ankle: Vector3f, angle: Float, sunk: Float = 0f): Float =
+        (0 until count + edges).maxOf { depth(it, ankle, angle) } + sunk.coerceIn(0f, DEPTH)
 
     /** The same at point [i], an edge of the shoe beside it included; negative above the ground. */
     fun depth(i: Int, ankle: Vector3f, angle: Float): Float {

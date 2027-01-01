@@ -4,10 +4,12 @@ import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.FreeFlyCameraComponent
+import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.input.ActionInputReader
 import com.pafoid.skate.engine.input.FakeRawInput
 import com.pafoid.skate.engine.input.listeners.GamepadConstants
+import com.pafoid.skate.engine.terrain.TerrainRecipe
 import com.pafoid.skate.engine.ui.UICanvasComponent
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -94,5 +96,27 @@ class CameraControlSystemTest {
         assertAt(0f, 0f, 0f, flySecond())
         typing = false
         assertAt(0f, 0f, -10f, flySecond())
+    }
+
+    @Test
+    fun OverAMovedTerrain_ACameraInAMovedParent_StopsAtTheClearance_AndZeroLetsItThrough() {
+        val terrain = TerrainComponent(sizeMetres = 256f, recipe = TerrainRecipe())
+        terrain.runtime.ensureBuilt(terrain.key(1L))
+        val ground = checkNotNull(terrain.runtime.heightField).heightAt(-100f, 0f) + 30f
+        val camera = Transform(Vector3f(0f, 10f, 0f))
+        val fly = FreeFlyCameraComponent(speed = 100f, groundClearance = 3f)
+        val rig = GameObject("Rig").addComponent(Transform(Vector3f(0f, 25f, 0f)))
+        rig.addChild(GameObject("Camera").addComponent(camera).addComponent(fly))
+        val world = Scene("Ground").apply {
+            addChild(rig)
+            addChild(GameObject("Terrain").addComponent(Transform(Vector3f(100f, 30f, 0f))).addComponent(terrain))
+            isRunning = true
+        }
+        val down = CameraControlSystem { FlyInput(up = -1f) }.also { it.init(world) }
+        repeat(SECOND) { down.update(DT) }
+        assertEquals(ground + 3f, camera.translation.y + 25f, TOLERANCE)
+        fly.groundClearance = 0f
+        repeat(SECOND) { down.update(DT) }
+        assertTrue(camera.translation.y + 25f < ground - 50f)
     }
 }

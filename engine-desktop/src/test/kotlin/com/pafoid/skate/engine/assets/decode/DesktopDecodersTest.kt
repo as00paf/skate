@@ -3,6 +3,8 @@ package com.pafoid.skate.engine.assets.decode
 import com.pafoid.skate.engine.assets.decode.desktop.AwtFontSource
 import com.pafoid.skate.engine.assets.decode.desktop.DesktopAudioDecoder
 import com.pafoid.skate.engine.assets.decode.desktop.StbImageDecoder
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
+import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.render.ui.SdfGenerator
 import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertArrayEquals
@@ -18,6 +20,8 @@ import kotlin.math.ceil
 class DesktopDecodersTest {
     private val png = File("src/main/resources/textures/lightbulb.png")
     private val webp = File(javaClass.getResource("/webp/sample_lossless.webp").orFail().toURI())
+
+    private fun tone(name: String) = File(javaClass.getResource("/audio/$name").orFail().toURI()).path
 
     private fun direct(bytes: ByteArray) = ByteBuffer.allocateDirect(bytes.size).put(bytes).flip()
 
@@ -44,20 +48,22 @@ class DesktopDecodersTest {
     }
 
     @Test
-    fun Audio_DecodesTheBundledWav_AndStreamsMp3() {
+    fun Audio_DecodesTheBundledWav_AndStreamsMp3AndTheBundledSong() {
         val audio = DesktopAudioDecoder()
         val stroke = audio.decode("assets/Sounds/Water/stroke_01.wav")
         assertEquals(1, stroke.channels)
         assertTrue(stroke.bitsPerSample in setOf(8, 16))
         assertTrue(stroke.durationInSeconds in 0.05f..3f, "${stroke.durationInSeconds}")
 
-        val mp3 = File(javaClass.getResource("/audio/tone-mono-22k-mpeg2.mp3").orFail().toURI())
-        val music = File("assets/Sounds/Music").listFiles { f -> f.extension == "mp3" }.orFail().first()
-        audio.openStream(music.path, mono = true).use { stream ->
-            assertEquals(1, stream.channels)
-            assertTrue(stream.read(ShortArray(4096)) > 0)
+        val song = AssetPaths().localPath(EngineDefaults.Sounds.MUSIC)
+        for (path in listOf(tone("tone-stereo-44k.mp3"), song)) {
+            audio.openStream(path, mono = true).use { stream ->
+                assertEquals(1, stream.channels, path)
+                assertTrue(stream.read(ShortArray(4096)) > 0, path)
+            }
         }
-        assertTrue(runCatching { audio.decode(mp3.path) }.isFailure, "MPEG-2 is refused, as JavaMP3 always did")
+        val mpeg2 = runCatching { audio.decode(tone("tone-mono-22k-mpeg2.mp3")) }
+        assertTrue(mpeg2.isFailure, "MPEG-2 is refused, as JavaMP3 always did")
     }
 
     /** SdfGenerator.generate's Java2D half, rebuilt on FontFace: what the font seam must reproduce exactly. */

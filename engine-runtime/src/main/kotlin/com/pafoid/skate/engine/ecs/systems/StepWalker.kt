@@ -66,14 +66,18 @@ internal class StepWalker(private val queries: GroundQueries) {
 
     private fun high(walk: Walk, over: GroundConfig, config: GroundConfig): StepAhead? {
         val own = (walk.body as? CharacterBody3D)?.takeIf(CharacterBodies::isNative)?.stepHeight ?: 0f
-        return find(walk, over)?.takeIf { it.height > own && it.distance <= runUp(walk, it.height, config) }
+        val step = find(walk, over)?.takeIf { it.distance <= runUp(walk, it.height, config) } ?: return null
+        return step.takeIf { it.height in own - STEP_SLACK..over.stepHeight - STEP_CLEARANCE + STEP_SLACK }
     }
 
     private fun runUp(walk: Walk, height: Float, config: GroundConfig): Float =
         maxOf(config.stepProbeDistance, StepClimb.runUp(height, walk.speed, config.maxSnapSpeed))
 
     private companion object {
-        /** Metres above the highest step, so a ray over its top does not graze it. */
-        const val STEP_CLEARANCE = 0.02f
+        /** Metres above the highest step, so a ray over its top does not graze it: Bullet's hit a box 2 cm early. */
+        const val STEP_CLEARANCE = 0.06f
+
+        /** Metres a step may measure over the highest one, or under the highest a native body takes itself. */
+        const val STEP_SLACK = 0.02f
     }
 }

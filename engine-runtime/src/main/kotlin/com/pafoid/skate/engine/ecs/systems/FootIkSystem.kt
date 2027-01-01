@@ -25,6 +25,7 @@ import com.pafoid.skate.engine.gameplay.ik.LOWEST_STEP
 import com.pafoid.skate.engine.gameplay.ik.LiftConfig
 import com.pafoid.skate.engine.gameplay.ik.LiftSetting
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.utils.SkeletonMath
 import com.pafoid.skate.engine.utils.WORLD_UP
 import org.joml.Matrix4f
@@ -166,7 +167,8 @@ class FootIkSystem(private val queries: GroundQueries) : System() {
             world.getTranslation(Vector3f()),
             state?.ground?.normal ?: WORLD_UP,
             (body as? CharacterBody3D)?.groundVelocity ?: Vector3f(),
-            LiftConfig(liftReach(ik, state), ik.maxLookahead, pitch, ik.swingSpeed),
+            LiftConfig(liftReach(ik, state), pitch, ik.swingSpeed),
+            rise = { seconds -> state?.let { riseIn(it, body, seconds) } ?: 0f },
         ) { from, to -> queries.raycast(from, to, mask, body) }
     }
 
@@ -178,6 +180,20 @@ class FootIkSystem(private val queries: GroundQueries) : System() {
         if (state == null) return ik.maxReach
         val stride = state.config.stepHeight + LOWEST_STEP
         return if (state.climb.height > stride) LOWEST_STEP else minOf(ik.maxReach, stride)
+    }
+
+    /** Metres the body moves up in the next [seconds]; it sinks no further than the ground. */
+    private fun riseIn(state: GroundStateComponent, body: IPhysicsBody3D?, seconds: Float): Float {
+        val velocity = body?.let(CharacterBodies::velocity) ?: return 0f
+        val climb = state.climb
+        return if (climb.active) {
+            val speed = GroundMath.horizontalLength(velocity.x, velocity.z)
+            val rise = climb.velocity(speed, seconds, state.config.maxSnapSpeed) * seconds
+            minOf(rise, climb.remaining.coerceAtLeast(0f))
+        } else {
+            val lowest = if (state.ground.found) -state.ground.distance.coerceAtLeast(0f) else 0f
+            (velocity.y * seconds).coerceAtLeast(lowest)
+        }
     }
 
     /** The feet stand on the ground in the first frame already instead of moving there in the next ones. */

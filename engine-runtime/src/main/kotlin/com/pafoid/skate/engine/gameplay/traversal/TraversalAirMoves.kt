@@ -66,11 +66,12 @@ internal fun TraversalStep.onBars(
     return when {
         input.dropPressed || input.jumpPressed -> finish(c, body, hold.feet(t.handReach), Vector3f())
         bar == null -> {
-            body.place(hold.feet(t.handReach), Vector3f())
+            rest(c, body, hold.feet(t.handReach))
             TraversalEvent.MOVING
         }
         else -> {
-            hold.hands.set(bar)
+            hold.hands.set(bar.point)
+            hold.obstacle = bar.gameObject
             hold.along.set(stick)
             body.face(hold.yaw)
             moveTo(c, body, hold.feet(t.handReach), dt)
