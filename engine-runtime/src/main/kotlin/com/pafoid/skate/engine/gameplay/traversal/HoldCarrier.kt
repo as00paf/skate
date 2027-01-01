@@ -111,6 +111,11 @@ internal fun TraversalComponent.follow(body: TraversalBody, dt: Float) {
     hold?.carry(carrier)
     climbHold?.carry(carrier)
     barHold?.carry(carrier)
+    approach?.carry(carrier)
+    grips.forEach { grip ->
+        carrier.carry(grip.position)
+        grip.bend?.let(carrier::carry)
+    }
     placedFeet = carrier.carry(Vector3f(feet))
     (plan?.facing ?: hold?.yaw ?: climbHold?.yaw ?: barHold?.yaw ?: move?.yaw)?.let(body::face)
 }
@@ -121,7 +126,7 @@ private fun HoldCarrier.carry(points: List<WarpPoint>, hips: List<WarpPoint>?) {
 }
 
 private fun VaultPlan.carry(carrier: HoldCarrier) {
-    carrier.carry(path, hips)
+    carrier.carry(path, null)
     carrier.carry(leftHand)
     carrier.carry(rightHand)
     carrier.turn(exitVelocity)
@@ -137,7 +142,6 @@ private fun LedgeHold.carry(carrier: HoldCarrier) {
 private fun ClimbHold.carry(carrier: HoldCarrier) {
     carrier.carry(feet)
     carrier.turnLevel(normal)
-    pole?.carry(carrier)
     grips.values.forEach { it.carry(carrier) }
 }
 

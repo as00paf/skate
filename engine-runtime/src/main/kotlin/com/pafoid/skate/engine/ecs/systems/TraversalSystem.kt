@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.ecs.systems
 
+import com.pafoid.skate.engine.animation.MotionWarp
 import com.pafoid.skate.engine.animation.RootAxes
 import com.pafoid.skate.engine.animation.RootBone
 import com.pafoid.skate.engine.animation.ik.IkPass
@@ -24,10 +25,10 @@ import com.pafoid.skate.engine.ecs.components.characterAnimationOf
 import com.pafoid.skate.engine.gameplay.CharacterBodies
 import com.pafoid.skate.engine.gameplay.CharacterMotion
 import com.pafoid.skate.engine.gameplay.DebugLines
+import com.pafoid.skate.engine.gameplay.LocomotionState
 import com.pafoid.skate.engine.gameplay.MotionMath
 import com.pafoid.skate.engine.gameplay.combat.isCorpse
 import com.pafoid.skate.engine.gameplay.traversal.AnimationClipSource
-import com.pafoid.skate.engine.gameplay.traversal.ClimbHold
 import com.pafoid.skate.engine.gameplay.traversal.ClimbPlanner
 import com.pafoid.skate.engine.gameplay.traversal.LedgePlanner
 import com.pafoid.skate.engine.gameplay.traversal.PoleGrip
@@ -49,8 +50,10 @@ import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
 import org.joml.Matrix4f
 import org.joml.Quaternionf
+import org.joml.Vector2f
 import org.joml.Vector3f
 import java.util.WeakHashMap
+import kotlin.math.abs
 import kotlin.reflect.KClass
 
 /**
@@ -79,8 +82,9 @@ class TraversalSystem(
 
     override fun update(dt: Float) {
         travellers.forEach { go ->
-            if (go.getComponent<PlayerController>()?.enabled != true) return@forEach
-            val c = go.getComponent<TraversalComponent>()?.takeIf { it.enabled } ?: return@forEach
+            val c = go.getComponent<TraversalComponent>() ?: return@forEach
+            if (!c.active || !c.enabled) go.getComponent<CharacterBody3D>()?.held = false
+            if (!c.enabled || go.getComponent<PlayerController>()?.enabled != true) return@forEach
             val input = go.getComponent<InputStateComponent>() ?: return@forEach
             val ground = go.getComponent<GroundStateComponent>() ?: return@forEach
             val rigid = CharacterBodies.of(go) ?: return@forEach
@@ -103,6 +107,8 @@ class TraversalSystem(
             }
             if (c.clipSource == null) c.clipSource = animatorClips(go)
             sense(c, go, moved.feet, traversal, Probe(queries, mask, rigid))
+            val held = c.state
+            val lean = abs(c.barHold?.angle ?: 0f)
             val swim = go.getComponent<SwimComponent>()?.takeIf { it.active }
             val event = when {
                 swim == null || c.active -> step.update(c, moved, traversal, dt)
@@ -111,27 +117,67 @@ class TraversalSystem(
                 else -> TraversalEvent.NONE
             }
             drawReading(c, moved.feet, debugLines)
+            if (c.active) show(go, c, dt)
             val ik = go.getComponent<IkSetup>()
             val footOffset = if (rigid is RigidBody3D) ground.footOffset else 0f
-            if (c.active) {
-                val clip = step.shownClip(c)
-                characterAnimationOf(go).request(CharacterMotion(
-                    c.poseName, animation = c.animationOf(c.poseName),
-                    animationTime = clip?.let { TraversalPose.clipTime(c, it) } ?: Float.NaN,
-                    bodyMoves = if (clip == null) RootAxes.NONE else TraversalPose.bodyMoves(c, clip, footOffset),
-                ))
-            }
             val limbs = limbsOf(go, c, footOffset)
             if (c.active && ik != null) handGoals(c, ik, mask, rigid, limbs, dt)
             if (ik != null) poleGoals(go, c, footOffset, ik)
-            if (event == TraversalEvent.FINISHED) TraversalGoals.ALL.forEach { ik?.clearGoal(it) }
-            when {
-                ik == null -> Unit
-                c.headLook.enabled ->
-                    ik.setGoal(TraversalGoals.LOOK, TraversalLook.target(moved.feet, traversal.forward, c))
-                else -> ik.clearGoal(TraversalGoals.LOOK)
+            if (event == TraversalEvent.FINISHED) {
+                TraversalGoals.ALL.forEach { ik?.clearGoal(it) }
+                if (lean > 0f) characterAnimationOf(go).nextBlend = UPRIGHT_SECONDS + lean * LEAN_SECONDS
+                go.getComponent<LocomotionComponent>()?.let {
+                    if (held in LETS_GO) it.pressesUsed(character.crouch)
+                    val falls = held in LETS_GO && !traversal.grounded
+                    val onTop = held in ONTO_IT && !falls
+                    goesOn(it, c.exit?.takeIf { onTop } ?: moved.velocity, falls)
+                    c.presses.handTo(it)
+                }
             }
+            if (ik != null) lookGoal(c, ik, moved.feet, traversal.forward)
         }
+    }
+
+    private fun lookGoal(c: TraversalComponent, ik: IkSetup, feet: Vector3f, forward: Vector3f) {
+        if (c.headLook.enabled) {
+            ik.setGoal(TraversalGoals.LOOK, TraversalLook.target(feet, forward, c))
+        } else {
+            ik.clearGoal(TraversalGoals.LOOK)
+        }
+    }
+
+    private fun show(go: GameObject, c: TraversalComponent, dt: Float) {
+        val clip = step.shownClip(c)
+        val behind = dt + DEFAULT_FIXED_TIME_STEP
+        characterAnimationOf(go).request(CharacterMotion(
+            c.poseName, animation = c.animationOf(c.poseName),
+            animationTime = clip?.let { TraversalPose.clipTime(c, it) } ?: Float.NaN,
+            bodyMoves = clip?.let { TraversalPose.bodyMoves(c, it, behind) } ?: RootAxes.NONE,
+        ))
+    }
+
+    /** The press that let go is used up: it must not jump or slide again on the ground. */
+    private fun LocomotionComponent.pressesUsed(crouch: Boolean) {
+        jumpUsed = true
+        crouchHeld = crouch
+    }
+
+    /**
+     * On foot again, from the speed the move [left] him: a climb left on the run speeds up from there. In the air at
+     * least half the run he came with. [falls]: the falling pose shows at once, or he would stand in the air for a
+     * moment; else he is on the ground, and the jump that took him to the move is over.
+     */
+    private fun goesOn(locomotion: LocomotionComponent, left: Vector3f, falls: Boolean) {
+        val speed = Vector2f(left.x, left.z).length()
+        locomotion.speed = if (falls) minOf(locomotion.speed, maxOf(speed, locomotion.speed / 2f)) else speed
+        val inAir = locomotion.state == LocomotionState.AIR || locomotion.state == LocomotionState.TAKEOFF
+        if (!falls) {
+            locomotion.airborneTime = 0f
+            locomotion.fallSpeed = 0f
+        }
+        if (falls == inAir) return
+        locomotion.state = if (falls) LocomotionState.AIR else LocomotionState.IDLE
+        locomotion.stateTime = 0f
     }
 
     /** What is over the head and how wide the ground underfoot is, for the on-foot posture and balance. */
@@ -155,17 +201,22 @@ class TraversalSystem(
         val hold = c.hold
         if (hold != null) {
             if (c.state == TraversalState.WALL_RUN || c.state == TraversalState.DROP) {
-                ik.setGoal(TraversalGoals.LEFT_HAND, hold.leftHand(c.ledgeTuning), weight = 1f)
-                ik.setGoal(TraversalGoals.RIGHT_HAND, hold.rightHand(c.ledgeTuning), weight = 1f)
+                val drops = c.state == TraversalState.DROP
+                val weight = if (drops) 1f else MotionWarp.progress(RUN_FADED, HANDS_ON_EDGE, c.time)
+                ik.setGoal(TraversalGoals.LEFT_HAND, hold.leftHand(c.ledgeTuning), weight = weight)
+                ik.setGoal(TraversalGoals.RIGHT_HAND, hold.rightHand(c.ledgeTuning), weight = weight)
             } else {
+                val reach = MotionWarp.ease(c.time / HANDS_ON_EDGE)
                 LedgePlanner.goals(hold, c.state, c.time, c.ledgeTuning, queries, mask, rigid)
+                    .map { goal -> c.grips.firstOrNull { it.name == goal.name }?.toward(goal, reach) ?: goal }
                     .forEach { ik.setGoal(it.name, it.position, weight = it.weight) }
             }
         }
         c.barHold?.let { bar ->
             val right = LedgePlanner.rightOf(bar.along).mul(c.climbTuning.handSpread)
-            ik.setGoal(TraversalGoals.LEFT_HAND, Vector3f(bar.hands).sub(right), weight = 1f)
-            ik.setGoal(TraversalGoals.RIGHT_HAND, Vector3f(bar.hands).add(right), weight = 1f)
+            val weight = MotionWarp.ease(c.time / HANDS_UP_SECONDS)
+            ik.setGoal(TraversalGoals.LEFT_HAND, Vector3f(bar.hands).sub(right), weight = weight)
+            ik.setGoal(TraversalGoals.RIGHT_HAND, Vector3f(bar.hands).add(right), weight = weight)
         }
         c.climbHold?.takeIf { it.pole == null }?.let { climbing ->
             val goals = if (limbs.isEmpty()) {
@@ -174,6 +225,7 @@ class TraversalSystem(
                 ClimbPlanner.grips(climbing, limbs, dt, ClimbPlanner.gripProbe(climbing, queries, mask, rigid))
             }
             goals.forEach { ik.setGoal(it.name, it.position, weight = it.weight) }
+            c.grips = goals
         }
     }
 
@@ -182,11 +234,12 @@ class TraversalSystem(
         val pole = hold?.pole
         val skeleton = go.getComponent<SkeletonComponent>()?.pose?.skeleton
         if (hold == null || pole == null || skeleton == null) return
-        val world = Matrix4f().translation(hold.placed.add(0f, footOffset, 0f)).rotateY(hold.yaw)
+        val feet = Vector3f(c.placedFeet ?: hold.feet).add(0f, footOffset, 0f)
+        val world = Matrix4f().translation(feet).rotateY(hold.yaw)
             .scale(go.getComponent<Transform>()?.worldMatrix?.getScale(Vector3f()) ?: Vector3f(1f))
         PoleGrip.goals(pole, skeleton, world, c.climbTuning.wallGap, step.poleCycle(c))
             .forEach {
-                val goal = ik.setGoal(it.name, it.position, it.rotation, it.weight)
+                val goal = ik.setGoal(it.name, it.position, it.rotation, it.weight * pole.hold)
                 goal.pole = it.bend
                 goal.handShape = it.handShape
             }
@@ -194,8 +247,8 @@ class TraversalSystem(
 
     /**
      * Where the clip put the hands and feet last frame, before IK, in the world. Empty when no climb clip poses them:
-     * then they go to fixed places on the wall. Seen from the climb's own [ClimbHold.feet], not from the drawn body,
-     * which the physics steps shake by some centimetres.
+     * then they go to fixed places on the wall. Seen from where the move put the feet, not from the drawn body, which
+     * is a step behind.
      */
     private fun limbsOf(go: GameObject, c: TraversalComponent, footOffset: Float): Map<String, Vector3f> {
         val hold = c.climbHold?.takeIf { it.pole == null }
@@ -203,7 +256,8 @@ class TraversalSystem(
         val pose = go.getComponent<SkeletonComponent>()?.pose?.takeIf { posed }
         val drawn = go.getComponent<Transform>()?.worldMatrix
         if (hold == null || pose == null || drawn == null) return emptyMap()
-        val world = Matrix4f(drawn).setTranslation(hold.feet.x, hold.feet.y + footOffset, hold.feet.z)
+        val feet = c.placedFeet ?: hold.feet
+        val world = Matrix4f(drawn).setTranslation(feet.x, feet.y + footOffset, feet.z)
         val locals = go.getComponent<Animator>()?.ik?.basePose ?: pose.localTransforms
         val parents = IkPass.parentsOf(pose.skeleton)
         val bones = limbBones.getOrPut(pose.skeleton) { TraversalGoals.limbBones(pose.skeleton) }
@@ -226,12 +280,12 @@ class TraversalSystem(
     )
 
     /**
-     * Its position is the feet. A character has no kinematic mode, so while a move plays it is placed on the path every
-     * frame with the path's velocity (the simulation's gravity in between is undone by the next placement).
+     * Its position is the feet. While a move plays the body is held where the move puts it every frame.
      */
     private class CharacterBodyTraversal(private val body: CharacterBody3D) : TraversalBody {
         override val feet: Vector3f get() = body.getWorldPosition()
-        override var kinematic: Boolean = false
+        override var kinematic: Boolean by body::held
+        override val velocity: Vector3f get() = body.linearVelocity
 
         override fun place(feet: Vector3f, velocity: Vector3f) = CharacterBodies.place(body, feet, null, velocity)
 
@@ -248,10 +302,10 @@ class TraversalSystem(
                 body.rawBody?.let { if (it.isKinematic != value) it.isKinematic = value }
             }
 
-        override fun place(feet: Vector3f, velocity: Vector3f) {
-            body.rawBody?.setLocation(Vector3f(feet).add(0f, footOffset, 0f))
-            body.linearVelocity = Vector3f(velocity)
-        }
+        override val velocity: Vector3f get() = CharacterBodies.velocity(body)
+
+        override fun place(feet: Vector3f, velocity: Vector3f) =
+            CharacterBodies.place(body, Vector3f(feet).add(0f, footOffset, 0f), null, velocity)
 
         override fun face(yaw: Float) {
             body.setRotation(Quaternionf().rotateY(yaw))
@@ -262,6 +316,26 @@ class TraversalSystem(
     companion object {
         /** Metres above the feet: higher ceilings do not matter to the posture. */
         const val OVERHEAD_REACH = 2.5f
+
+        /** Moves that end in the air. */
+        private val LETS_GO = setOf(
+            TraversalState.DROP, TraversalState.POLE, TraversalState.BARS, TraversalState.SWING,
+            TraversalState.WALL_CLIMB, TraversalState.LADDER, TraversalState.WALL_RUN_SIDE,
+        )
+
+        /** He stands on what he climbed, which may move: his speed on it is what counts. */
+        private val ONTO_IT = setOf(TraversalState.CLIMB_UP, TraversalState.STEP_UP, TraversalState.WALL_RUN)
+
+        /** From the catch of a bar until the hands are on it. */
+        private const val HANDS_UP_SECONDS = 0.15f
+
+        /** Into a wall run: the run still shows, and then the hands take the edge. */
+        private const val RUN_FADED = 0.15f
+        private const val HANDS_ON_EDGE = 0.35f
+
+        /** To stand up in the air after a swing: longer the farther he hangs over, per radian. */
+        private const val UPRIGHT_SECONDS = 0.2f
+        private const val LEAN_SECONDS = 0.15f
 
         /** With [TraversalComponent.debugDraw] on and no move playing, draws the sensor's last reading from [feet]. */
         fun drawReading(c: TraversalComponent, feet: Vector3f, lines: DebugLines?) {

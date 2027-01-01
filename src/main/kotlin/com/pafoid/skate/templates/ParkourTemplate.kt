@@ -77,8 +77,7 @@ object ParkourTemplate : ProjectTemplate {
 
     const val RUNNER_TURN_RATE = 16f
     const val RUNNER_AUTO_VAULT_SPEED = 4f
-
-    const val VAULT_MAX_RATE = 1.57f
+    private const val PRESS_MEMORY = 0.3f
 
     const val VAULT_LANDING = 1.2f
     const val CLIMB_UP_SECONDS = 1.2f
@@ -506,6 +505,8 @@ object ParkourTemplate : ProjectTemplate {
                     LandingMath.HARD_LAND to "hard landing", PushOff.RUN_LEFT_KNEE to "push_off_left",
                     PushOff.RUN_RIGHT_KNEE to "push_off_right")
                 rotationSpeed = RUNNER_TURN_RATE
+                jumpBufferTime = PRESS_MEMORY
+                postureTuning.slideBufferTime = PRESS_MEMORY
             })
             addComponent(CharacterAnimationComponent())
             addComponent(FootIkComponent())
@@ -513,7 +514,6 @@ object ParkourTemplate : ProjectTemplate {
                 animations = animations + mapOf(TraversalState.SHIMMY.name to "shimmy_right",
                     TraversalState.SWING.name to "monkey_bars")
                 autoVaultSpeed = RUNNER_AUTO_VAULT_SPEED
-                vaultTuning.maxRate = VAULT_MAX_RATE
                 bands.vaultLandingDistance = VAULT_LANDING
                 ledgeTuning.climbDurationSec = CLIMB_UP_SECONDS
                 ledgeTuning.shimmySpeed = SHIMMY_SPEED

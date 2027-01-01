@@ -116,6 +116,7 @@ What to do on each exit code:
 | 2 | refused: a flag, a raw task or a bad `--tests` pattern; or "merge master into your branch" (your branch carries an older client) | fix the command; never fall back to `gradlew` |
 | 69 | builder not running | do not run Gradle yourself; end with `BLOCKED landing: builder down` (the lead restarts it) |
 | 70 | build host failure after the builder's own retry (foreign `--stop`, compiler OOM, broken compiler daemon, locked test results, daemon unreachable) | **not your code**; do not retry in a loop, do not change heap settings or `gradle.properties`; end with `BLOCKED landing: build host failure (<job id>)` |
+| 71 | `check`: every failed test met Windows' block of `joltjni.dll` and nothing else failed | **not green, not your code**; name the Jolt classes as untested in the `DONE` line and go on; `land.sh` leaves them to CI |
 | 75 | still running | `build.sh wait <id>` |
 
 The builder already retries host failures once: a foreign `stop command received`, `OutOfMemoryError` /

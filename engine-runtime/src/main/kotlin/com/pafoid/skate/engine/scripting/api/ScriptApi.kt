@@ -401,9 +401,15 @@ interface ScriptAudioSource {
     var volume: Float
     var loops: Boolean
     val isPlaying: Boolean
+
+    /** Seconds into the clip; set it before or after [play] to start or go on there. */
+    var position: Float
     fun play()
     fun stop()
     fun pause()
+
+    /** Moves [volume] evenly to [target] (0 to 1) in [seconds]. Setting [volume] ends it. */
+    fun fadeTo(target: Float, seconds: Float)
 }
 
 /**

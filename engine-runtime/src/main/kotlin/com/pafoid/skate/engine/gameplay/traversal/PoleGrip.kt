@@ -20,7 +20,7 @@ import kotlin.math.sin
 class PoleSection(val depth: Float, val halfWidth: Float)
 
 /** How a character holds a pole while he climbs, holds still or slides. */
-class PoleMotion(val section: PoleSection, private val from: Vector3f) {
+class PoleMotion(val section: PoleSection) {
     /** Metres climbed, without the slides: the hands and feet step by it. */
     var climbed = 0f
         private set
@@ -43,19 +43,12 @@ class PoleMotion(val section: PoleSection, private val from: Vector3f) {
         slide = (slide + if (sliding) dt / CHANGE_SECONDS else -dt / CHANGE_SECONDS).coerceIn(0f, 1f)
     }
 
-    internal fun carry(carrier: HoldCarrier) {
-        carrier.carry(from)
-    }
-
-    /** From where he caught the pole to his place [feet] on it, within [JOIN_SECONDS]. */
-    fun placed(feet: Vector3f): Vector3f {
-        val left = 1f - MotionWarp.ease(seconds / JOIN_SECONDS)
-        return Vector3f(feet).add((from.x - feet.x) * left, 0f, (from.z - feet.z) * left)
-    }
+    /** 0..1: he reaches for the pole within [REACH_SECONDS]. */
+    val hold: Float get() = MotionWarp.ease(seconds / REACH_SECONDS)
 
     private companion object {
         const val CHANGE_SECONDS = 0.2f
-        const val JOIN_SECONDS = 0.2f
+        const val REACH_SECONDS = 0.2f
         const val LEAN = 0.07f
         const val SWAY = 0.05f
         const val SWAY_PACE = 5f

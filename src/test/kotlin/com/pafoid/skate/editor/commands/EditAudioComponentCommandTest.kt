@@ -15,6 +15,7 @@ import com.pafoid.skate.engine.audio.AttenuationModel
 import com.pafoid.skate.engine.audio.AudioEngine
 import com.pafoid.skate.engine.audio.BusId
 import com.pafoid.skate.engine.audio.FakeAudioBackend
+import com.pafoid.skate.engine.audio.PausePlayback
 import com.pafoid.skate.engine.audio.StreamMode
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.components.AudioComponent
@@ -39,7 +40,7 @@ class EditAudioComponentCommandTest {
         val component = AudioComponent("a.wav")
         val edited = AudioComponentSettings(
             "music.mp3", listOf("b.wav", "c.wav"), BusId.MUSIC, 0.5f, true, false, StreamMode.ALWAYS, 200, false,
-            AttenuationModel.LINEAR, 2f, 30f, 0.5f, 0f,
+            AttenuationModel.LINEAR, 2f, 30f, 0.5f, 0f, PausePlayback.HOLD, 0.2f, true,
         )
         val command = EditAudioComponentCommand(component, edited)
         command.execute()

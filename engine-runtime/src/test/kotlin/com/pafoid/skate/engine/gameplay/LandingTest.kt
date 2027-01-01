@@ -93,6 +93,21 @@ class LandingTest {
             groundWidth = 0.8f), dt)
         assertEquals("RUN", m.state, "wider than the max: off the beam")
     }
+
+    @Test
+    fun Balance_GoesOnThroughAHop_AndEndsInAFall() {
+        fun walk(grounded: Boolean, width: Float) = step.update(
+            c,
+            CharacterInput(move = Vector2f(0f, 1f), digitalMove = true, grounded = grounded, groundWidth = width),
+            dt,
+        )
+        repeat(30) { walk(grounded = true, width = 0.3f) }
+        repeat(3) { assertEquals("BALANCE", walk(grounded = false, width = Float.NaN).state, "hop, frame $it") }
+        repeat(30) { walk(grounded = false, width = Float.NaN) }
+        assertEquals("AIR", walk(grounded = false, width = Float.NaN).state)
+        walk(grounded = true, width = Float.NaN)
+        assertTrue(!c.balancing, "on wide ground again")
+    }
 }
 
 private val CharacterMotion.velocity get() = requireNotNull(horizontalVelocity) { "no horizontal velocity" }
