@@ -81,8 +81,17 @@ class AnimationStateMachine(
             layers.forEach { it.mirror = value }
         }
 
-    /** The next state during a fade, else the current one, plays with left and right swapped. */
-    val mirrored: Boolean get() = isMirrored(states.getValue(nextState ?: currentState))
+    /** The next state during a fade, else the current one. */
+    val leadState: String get() = nextState ?: currentState
+
+    /** Normalized, in [leadState]. */
+    val leadTime: Float get() = if (nextState != null) nextTime else normalizedTime
+
+    /** Playback rate of [leadState]. */
+    val leadRate: Float get() = states.getValue(leadState).speed * (playbackRates[leadState] ?: 1f)
+
+    /** [leadState] plays with left and right swapped. */
+    val mirrored: Boolean get() = isMirrored(states.getValue(leadState))
 
     private fun isMirrored(state: StateDef): Boolean =
         mirror != null && state.mirrorBy.isNotEmpty() && parameters.getBool(state.mirrorBy)

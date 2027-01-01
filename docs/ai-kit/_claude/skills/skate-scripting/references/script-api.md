@@ -124,10 +124,12 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 
 | Member | Signature | Description |
 |--------|-----------|-------------|
+| `fadeTo` | `fun fadeTo(target: Float, seconds: Float): Unit` | Moves volume evenly to target (0 to 1) in seconds; setting volume ends it. |
 | `isPlaying` | `val isPlaying: Boolean` | True while the clip plays (false when stopped or paused). |
 | `loops` | `var loops: Boolean` | True to restart the clip when it ends. |
 | `pause` | `fun pause(): Unit` | Pauses playback; play() resumes it. |
 | `play` | `fun play(): Unit` | Plays the clip from the start, or resumes it when paused. |
+| `position` | `var position: Float` | Seconds into the clip; set it to jump, or before play() to start there. |
 | `stop` | `fun stop(): Unit` | Stops playback and rewinds to the start. |
 | `volume` | `var volume: Float` | Playback volume, clamped to [0, 1]. |
 

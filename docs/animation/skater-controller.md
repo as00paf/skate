@@ -19,10 +19,12 @@ policy), `GroundStateComponent` (`GroundProbeSystem`), `LocomotionComponent` (on
 | Gameplay state | Request / controller state | Motion |
 |---|---|---|
 | on foot IDLE / WALK / RUN / TAKEOFF / AIR | `idle` / `walking` / `running` / `jump` / `falling idle` | bundled clips |
-| riding IDLE | `ride_idle` | clip `skate riding` (ANI-10) |
-| PUSH | `push` | procedural slot `push` |
-| RIDE | `ride` | clip `skate riding` (ANI-10) |
-| AIR | `ollie`, then `land` on touchdown | procedural slots `ollie`, `land` |
+| riding IDLE | `ride_idle` | blend `skating` by `carve`: `skate_carve_heel`, `skate_ride`, `skate_carve_toe` |
+| PUSH | `push`, from standing `push_start` | clips `push`, `skate_push_start` |
+| PUSH_MONGO: the front foot pushes | `push_mongo`, from standing `push_mongo_start` | clips `skate_push_mongo`, `skate_push_mongo_start` |
+| RIDE | `ride` | the blend `skating` |
+| BRAKE: the brake is held while rolling | `brake`, through `brake_in` and `brake_out` | clips `skate_brake_in`, `skate_brake`, `skate_brake_out` |
+| AIR | `ollie`, then `land` on touchdown | clip `ollie`, procedural slot `land` |
 | GRIND | `grind` | procedural slot `grind` |
 | MANUAL | `manual` | procedural slot `manual` |
 | BAIL | `bail` | clip `falling idle` |
@@ -40,7 +42,8 @@ request when the state changes, or on every mount and dismount. Every frame it a
   not listed keep the JSON durations.
 - **Parameters:** `SkateCharacter.writeAnimationParameters` writes float parameters for blend trees and conditions:
   `speed`, `verticalSpeed`, `airTime`, `landImpact` (fall speed of the last landing, m/s), `manualBalance` (-1..1
-  toward a bail) and `turn` (steering, -1..1).
+  toward a bail), `turn` (steering, -1..1) and `carve` (how far he leans into the turn: 1 over his toes, -1 over his
+  heels; it follows the speed and the turn rate, softly).
 
 - **Stance:** the bool `goofy` is true for a skater whose **Stance** is GOOFY. The riding states have
   `"mirrorBy": "goofy"`, so one set of clips, drawn regular (left foot in front), serves both.
@@ -57,11 +60,24 @@ a `.skanim` can carry the board as the track `Mount`, and marks in its `events` 
 | `flick` | trick clip | a short hop plays faster from here on |
 | `catch` | trick clip | a landing counts from here; before it he bails |
 | `land` | trick clip, at its end | meets the real landing: the time from `catch` stretches or shrinks to fit |
-| `plant`, `toe_off` | push clip | the foot pushes between them |
+| `step_off`, `plant`, `toe_off`, `step_on` | push clip | the foot leaves the deck, stands on the ground from `plant` to `toe_off`, and is back on the deck: see below |
 
 Each mark is also sent as an animation event. A clip without `catch` and `land` just plays, and the trick keeps its time
 from the skater's **Tricks** settings. The landing clip should start in the pose the trick clip ends in, with a blend of about
 0.02 s: a longer one holds the pose and then rushes it. On a slope the feet of such a clip lean with the board.
+
+### A push at any speed (ANI-99)
+
+A push clip is made for one speed (3.75 m/s, from standing 2.1 m/s). The game plays it faster or slower with the board, within
+limits, and makes up for the rest with the leg: from `plant` to `toe_off` the ball of the foot stays on its spot of the
+ground, and the difference is eased in from `step_off` and out until `step_on`. The foot is found in the clip, so a push of
+your own only needs the four marks and the `Mount` track. Without them the foot moves as the clip has it.
+
+When the push is let go, he finishes it: the controller leaves `push` for `ride` once the foot is back on the deck
+(`exitTime` 0.85). A trick, a crouch or a brake cuts in at once. Holding the push goes on with the next one.
+
+To give a skater other clips, map them in `animations`: `PUSH`, `PUSH_MONGO`, `BRAKE`. Without `PUSH_MONGO` or `BRAKE` he
+pushes with the back foot and rolls to a stop as before.
 
 What decides each state:
 
@@ -82,19 +98,19 @@ What decides each state:
 
 The `poses` entries are keyed `HumanoidPoseDef` lists baked on the character's own rig by `HumanoidPoseBuilder`. The builder measures the body frame and leg length, aims the spine, head and arms, and places the legs with two-bone IK. Distances are in leg lengths and angles in degrees, relative to the travel direction.
 
-**A clip on the Animator whose name equals a slot name replaces that slot.** A clip's name is its file name without the extension. To use a real push:
+**A clip on the Animator whose name equals a slot name replaces that slot.** A clip's name is its file name without the extension. To use a real grind:
 
-1. Save the clip as `push.fbx` (any Mixamo-rigged FBX) under `assets/Animations/` and add it to `EngineDefaults.Animations` (constant and `ALL`) and `Skater.DEFAULT_ANIMATIONS`.
-2. Nothing else to change. The procedural `push` is no longer built. You can delete its `poses` entry.
+1. Save the clip as `grind.fbx` (any Mixamo-rigged FBX) under `assets/Animations/` and add it to `EngineDefaults.Animations` (constant and `ALL`) and `Skater.DEFAULT_ANIMATIONS`.
+2. Nothing else to change. The procedural `grind` is no longer built. You can delete its `poses` entry.
 
-Alternatively, keep the file name and point the state's `motion` at it. That's what ANI-10 does for `skate riding.fbx`: `ride` and `ride_idle` use it, and their procedural poses are gone.
+Alternatively, keep the file name and point the state's `motion` at it.
 
 ### Clip fits
 
 Mixamo skateboard clips are authored standing on a board, about 15 cm up, and the loader removes hips translation, so on our rig the feet would float above the deck. `clipFits` fixes placement per clip name:
 
 ```json
-"clipFits": { "skate riding": { "groundFeet": true } }
+"clipFits": { "my board clip": { "groundFeet": true } }
 ```
 
 `groundFeet` moves the hips so the lowest foot or toe joint of the clip's first frame sits at bind-pose height, which puts the feet on the deck. `offset` adds a manual (x, y, z) shift. Add a `groundFeet` fit for every board clip you drop in.
@@ -105,13 +121,10 @@ These are Mixamo search terms (search "skateboard"). The exact titles vary, so p
 
 | Slot | Look for | Notes |
 |---|---|---|
-| `ride_idle`, `ride` | done: `skate riding.fbx` | a separate idle clip is optional |
-| `push` | Skateboard Push | looping, in place |
 | `ollie` | Skateboard Ollie / Skateboarding Jump | one-shot, ending in the air pose |
 | `land` | Skateboard Landing (or "Hard Landing" trimmed) | one-shot, about 0.4 s |
 | `grind` | Skateboard Grind (50-50) | looping |
 | `manual` | Skateboard Manual | looping balance |
 | `bail` | Skateboard Fall / Falling Back Death | one-shot |
-| turns (later) | Skateboard Turn Left / Right | for a lean blend tree on `ride` |
 
 Download them for the same character (`james`) with skin off, at 30 fps.

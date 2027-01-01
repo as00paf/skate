@@ -188,9 +188,12 @@ globalThis.__skateHandler = function (name) {
             get loops() { return s.getLoops(); },
             set loops(v) { s.setLoops(!!v); },
             get isPlaying() { return s.isPlaying(); },
+            get position() { return s.getPosition(); },
+            set position(v) { s.setPosition(Number(v)); },
             play: () => { s.play(); },
             stop: () => { s.stop(); },
             pause: () => { s.pause(); },
+            fadeTo: (target, seconds) => { s.fadeTo(Number(target), Number(seconds)); },
         };
     }
 

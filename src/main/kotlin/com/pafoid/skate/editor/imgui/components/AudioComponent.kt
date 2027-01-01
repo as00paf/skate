@@ -14,6 +14,7 @@ import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.audio.AttenuationModel
 import com.pafoid.skate.engine.audio.BusId
+import com.pafoid.skate.engine.audio.PausePlayback
 import com.pafoid.skate.engine.audio.StreamMode
 import com.pafoid.skate.engine.audio.readSoundImportSettings
 import com.pafoid.skate.engine.core.Engine
@@ -141,6 +142,11 @@ fun AudioComponent.imgui(engine: Engine) {
     }
     boolField("loops", draft.loops) { draft.copy(loops = it) }
     boolField("playOnAwake", draft.playOnAwake) { draft.copy(playOnAwake = it) }
+    boolField("keepAcrossScenes", draft.keepAcrossScenes) { draft.copy(keepAcrossScenes = it) }
+    enumField("whenPaused", PausePlayback.entries, draft.whenPaused) { draft.copy(whenPaused = it) }
+    if (draft.bus != BusId.UI && draft.whenPaused != PausePlayback.HOLD) {
+        floatField("pausedVolume", draft.pausedVolume, 0.01f, 0f, 1f) { draft.copy(pausedVolume = it) }
+    }
     enumField("streamMode", StreamMode.entries, draft.streamMode) { draft.copy(streamMode = it) }
     val priority = intArrayOf(draft.priority)
     MImGui.row(s("priority"), "priority") {

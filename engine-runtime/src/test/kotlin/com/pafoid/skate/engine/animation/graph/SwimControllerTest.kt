@@ -35,7 +35,7 @@ class SwimControllerTest {
     private fun swimClip(name: String) = load("engine:Animations/Swim/Mixamo/$name.skanim")
 
     private fun machine(controller: String): Pair<Animator, AnimationStateMachine> {
-        val onFoot = listOf("idle_0", "walking", "running", "jump", "falling idle", "skate riding")
+        val onFoot = listOf("idle_0", "walking", "running", "jump", "falling idle")
         val animator = Animator(animations = onFoot.map { Animation(it, emptyList(), 1f, "$it.fbx") }.toMutableList()).apply { controllerPath = controller }
         assertTrue(animator.resolveController(LoggerService(), james, loadClip = ::load), controller)
         return animator to animator.stateMachine.orFail()
@@ -161,7 +161,7 @@ class SwimControllerTest {
     /** A skater spawned before its scene opens: swim states play the rest pose. */
     @Test
     fun NoClipLoader_TheControllerRuns_SwimStatesPlayTheRestPose() {
-        val animator = Animator(animations = listOf("idle_0", "walking", "running", "jump", "falling idle", "skate riding")
+        val animator = Animator(animations = listOf("idle_0", "walking", "running", "jump", "falling idle")
             .map { Animation(it, emptyList(), 1f, "$it.fbx") }.toMutableList()).apply { controllerPath = HUMANOID_CONTROLLER }
         assertTrue(animator.resolveController(LoggerService(), james, loadClip = null))
         val machine = animator.stateMachine.orFail()

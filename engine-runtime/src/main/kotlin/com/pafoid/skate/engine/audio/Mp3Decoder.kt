@@ -97,6 +97,7 @@ object PcmDecoders {
 class MonoDownmix(private val inner: PcmStreamDecoder) : PcmStreamDecoder {
     override val channels = 1
     override val sampleRate get() = inner.sampleRate
+    override fun seek(frame: Long) = inner.seek(frame)
     private var buffer = ShortArray(0)
 
     override fun read(out: ShortArray): Int {

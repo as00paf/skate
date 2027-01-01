@@ -22,6 +22,7 @@ import land  # noqa: E402
 FAKE_BUILD = textwrap.dedent(r'''
     #!/usr/bin/env bash
     [[ "$1" == docs ]] || echo "$(git rev-parse HEAD) $*" >> "$FAKE/calls"
+    if [[ -f "$FAKE/jolt" ]]; then echo "Jolt untested: $(<"$FAKE/jolt")"; rm "$FAKE/jolt"; exit 71; fi
     if [[ -f "$FAKE/exit" ]]; then code=$(<"$FAKE/exit"); rm "$FAKE/exit"; exit "$code"; fi
     case "$1" in
       land)
@@ -113,6 +114,8 @@ class Scratch(unittest.TestCase):
 
 
 class LandTest(Scratch):
+    blocked_next = ""
+
     def test_a_clean_landing_is_one_merge_and_leaves_every_other_checkout_alone(self):
         done = self.commit(self.render, "REN-1: a better Foo", {"src/main/kotlin/a/Foo.kt": "package a\n\nclass Foo // 1\n",
                                                                   "docs/testing/REN-1.md": "look\n"})
@@ -162,6 +165,20 @@ class LandTest(Scratch):
         self.assertEqual(0, self.land(self.audio, other).returncode)
         self.assertNotIn("BROKEN", self.on_landing("src/main/kotlin/a/Foo.kt"))
 
+    def test_a_landing_whose_jolt_tests_windows_blocked_lands_and_names_them(self):
+        sha = self.commit(self.render, "REN-1: x", {"src/main/kotlin/a/Foo.kt": "class Foo // 1\n"})
+        (self.fake / "jolt").write_text("a.FooTest, a.BarTest")
+        r = self.land(self.render, sha)
+        self.assertEqual(0, r.returncode, r.stdout)
+        self.assertIn("Left to CI: a.FooTest, a.BarTest", r.stdout)
+        message = self.git(self.main, "log", "-1", "--format=%B", "landing")
+        self.assertIn("Landed-Task: REN-1\nJolt-Untested: a.FooTest\nJolt-Untested: a.BarTest\n", message)
+        other = self.commit(self.audio, "AUD-1: y", {"src/main/kotlin/a/Bar.kt": "class Bar // 2\n"})
+        self.assertEqual(0, self.land(self.audio, other).returncode)
+        self.assertEqual([(["REN-1"], ["a.BarTest", "a.FooTest"]), (["AUD-1"], [])],
+                         [(w["tasks"], w["untested"]) for w in self.status()["landed"]])
+        self.assertIn("Jolt tests left to CI: BarTest, FooTest", self.land(self.main, "status").stdout)
+
     def test_two_agents_at_once_never_build_at_once(self):
         shas = [(self.render, self.commit(self.render, "REN-1: x", {"src/main/kotlin/a/Foo.kt": "class Foo // 1\n"})),
                 (self.audio, self.commit(self.audio, "AUD-1: y", {"src/main/kotlin/a/Bar.kt": "class Bar // 1\n"}))]
@@ -191,12 +208,22 @@ class LandTest(Scratch):
             procs.append(subprocess.Popen(self.command(at, sha), cwd=at, env=self.env, stdout=subprocess.PIPE, text=True))
             self.until(lambda: len(self.status()["running"]) == n)
         (self.fake / "calls").unlink()
+        if self.blocked_next:  # the first landing's build runs already
+            (self.fake / "jolt").write_text(self.blocked_next)
         (self.fake / "hold").unlink()
         self.assertEqual(0, procs[0].wait(timeout=60))
         outs = [p.communicate(timeout=60)[0] for p in procs[1:]]
         self.until(lambda: not self.status()["running"])
         self.assertFalse((self.fake / "overlap").exists())
         return [(p.returncode, out) for p, out in zip(procs[1:], outs)]
+
+    def test_blocked_jolt_tests_count_for_every_landing_of_a_shared_check(self):
+        first = self.commit(self.render, "REN-1: x", {"src/main/kotlin/a/Foo.kt": "class Foo // 1\n"})
+        second = self.commit(self.audio, "AUD-1: y", {"src/main/kotlin/a/Bar.kt": "class Bar // 1\n"})
+        self.blocked_next = "a.FooTest"
+        self.assertEqual([0, 0], [code for code, _ in self.share((self.render, first), (self.audio, second))])
+        self.assertEqual({"REN-1": ["a.FooTest"], "AUD-1": ["a.FooTest"]},
+                         {w["tasks"][0]: w["untested"] for w in self.status()["landed"] if w["tasks"]})
 
     def test_waiting_landings_share_one_check(self):
         foo = self.commit(self.render, "REN-1: x", {"src/main/kotlin/a/Foo.kt": "class Foo // 1\n"})

@@ -98,7 +98,7 @@ class SkateInputContextTest {
         assertEquals(ContextBlocking.CONSUME_BOUND, skate.blocking)
         assertEquals(listOf(InputContext.UI, SkateActions.CONTEXT, InputContext.GAMEPLAY), rig.reader.contexts.entries().map { it.context })
 
-        assertEquals("PUSH", rig.frame(buttons = setOf(GamepadConstants.BUTTON_A)))
+        assertEquals("PUSH_MONGO", rig.frame(buttons = setOf(GamepadConstants.BUTTON_A)))
         assertFalse(rig.state.jumpPressed, "A is taken from the jump")
         assertTrue(rig.reader.isContextActive(InputContext.GAMEPLAY))
     }
@@ -137,9 +137,9 @@ class SkateInputContextTest {
         val rig = Rig(schemes = InputSchemeTracker())
         rig.behavior.mounted = true
         val states = LinkedHashSet<String>()
-        repeat(60) { states += rig.frame(buttons = setOf(GamepadConstants.BUTTON_A)) }
+        repeat(60) { states += rig.frame(buttons = setOf(GamepadConstants.BUTTON_X)) }
         rig.raw.mouseDx = 40f
-        assertEquals("PUSH", rig.frame(buttons = setOf(GamepadConstants.BUTTON_A)), "the mouse took over the device")
+        assertEquals("PUSH", rig.frame(buttons = setOf(GamepadConstants.BUTTON_X)), "the mouse took over the device")
         repeat(20) { states += rig.frame(trickY = -0.4f) }
         states += rig.frame()
         repeat(10) { states += rig.frame(trickY = -1f) }
@@ -153,7 +153,8 @@ class SkateInputContextTest {
         rig.behavior.mounted = true
         rig.frame()
         fun mongo(button: Int, stance: PreferredStance): Boolean? {
-            assertEquals("PUSH", rig.frame(buttons = setOf(button)))
+            val shown = if (button == GamepadConstants.BUTTON_X) "PUSH" else "PUSH_MONGO"
+            assertEquals(shown, rig.frame(buttons = setOf(button)))
             val input = characterInput(rig.state, rig.actions, rig.speed)
             return SkateIntent.read(input, config.input, ControlSchemes.DEFAULT, Vector2f()).pushFoot?.isMongo(stance)
         }

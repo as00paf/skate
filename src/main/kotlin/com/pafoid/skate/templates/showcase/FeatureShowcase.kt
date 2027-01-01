@@ -1967,7 +1967,7 @@ object FeatureShowcase {
                 Material(emissiveFactor = Vector3f(0.2f, 0.8f, 0.8f)))
                 .addComponent(AudioComponent(
                     EngineDefaults.Sounds.MUSIC, is3D = true, loops = true, volume = 0.6f, bus = BusId.MUSIC,
-                    maxDistance = 25f, dopplerFactor = 0f, playOnAwake = true,
+                    maxDistance = 25f, dopplerFactor = 0f, playOnAwake = true, keepAcrossScenes = true,
                 )))
             add(node(REVERB_ZONE, at("audio", 0f, 1f, 0f)).addComponent(ReverbZone(preset = ReverbPreset.CAVE, radius = 4f)))
             surfaceZones()
@@ -2144,7 +2144,6 @@ object FeatureShowcase {
                 addComponent(LocomotionComponent().apply { animations = animations + ("IDLE" to "idle_0") })
                 addComponent(CharacterAnimationComponent())
                 addComponent(TraversalComponent().apply {
-                    vaultTuning.maxRate = ParkourTemplate.VAULT_MAX_RATE
                     bands.vaultLandingDistance = WALKER_VAULT_LANDING
                     ledgeTuning.climbDurationSec = ParkourTemplate.CLIMB_UP_SECONDS
                 })

@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
+import com.pafoid.skate.engine.ecs.components.FootIkComponent
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.SkateStateComponent
@@ -107,6 +108,10 @@ class SkateClipStage(stance: PreferredStance, slopeDegrees: Float) : AutoCloseab
         }
         afterwards.forEach { it.update(DT) }
     }
+
+    fun held(): List<Int> =
+        skater.requireComponent<FootIkComponent>().legStates.withIndex()
+            .filter { it.value.stride.held }.map { it.index }
 
     fun bone(name: String): Matrix4f =
         IkSolvers.globalOf(parents, pose.localTransforms, pose.skeleton.getBoneByName(name).orFail().index)

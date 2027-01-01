@@ -150,7 +150,8 @@ internal class JoltCharacter private constructor(
     /**
      * As Jolt's `CharacterVirtualTest`: on the ground and not leaving it, vertical velocity follows the ground. The
      * character keeps its velocity relative to the ground; Jolt gets the sum for the update only. One that [descends]
-     * is [updated][update] after the bodies, or the platform it goes down with would still be in its way.
+     * is [updated][update] after the bodies, or the platform it goes down with would still be in its way. Without
+     * gravity nothing pulls it onto a floor below.
      */
     fun update(dt: Float, gravity: Vector3f, bodiesMoved: Boolean) {
         val carried = carry.active && carry.beforeStep(getPosition(scratch), dt, ahead = !bodiesMoved)
@@ -166,7 +167,7 @@ internal class JoltCharacter private constructor(
         }
         linearVelocity = velocity
         val jumpsOffDescent = carried && leaving && velocity.y <= 0f
-        floor.prepare(getPosition(scratch), velocity, dt, standing, jumpsOffDescent)
+        floor.prepare(getPosition(scratch), velocity, dt, standing, floats = jumpsOffDescent || g == 0f)
         character.setMaxSlopeAngle(floor.maxSlope)
         val parts = floor.parts
         repeat(parts) {

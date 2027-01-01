@@ -31,10 +31,10 @@ internal class JoltFloorHold(
     /** Radians; no edge is a wall to a guided character. */
     val maxSlope: Float get() = if (guided) STEEP else desc.maxSlopeAngle
 
-    /** Before a step of [dt] seconds from [feet] at [velocity]. */
-    fun prepare(feet: Vector3f, velocity: Vector3f, dt: Float, standing: Boolean, jumps: Boolean) {
+    /** Before a step of [dt] seconds from [feet] at [velocity]; one that [floats] is not pulled down. */
+    fun prepare(feet: Vector3f, velocity: Vector3f, dt: Float, standing: Boolean, floats: Boolean) {
         val checksEdge = standing && !wasGuided
-        val sticksNow = !jumps && !guided && !(checksEdge && leavesEdge(feet, velocity, dt))
+        val sticksNow = !floats && !guided && !(checksEdge && leavesEdge(feet, velocity, dt))
         if (sticksNow != sticks) settings.setStickToFloorStepDown(if (sticksNow) stickDown else Vec3(0f, 0f, 0f))
         sticks = sticksNow
         wasGuided = guided
