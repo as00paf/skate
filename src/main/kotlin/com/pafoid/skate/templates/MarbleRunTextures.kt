@@ -20,19 +20,17 @@ internal object MarbleRunTextures {
         ImageIO.write(marble(), "png", marble)
     }
 
-    fun stone(): BufferedImage = image(STONE_SIZE, STONE_SIZE) { x, y ->
+    fun stone(): BufferedImage = square { x, y ->
         val shade = 0.8f + 0.1f * ValueNoise.hash(x / TILE, y / TILE, 9) + 0.22f * (grain(x, y) - 0.5f)
         Vector3f(1f, 0.985f, 0.96f).mul(shade * (0.76f + 0.24f * groove(x, y)))
     }
 
-    fun stoneNormal(): BufferedImage {
-        val heights = FloatArray(STONE_SIZE * STONE_SIZE) {
-            val x = it % STONE_SIZE
-            val y = it / STONE_SIZE
-            0.6f * groove(x, y) + 0.3f * grain(x, y)
-        }
+    fun stoneNormal(): BufferedImage = normals { x, y -> 0.6f * groove(x, y) + 0.3f * grain(x, y) }
+
+    fun normals(relief: (Int, Int) -> Float): BufferedImage {
+        val heights = FloatArray(STONE_SIZE * STONE_SIZE) { relief(it % STONE_SIZE, it / STONE_SIZE) }
         fun height(x: Int, y: Int) = heights[Math.floorMod(y, STONE_SIZE) * STONE_SIZE + Math.floorMod(x, STONE_SIZE)]
-        return image(STONE_SIZE, STONE_SIZE) { x, y ->
+        return square { x, y ->
             val dx = (height(x + 1, y) - height(x - 1, y)) * BUMP
             val dy = (height(x, y + 1) - height(x, y - 1)) * BUMP
             Vector3f(-dx, dy, 1f).normalize().mul(0.5f).add(0.5f, 0.5f, 0.5f)
@@ -51,6 +49,8 @@ internal object MarbleRunTextures {
         ).lerp(Vector3f(1f, 0.925f, 0.77f), vein)
     }
 
+    fun square(color: (Int, Int) -> Vector3f): BufferedImage = image(STONE_SIZE, STONE_SIZE, color)
+
     private fun image(width: Int, height: Int, color: (Int, Int) -> Vector3f): BufferedImage =
         BufferedImage(width, height, BufferedImage.TYPE_INT_RGB).apply {
             for (y in 0 until height) for (x in 0 until width) {
@@ -61,7 +61,7 @@ internal object MarbleRunTextures {
 
     private fun byte(v: Float) = (v * 255f).roundToInt().coerceIn(0, 255)
 
-    private fun grain(x: Int, y: Int) = ValueNoise.fractal(x.toFloat() / STONE_SIZE, y.toFloat() / STONE_SIZE, 8, 3, 5)
+    fun grain(x: Int, y: Int) = ValueNoise.fractal(x.toFloat() / STONE_SIZE, y.toFloat() / STONE_SIZE, 8, 3, 5)
 
     private fun groove(x: Int, y: Int): Float {
         val edge = minOf(minOf(x % TILE, TILE - 1 - x % TILE), minOf(y % TILE, TILE - 1 - y % TILE))
