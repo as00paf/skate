@@ -43,6 +43,23 @@ class ShaderHotReloaderTest {
     }
 
     @Test
+    fun change_IsReportedAfterAWorkerLooked_NotWhileItLooks() {
+        val work = ArrayDeque<() -> Unit>()
+        val onWorker = ShaderHotReloader(0, { now }, { stamps[it] ?: "-" }) { reported += it }
+        stamps["a"] = "1"
+        onWorker.watch(listOf("a"))
+        stamps["a"] = "2"
+        repeat(3) { onWorker.poll(work::addLast) }
+        assertEquals(1, work.size, "one look at a time")
+        work.removeFirst()()
+        repeat(2) { onWorker.poll(work::addLast) }
+        assertTrue(reported.isEmpty(), "seen once")
+        work.removeFirst()()
+        onWorker.poll(work::addLast)
+        assertEquals(listOf(setOf("a")), reported)
+    }
+
+    @Test
     fun retain_DropsUnloadedIds_AndWatchKeepsExistingBaselines() {
         stamps["a"] = "1"
         reloader.watch(listOf("a", "b"))

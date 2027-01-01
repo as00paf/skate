@@ -29,6 +29,7 @@ class EngineDefaultResolver(
     val engineAssetsDir: File get() = File(engineRoot, EngineDefaults.REPO_ASSETS_DIR)
 
     /** Call after a copy was added or a sidecar edited. */
+    @Synchronized
     fun invalidate() {
         index = null
     }
@@ -78,6 +79,7 @@ class EngineDefaultResolver(
         return overrides().entries.firstOrNull { it.value.file.absoluteFile.normalize() == abs }?.key?.let(EngineDefaults::reference)
     }
 
+    @Synchronized
     private fun overrides(): Map<String, Override> {
         val root = projectRoot()?.absoluteFile
         if (root != indexedRoot) {

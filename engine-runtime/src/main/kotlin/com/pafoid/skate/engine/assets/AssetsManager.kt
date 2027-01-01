@@ -30,6 +30,7 @@ import com.pafoid.skate.engine.assets.loading.AssetLoadService
 import com.pafoid.skate.engine.assets.loading.AssetReloader
 import com.pafoid.skate.engine.assets.loading.AssetTicket
 import com.pafoid.skate.engine.assets.loading.AssetsAhead
+import com.pafoid.skate.engine.assets.loading.FileCheck
 import com.pafoid.skate.engine.assets.loading.HeldTexts
 import com.pafoid.skate.engine.assets.loading.LoaderAssetCodec
 import com.pafoid.skate.engine.assets.loading.ResourceCache
@@ -144,6 +145,7 @@ class AssetsManager(
     private var jobSystem: JobSystem? = null
     private var eventSystem: EventSystem? = null
     private val reloader = AssetReloader { key, e -> logger.log("Hot reload failed for $key: ${e.message}", LogLevel.ERROR) }
+    private val loadedFiles = FileCheck<Map<String, AssetReloader.Stamp>>()
     private var lastPollNanos = 0L
 
     private val missing = Collections.synchronizedList(ArrayList<String>())
@@ -166,38 +168,54 @@ class AssetsManager(
     }
 
     /**
-     * Call every frame from the main thread; checks files at most once per [intervalMs]. Reloads in place (same object,
-     * new GPU payload). Returns the keys whose reload was started. An exported game does not watch: its loaded files are
-     * copies it took out of its pack.
+     * Call every frame from the main thread; a worker looks at the files at most once per [intervalMs]. Reloads in place
+     * (same object, new GPU payload). Returns the keys whose reload was started. An exported game does not watch: its
+     * loaded files are copies it took out of its pack.
      */
     fun pollHotReload(intervalMs: Long = 500, nowNanos: Long = System.nanoTime()): List<String> {
-        if (nowNanos - lastPollNanos < intervalMs * 1_000_000) return emptyList()
-        lastPollNanos = nowNanos
-        if (!referenceOnly && !exported) syncWatches()
+        if (nowNanos - lastPollNanos >= intervalMs * 1_000_000) {
+            lastPollNanos = nowNanos
+            checkFiles()
+        }
+        return loadedFiles.take()?.let(reloader::apply).orEmpty()
+    }
+
+    private fun checkFiles() {
+        if (!referenceOnly && !exported) {
+            syncWatches()
+            val files = reloader.watchedFiles()
+            loadedFiles.start(::onWorker) { AssetReloader.stampsOf(files) }
+        }
         FractureAssets.poll()
         FoliageAssets.poll(paths)
         NavAssets.poll(paths)
         AiProfiles.poll(paths)
-        if (ProjectSurfaces.sync(paths)) ProjectSurfaces.failures.forEach { logger.log("Surface ${it.path}: ${it.reason}", LogLevel.WARN) }
-        return if (exported) emptyList() else reloader.poll()
+        if (ProjectSurfaces.sync(paths, ::onWorker)) {
+            ProjectSurfaces.failures.forEach { logger.log("Surface ${it.path}: ${it.reason}", LogLevel.WARN) }
+        }
+    }
+
+    private fun onWorker(work: () -> Unit) {
+        jobSystem?.runIO { work() } ?: work()
     }
 
     private val exported: Boolean get() = paths.pack?.initialized == true
 
     private fun syncWatches() {
         val live = HashSet<String>()
+        val watched = reloader.watchedKeys
         fun track(keys: Set<String>, reload: (String, File) -> Unit) {
             for (key in keys) {
-                val file = File(key)
-                if (!file.isAbsolute || !file.isFile) continue
                 live += key
-                reloader.watch(key, file) { reload(key, it) }
+                if (key in watched) continue
+                val file = File(key)
+                if (file.isAbsolute) reloader.watchFromNextCheck(key, file) { reload(key, it) }
             }
         }
         track(textures.keys, ::reloadTexture)
         track(models.keys, ::reloadModel)
         track(sounds.keys, ::reloadSound)
-        reloader.watchedKeys.filter { it !in live }.forEach { reloader.unwatch(it) }
+        watched.filter { it !in live }.forEach { reloader.unwatch(it) }
     }
 
     /** Reloads in place so new import settings apply to every user of the texture. False when it is not loaded. */
@@ -553,7 +571,7 @@ class AssetsManager(
     fun getShaderVariant(path: String, features: Collection<ShaderFeature>): Shader =
         shaders.get(path, features.mapTo(sortedSetOf()) { it.name })
 
-    /** Call once per frame on the GL thread; file checks run at most every 500 ms. An exported game does not watch. */
+    /** Call once per frame on the GL thread; a worker checks the files. An exported game does not watch. */
     fun pollShaderChanges() {
         if (exported) return
         if (watchedShaderVersion != shaders.dependencyVersion || watchedFailedVersion != failedVersion) {
@@ -563,7 +581,7 @@ class AssetsManager(
             watchedShaderVersion = shaders.dependencyVersion
             watchedFailedVersion = failedVersion
         }
-        shaderReloader.poll()
+        shaderReloader.poll(::onWorker)
     }
 
     /** A broken engine shader override falls back to the engine's version; a missing or broken project shader throws. */
