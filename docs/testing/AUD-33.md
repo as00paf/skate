@@ -6,9 +6,8 @@ Branch: `agents/audio`. Characters now make their own footstep and landing sound
   the mesh's material surface (`concrete`, `metal`, `wood`, ...), or nothing on terrain, where the audio system reads
   the terrain layers at the character's position.
 - **AUD-33:** any character with a ground probe and a body that is standing on its own feet (not riding a board or a
-  vehicle, not swimming) plays a footstep every stride while it moves. The stride is longer when running, but steps
-  still come faster when running, and they are louder. Animation `footstep` markers take over when a clip has them; the
-  built-in clips have none, so today every step comes from the stride. Landing after a fall or a jump plays the
+  vehicle, not swimming) plays a footstep each time a foot comes down (AUD-46), louder when running. Animation
+  `footstep` markers take over when a clip has them. Landing after a fall or a jump plays the
   surface's landing sound, louder for a harder landing. A small drop (a kerb, a stair) plays a step, not a landing.
 - Settings live in `SurfaceAudioConfig` (`characterFootsteps`, `minStrideLength`, `maxStrideLength`,
   `fullFootstepSpeed`, `minFootstepSpeed`, `minFootstepGain`, `minLandSpeed`, `footstepMarkerTimeout`).
@@ -32,10 +31,10 @@ but are not final.
 3. Stand still for a few seconds.
    - Expected: no footsteps.
 4. Walk forward with **W** (no Shift).
-   - Expected: concrete footsteps, about two a second, quietish, for as long as you walk. The first step comes soon
+   - Expected: concrete footsteps, two to three a second, quietish, for as long as you walk. The first step comes soon
      after you start moving.
 5. Hold **Shift** and **W** to run.
-   - Expected: the steps come faster (about five a second) and are louder.
+   - Expected: the steps come faster (four a second) and are louder.
 6. Run to the **Stairs** and go up and down them.
    - Expected: steps continue on the stairs. Stepping down a stair plays no landing sound.
 7. Jump with **Space** while standing, and while running.
