@@ -70,14 +70,17 @@ data class SurfaceAudioConfig(
      * ([FootstepCadence]); false leaves only animation markers.
      */
     val characterFootsteps: Boolean = true,
-    /** Seconds after a `footstep` marker during which the character makes no stride steps of its own. */
+    /** Seconds after a `footstep` marker during which the character makes no steps of its own. */
     val footstepMarkerTimeout: Float = 1f,
-    /** Metres between stride steps at a walk and at [fullFootstepSpeed]. */
-    val minStrideLength: Float = 0.8f,
-    val maxStrideLength: Float = 1.6f,
+    /**
+     * Metres between the steps of a character whose legs are not seen to walk (a first-person body, one off screen), at
+     * a crawl and at [fullFootstepSpeed]: about 1 m at a walk and 2 m at a run, as in the fitted walk and run clips.
+     */
+    val minStrideLength: Float = 0.55f,
+    val maxStrideLength: Float = 2f,
     /** Character speed (m/s) at which footsteps are loudest and the stride longest. */
-    val fullFootstepSpeed: Float = 7f,
-    /** Below this speed (m/s) a standing character makes no stride steps. */
+    val fullFootstepSpeed: Float = 8f,
+    /** Below this speed (m/s) a standing character makes no steps of its own. */
     val minFootstepSpeed: Float = 0.5f,
     /** Footstep gain at a crawl; 1 at [fullFootstepSpeed]. */
     val minFootstepGain: Float = 0.4f,
