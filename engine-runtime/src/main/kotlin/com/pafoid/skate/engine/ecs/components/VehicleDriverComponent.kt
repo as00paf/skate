@@ -37,7 +37,7 @@ enum class VehicleDriverState {
 @Serializable
 class VehicleDriverComponent(
     /** The object with the [DrivingPathComponent]; empty: the path nearest to the vehicle when it starts. */
-    @GameObjectRef var path: String = "",
+    @GameObjectRef var drivingPath: String = "",
     /** From 0 to 1: how much of the tyres' grip it uses, and how much throttle. */
     @Range(min = 0.0, max = 1.0, step = 0.01) var skill: Float = 0.5f,
     /** Off: brakes and stands still. */

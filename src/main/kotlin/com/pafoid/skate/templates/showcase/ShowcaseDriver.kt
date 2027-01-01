@@ -36,7 +36,7 @@ internal object ShowcaseDriver {
 
     fun startAt(center: Vector3f, height: Float): Vector3f = Vector3f(center).add(HALF_X, height, 0f)
 
-    fun driver() = VehicleDriverComponent(path = TRACK, skill = SKILL)
+    fun driver() = VehicleDriverComponent(drivingPath = TRACK, skill = SKILL)
 
     fun track(center: Vector3f): GameObject {
         val track = GameObject(TRACK).addComponent(Transform(Vector3f(center)))

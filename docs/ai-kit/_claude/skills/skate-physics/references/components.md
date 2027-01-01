@@ -225,7 +225,7 @@ Add one with `component.add --type <Type>`, set a field with `component.set`. A 
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `path` | String | `""` | The object with the Driving Path to follow. Empty: the path nearest to the vehicle when it starts. |
+| `drivingPath` | String | `""` | The object with the Driving Path to follow. Empty: the path nearest to the vehicle when it starts. |
 | `skill` | Float | `0.5` | How well it drives. 0 = slow and careful, 1 = close to the limit of the tyres. A better driver also follows closer and passes slower ones. |
 | `driving` | Boolean | `true` | Off: brakes and stands still, for a start grid or after the finish. To drive the vehicle yourself, disable the component instead. |
 | `enabled` | Boolean | `true` |  |

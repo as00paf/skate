@@ -26,9 +26,9 @@ internal class VehicleDriverFacade(
         set(value) { driver.driving = value }
 
     override var path: ScriptEntity?
-        get() = (driver.followed?.gameObject ?: named(go, driver.path))?.let { ScriptEntityImpl(it, env) }
+        get() = (driver.followed?.gameObject ?: named(go, driver.drivingPath))?.let { ScriptEntityImpl(it, env) }
         set(value) {
-            driver.path = value?.name.orEmpty()
+            driver.drivingPath = value?.name.orEmpty()
             driver.followed = null
         }
 
