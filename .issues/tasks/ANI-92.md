@@ -1,8 +1,8 @@
 id: ANI-92
 title: Missing parkour moves: corners, hops, wall jump, getting down
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-gameplay
 deps: ANI-90
 note: 
 created: 2026-12-31
