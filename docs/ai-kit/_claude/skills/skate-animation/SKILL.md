@@ -119,8 +119,13 @@ whole content of an existing one. Both take the full JSON, so read the file firs
   `rider.setParent(otherSled, false)`, or the steering with its targets under the rider's sled. The chains then reach for
   the nearest target again, at once. For another place on the same object, move the target itself
   (`transform.position`). When no target is found, the limb goes back to the clip over `rampSeconds`.
-- `WarpTarget` lands a clip's warp window on an object (vaults, ledge grabs); `BoneAttachment` sits an object on a
-  skeleton socket (a hat on `head`, a sword in a hand).
+- **A target that moves:** the limbs reach for where a target, or a goal set by code, is in the frame that is drawn, also
+  on a vehicle at full speed. Put the target where the hand belongs; never move it ahead to make up for a delay.
+- `WarpTarget` lands a clip's warp window on an object (vaults, ledge grabs).
+- `BoneAttachment` keeps an entity on a bone: a hat on the head, a sword in a hand, or an empty entity that marks a place.
+  The entity must be a direct child of the entity with the skeleton. `socket` is one of `head`, `eyes`, `neck`, `torso`,
+  `hips`, `leftHand` and `rightHand` (upper and lower case count), or a socket of the character's own skeleton config.
+  Another name moves nothing: the log then says so once and lists the sockets this skeleton has.
 
 ## Worked example
 
