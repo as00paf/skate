@@ -33,7 +33,9 @@ object ShowcaseSigns {
     private const val LABEL_LIFT = 0.005f
     private const val LABEL_OUTLINE = 0.6f
 
-    private val CLEAR_OF_PROPS = mapOf("animation" to Vector3f(5.6f, 0f, 5.4f), "nature" to Vector3f(-3f, 0f, 0f))
+    private val CLEAR_OF_PROPS = mapOf(
+        "animation" to Vector3f(5.6f, 0f, 5.4f), "nature" to Vector3f(-3f, 0f, 0f), "vehicle" to Vector3f(0f, 0f, 2.4f),
+    )
 
     private const val PAD_TOP = 0.025f
     private const val BACK_ROW_Z = -3f

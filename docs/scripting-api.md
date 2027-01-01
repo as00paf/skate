@@ -74,6 +74,45 @@ local name = car.gear < 0 and "R" or car.gear == 0 and "N" or tostring(car.gear)
 ctx.log.info(name .. " " .. math.floor(car.rpm))
 ```
 
+Computer-driven cars (GPL-151): `getComponent<ScriptVehicleDriver>()` / `getComponent("VehicleDriver")` on a car with a Vehicle Driver, and `getComponent<ScriptDrivingPath>()` / `getComponent("DrivingPath")` on the object with the Driving Path. What a race needs:
+
+- **Grid:** `line.pointAt(-8f, 3f)` is 8 m before the start line (the path's first point) and 3 m to the right; `directionAt(-8f)` is the way to face. Move the car there with `ScriptRigidBody.teleport`, and keep `driver.driving` false until the start.
+- **Order:** compare `lap * length + distance`. A car on the grid has `lap` 0, so a driver has finished three laps when `lap` reaches 4. For the player's car, use `line.distanceAt(position)` and your own lap count.
+- **Race again:** teleport the cars to the grid, then set `lap = 0` in the same frame.
+- **Stuck:** a driver gets itself back on the road. `putBack()` does it at once, as soon as the place is free.
+
+`pointAt`, `directionAt` and `distanceAt` return null (nil in Lua) while the path has too few points: two, or three for a loop.
+
+```kotlin
+import kotlin.math.atan2
+
+onCreate { ctx ->
+    val line = ctx.scene.find("RacingLine")?.getComponent<ScriptDrivingPath>() ?: return@onCreate
+    val way = line.directionAt(-8f) ?: return@onCreate
+    val place = line.pointAt(-8f, 3f)?.add(0f, 1f, 0f) ?: return@onCreate
+    val yaw = Math.toDegrees(atan2(way.x, way.z).toDouble()).toFloat()
+    ctx.entity.getComponent<ScriptRigidBody>()?.teleport(place, Vector3f(0f, yaw, 0f))
+    ctx.entity.getComponent<ScriptVehicleDriver>()?.skill = 0.7f
+}
+```
+
+```lua
+function onUpdate(ctx, dt)
+  local line = ctx.scene.find("RacingLine").getComponent("DrivingPath")
+  local driver = ctx.entity.getComponent("VehicleDriver")
+  local mine = line.distanceAt(ctx.scene.find("Car").transform.worldPosition)
+  ctx.log.info("lap " .. driver.lap .. ", " .. math.floor(driver.distance - mine) .. " m ahead of you")
+  if driver.lap >= 4 then driver.driving = false end
+end
+```
+
+```typescript
+export function onUpdate(ctx: any, dt: number) {
+  const driver = ctx.entity.getComponent("VehicleDriver");
+  if (driver.lap >= 4) driver.driving = false;
+}
+```
+
 Sound and colour (SCR-77): press Space to switch a radio on and off; it glows while it plays.
 
 ```lua
@@ -1699,6 +1738,15 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 |--------|-----------|-------------|
 | `broken` | `val broken: Boolean` | True once the prop broke, in this run or in the save it was loaded from. The event physics.fractured tells when. |
 
+## `ScriptDrivingPath`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `directionAt` | `fun directionAt(distance: Float): Vector3f?` | The way the path goes at distance, level and one metre long; null with too few points. |
+| `distanceAt` | `fun distanceAt(position: Vector3f): Float?` | Metres along the path of the place nearest to position; null with too few points. |
+| `length` | `val length: Float` | Metres from the first point to the last, or once round a loop; 0 with too few points. |
+| `pointAt` | `fun pointAt(distance: Float, offset: Float): Vector3f?` | The point at distance, offset (default 0) metres to the right of the line. A loop comes round again: -8 is 8 m before its first point. Null with too few points. |
+
 ## `ScriptEntity`
 
 | Member | Signature | Description |
@@ -2313,6 +2361,17 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `steering` | `var steering: Float` | -1 (left) to 1 (right). |
 | `throttle` | `var throttle: Float` | -1 (reverse) to 1 (forward); set every frame. |
 | `wheels` | `val wheels: List<ScriptWheel>` | Each wheel's state after the last physics step, in wheel order. |
+
+## `ScriptVehicleDriver`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `distance` | `val distance: Float` | Metres along the path from its first point, after the last physics step. |
+| `driving` | `var driving: Boolean` | False: brakes and stands still, for a start grid or after the finish. |
+| `lap` | `var lap: Int` | Times it has crossed the path's first point; set it to 0 to start the race again, after moving the vehicle back to the grid. |
+| `path` | `var path: ScriptEntity?` | The entity with the DrivingPath, found by its name; null: the path nearest to the vehicle. Reads the one it follows. |
+| `putBack` | `fun putBack(): Boolean` | Puts the vehicle back on the path where it last drove on it, at rest, once no other vehicle is within 6 m; false without a path or when disabled. |
+| `skill` | `var skill: Float` | 0 to 1: how much of the tyres' grip it uses, and how much throttle. |
 
 ## `ScriptWeaponAmmo`
 

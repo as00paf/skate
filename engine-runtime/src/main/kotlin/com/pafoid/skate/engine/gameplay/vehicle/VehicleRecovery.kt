@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.gameplay.vehicle
 
 import org.joml.Vector3f
 import org.joml.Vector3fc
+import kotlin.math.floor
 
 /** What a driver does about a vehicle that no longer gets on: nothing, reverse, or be put back on the road. */
 internal class VehicleRecovery {
@@ -13,9 +14,15 @@ internal class VehicleRecovery {
     private var reversing = 0f
     private var tries = 0
     private var lostFor = 0f
+    private var asked = false
+    private var waited = 0f
 
     /** Where the vehicle was last on the road, in metres along the line; null before it was. */
     var lastPlace: Float? = null
+        private set
+
+    /** The lap it was in at [lastPlace]. */
+    var lastLap = 0
         private set
 
     /** Height of the vehicle's origin over the line while it drives on its wheels; null before it did. */
@@ -34,11 +41,24 @@ internal class VehicleRecovery {
         reversing = 0f
         tries = 0
         lostFor = 0f
+        asked = false
+        waited = 0f
+    }
+
+    fun askToBePutBack() {
+        asked = true
+    }
+
+    /** Metres further back to try while the place stays taken: none at first, so that passing traffic can clear it. */
+    fun backOff(dt: Float): Float {
+        waited += dt
+        return BACK_OFF_STEP * floor(waited / BACK_OFF_EVERY)
     }
 
     /** The vehicle stands on its wheels on the road at [place]. */
-    fun onRoad(place: Float, height: Float) {
+    fun onRoad(place: Float, lap: Int, height: Float) {
         lastPlace = place
+        lastLap = lap
         rideHeight = height
     }
 
@@ -60,7 +80,7 @@ internal class VehicleRecovery {
             reversing = REVERSE_FOR
         }
         return when {
-            lostFor > LOST_AFTER || stuckFor > STUCK_AFTER -> Step.PUT_BACK
+            asked || lostFor > LOST_AFTER || stuckFor > STUCK_AFTER -> Step.PUT_BACK
             reversing > 0f -> Step.REVERSE
             else -> Step.NONE
         }
@@ -72,9 +92,11 @@ internal class VehicleRecovery {
         const val REVERSE_FOR = 1.5f
         const val LOST_AFTER = 1.5f
         const val MOST_TRIES = 2
+        const val BACK_OFF_EVERY = 3f
 
         /** Metres moved from where it stood, and from where it first got stuck. */
         const val PROGRESS = 1f
         const val FREE_AGAIN = 10f
+        const val BACK_OFF_STEP = 6f
     }
 }

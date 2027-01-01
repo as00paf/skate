@@ -50,7 +50,7 @@ private class NavPathFacade(path: NavPath) : ScriptNavPath {
 private fun rootOf(go: GameObject): GameObject = generateSequence(go) { it.parent }.last()
 
 /** The object named [name] in [go]'s scene; null for a blank name or none. */
-private fun named(go: GameObject, name: String): GameObject? =
+internal fun named(go: GameObject, name: String): GameObject? =
     name.takeIf { it.isNotBlank() }?.let { n -> rootOf(go).getAllChildren().firstOrNull { it.name == n } }
 
 internal class NavAgentFacade(

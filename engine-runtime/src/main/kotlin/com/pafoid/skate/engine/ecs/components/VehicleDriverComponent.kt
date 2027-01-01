@@ -31,7 +31,8 @@ enum class VehicleDriverState {
  * every fixed step. Disabled, it leaves them alone. The vehicle needs an automatic gearbox.
  *
  * It follows or passes the vehicles ahead on the path, the player's too. Stuck, it reverses out; when that fails, or on
- * its side or far off the road, it is put back on the path, as soon as the place is free.
+ * its side or far off the road, it is put back on the path, as soon as the place is free; while it stays taken, further
+ * back.
  */
 @Serializable
 class VehicleDriverComponent(
@@ -72,6 +73,13 @@ class VehicleDriverComponent(
 
     @Transient @JvmTransient
     internal val recovery = VehicleRecovery()
+
+    /** Counts laps from [lap] on, for a race that starts again wherever the vehicle has been moved to. */
+    internal fun countFrom(lap: Int) {
+        this.lap = lap
+        line = null
+        recovery.reset()
+    }
 
     override fun reset() {
         state = VehicleDriverState.NO_PATH

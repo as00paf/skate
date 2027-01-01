@@ -111,4 +111,25 @@ internal val GAMEPLAY_FACADE_DOCS = mapOf(
     "ScriptMountRider.dismount" to
         "Gets off at the next gameplay update, leaving the mount where it is; false when not " +
         "riding or MountRider disabled.",
+    "ScriptVehicleDriver.skill" to "0 to 1: how much of the tyres' grip it uses, and how much throttle.",
+    "ScriptVehicleDriver.driving" to "False: brakes and stands still, for a start grid or after the finish.",
+    "ScriptVehicleDriver.path" to
+        "The entity with the DrivingPath, found by its name; null: the path nearest to the vehicle. Reads the one it " +
+        "follows.",
+    "ScriptVehicleDriver.lap" to
+        "Times it has crossed the path's first point; set it to 0 to start the race again, after moving the vehicle " +
+        "back to the grid.",
+    "ScriptVehicleDriver.distance" to "Metres along the path from its first point, after the last physics step.",
+    "ScriptVehicleDriver.putBack" to
+        "Puts the vehicle back on the path where it last drove on it, at rest, once no other vehicle is within 6 m; " +
+        "false without a path or when disabled.",
+    "ScriptDrivingPath.length" to
+        "Metres from the first point to the last, or once round a loop; 0 with too few points.",
+    "ScriptDrivingPath.distanceAt" to
+        "Metres along the path of the place nearest to position; null with too few points.",
+    "ScriptDrivingPath.pointAt" to
+        "The point at distance, offset (default 0) metres to the right of the line. A loop comes round again: -8 is " +
+        "8 m before its first point. Null with too few points.",
+    "ScriptDrivingPath.directionAt" to
+        "The way the path goes at distance, level and one metre long; null with too few points.",
 )
