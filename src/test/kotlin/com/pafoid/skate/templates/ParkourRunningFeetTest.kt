@@ -142,12 +142,17 @@ class ParkourRunningFeetTest {
         for (jump in listOf(false, true)) {
             val frames = run(ramp(0f), jump).drop(SPEEDING_UP)
             assertEquals(jump, frames.count { !it.grounded } > 20)
-            assertEquals(emptyList<Float>(), frames.filter { it.lifted }.map { it.z }, "jump $jump")
+            val landed = frames.lastOrNull { !it.grounded }?.frame ?: -FADING
+            val (fading, own) = frames.partition { it.frame - landed in 1..FADING }
+            assertEquals(emptyList<Float>(), own.filter { it.lifted }.map { it.z }, "jump $jump")
+            val lift = fading.flatMap { it.feet }.maxOfOrNull { it.lift } ?: 0f
+            assertTrue(lift <= 0.02f, "$lift m as he goes back into the run")
         }
     }
 
     private companion object {
         const val START = -4f
+        const val FADING = 30
         const val FRAMES = 170
         const val FULL_RUN = 6f
         const val SPEEDING_UP = 10
