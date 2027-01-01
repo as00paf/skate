@@ -69,9 +69,9 @@ blue; the item's override makes it **orange**.
 ### Steps
 
 1. Open **FeatureShowcase**, go to the **Items** area and press **Play**.
-   - Expected: **[Items] Mannequin** wears an orange jacket over its hoodie (torso and arms), plus the hat and glasses.
+   - Expected: **[Items] Mannequin** wears an orange jacket, plus the hat and glasses.
      The jacket bends with the idle animation; the arms do not poke through it.
-   - Expected: the Mannequin's body is a warmer, darker tone than the other characters (its Appearance tint).
+   - Expected: the Mannequin's heels are green; the other characters' are blue (its Appearance tint).
 2. Still in Play, expand **[Items] Mannequin** in the Hierarchy.
    - Expected: an `Equip:TORSO` child with a Render component and no Bone Attachment (the hat and glasses children
      have one). Stop.
@@ -79,9 +79,8 @@ blue; the item's override makes it **orange**.
    the board.
    - Expected: the orange jacket follows every move, walking and riding.
 4. Stop, then select **[Items] Mannequin** and open its **Appearance** component.
-   - Expected: Skin Material `Ch06_body`, Skin Tint a light brown, both with tooltips.
-   - Press Play, change **Skin Tint** to pure white: the tone goes back to the model's own colour at once (the whole body material changes: on James, skin and
-     clothes share it).
+   - Expected: Skin Material `jimbo_accent`, Skin Tint green, both with tooltips.
+   - Press Play, change **Skin Tint** to red: his heels turn red at once.
 5. In the Asset Browser, open **Items › skate › jacket.item.json** (or a project copy).
    - Expected: **Material Overrides (1)** lists `jacket` with Colour ticked (orange) and Roughness ticked (0.7).
    - **Add Override** adds `material`. Untick Colour on `jacket`, **Apply** (in a project copy), Play: the jacket is
@@ -90,12 +89,7 @@ blue; the item's override makes it **orange**.
    `.obj` with no skeleton). Equip it in Play.
    - Expected: nothing is drawn and the log says why (no skeleton, or the missing bone names).
 
-### Known limit
-
-- The James model is one mesh: its torso and arms are not separate parts. The jacket's **Hidden Parts**
-  (`torso`, `arms`) therefore hide nothing on James. The jacket sits 12 mm above the body, so the hoodie does not
-  show through in normal poses. Hiding works on any model whose parts carry those names. Splitting James into parts
-  is an asset task.
+The jacket hides James's `torso`, which is his whole hoodie, and his upper arms. His forearms stay, for the black cuffs.
 
 ## Tattoos (slice g)
 
@@ -111,20 +105,19 @@ placed on the James skater's left cheek, beside the mouth.
 
 ### Steps
 
-1. Open **FeatureShowcase**, go to the **Items** area, press **Play** and look at **[Items] Mannequin**'s face (the
+1. Open **FeatureShowcase**, go to the **Surfaces** area, press **Play** and look at **[Surfaces] Skater**'s face (the
    camera close, from the front).
    - Expected: a dark star outline on its left cheek (on your right as you face it), just beside the mouth. It moves
      with the face during the idle animation.
-2. Go to the **Surfaces** area: **[Surfaces] Skater** has the same star (its Appearance has no tint: the model's own
-   skin tone).
-3. Stop. Select the Mannequin; its **Appearance** shows **Tattoos** with one entry,
+2. Its Appearance has no tint: the model's own skin tone.
+3. Stop. Select the skater; its **Appearance** shows **Tattoos** with one entry,
    `engine:Data/Tattoos/star.tattoo.json`. Every field has a tooltip.
 4. Press **Play**. Remove the entry (−): the star disappears at once. Add it back: it reappears.
    - Expected: no stutter while editing; each change is one bake.
 5. Stop. In a project, copy `star.tattoo.json` into `Assets/Data/`, change `uvOffset` (e.g. `"y": 0.06` moves it up
    toward the eye) or `"rotationDeg": 30`, and add the copy's path to the list. Press Play.
    - Expected: the star is at the new place. Tattoo files are read again each time Play starts.
-6. Set the Mannequin's **Skin Material** to a name the model does not have (e.g. `nothing`) and press Play.
+6. Set the skater's **Skin Material** to a name the model does not have (e.g. `nothing`) and press Play.
    - Expected: no tattoo and no tint. The log warns that the material has no base colour texture to tattoo. Put
      `Ch06_body` back.
 

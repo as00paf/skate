@@ -35,7 +35,7 @@ class StreamPolicyTest {
 
     @Test
     fun StreamPolicy_LongMp3StreamsAndShortSfxMp3LoadsWhole() {
-        assertTrue(StreamPolicy.shouldStream("music/aquarela do brasil.MP3", BusId.SFX, StreamMode.AUTO, big))
+        assertTrue(StreamPolicy.shouldStream("music/A Song.MP3", BusId.SFX, StreamMode.AUTO, big))
         assertTrue(StreamPolicy.shouldStream("a.mp3", BusId.MUSIC, StreamMode.AUTO, 10))
         assertFalse(StreamPolicy.shouldStream("a.mp3", BusId.SFX, StreamMode.AUTO, 10))
     }

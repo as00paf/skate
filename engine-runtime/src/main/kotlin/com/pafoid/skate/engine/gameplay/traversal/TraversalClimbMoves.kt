@@ -50,17 +50,94 @@ internal fun TraversalStep.climbRise(c: TraversalComponent, hold: ClimbHold, inp
 private fun slideRise(c: TraversalComponent, hold: ClimbHold, dt: Float): Float =
     -c.climbTuning.poleSlideSpeed * (hold.pole?.slidePace(dt) ?: 1f) * dt
 
-/** A ladder or pole climbed down goes back through its up clip. */
-internal fun climbsBackward(hold: ClimbHold, rise: Float): Boolean = rise < 0f && hold.kind != ClimbKind.WALL
-
 /** Metres the hands and feet go up in one round. */
 internal fun TraversalStep.poleCycle(c: TraversalComponent): Float =
     upClip(c, ClimbKind.POLE).travel.y.takeIf { it > MIN_CYCLE } ?: MoveClips.POLE.travel.y
 
 private const val MIN_CYCLE = 0.05f
 
+/** Metres. */
+private const val GROUND_REACH = 0.05f
+
 private fun TraversalStep.upClip(c: TraversalComponent, kind: ClimbKind) = when (kind) {
     ClimbKind.LADDER -> clipOf(c, TraversalState.LADDER.name, MoveClips.LADDER)
     ClimbKind.POLE -> clipOf(c, TraversalState.POLE.name, MoveClips.POLE)
     else -> clipOf(c, TraversalState.WALL_CLIMB.name, MoveClips.WALL_UP)
+}
+
+/**
+ * The up clip's rise sets the pace; a ladder climbs down on its up clip backward. Reaching the ground ends the
+ * climb. Where the wall ends under the hands it goes onto the top if there is room to stand; a pole's top has none.
+ */
+internal fun TraversalStep.onWall(
+    c: TraversalComponent, body: TraversalBody, input: TraversalInput, dt: Float,
+): TraversalEvent {
+    val hold = c.climbHold
+    val off = hold?.let { letGo(c, it, input) }
+    return when {
+        hold == null -> finish(c, body, null, null)
+        off != null -> finish(c, body, c.placedFeet, off)
+        else -> climbOn(c, body, hold, input, dt)
+    }
+}
+
+private fun TraversalStep.climbOn(
+    c: TraversalComponent, body: TraversalBody, hold: ClimbHold, input: TraversalInput, dt: Float,
+): TraversalEvent {
+    val t = c.climbTuning
+    val rise = climbRise(c, hold, input, dt)
+    val next = Vector3f(hold.feet).add(0f, rise ?: 0f, 0f)
+    val ground = if (rise != null && rise < 0f) groundBelow(hold, next, input) else null
+    when {
+        ground != null -> return finish(c, body, Vector3f(hold.feet.x, ground, hold.feet.z), Vector3f())
+        rise == null -> holdStill(c, body, hold, dt)
+        rise >= 0f && !ClimbPlanner.wallAt(hold, next, t.handHeight, t, queries, input.layerMask, input.exclude) -> {
+            val overTop = hold.kind != ClimbKind.POLE && overTop(c, body, hold, next, input, dt)
+            if (!overTop) holdStill(c, body, hold, dt)
+        }
+        else -> {
+            val slides = c.pose == TraversalComponent.POLE_SLIDE
+            hold.pole?.advance(rise, slides, dt)
+            val backward = rise < 0f && hold.kind != ClimbKind.WALL
+            if (!slides) c.time += if (backward) -dt else dt
+            hold.feet.set(next)
+            moveTo(c, body, hold.feet, dt)
+        }
+    }
+    return TraversalEvent.MOVING
+}
+
+/** The height of the ground he reaches on the way down to [next]. */
+private fun TraversalStep.groundBelow(hold: ClimbHold, next: Vector3f, input: TraversalInput): Float? {
+    val below = hold.feet.y - next.y + GROUND_REACH
+    return ClimbPlanner.groundUnder(hold.feet, below, queries, input.layerMask, input.exclude)?.y
+        ?.takeIf { it >= next.y - GROUND_REACH }
+}
+
+private fun TraversalStep.holdStill(c: TraversalComponent, body: TraversalBody, hold: ClimbHold, dt: Float) {
+    hold.pole?.advance(0f, sliding = false, dt)
+    moveTo(c, body, hold.feet, dt)
+}
+
+/** Onto the wall's top as a CLIMB_UP; false when there is none, or no room to stand. */
+@Suppress("LongParameterList")
+private fun TraversalStep.overTop(
+    c: TraversalComponent, body: TraversalBody, hold: ClimbHold, next: Vector3f, input: TraversalInput, dt: Float,
+): Boolean {
+    val edge = ClimbPlanner.topEdge(hold, next, c.climbTuning, queries, input.layerMask, input.exclude) ?: return false
+    val ledge = ClimbPlanner.holdAtTop(hold, edge, next, queries, input.layerMask, input.exclude)
+    val path = climbPath(c, ledge, input)
+    c.lastLedgeRefusal = if (path == null) LedgeRefusal.NO_ROOM else null
+    c.refuse(TraversalState.CLIMB_UP, c.lastLedgeRefusal?.reason, input)
+    if (path != null) {
+        hold.feet.set(next)
+        moveTo(c, body, next, dt)
+        c.hold = ledge
+        c.path = path
+        c.climbHold = null
+        c.state = TraversalState.CLIMB_UP
+        c.pose = ""
+        c.time = 0f
+    }
+    return path != null
 }

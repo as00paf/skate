@@ -207,13 +207,19 @@ internal object Docs {
         "ScriptContext.properties" to "Inspector-exposed string values stored on the script component.",
         "ScriptContext.state" to "Values that survive hot reloads of this script instance.",
         "ScriptContext.reloadCount" to "How many times this script was hot reloaded; 0 on first creation.",
-        "ScriptTransform.position" to "World position, mutable and backed by the entity's transform.",
+        "ScriptTransform.position" to
+            "Position relative to the parent (the world without one), mutable and backed by the entity's " +
+            "transform.",
         "ScriptTransform.rotation" to "Euler XYZ angles in degrees, live: rotation.y += 90 * dt turns the entity.",
         "ScriptTransform.orientation" to
             "The rotation as a quaternion (x, y, z, w): a copy, read it again after a change.",
         "ScriptTransform.setOrientation" to
             "Sets the rotation from a quaternion (normalized); rotation then shows its Euler angles.",
         "ScriptTransform.scale" to "Scale per axis.",
+        "ScriptTransform.worldPosition" to
+            "Where the entity is in the world, through all its parents (a copy); on a bone, where the bone was in " +
+            "the last frame, moved along with the character since.",
+        "ScriptTransform.worldOrientation" to "The rotation in the world as a quaternion (x, y, z, w), a copy.",
         "ScriptEntity.id" to "Unique id of the entity.",
         "ScriptEntity.name" to "Entity name (editable).",
         "ScriptEntity.transform" to "The entity's transform.",
@@ -326,6 +332,8 @@ internal object Docs {
         "ScriptAudioSource.play" to "Plays the clip from the start, or resumes it when paused.",
         "ScriptAudioSource.stop" to "Stops playback and rewinds to the start.",
         "ScriptAudioSource.pause" to "Pauses playback; play() resumes it.",
+        "ScriptAudioSource.position" to "Seconds into the clip; set it to jump, or before play() to start there.",
+        "ScriptAudioSource.fadeTo" to "Moves volume evenly to target (0 to 1) in seconds; setting volume ends it.",
         "ScriptInput.isKeyDown" to "True while the key (GLFW key code) is held.",
         "ScriptInput.isKeyPressed" to "True on the frame the key was pressed.",
         "ScriptInput.isKeyReleased" to "True on the frame the key was released.",
@@ -731,6 +739,10 @@ internal object Docs {
         "ScriptAnimator.setBool" to "Sets a bool parameter of the controller; false without a controller.",
         "ScriptAnimator.getBool" to "Value of a bool parameter; false when unset or without a controller.",
         "ScriptAnimator.setTrigger" to "Sets a trigger, kept until a transition that uses it fires; false without a controller.",
+        "ScriptAnimator.bonePosition" to
+            "Where a bone is in the world, in the pose of the last frame (a copy): its name in the model, or a " +
+            "humanoid name such as HEAD or LEFT_HAND; null when the model has no such bone or no skeleton yet.",
+        "ScriptAnimator.boneOrientation" to "The rotation of a bone in the world as a quaternion, like bonePosition.",
         "ScriptAnimator.play" to "Asks the controller for a state (sets its bool parameter); without one, plays the clip whose name contains it.",
         "ScriptAnimationEvent.entity" to "The animated entity (event animation.event).",
         "ScriptAnimationEvent.name" to "Name of the event marker crossed (e.g. footstep).",

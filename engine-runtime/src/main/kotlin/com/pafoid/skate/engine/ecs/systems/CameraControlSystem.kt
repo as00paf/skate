@@ -1,7 +1,9 @@
 package com.pafoid.skate.engine.ecs.systems
 
+import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.CameraFocusComponent
 import com.pafoid.skate.engine.ecs.components.FreeFlyCameraComponent
+import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.DeadZoneSettings
@@ -12,7 +14,9 @@ import com.pafoid.skate.engine.input.TriggerDeadZone
 import com.pafoid.skate.engine.input.listeners.GamepadConstants
 import com.pafoid.skate.engine.ui.UIButtonComponent
 import com.pafoid.skate.engine.ui.UICanvasComponent
+import org.joml.Matrix4f
 import org.joml.Vector2f
+import org.joml.Vector3f
 
 data class FlyInput(
     val right: Float = 0f,
@@ -95,25 +99,45 @@ class CameraControlSystem(private val input: FlyInputSource) : System() {
     private val flyCameras = query(FreeFlyCameraComponent::class, Transform::class)
     private val buttons = query(UIButtonComponent::class)
     private val canvases = query(UICanvasComponent::class)
+    private val terrains = query(TerrainComponent::class, Transform::class)
 
     override fun update(dt: Float) {
         bindButtons()
         if (!scene.isRunning) return
         val fly = if (flyCameras.entities.isNotEmpty() && !isMenuOpen()) input.read() else FlyInput()
-        flyCameras.forEach { go ->
-            val transform = go.getComponent<Transform>() ?: return@forEach
-            val ff = go.getComponent<FreeFlyCameraComponent>() ?: return@forEach
-            if (!ff.enabled) return@forEach
-            val moved = ff.fly(transform, fly.right, fly.forward, fly.up, fly.fast, dt)
-            val looked = ff.look(transform, fly.lookDx, fly.lookDy)
-            val turned = ff.turn(transform, fly.turnX, fly.turnY, dt)
-            if (moved || looked || turned) go.getComponent<CameraFocusComponent>()?.active = null
-        }
+        flyCameras.forEach { go -> fly(go, fly, dt) }
         focusCameras.forEach { go ->
             val transform = go.getComponent<Transform>() ?: return@forEach
             go.getComponent<CameraFocusComponent>()?.advance(transform, dt)
         }
     }
+
+    private fun fly(camera: GameObject, input: FlyInput, dt: Float) {
+        val transform = camera.getComponent<Transform>() ?: return
+        val ff = camera.getComponent<FreeFlyCameraComponent>()?.takeIf { it.enabled } ?: return
+        val moved = ff.fly(transform, input.right, input.forward, input.up, input.fast, dt)
+        if (moved && ff.groundClearance > 0f) keepAboveGround(camera, transform, ff.groundClearance)
+        val looked = ff.look(transform, input.lookDx, input.lookDy)
+        val turned = ff.turn(transform, input.turnX, input.turnY, dt)
+        if (moved || looked || turned) camera.getComponent<CameraFocusComponent>()?.active = null
+    }
+
+    private fun keepAboveGround(camera: GameObject, transform: Transform, clearance: Float) {
+        val eye = camera.worldPosition
+        val lowest = (groundUnder(eye) ?: return) + clearance
+        if (eye.y >= lowest) return
+        eye.y = lowest
+        val parentWorld = camera.parent?.worldMatrix() ?: Matrix4f()
+        transform.translation.set(parentWorld.invert().transformPosition(eye))
+    }
+
+    private fun groundUnder(eye: Vector3f): Float? = terrains.entities.mapNotNull { go ->
+        val runtime = go.getComponent<TerrainComponent>()?.takeIf { it.enabled }?.runtime ?: return@mapNotNull null
+        val origin = go.worldPosition
+        val x = eye.x - origin.x
+        val z = eye.z - origin.z
+        if (runtime.layout?.contains(x, z) == true) runtime.heightField?.heightAt(x, z)?.plus(origin.y) else null
+    }.maxOrNull()
 
     private fun isMenuOpen(): Boolean =
         canvases.entities.any { go -> go.getComponent<UICanvasComponent>()?.let { it.shown && it.modal } == true }

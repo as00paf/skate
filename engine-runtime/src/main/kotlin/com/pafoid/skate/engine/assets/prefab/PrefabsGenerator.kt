@@ -43,6 +43,7 @@ import com.pafoid.skate.engine.terrain.LayerRule
 import com.pafoid.skate.engine.terrain.TerrainPreset
 import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
 import org.joml.Vector3f
+import org.joml.Vector4f
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
@@ -95,19 +96,22 @@ class PrefabsGenerator(
         return Floor("Floor", model, material, size = size / 2)
     }
 
+    /** [Jimbo], playing [clipPath]. */
     fun spawnAnimatedCharacter(
         name: String,
         position: Vector3f,
         clipPath: String,
         extraClips: List<String> = emptyList(),
+        accent: Vector4f = Jimbo.ACCENT,
     ): GameObject {
-        val model = model(EngineDefaults.Models.JAMES)
+        val model = model(EngineDefaults.Models.JIMBO)
         val clip = animation(clipPath)
         val clips = (listOf(clip) + (extraClips - clipPath).map(::animation)).toMutableList()
         val go = GameObject(name)
             .addComponent(Transform(position))
             .addComponent(RenderComponent(model))
             .addComponent(Animator(animations = clips, isPlaying = true).also { it.currentAnimation = clip })
+            .addComponent(Jimbo.look(accent))
         model.skeleton?.let { go.addComponent(SkeletonComponent(SkeletonPose(it))) }
         return go
     }
@@ -119,6 +123,7 @@ class PrefabsGenerator(
         return when (type) {
             PrefabType.SKATEBOARD -> spawnSkateboard().placedAt(position)
             PrefabType.SKATER -> spawnSkater().placedAt(position)
+            PrefabType.JIMBO -> spawnAnimatedCharacter("Jimbo", pos, EngineDefaults.Animations.IDLE_0)
             PrefabType.LEDGE -> spawnLedge(pos, surface)
             PrefabType.MANUAL_PAD -> spawnManualPad(pos, surface)
             PrefabType.RAIL -> spawnRail(pos, surface)

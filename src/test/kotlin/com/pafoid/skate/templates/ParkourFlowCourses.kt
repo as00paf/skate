@@ -125,11 +125,29 @@ object ParkourFlowCourses {
         }
     }
 
+    private fun held(name: String, from: Float, drive: FlowPilot.() -> Unit) = FlowRun(name, emptyList(), 200) {
+        drive()
+        hold(jump, if (z <= from && now.index > 30) 1f else 0f)
+    }
+
+    val jumps = listOf(held("held-stand", 0.1f) { }, held("held-walk", -3f) { walk() }) +
+        (0..3).map { held("held-run-$it", -6f - 0.6f * it) { run() } }
+
+    val stairs = (0..5).flatMap { p ->
+        val steps = ParkourTemplate.COURSE.filter { it.name.startsWith(ParkourTemplate.STAIRS) }
+            .map { it.moved(0f, -3f - ParkourTemplate.STAIRS_Z) }
+        val start = Vector3f(0f, 0.05f, p * 0.07f)
+        listOf(
+            FlowRun("stairs-walk-$p", steps, 200, start) { walk() },
+            FlowRun("stairs-run-$p", steps, 90, start) { run() },
+        )
+    }
+
     val underBars = FlowRun("bars-under", bars(-8f), 300) { run() }
 
-    fun step(height: Float, walks: Boolean = false): FlowRun {
+    fun step(height: Float, walks: Boolean = false, from: Vector3f = Vector3f(0f, 0.05f, 0f)): FlowRun {
         val tread = stepUp(-8f).map { it.copy(max = Vector3f(it.max).setComponent(1, height)) }
-        return FlowRun("step-$height", tread, if (walks) 300 else 160) { if (walks) walk() else run() }
+        return FlowRun("step-$height", tread, if (walks) 300 else 160, from) { if (walks) walk() else run() }
     }
 
     private class Piece(val boxes: (Float) -> Boxes, val action: String? = null, val before: Float = 0f)
@@ -164,6 +182,11 @@ object ParkourFlowCourses {
             b.action?.let { tapOnce(it, "second", this.z < z + b.before) }
         }
     }
+
+    fun lettingGo(base: FlowRun, move: TraversalState) =
+        FlowRun("${base.name}-whole", base.boxes, base.frames, base.from) {
+            if (now.move == move) run(false) else base.drive(this)
+        }
 
     fun early(base: FlowRun, action: String, pressFrame: Int) =
         FlowRun("${base.name}-$action-$pressFrame", base.boxes, base.frames, base.from) {

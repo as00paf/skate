@@ -11,8 +11,14 @@ internal object PostureSteps {
     fun updatePosture(c: LocomotionComponent, input: CharacterInput, current: LocomotionState, dt: Float) {
         val pressed = input.crouch && !c.crouchHeld
         c.crouchHeld = input.crouch
-        val airborne = current == LocomotionState.TAKEOFF || current == LocomotionState.AIR
-        val next = PostureMath.next(c, input, pressed, airborne)
+        val airborne = current == LocomotionState.TAKEOFF || current == LocomotionState.AIR || !input.grounded
+        val early = c.crouchBuffer > 0f
+        c.crouchBuffer = when {
+            !airborne -> 0f
+            pressed -> maxOf(c.crouchBuffer, c.postureTuning.slideBufferTime)
+            else -> (c.crouchBuffer - dt).coerceAtLeast(0f)
+        }
+        val next = PostureMath.next(c, input, pressed || early, airborne)
         if (next == c.posture) {
             c.postureTime += dt
             return
@@ -75,6 +81,12 @@ internal object PostureSteps {
     private fun bodyPosture(c: LocomotionComponent, input: CharacterInput): Posture =
         if (c.posture == Posture.STAND && input.crouched && input.grounded) Posture.CROUCH else c.posture
 
+    /** In the open the body is up one frame after it was asked: that frame shows no crouch. */
+    private fun shownPosture(c: LocomotionComponent, input: CharacterInput): Posture {
+        val risesNow = c.crouchAsked && input.overheadClearance.isNaN()
+        return if (risesNow) c.posture else bodyPosture(c, input)
+    }
+
     fun postureScale(c: LocomotionComponent, input: CharacterInput): Float = when (bodyPosture(c, input)) {
         Posture.CROUCH -> c.crouchSpeedScale.coerceIn(0f, 1f)
         Posture.CRAWL -> c.postureTuning.crawlSpeedScale.coerceIn(0f, 1f)
@@ -83,7 +95,7 @@ internal object PostureSteps {
 
     /** The posture's own name when the animation map has a clip for it, else the locomotion state's. */
     fun stateName(c: LocomotionComponent, current: LocomotionState, input: CharacterInput? = null): String {
-        val posture = if (input == null) c.posture else bodyPosture(c, input)
+        val posture = if (input == null) c.posture else shownPosture(c, input)
         val key = PostureMath.animationKey(posture, current != LocomotionState.IDLE, c.balancing)
         return key?.takeIf { c.animations.containsKey(it) } ?: current.name
     }

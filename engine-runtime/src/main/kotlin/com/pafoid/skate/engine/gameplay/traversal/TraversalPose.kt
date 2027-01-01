@@ -2,7 +2,6 @@ package com.pafoid.skate.engine.gameplay.traversal
 
 import com.pafoid.skate.engine.animation.MotionWarp
 import com.pafoid.skate.engine.animation.RootAxes
-import com.pafoid.skate.engine.animation.WarpPoint
 import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import org.joml.Vector3f
 import kotlin.math.abs
@@ -17,23 +16,22 @@ object TraversalPose {
 
     /**
      * What the body does itself, so the clip must not do it again. Over a box and onto a ledge the pose keeps to the
-     * clip's path, wherever the body is; under a bar it hangs from the clip's own hands. [footOffset]: the object's
-     * origin over the feet.
+     * clip's path, wherever the body is; under a bar it hangs from the clip's own hands. The body is drawn where it was
+     * [behind] seconds ago: a frame until physics sees it, and a step until it is shown.
      */
-    fun bodyMoves(c: TraversalComponent, clip: MoveClip, footOffset: Float = 0f): RootAxes {
-        val plan = c.plan
-        val vault = plan?.hips
+    fun bodyMoves(c: TraversalComponent, clip: MoveClip, behind: Float = 0f): RootAxes {
+        val vault = c.plan?.pose?.hips
         val climb = climbingHips(c)
         return when {
-            c.state == TraversalState.VAULT && plan != null && vault != null ->
-                along(vault, c.time, footOffset + landingCrouch(plan, c, clip))
-            climb != null -> along(climb, c.time, footOffset)
+            c.state == TraversalState.VAULT && vault != null ->
+                PATH.copy(off = MotionWarp.sample(vault, c.time - behind).position)
+            climb != null -> PATH.copy(off = climb)
             c.state == TraversalState.POLE -> ALL.copy(lean = c.climbHold?.pole?.lean ?: 0f)
-            c.state == TraversalState.BARS -> RootAxes(place = underBar(c, clip))
+            c.state == TraversalState.BARS -> RootAxes(off = underBar(c, clip))
             c.state == TraversalState.SWING -> {
-                val lean = -(c.barHold?.angle ?: 0f)
-                val place = underBar(c, clip, lean)
-                if (place == null) ALL.copy(lean = lean) else SIDE.copy(lean = lean, place = place)
+                val lean = c.barHold?.let { it.rate * behind - it.angle } ?: 0f
+                val off = underBar(c, clip, lean)
+                if (off == null) ALL.copy(lean = lean) else SIDE.copy(lean = lean, off = off)
             }
             else -> bodyMoves(c.state)
         }
@@ -46,18 +44,7 @@ object TraversalPose {
         if (bar == null || hands == null) return null
         val reach = c.overheadTuning.handReach
         val at = hands.middle(clipTime(c, clip).takeUnless { it.isNaN() } ?: 0f)
-        val off = Vector3f(0f, reach - at.y, -at.z).rotateX(lean).rotateY(bar.yaw)
-        return bar.feet(reach).add(off)
-    }
-
-    private fun along(hips: List<WarpPoint>, time: Float, up: Float) =
-        PATH.copy(place = MotionWarp.sample(hips, time).position.add(0f, up, 0f))
-
-    /** The hips' height at the end of a vault's clip, eased in on the way down. */
-    private fun landingCrouch(plan: VaultPlan, c: TraversalComponent, clip: MoveClip): Float {
-        val part = clip.part(TraversalState.VAULT)
-        val height = clip.at(part.endInclusive).y - clip.at(part.start).y
-        return height * MotionWarp.progress(plan.plantTime, plan.duration, c.time)
+        return Vector3f(0f, reach - at.y, -at.z).rotateX(lean).rotateY(bar.yaw)
     }
 
     private fun bodyMoves(state: TraversalState): RootAxes = when (state) {
@@ -78,9 +65,8 @@ object TraversalPose {
         if (clip.duration <= 0f) return Float.NaN
         return when (c.state) {
             TraversalState.STEP_UP, TraversalState.WALL_RUN, TraversalState.DROP -> held(c.time, clip)
-            TraversalState.VAULT -> c.plan?.let { along(c.time / it.duration, clip, clip.part(c.state)) } ?: Float.NaN
-            TraversalState.GRAB, TraversalState.CLIMB_UP ->
-                c.path?.let { along(c.time / it.duration, clip, it.part ?: clip.part(c.state)) } ?: Float.NaN
+            TraversalState.VAULT -> vaultTime(c, clip)
+            TraversalState.GRAB, TraversalState.CLIMB_UP -> pathTime(c, clip)
             TraversalState.WALL_CLIMB, TraversalState.LADDER, TraversalState.POLE, TraversalState.BARS,
             TraversalState.SWING,
             -> wrapped(c.time, clip)
@@ -88,6 +74,16 @@ object TraversalPose {
             TraversalState.WALL_RUN_SIDE -> sideRunTime(c, clip)
             else -> Float.NaN
         }
+    }
+
+    private fun vaultTime(c: TraversalComponent, clip: MoveClip): Float {
+        val plan = c.plan ?: return Float.NaN
+        return plan.pose?.clipTime(c.time) ?: along(c.time / plan.duration, clip, 0f..clip.duration)
+    }
+
+    private fun pathTime(c: TraversalComponent, clip: MoveClip): Float {
+        val path = c.path ?: return Float.NaN
+        return along(c.time / path.duration, clip, path.part ?: clip.part(c.state))
     }
 
     /** [share] of the move, through the [part] of the clip that shows it. */
@@ -119,8 +115,12 @@ private fun sideRunTime(c: TraversalComponent, clip: MoveClip): Float {
     return held(c.time * clip.duration / longest.coerceAtLeast(clip.duration), clip)
 }
 
-private fun climbingHips(c: TraversalComponent): List<WarpPoint>? = when (c.state) {
-    TraversalState.CLIMB_UP -> c.path?.hips
-    TraversalState.WALL_RUN -> c.move?.hips
-    else -> null
+/** From the body to the clip's hips. */
+private fun climbingHips(c: TraversalComponent): Vector3f? {
+    val (hips, body) = when (c.state) {
+        TraversalState.CLIMB_UP -> c.path?.hips to c.path?.at(c.time)
+        TraversalState.WALL_RUN -> c.move?.hips to c.move?.at(c.time)
+        else -> null to null
+    }
+    return if (hips == null || body == null) null else MotionWarp.sample(hips, c.time).position.sub(body)
 }

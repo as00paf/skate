@@ -45,6 +45,16 @@ class LandingTest {
     }
 
     @Test
+    fun Landing_AfterARoll_HeRunsOnWithoutAFrameOfCrouch() {
+        fallThenLand(speedFrom(3f), 8f)
+        val input = CharacterInput(move = Vector2f(0f, 1f), sprint = true, digitalMove = true, crouched = true)
+        var m = step.update(c, input, dt)
+        while (m.state == "ROLL") m = step.update(c, input, dt)
+        assertEquals("RUN", m.state, "the body is still low for this frame")
+        assertEquals("CROUCH_WALK", step.update(c, input, dt).state, "it stays low: something is over it")
+    }
+
+    @Test
     fun Landing_FromAHighFallStandingStill_IsHard_AndHoldsStill() {
         val m = fallThenLand(speedFrom(3f), 0f)
         assertEquals(Landing.HARD, c.landing)
@@ -82,6 +92,21 @@ class LandingTest {
         m = step.update(c, CharacterInput(move = Vector2f(0f, 1f), sprint = true, digitalMove = true,
             groundWidth = 0.8f), dt)
         assertEquals("RUN", m.state, "wider than the max: off the beam")
+    }
+
+    @Test
+    fun Balance_GoesOnThroughAHop_AndEndsInAFall() {
+        fun walk(grounded: Boolean, width: Float) = step.update(
+            c,
+            CharacterInput(move = Vector2f(0f, 1f), digitalMove = true, grounded = grounded, groundWidth = width),
+            dt,
+        )
+        repeat(30) { walk(grounded = true, width = 0.3f) }
+        repeat(3) { assertEquals("BALANCE", walk(grounded = false, width = Float.NaN).state, "hop, frame $it") }
+        repeat(30) { walk(grounded = false, width = Float.NaN) }
+        assertEquals("AIR", walk(grounded = false, width = Float.NaN).state)
+        walk(grounded = true, width = Float.NaN)
+        assertTrue(!c.balancing, "on wide ground again")
     }
 }
 

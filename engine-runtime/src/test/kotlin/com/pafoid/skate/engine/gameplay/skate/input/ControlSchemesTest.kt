@@ -36,8 +36,8 @@ class ControlSchemesTest {
     fun flickIt_RightStickPopsAndManuals_AAndXPush_BBrakes() {
         assertEquals(
             mapOf(
-                SkateActions.PUSH to listOf(GamepadButton(Pad.BUTTON_A)),
-                SkateActions.PUSH_LEFT to listOf(GamepadButton(Pad.BUTTON_X)),
+                SkateActions.PUSH_LEFT to listOf(GamepadButton(Pad.BUTTON_A)),
+                SkateActions.PUSH to listOf(GamepadButton(Pad.BUTTON_X)),
                 SkateActions.BRAKE to listOf(GamepadButton(Pad.BUTTON_B)),
                 SkateActions.STEER to listOf(GamepadAxis(Pad.AXIS_LEFT_X)),
                 SkateActions.TRICK_X to listOf(GamepadAxis(Pad.AXIS_RIGHT_X)),

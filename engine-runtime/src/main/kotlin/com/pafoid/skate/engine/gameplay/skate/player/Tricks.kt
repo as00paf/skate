@@ -46,8 +46,6 @@ data class TrickTuning(
     var shoveItFootLift: Float = 0.1f,
     /** Meters the front foot flicks out past the deck's edge at the start of a flip. */
     var flipFlick: Float = 0.15f,
-    /** Meters the hips sink while the trick stick is pulled fully back. */
-    var crouchDepth: Float = 0.25f,
 ) {
     /** 0 for an ollie. */
     fun duration(trick: TrickType): Float = when (trick) {

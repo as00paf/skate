@@ -42,6 +42,7 @@ import com.pafoid.skate.engine.ecs.components.WaterPreset
 import com.pafoid.skate.engine.ecs.config.FogMode
 import com.pafoid.skate.engine.gameplay.CharacterActions
 import com.pafoid.skate.engine.gameplay.LandingMath
+import com.pafoid.skate.engine.gameplay.PushOff
 import com.pafoid.skate.engine.gameplay.WaterResponse
 import com.pafoid.skate.engine.gameplay.traversal.TraversalState
 import com.pafoid.skate.engine.getComponent
@@ -79,8 +80,7 @@ object ParkourTemplate : ProjectTemplate {
 
     const val RUNNER_TURN_RATE = 16f
     const val RUNNER_AUTO_VAULT_SPEED = 4f
-
-    const val VAULT_MAX_RATE = 1.57f
+    private const val PRESS_MEMORY = 0.3f
 
     const val VAULT_LANDING = 1.2f
     const val CLIMB_UP_SECONDS = 1.2f
@@ -89,6 +89,7 @@ object ParkourTemplate : ProjectTemplate {
 
     private val RUNNER_EXTRA_CLIPS = setOf(
         "parkour_roll_to_run", "parkour_rope_swing", "parkour_run_slide", "parkour_crawl", "parkour_balance",
+        "parkour_push_off_left", "parkour_push_off_right",
     )
 
     val RUNNER_SWIM_CLIPS: List<MixamoParkourClips.Spec> = MixamoSwimClips.SPECS.filterNot { it.fromApex }
@@ -518,8 +519,11 @@ object ParkourTemplate : ProjectTemplate {
             addComponent(GroundStateComponent())
             addComponent(LocomotionComponent().apply {
                 animations = animations + mapOf("IDLE" to "idle_0", LandingMath.ROLL to "roll_to_run",
-                    LandingMath.HARD_LAND to "hard landing")
+                    LandingMath.HARD_LAND to "hard landing", PushOff.RUN_LEFT_KNEE to "push_off_left",
+                    PushOff.RUN_RIGHT_KNEE to "push_off_right")
                 rotationSpeed = RUNNER_TURN_RATE
+                jumpBufferTime = PRESS_MEMORY
+                postureTuning.slideBufferTime = PRESS_MEMORY
             })
             addComponent(CharacterAnimationComponent())
             addComponent(FootIkComponent())
@@ -527,7 +531,6 @@ object ParkourTemplate : ProjectTemplate {
                 animations = animations + mapOf(TraversalState.SHIMMY.name to "shimmy_right",
                     TraversalState.SWING.name to "monkey_bars")
                 autoVaultSpeed = RUNNER_AUTO_VAULT_SPEED
-                vaultTuning.maxRate = VAULT_MAX_RATE
                 bands.vaultLandingDistance = VAULT_LANDING
                 ledgeTuning.climbDurationSec = CLIMB_UP_SECONDS
                 ledgeTuning.shimmySpeed = SHIMMY_SPEED

@@ -11,26 +11,30 @@ import com.pafoid.skate.engine.gameplay.swim.SwimState
 import com.pafoid.skate.engine.gameplay.traversal.TraversalState
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.ScriptedActions
+import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import org.joml.Vector3f
-import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.TestInstance
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.EnumSource
 import kotlin.math.abs
 
-@TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ParkourLinesTest {
-    private val course = ParkourCourse()
+    private lateinit var course: ParkourCourse
 
-    @AfterAll
-    fun cleanup() = course.close()
+    private fun on(backend: PhysicsBackend, test: () -> Unit) = ParkourCourse(backend).use {
+        course = it
+        test()
+    }
 
     private class Now(val ahead: Float, val feet: Vector3f, val move: String, val frames: Int)
 
     private class Press(val action: String, val frames: Int, val whenever: Now.() -> Boolean)
 
-    private class Run(val moves: List<String>, val end: Vector3f, val seconds: Float, val trace: String)
+    private class Run(
+        val moves: List<String>, val end: Vector3f, val seconds: Float, val trace: String, val poses: List<FlowFrame>,
+    )
 
     private fun jump(at: Float) = Press(CharacterActions.JUMP, 24) { ahead >= at }
 
@@ -56,6 +60,7 @@ class ParkourLinesTest {
     ) {
         val moves = ArrayList<String>()
         val trace = StringBuilder()
+        val poses = ArrayList<FlowFrame>()
         var arrived = -1
             private set
         private val pressed = HashMap<Press, Int>()
@@ -79,6 +84,7 @@ class ParkourLinesTest {
 
         private fun look(feet: Vector3f): Now {
             val move = moveNow()
+            poses += FlowFrame(frame, requireNotNull(course.engine.sceneManager.currentScene))
             since = if (move == last) since + 1 else 0
             last = move
             if (move != "" && since == SHORTEST) moves += move
@@ -91,7 +97,7 @@ class ParkourLinesTest {
         val start = Vector3f(place.origin).add(from).add(0f, 0.05f, 0f)
         val frames = course.play(start, seconds * FPS, emptyList(), pilot::drive)
         val end = Vector3f(frames.last().feet).sub(place.origin)
-        return Run(pilot.moves, end, pilot.arrived.toFloat() / FPS, pilot.trace.toString())
+        return Run(pilot.moves, end, pilot.arrived.toFloat() / FPS, pilot.trace.toString(), pilot.poses)
     }
 
     private fun missing(run: Run, moves: List<String>): List<String> {
@@ -99,7 +105,7 @@ class ParkourLinesTest {
         return moves.filterNot { move -> left.asSequence().any { it == move } }
     }
 
-    private fun assertFlows(name: String, presses: List<Press>, moves: List<String>, seconds: Int) {
+    private fun assertFlows(name: String, presses: List<Press>, moves: List<String>, seconds: Int): Run {
         val place = ParkourLines.PLACES.first { it.name == name }
         val goal = requireNotNull(place.station.goal)
         val pilot = Pilot(place, presses, sprint = true) { it.feet.z < goal.max.z && abs(it.feet.y) < 0.1f }
@@ -108,10 +114,13 @@ class ParkourLinesTest {
         val inGoal = abs(run.end.x) < goal.max.x && run.end.z in goal.min.z..goal.max.z
         assertTrue(inGoal, "ends at ${run.end}: ${run.trace}")
         assertTrue(run.seconds in 0f..seconds.toFloat(), "takes ${run.seconds} s")
+        assertEquals(emptyList<String>(), FlowMetrics.wrongPoses(run.poses))
+        return run
     }
 
-    @Test
-    fun GroundLine_EveryMoveFollowsTheLastAtARun() {
+    @ParameterizedTest
+    @EnumSource(PhysicsBackend::class, names = ["BULLET", "JOLT"])
+    fun GroundLine_EveryMoveFollowsTheLastAtARun(backend: PhysicsBackend) = on(backend) {
         val at = ParkourLines.ground.marks
         assertFlows(
             "A",
@@ -123,10 +132,11 @@ class ParkourLinesTest {
         )
     }
 
-    @Test
-    fun HighLine_EveryMoveFollowsTheLastAtARun() {
+    @ParameterizedTest
+    @EnumSource(PhysicsBackend::class, names = ["BULLET", "JOLT"])
+    fun HighLine_EveryMoveFollowsTheLastAtARun(backend: PhysicsBackend) = on(backend) {
         val at = ParkourLines.high.marks
-        assertFlows(
+        val run = assertFlows(
             "B",
             listOf(
                 jump(at.getValue("wall") - 2.4f), jump(at.getValue("gap") - 0.4f), jump(at.getValue("swing") - 1f),
@@ -141,6 +151,7 @@ class ParkourLinesTest {
             ),
             listOf("WALL_RUN", "BALANCE", "SWING", "BARS", "CLIMB_UP", "DIVE_IN", "SURFACE_SWIM", "CLIMB_UP"), 25,
         )
+        assertEquals("CLIMB_UP", run.moves.last(), "out of the pool, no roll")
     }
 
     @Suppress("LongParameterList")
@@ -150,7 +161,7 @@ class ParkourLinesTest {
     )
 
     @Test
-    fun Yard_HasARoomyPlaceForEveryMove() {
+    fun Yard_HasARoomyPlaceForEveryMove() = on(PhysicsBackend.BULLET) {
         val tries = listOf(
             Try(listOf("VAULT", "SLIDE", "VAULT"), -12f, 0f, crouch(12.5f)),
             Try(listOf("CRAWL"), -12f, 26f, crouch(28.5f, 200), sprint = false),

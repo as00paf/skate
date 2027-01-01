@@ -35,6 +35,8 @@ data class CharacterInput(
     /** The ground does not slow the body (a character's capsule has no friction): standing still takes braking. */
     val frictionless: Boolean = false,
     val groundTag: String? = null,
+    /** Seconds until a rider in the air comes down; NaN when unknown or on the ground. */
+    val landingIn: Float = Float.NaN,
     /** NaN when (almost) standing still. */
     val velocityYaw: Float = Float.NaN,
     /** Radians, 0 = +Z. */
@@ -45,6 +47,8 @@ data class CharacterInput(
     val faceYaw: Float = Float.NaN,
     /** Multiplies the walk and run speed (an aimed weapon). */
     val moveScale: Float = 1f,
+    /** Which knee is in front, or on its way there, as he jumps. */
+    val leftKneeLeads: Boolean = true,
     val actions: ActionQuery = ActionQuery.NONE,
 )
 
@@ -67,10 +71,14 @@ data class CharacterMotion(
     val crouch: Boolean = false,
     /** Playback rate of [animation]: 1 plays it at its authored speed. */
     val animationRate: Float = 1f,
+    /** Playback rates of other states that may still play, by name: a push goes on when it is no longer asked. */
+    val otherRates: Map<String, Float> = emptyMap(),
     /** Seconds into [animation], set every frame by a move that times its clip; NaN lets it play on. */
     val animationTime: Float = Float.NaN,
     /** The part of [animation]'s root movement the body makes itself. */
     val bodyMoves: RootAxes = RootAxes.NONE,
+    /** Seconds to fade to [animation] when the character's own blend times have none for it; NaN: the default. */
+    val blendTime: Float = Float.NaN,
 )
 
 const val STANDARD_GRAVITY = 9.81f

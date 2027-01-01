@@ -1,10 +1,12 @@
 package com.pafoid.skate.engine.animation.graph
 
+import com.pafoid.skate.engine.animation.ClipMark
 import com.pafoid.skate.engine.animation.RootAxes
 import com.pafoid.skate.engine.animation.RootBone
 import com.pafoid.skate.engine.animation.RootDelta
 import com.pafoid.skate.engine.animation.RootMotion
 import com.pafoid.skate.engine.animation.RootMotionSettings
+import com.pafoid.skate.engine.assets.data.models.animations.BoneMirrorUtil
 import kotlin.math.ceil
 import kotlin.math.floor
 
@@ -72,6 +74,31 @@ class AnimationStateMachine(
 
     val controller: AnimationControllerAsset get() = asset
 
+    /** Null: [StateDef.mirrorBy] does nothing. */
+    var mirror: PoseMirror? = null
+        set(value) {
+            field = value
+            layers.forEach { it.mirror = value }
+        }
+
+    /** The next state during a fade, else the current one. */
+    val leadState: String get() = nextState ?: currentState
+
+    /** Normalized, in [leadState]. */
+    val leadTime: Float get() = if (nextState != null) nextTime else normalizedTime
+
+    /** Playback rate of [leadState]. */
+    val leadRate: Float get() = states.getValue(leadState).speed * (playbackRates[leadState] ?: 1f)
+
+    /** [leadState] plays with left and right swapped. */
+    val mirrored: Boolean get() = isMirrored(states.getValue(leadState))
+
+    private fun isMirrored(state: StateDef): Boolean =
+        mirror != null && state.mirrorBy.isNotEmpty() && parameters.getBool(state.mirrorBy)
+
+    /** Empty for a state that does not exist. */
+    fun marksOf(state: String): List<ClipMark> = states[state]?.let { motions.getValue(it.motion).marks }.orEmpty()
+
     /**
      * Crossfaded linearly toward the next state's over the transition, like the pose. An interrupted fade starts from the
      * weight that was on screen.
@@ -85,8 +112,9 @@ class AnimationStateMachine(
 
     private fun weightIn(state: String, chain: String, time: Float): Float {
         val def = states.getValue(state)
-        val curve = motions.getValue(def.motion).ikWeight(chain, parameters, time) ?: 1f
-        return def.ikWeight(chain) * curve
+        val authored = if (isMirrored(def)) BoneMirrorUtil.getMirroredBoneName(chain) else chain
+        val curve = motions.getValue(def.motion).ikWeight(authored, parameters, time) ?: 1f
+        return def.ikWeight(authored) * curve
     }
 
     /** Where the playing clips have the mount, crossfaded like the pose. Returns how much they move it, 0..1. */
@@ -102,8 +130,11 @@ class AnimationStateMachine(
         return out.crossfade(mountFrom, from, mountIn(ns, nextTime, out), t)
     }
 
-    private fun mountIn(state: String, time: Float, out: MountPose): Float =
-        if (motionOf(state).mountPose(parameters, time, out)) 1f else 0f
+    private fun mountIn(state: String, time: Float, out: MountPose): Float {
+        if (!motionOf(state).mountPose(parameters, time, out)) return 0f
+        if (isMirrored(states.getValue(state))) out.mirror()
+        return 1f
+    }
 
     /** Ramps linearly over a crossfade between one of [names] and another state. Empty [names]: 1. */
     fun stateWeight(names: Collection<String>): Float {
@@ -232,26 +263,37 @@ class AnimationStateMachine(
         val played = t + dt * state.speed * (playbackRates[state.name] ?: 1f) / dur
         val raw = stateTimes[state.name]?.let { it / dur } ?: played
         sourceProgress = raw
-        fire(state, t, raw)
+        fire(state, t, raw, dur)
         advancedTo = if (state.loop) raw else raw.coerceIn(0f, 1f)
         return if (state.loop) raw - floor(raw) else raw.coerceIn(0f, 1f)
     }
 
     private fun stateRoot(state: String, from: Float, to: Float, root: Pair<RootBone, RootMotionSettings>): RootDelta {
         val def = states.getValue(state)
-        return motions.getValue(def.motion).rootMotion(parameters, from, to, def.loop, root.first, root.second, rootPart)
+        motions.getValue(def.motion).rootMotion(parameters, from, to, def.loop, root.first, root.second, rootPart)
+        if (isMirrored(def)) {
+            rootPart.translation.x = -rootPart.translation.x
+            rootPart.yaw = -rootPart.yaw
+        }
+        return rootPart
     }
 
-    private fun fire(state: StateDef, from: Float, to: Float) {
-        for (e in state.events) {
-            var k = ceil(from - e.time).toInt()
-            while (true) {
-                val at = k + e.time
-                if (at >= to) break
-                if (at >= from && (state.loop || at <= 1f)) firedEvents.add(FiredEvent(state.name, e.name))
-                if (!state.loop) break
-                k++
-            }
+    private fun fire(state: StateDef, from: Float, to: Float, duration: Float) {
+        for (e in state.events) fire(state, e.name, e.time, from, to)
+        for (mark in motions.getValue(state.motion).marks) fire(state, mark.name, mark.time / duration, from, to)
+    }
+
+    /** One at the very end of a clip that does not loop is sent when the clip gets there, not while it holds. */
+    private fun fire(state: StateDef, name: String, time: Float, from: Float, to: Float) {
+        if (!state.loop) {
+            val reached = time in from..to && (time < to || time >= 1f)
+            if (reached && from < 1f) firedEvents.add(FiredEvent(state.name, name))
+            return
+        }
+        var at = ceil(from - time) + time
+        while (at < to) {
+            if (at >= from) firedEvents.add(FiredEvent(state.name, name))
+            at++
         }
     }
 
@@ -334,14 +376,19 @@ class AnimationStateMachine(
     private fun evaluateState(state: String, time: Float, out: Pose) {
         val def = states.getValue(state)
         val motion = motions.getValue(def.motion)
-        motion.evaluate(parameters, time, out)
+        sample(def, motion, time, out)
         if (def.pinRoot) pinRoot?.let { RootMotion.pin(out, it, PINNED) }
         bodyMoves[state]?.let { moves -> pinRoot?.let { RootMotion.pin(out, it, moves) } }
         if (additive) {
-            motion.evaluate(parameters, 0f, reference)
+            sample(def, motion, 0f, reference)
             if (def.pinRoot) pinRoot?.let { RootMotion.pin(reference, it, PINNED) }
             additiveDelta(reference, out, out)
         }
+    }
+
+    private fun sample(def: StateDef, motion: Motion, time: Float, out: Pose) {
+        motion.evaluate(parameters, time, out)
+        if (isMirrored(def)) mirror?.apply(out)
     }
 
     private companion object {

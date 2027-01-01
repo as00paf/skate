@@ -86,10 +86,10 @@ class TraversalOverheadTest {
         val b = SlidingBody(Vector3f(0f, 0.5f, 0f), Vector3f(0f, 3f, 0f))
         assertEquals(TraversalEvent.STARTED, step.update(c, b, input(grounded = false), dt))
         assertEquals(TraversalState.BARS, c.state)
-        assertEquals(2.4f - c.overheadTuning.handReach, b.position.y, 1e-4f,
-            "hangs by the hands from the bars' underside")
+        assertTrue(b.position.y < 0.6f, "still rising to them: ${b.position}")
         repeat(60) { step.update(c, b, input(grounded = false, move = north), dt) }
         assertEquals(c.overheadTuning.barsSpeed, b.position.z, 0.05f, "a second along at the bars' speed")
+        assertEquals(2.4f - c.overheadTuning.handReach, b.position.y, 1e-4f, "hangs by the hands from their underside")
         repeat(300) { step.update(c, b, input(grounded = false, move = north), dt) }
         assertTrue(b.position.z in 4.5f..5f, "holds at the end of the bars: ${b.position}")
         assertEquals(TraversalEvent.FINISHED, step.update(c, b, input(grounded = false, drop = true), dt))

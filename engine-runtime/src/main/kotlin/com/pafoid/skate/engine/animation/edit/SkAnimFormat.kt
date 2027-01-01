@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.animation.edit
 
+import com.pafoid.skate.engine.animation.ClipMark
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.data.models.animations.AnimationChannel
 import com.pafoid.skate.engine.assets.data.models.animations.AnimationSampler
@@ -94,7 +95,10 @@ object SkAnimFormat {
     fun toAnimation(clip: SkClip, path: String): Animation {
         val channels = clip.tracks.filter { it.keys.isNotEmpty() }.map { AnimationChannel(toSampler(it), it.bone, it.path) }
         val ikWeights = clip.ikCurves.mapNotNull { c -> c.toSampler()?.let { c.chain to it } }.toMap()
-        return Animation(clip.name, channels, clip.duration, path, ikWeights, warpWindows = clip.warpWindows.map { it.toRuntime() })
+        return Animation(
+            clip.name, channels, clip.duration, path, ikWeights, warpWindows = clip.warpWindows.map { it.toRuntime() },
+            marks = clip.events.map { ClipMark(it.time, it.name) },
+        )
     }
 
     /** Cubic channels keep their exact tangents ([TangentMode.FREE]). */
@@ -117,6 +121,9 @@ object SkAnimFormat {
         val lastKey = tracks.maxOfOrNull { t -> t.keys.lastOrNull()?.time ?: 0f } ?: 0f
         val duration = if (animation.duration > 0f) animation.duration else lastKey.coerceAtLeast(1f / fps)
         val humanoid = animation.channels.any { it.targetNodeName.equals("Hips", ignoreCase = true) }
-        return SkClip(name = animation.name, fps = fps, duration = duration, loop = loop, humanoid = humanoid, tracks = tracks)
+        return SkClip(
+            name = animation.name, fps = fps, duration = duration, loop = loop, humanoid = humanoid, tracks = tracks,
+            events = animation.marks.map { SkEvent(it.time, it.name) },
+        )
     }
 }

@@ -53,7 +53,8 @@ class ControllerFormatTest {
                         "loop": true,
                         "events": [],
                         "ik": {},
-                        "pinRoot": false
+                        "pinRoot": false,
+                        "mirrorBy": ""
                     }
                 ],
                 "transitions": [],
@@ -79,7 +80,9 @@ class ControllerFormatTest {
         val skater = animationControllerFromJson(skaterJson())
         assertEquals(1, skater.version, "files without a version read as 1")
         assertTrue(skater.parameters.isEmpty() && skater.layout.isEmpty())
-        assertEquals(listOf("engine:Animations/Skate/skate_push.skanim", "engine:Animations/Skate/skate_ollie.skanim") +
+        assertEquals(listOf("ride", "carve_toe", "carve_heel").map(::skateClip) +
+            listOf("push", "push_start", "push_mongo", "push_mongo_start").map(::skateClip) +
+            listOf("brake_in", "brake", "brake_out", "ollie", "crouch").map(::skateClip) +
             listOf("swim_tread", "swim_surface", "swim_under_idle", "swim_under", "swim_dive_in").map { "engine:Animations/Swim/Mixamo/$it.skanim" } +
             "engine:Animations/Parkour/Mixamo/parkour_climb_up.skanim" +
             listOf("idle", "walk").map { "engine:Animations/Parkour/parkour_crouch_$it.skanim" } +
@@ -88,7 +91,8 @@ class ControllerFormatTest {
         )
         val inferred = ControllerParameters.effective(skater)
         assertTrue(inferred.isNotEmpty())
-        assertEquals(setOf("swimSpeed", "swimPitch"), inferred.filter { it.type == ParameterType.FLOAT }.map { it.name }.toSet())
+        val floats = inferred.filter { it.type == ParameterType.FLOAT }.map { it.name }.toSet()
+        assertEquals(setOf("speed", "carve", "swimSpeed", "swimPitch"), floats)
         assertTrue(inferred.filter { it.type != ParameterType.FLOAT }.all { it.type == ParameterType.BOOL }, "every skater condition is '<state> TRUE'")
         assertTrue(skater.warnings().isEmpty(), "nothing declared, every state has a clip: no warnings")
     }
@@ -166,4 +170,6 @@ class ControllerFormatTest {
 
         assertFalse(animator.resolveController(logger, skeleton, loadClip = { null }), "a missing listed clip fails like a missing clip")
     }
+
+    private fun skateClip(name: String) = "engine:Animations/Skate/skate_$name.skanim"
 }

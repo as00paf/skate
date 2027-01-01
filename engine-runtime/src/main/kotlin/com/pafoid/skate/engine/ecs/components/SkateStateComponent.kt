@@ -1,4 +1,5 @@
 package com.pafoid.skate.engine.ecs.components
+import com.pafoid.skate.engine.animation.ClipMark
 import com.pafoid.skate.engine.animation.graph.ParameterDef
 import com.pafoid.skate.engine.animation.graph.ParameterType
 import com.pafoid.skate.engine.animation.ik.CarrySide
@@ -25,6 +26,7 @@ import com.pafoid.skate.engine.gameplay.skate.player.SkateControllerConfig
 import com.pafoid.skate.engine.gameplay.skate.player.SkateState
 import com.pafoid.skate.engine.gameplay.skate.player.SkateSurfaceResponse
 import com.pafoid.skate.engine.gameplay.skate.player.SurfaceResponseTuning
+import com.pafoid.skate.engine.gameplay.skate.player.TrickClip
 import com.pafoid.skate.engine.gameplay.skate.player.TrickTuning
 import com.pafoid.skate.engine.gameplay.skate.player.TrickType
 import com.pafoid.skate.engine.gameplay.skate.skateboard.PreferredStance
@@ -111,10 +113,26 @@ class SkateStateComponent(
     /** The AIR state was entered with an ollie this frame. */
     @Transient var ollie: Boolean = false
     @Transient val move: Vector2f = Vector2f()
+
+    /** How far he leans into a turn: 1 = fully over his toes, -1 = over his heels. */
+    @Transient var carve: Float = 0f
+
+    /** Half way from the steering to [carve], so that a lean starts and ends softly. */
+    @Transient var carveLead: Float = 0f
+
     @Transient var requestedTrick: TrickType? = null
 
     /** What was asked with the pop: its clip plays through the jump. */
     @Transient var popTrick: TrickType? = null
+
+    /** Of the clip of [popTrick]; empty when it has none of its own. */
+    @Transient var popMarks: List<ClipMark> = emptyList()
+
+    /** Seconds into the crouch clip; NaN when he does not crouch. */
+    @Transient var crouchTime: Float = Float.NaN
+
+    /** Seconds into the clip of [popTrick]. */
+    @Transient var popClipTime: Float = 0f
 
     /** Null when none, e.g. rolled off a ledge. */
     @Transient var trick: TrickType? = null
@@ -134,13 +152,17 @@ class SkateStateComponent(
     val acrossTravel: Boolean
         get() = landingErrorDeg >= tricks.boardslideMinDeg && landingErrorDeg <= 180f - tricks.boardslideMinDeg
 
-    /** Falling or rolling onto the grindable edge fast enough; braking keeps off it. */
-    val canLockGrind: Boolean get() = nearGrindable && !brakeHeld && speed >= grind.minEntrySpeed && verticalSpeed <= 0f
+    /** Falling or rolling onto the grindable edge fast enough; the brake action keeps off it. */
+    val canLockGrind: Boolean
+        get() = nearGrindable && !intent.brakeAction && speed >= grind.minEntrySpeed && verticalSpeed <= 0f
 
     val softenedImpact: Float get() = SkateSurfaceResponse.landingImpact(fallSpeed, responseSurface, surfaceResponse)
 
     /** Touching down now is a bail. */
-    val trickUnfinished: Boolean get() = trick?.let { trickTime < tricks.duration(it) } ?: false
+    val trickUnfinished: Boolean get() = trick?.let { trickTime < secondsToCatch(it) } ?: false
+
+    private fun secondsToCatch(trick: TrickType): Float =
+        TrickClip.caughtAfter(popMarks).takeIf { trick == popTrick } ?: tricks.duration(trick)
 
     override val animationParameters: List<ParameterDef> get() = ANIMATION_PARAMETERS
 
@@ -178,8 +200,13 @@ class SkateStateComponent(
         manualAngle = 0f
         ollie = false
         move.zero()
+        carve = 0f
+        carveLead = 0f
         requestedTrick = null
         popTrick = null
+        popMarks = emptyList()
+        crouchTime = Float.NaN
+        popClipTime = 0f
         trick = null
         trickTime = 0f
         popFlick.stop()
@@ -194,12 +221,17 @@ class SkateStateComponent(
         const val P_LAND_IMPACT = "landImpact"
         const val P_MANUAL_BALANCE = "manualBalance"
         const val P_TURN = "turn"
+        const val P_CARVE = "carve"
+
+        /** A bool: riding states with this as `mirrorBy` play mirrored for a goofy rider. */
+        const val P_GOOFY = "goofy"
 
         /**
-         * Units: `speed`, `verticalSpeed` (+ up) and `landImpact` in m/s, `airTime` in s, `manualBalance` and `turn` -1..1.
+         * Units: `speed`, `verticalSpeed` (+ up) and `landImpact` in m/s, `airTime` in s, `manualBalance`, `turn` and
+         * `carve` (+ toe side) -1..1.
          */
         val ANIMATION_PARAMETERS: List<ParameterDef> =
-            listOf(P_SPEED, P_VERTICAL_SPEED, P_AIR_TIME, P_LAND_IMPACT, P_MANUAL_BALANCE, P_TURN)
+            listOf(P_SPEED, P_VERTICAL_SPEED, P_AIR_TIME, P_LAND_IMPACT, P_MANUAL_BALANCE, P_TURN, P_CARVE)
                 .map { ParameterDef(it, ParameterType.FLOAT) }
 
         /** Copies: editing the component leaves [config] alone. */

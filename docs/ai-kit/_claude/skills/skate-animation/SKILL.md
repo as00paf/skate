@@ -65,7 +65,8 @@ operations read files from the project folder.
 ```
 
 - **States** play a `motion`: a key of `motions` (a blend tree), else a clip name on the Animator. An empty motion
-  plays the rest pose. `speed` scales playback; `pinRoot` keeps baked root movement out (climbs, dives).
+  plays the rest pose. `speed` scales playback; `pinRoot` keeps baked root movement out (climbs, dives). `mirrorBy`
+  names a bool parameter: while it is true the state plays with left and right swapped (the skater's `goofy`).
 - **Clip names** are the animation names on the Animator (`entity.get` lists them). `clips` (a list of project paths
   or asset GUIDs) loads extra clips with the controller. The operations save each project clip as its GUID, so renaming
   a clip keeps the controller working. Of a file with several clips, `clips` loads only the first: put the others on
@@ -77,7 +78,8 @@ operations read files from the project folder.
 - **Blend trees:** `blend1d` (one parameter, children by `threshold`, sorted) and `blend2d` (`parameterX`,
   `parameterY`, children with `x` and `y`), nested freely.
 - **Events:** `{"time": t, "name": n}` with `t` normalized 0..1 in the state. A name starting with `footstep`
-  plays a footstep sound for the surface under the character and stamps a footprint, with no code.
+  plays a footstep sound for the surface under the character and stamps a footprint, with no code. The `events` of a
+  `.skanim` clip are sent too, by every state that plays it: put an event in the clip or in the state, not in both.
 - **Layers** (`layers`): each has `name`, `defaultState`, `states`, `transitions`, a `mask`, `blend` (`OVERRIDE` or
   `ADDITIVE`) and `weight` 0..1. An upper-body layer (`"mask": {"preset": "UPPER_BODY"}`) aims or waves over the
   base layer's walk.
@@ -117,8 +119,13 @@ whole content of an existing one. Both take the full JSON, so read the file firs
   `rider.setParent(otherSled, false)`, or the steering with its targets under the rider's sled. The chains then reach for
   the nearest target again, at once. For another place on the same object, move the target itself
   (`transform.position`). When no target is found, the limb goes back to the clip over `rampSeconds`.
-- `WarpTarget` lands a clip's warp window on an object (vaults, ledge grabs); `BoneAttachment` sits an object on a
-  skeleton socket (a hat on `head`, a sword in a hand).
+- **A target that moves:** the limbs reach for where a target, or a goal set by code, is in the frame that is drawn, also
+  on a vehicle at full speed. Put the target where the hand belongs; never move it ahead to make up for a delay.
+- `WarpTarget` lands a clip's warp window on an object (vaults, ledge grabs).
+- `BoneAttachment` keeps an entity on a bone: a hat on the head, a sword in a hand, or an empty entity that marks a place.
+  The entity must be a direct child of the entity with the skeleton. `socket` is one of `head`, `eyes`, `neck`, `torso`,
+  `hips`, `leftHand` and `rightHand` (upper and lower case count), or a socket of the character's own skeleton config.
+  Another name moves nothing: the log then says so once and lists the sockets this skeleton has.
 
 ## Worked example
 

@@ -106,16 +106,16 @@ https://creativecommons.org/publicdomain/zero/1.0/
 - **Source:** Mixamo (https://www.mixamo.com), downloaded by the project owner on 2026-12-07 as "FBX Binary",
   "Without Skin": Vault, Vault2, Jump To Freehang, Hanging Idle, Free Hang Hop Left, Free Hang Hop Right, Freehang
   Climb, Braced Hang Hop Right, Braced Hang Drop, JumpDown, Quick Roll To Run, Rope Swinging, Run And Swing,
-  GoodOllieBase, Skateboarding, Skateboarding_pushing, StepUp, Climbing Up Wall, Climbing Down Wall, Climbing Ladder,
+  GoodOllieBase, StepUp, Climbing Up Wall, Climbing Down Wall, Climbing Ladder,
   Sprint To Wall Climb.
 - **Where:** only the authored clips derived from them: `assets/Animations/Parkour/Mixamo/*.skanim` and
-  `assets/Animations/Skate/*.skanim` (ANI-51), built by `tools/scripts/mixamo_parkour.sh` and `MixamoParkourClips`.
+  `assets/Animations/Skate/skate_ollie.skanim` (ANI-51), built by `tools/scripts/mixamo_parkour.sh` and `MixamoParkourClips`.
   The downloaded FBX files are not in the repository.
 - **Swim clips (ANI-52):** Swimming, Treading Water and Run To Dive, downloaded by the project owner on 2026-12-08 the
   same way, ship only as `assets/Animations/Swim/Mixamo/*.skanim`, built by `tools/scripts/mixamo_swim.sh` and
   `MixamoSwimClips`, for the swim states (GPL-29).
 - **Used by:** the parkour moves (`TraversalComponent` states), the Feature Showcase, and the skater controller's
-  `push` and `ollie` states.
+  `ollie` state.
 - **Terms:** the Adobe General Terms of Use and the Mixamo FAQ. Characters and animations may be used royalty free
   in personal, commercial and non-profit projects (games included). The raw files may not be redistributed on their
   own (for example as an asset pack). This is why only the derived clips ship, never the downloads.
@@ -162,6 +162,17 @@ https://creativecommons.org/publicdomain/zero/1.0/
 - **Licence:** CC0 1.0 Universal (public domain dedication), as stated in each zip's `License.txt`. The Quaternius Asset
   License of 2026-08-28 (https://quaternius.com/license.html) covers only assets released under it, not these. No
   attribution is required; it is given above anyway.
+
+## Neon Arcade Nights (made with Google Flow Music), the bundled song
+
+- **Where:** `assets/Sounds/Music/neon_arcade_nights.ogg`, a 50 s loop cut by `tools/scripts/music_loop.py` from the
+  song (SHA-256 `843397b0d107c1c123dc35ae79cfcd23`
+  `24abf6cd1c347d74d950fbb4261a5b56`). New projects may hold a copy under `Assets/Sounds/Music/`.
+- **Used by:** the engine's default music (`EngineDefaults.Sounds.MUSIC`) and the Feature Showcase's audio area (AST-132).
+- **Author:** made by the engine's owner with Google Flow Music, an AI music generator, on its free plan, in December 2026.
+- **Rights:** Google claims no ownership of what the service makes. The free plan's terms do not clearly say whether
+  others may use such a song in their own games, so we cannot promise it. It is here to show that sound works:
+  **a game that ships should use its own music.**
 
 ## OpenAL Soft 1.25.2 and Oboe 1.11.2 (Android player)
 

@@ -4,8 +4,8 @@
   "frames": 250,
   "input": [
     {"frame": 30, "code": "pad.y", "tap": true},
-    {"frame": 90, "code": "pad.a", "press": true},
-    {"frame": 140, "code": "pad.a", "press": false},
+    {"frame": 90, "action": "skate.push", "press": true},
+    {"frame": 140, "action": "skate.push", "press": false},
     {"frame": 152, "code": "axis.right_y.pos", "value": 1},
     {"frame": 164, "code": "axis.right_y.pos", "value": 0},
     {"frame": 164, "code": "axis.right_y.neg", "value": 1},

@@ -109,6 +109,8 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 
 | Member | Signature | Description |
 |--------|-----------|-------------|
+| `boneOrientation` | `fun boneOrientation(bone: String): Quaternionfc?` | The rotation of a bone in the world as a quaternion, like bonePosition. |
+| `bonePosition` | `fun bonePosition(bone: String): Vector3f?` | Where a bone is in the world, in the pose of the last frame (a copy): its name in the model, or a humanoid name such as HEAD or LEFT_HAND; null when the model has no such bone or no skeleton yet. |
 | `getBool` | `fun getBool(name: String): Boolean` | Value of a bool parameter; false when unset or without a controller. |
 | `getFloat` | `fun getFloat(name: String): Float` | Value of a float parameter; 0 when unset or without a controller. |
 | `hasController` | `val hasController: Boolean` | True once the Animator runs an animation controller, so parameters have an effect. |
@@ -122,10 +124,12 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 
 | Member | Signature | Description |
 |--------|-----------|-------------|
+| `fadeTo` | `fun fadeTo(target: Float, seconds: Float): Unit` | Moves volume evenly to target (0 to 1) in seconds; setting volume ends it. |
 | `isPlaying` | `val isPlaying: Boolean` | True while the clip plays (false when stopped or paused). |
 | `loops` | `var loops: Boolean` | True to restart the clip when it ends. |
 | `pause` | `fun pause(): Unit` | Pauses playback; play() resumes it. |
 | `play` | `fun play(): Unit` | Plays the clip from the start, or resumes it when paused. |
+| `position` | `var position: Float` | Seconds into the clip; set it to jump, or before play() to start there. |
 | `stop` | `fun stop(): Unit` | Stops playback and rewinds to the start. |
 | `volume` | `var volume: Float` | Playback volume, clamped to [0, 1]. |
 
@@ -733,10 +737,12 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | Member | Signature | Description |
 |--------|-----------|-------------|
 | `orientation` | `val orientation: Quaternionfc` | The rotation as a quaternion (x, y, z, w): a copy, read it again after a change. |
-| `position` | `val position: Vector3f` | World position, mutable and backed by the entity's transform. |
+| `position` | `val position: Vector3f` | Position relative to the parent (the world without one), mutable and backed by the entity's transform. |
 | `rotation` | `val rotation: Vector3f` | Euler XYZ angles in degrees, live: rotation.y += 90 * dt turns the entity. |
 | `scale` | `val scale: Vector3f` | Scale per axis. |
 | `setOrientation` | `fun setOrientation(orientation: Quaternionfc): Unit` | Sets the rotation from a quaternion (normalized); rotation then shows its Euler angles. |
+| `worldOrientation` | `val worldOrientation: Quaternionfc` | The rotation in the world as a quaternion (x, y, z, w), a copy. |
+| `worldPosition` | `val worldPosition: Vector3f` | Where the entity is in the world, through all its parents (a copy); on a bone, where the bone was in the last frame, moved along with the character since. |
 
 ## `ScriptUiButton`
 

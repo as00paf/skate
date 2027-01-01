@@ -1,11 +1,13 @@
 package com.pafoid.skate.engine.ecs.components
 
+import com.pafoid.skate.engine.gameplay.traversal.Approach
 import com.pafoid.skate.engine.gameplay.traversal.BarHold
 import com.pafoid.skate.engine.gameplay.traversal.ClimbHold
 import com.pafoid.skate.engine.gameplay.traversal.ClimbRefusal
 import com.pafoid.skate.engine.gameplay.traversal.ClimbTuning
 import com.pafoid.skate.engine.gameplay.traversal.ClipMove
 import com.pafoid.skate.engine.gameplay.traversal.HeadLookTuning
+import com.pafoid.skate.engine.gameplay.traversal.HoldCarrier
 import com.pafoid.skate.engine.gameplay.traversal.LedgeHold
 import com.pafoid.skate.engine.gameplay.traversal.LedgeRefusal
 import com.pafoid.skate.engine.gameplay.traversal.LedgeTuning
@@ -14,9 +16,11 @@ import com.pafoid.skate.engine.gameplay.traversal.MoveClipSource
 import com.pafoid.skate.engine.gameplay.traversal.MovePath
 import com.pafoid.skate.engine.gameplay.traversal.MoveRefusal
 import com.pafoid.skate.engine.gameplay.traversal.OverheadTuning
+import com.pafoid.skate.engine.gameplay.traversal.PressMemory
 import com.pafoid.skate.engine.gameplay.traversal.SideRun
 import com.pafoid.skate.engine.gameplay.traversal.SideWallRunTuning
 import com.pafoid.skate.engine.gameplay.traversal.TraversalBands
+import com.pafoid.skate.engine.gameplay.traversal.TraversalGoal
 import com.pafoid.skate.engine.gameplay.traversal.TraversalResult
 import com.pafoid.skate.engine.gameplay.traversal.TraversalSensor
 import com.pafoid.skate.engine.gameplay.traversal.TraversalState
@@ -47,6 +51,8 @@ class TraversalComponent(
     var airGrab: Boolean = true,
     /** Seconds after a move ends (a drop, a let-go) before a ledge can be caught in the air again. */
     @Range(min = 0.0, max = 5.0) var regrabDelay: Float = 0.5f,
+    /** Seconds: a jump or crouch pressed this long before a move ends works when it ends. */
+    @Range(min = 0.0, max = 2.0) var pressMemory: Float = 0.3f,
     var stepUp: Boolean = true,
     var wallRun: Boolean = true,
     /** In the air beside a wall, on with [wallRun]. */
@@ -94,11 +100,26 @@ class TraversalComponent(
     @Transient var regrabIn: Float = 0f
     /** A body found far from where the move last put the feet was teleported, which ends the move. */
     @Transient var placedFeet: Vector3f? = null
+
+    /** Set by a move that starts: how the body comes to it. */
+    @Transient var approach: Approach? = null
+
+    /** Where the hands and feet last held a wall or a ladder: a climb onto its top takes them from there. */
+    @Transient var grips: List<TraversalGoal> = emptyList()
+
+    /** How fast he left the last move, seen from the object it was played on; null when it was broken off. */
+    @Transient var exit: Vector3f? = null
+
+    @Transient val presses = PressMemory()
+
     @Transient val clipCache: MutableMap<String, MoveClip?> = HashMap()
 
     @Transient var barHold: BarHold? = null
 
     @Transient var sideRun: SideRun? = null
+
+    /** Follows the object the move is played on. */
+    @Transient val carrier: HoldCarrier = HoldCarrier()
 
     /** Free height above the feet (m), NaN when open; read by on-foot locomotion to crawl. */
     @Transient var overhead: Float = Float.NaN
@@ -125,12 +146,17 @@ class TraversalComponent(
         climbHold = null
         barHold = null
         sideRun = null
+        carrier.hold(null)
         move = null
         pose = ""
         lastClimbRefusal = null
         refusal = null
         regrabIn = 0f
         placedFeet = null
+        approach = null
+        grips = emptyList()
+        exit = null
+        presses.clear()
         clipCache.clear()
         overhead = Float.NaN
         groundWidth = Float.NaN

@@ -8,8 +8,8 @@ Blender 5.2 and skate_clips_pictures.py for pictures)
     blender --background --factory-startup --python-exit-code 1 --python tools/scripts/skate_clips.py -- [names]
         [--out DIR] [--pictures DIR] [--every SECONDS] [--from T] [--to T] [--views side,front,feet]
 
-The clips go to docs/testing/ANI-91 until the skate set takes them. Without --pictures `uv run --no-project --with numpy
-python tools/scripts/skate_clips.py` is enough. It also says where a leg cannot reach.
+The clips go to assets/Animations/Skate, the kickflip to docs/testing/ANI-91 until the skate set takes it. Without
+--pictures `uv run --no-project --with numpy python tools/scripts/skate_clips.py` is enough. It also says where a leg cannot reach.
 Check the result with skate_clips_overlap.py.
 """
 import argparse
@@ -28,6 +28,10 @@ import skate_clips_skin as skins
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 MODELS = os.path.join(ROOT, "assets", "Models")
 JAMES = os.path.join(MODELS, "james.glb")
+SHIPPED = os.path.join(ROOT, "assets", "Animations", "Skate")
+
+# Projects made before ANI-99 have their own controller, which finds the push by this name.
+NAMES = {"skate_push": "push"}
 
 
 def check(move, skeleton):
@@ -40,15 +44,23 @@ def check(move, skeleton):
 
 
 def write(move, skeleton, out):
+    """The skater every game gets plays the clips in SHIPPED. The kickflip is still a sample in `out`."""
+    whole = move.duration
     if move.name == "kickflip":
         pop, land = move.marks["pop"], move.marks["land"]
-        parts = [("skate_kickflip_crouch", 0., pop), ("skate_kickflip", pop, land), ("skate_kickflip_land", land, move.duration)]
+        parts = [(SHIPPED, "skate_crouch", 0., move.marks["snap"], ("crouch", "snap"), False),
+                 (out, "skate_kickflip", pop, land, ("pop", "flick", "catch", "land"), False),
+                 (out, "skate_kickflip_land", land, whole, (), False)]
+    elif move.name == "brake":
+        parts = [(SHIPPED, "skate_brake_in", 0., move.DRAG, (), False), (SHIPPED, "skate_brake", move.DRAG, move.LIFT, ("drag",), True),
+                 (SHIPPED, "skate_brake_out", move.LIFT, whole, (), False)]
     else:
-        parts = [(f"skate_{move.name}_regular", 0., move.duration)]
-    for name, start, end in parts:
-        path = os.path.join(out, name + ".skanim")
-        motion.save(path, motion.bake(move, skeleton, start, end, name))
-        print(f"{path}: {end - start:.3f} s, {os.path.getsize(path) // 1024} KB")
+        parts = [(SHIPPED, f"skate_{move.name}", 0., whole, None, move.loop)]
+    for where, name, start, end, marks, loop in parts:
+        path = os.path.join(where, name + ".skanim")
+        clip = motion.bake(move, skeleton, start, end, NAMES.get(name, name), loop, marks)
+        motion.save(path, clip)
+        print(f"{path}: {clip['duration']:.3f} s, {os.path.getsize(path) // 1024} KB")
 
 
 def main():

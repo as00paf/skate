@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.animation.graph
 
+import com.pafoid.skate.engine.animation.ClipMark
 import com.pafoid.skate.engine.animation.RootBone
 import com.pafoid.skate.engine.animation.RootDelta
 import com.pafoid.skate.engine.animation.RootMotion
@@ -31,6 +32,25 @@ interface Motion {
 
     /** Clip seconds; blend trees have none. */
     val warpWindows: List<WarpWindow> get() = emptyList()
+
+    /** Blend trees have none. */
+    val marks: List<ClipMark> get() = emptyList()
+}
+
+/** False when no child of weight moves the mount; one that does not leaves it to the others. */
+internal fun blendMountPoses(
+    params: AnimParameters, normalizedTime: Float, children: List<Motion>, weights: FloatArray, out: MountPose,
+): Boolean {
+    val before = MountPose()
+    var total = 0f
+    for ((i, child) in children.withIndex()) {
+        before.set(out)
+        if (weights[i] <= 0f || !child.mountPose(params, normalizedTime, out)) continue
+        val sum = total + weights[i]
+        out.crossfade(before, if (total > 0f) 1f else 0f, 1f, weights[i] / sum)
+        total = sum
+    }
+    return total > 0f
 }
 
 /** [weights] are normalized by their sum. */
@@ -79,6 +99,7 @@ class ClipMotion(
     override val warpWindows: List<WarpWindow> = emptyList(),
     /** Sampled at clip time in seconds. */
     private val mountTrack: ((Float, MountPose) -> Unit)? = null,
+    override val marks: List<ClipMark> = emptyList(),
     private val source: ClipSource,
 ) : Motion {
     private val tracks = HashMap<String, RootTrack?>()
@@ -112,7 +133,7 @@ class ClipMotion(
         /** Held at its end it shows its last pose: the clip itself starts over when asked for its full length. */
         fun of(animation: Animation, skeleton: Skeleton) = ClipMotion(
             animation.name, animation.duration, animation.ikWeights, { RootTrack.of(animation, it) },
-            animation.warpWindows, mountTrackOf(animation),
+            animation.warpWindows, mountTrackOf(animation), animation.marks,
         ) { time, out ->
             animation.update(if (time < animation.duration) time else animation.duration.nextDown(), skeleton)
             out.setBones(skeleton)
@@ -156,6 +177,12 @@ class BlendTree1D(
         val (lo, hi, w) = select(params.getFloat(parameter))
         if (lo == hi || w <= 0f) return children[lo].second.ikWeight(chain, params, normalizedTime)
         return blendIkWeights(chain, params, normalizedTime, listOf(children[lo].second, children[hi].second), floatArrayOf(1f - w, w))
+    }
+
+    override fun mountPose(params: AnimParameters, normalizedTime: Float, out: MountPose): Boolean {
+        val (lo, hi, w) = select(params.getFloat(parameter))
+        val near = listOf(children[lo].second, children[hi].second)
+        return blendMountPoses(params, normalizedTime, near, floatArrayOf(1f - w, w), out)
     }
 
     override fun rootMotion(params: AnimParameters, from: Float, to: Float, loop: Boolean, root: RootBone, settings: RootMotionSettings, out: RootDelta): RootDelta {
@@ -209,6 +236,11 @@ class BlendTree2D(
 
     override fun ikWeight(chain: String, params: AnimParameters, normalizedTime: Float): Float? =
         blendIkWeights(chain, params, normalizedTime, motions, weights(params.getFloat(parameterX), params.getFloat(parameterY)))
+
+    override fun mountPose(params: AnimParameters, normalizedTime: Float, out: MountPose): Boolean {
+        val weights = weights(params.getFloat(parameterX), params.getFloat(parameterY))
+        return blendMountPoses(params, normalizedTime, motions, weights, out)
+    }
 
     override fun rootMotion(params: AnimParameters, from: Float, to: Float, loop: Boolean, root: RootBone, settings: RootMotionSettings, out: RootDelta): RootDelta =
         blendRootMotion(params, from, to, loop, root, settings, motions, weights(params.getFloat(parameterX), params.getFloat(parameterY)), out)

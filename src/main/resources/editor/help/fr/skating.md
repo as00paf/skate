@@ -25,7 +25,7 @@ Le moteur ne fait skater un objet que s'il a ces trois composants, plus **Contr�
 
 ## Commandes
 
-Sur la planche, seule une **manette** joue, avec les commandes de Skate d'EA : **A** et **X** poussent du pied droit et du pied gauche, le stick gauche tourne et **B** freine. Tirez le stick droit vers vous pour vous accroupir, puis lancez-le : en haut pour un ollie, en haut à droite pour un kickflip, en haut à gauche pour un heelflip, le long du bord vers un côté pour un shove-it. À moitié en arrière ou en avant, c'est un manual. Pour un skateur goofy, la gauche et la droite du stick droit sont inversées. À pied, dans les menus et pour la caméra, le clavier et la souris marchent aussi.
+Sur la planche, seule une **manette** joue, avec les commandes de Skate d'EA : **A** et **X** poussent du pied gauche et du pied droit, le stick gauche tourne et **B** freine. Tirez le stick droit vers vous pour vous accroupir, puis lancez-le : en haut pour un ollie, en haut à droite pour un kickflip, en haut à gauche pour un heelflip, le long du bord vers un côté pour un shove-it. À moitié en arrière ou en avant, c'est un manual. Pour un skateur goofy, la gauche et la droite du stick droit sont inversées. À pied, dans les menus et pour la caméra, le clavier et la souris marchent aussi.
 
 Un joueur sans manette peut marcher. Le modèle Skate affiche un message quand il monte sur la planche. Changez les boutons dans **Raccourcis clavier**, catégorie Skate.
 

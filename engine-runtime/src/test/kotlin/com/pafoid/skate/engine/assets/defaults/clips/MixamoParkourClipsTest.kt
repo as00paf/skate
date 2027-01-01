@@ -161,10 +161,10 @@ class MixamoParkourClipsTest {
     }
 
     @Test
-    fun SkaterController_PlaysTheShippedPushAndOllieClips_InsteadOfThePoses() {
+    fun SkaterController_LoadsEveryShippedClip_AndPlaysTheOllieInsteadOfItsPose() {
         val postureClips = listOf("parkour_run_slide.skanim", "parkour_crawl.skanim", "parkour_balance.skanim")
             .map { file -> MixamoParkourClips.reference(MixamoParkourClips.SPECS.single { it.file == file }) }
-        val onFoot = listOf("idle_0", "walking", "running", "jump", "falling idle", "skate riding")
+        val onFoot = listOf("idle_0", "walking", "running", "jump", "falling idle")
         val animator = Animator(animations = onFoot.map { Animation(it, emptyList(), 1f, "$it.fbx") }.toMutableList()).apply {
             controllerPath = Skater.CONTROLLER_PATH
         }
@@ -175,14 +175,12 @@ class MixamoParkourClipsTest {
             SkAnimFormat.toAnimation(SkAnimFormat.decode(file.readText()), file.path)
         })
         assertTrue(ok)
-        assertEquals(MixamoParkourClips.SKATE_SPECS.filter { it.name != "skate ride" }.map(MixamoParkourClips::reference).toSet() +
+        assertEquals((MixamoParkourClips.SKATE_SPECS.map(MixamoParkourClips::reference) + SKATE_CLIPS).toSet() +
             MixamoSwimClips.SPECS.map(MixamoParkourClips::reference) + MixamoParkourClips.reference(MixamoParkourClips.SPECS.single { it.state == "CLIMB_UP" }) +
             CrouchClips.SPECS.map { it.reference } + postureClips, loaded.toSet())
         val machine = animator.stateMachine.orFail()
-        for (state in listOf("push", "ollie")) {
-            val motion = machine.motionOf(state)
-            assertTrue(motion is ClipMotion && motion.name == state, "$state plays the clip: $motion")
-        }
+        val ollie = machine.motionOf("ollie")
+        assertTrue(ollie is ClipMotion && ollie.name == "ollie", "plays the clip: $ollie")
     }
 
     /** The Animator plays the first clip whose name holds the request, so each state's request must find its own clip first. */
@@ -261,5 +259,12 @@ class MixamoParkourClipsTest {
         assertEquals(AnimationPath.TRANSLATION, track.path)
         track.keys.forEach { assertEquals(listOf(0f, -0.4f, 0f), it.value.map { v -> Math.round(v * 1e4f) / 1e4f }) }
         assertEquals(null, RootMotionBake.groundedHipsTrack(clip, skeleton, listOf("NoSuchFoot")), "no foot to ground")
+    }
+
+    private companion object {
+        val SKATE_CLIPS = listOf(
+            "ride", "carve_toe", "carve_heel", "push", "push_start", "push_mongo", "push_mongo_start", "brake_in",
+            "brake", "brake_out", "crouch",
+        ).map { "engine:Animations/Skate/skate_$it.skanim" }
     }
 }

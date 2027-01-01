@@ -10,10 +10,12 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import train  # noqa: E402
 from land_test import Scratch  # noqa: E402
 
 # gh as train.py uses it, over <fake>/pr.json (the one pull request) and <fake>/ci.json: {commit: verdict}, a verdict
-# being "running", "partly" (one check failed, others run), "red" or "green"; without one no run has started.
+# being "running", "partly" (one check failed, others run), "red" or "green", or a list of runs as run_of() makes them;
+# without one no run has started.
 FAKE_GH = textwrap.dedent(r'''
     #!/usr/bin/env python3
     import json, os, subprocess, sys
@@ -28,6 +30,11 @@ FAKE_GH = textwrap.dedent(r'''
     path = fake / "pr.json"
     pr = json.loads(path.read_text()) if path.exists() else None
     ci = json.loads((fake / "ci.json").read_text()) if (fake / "ci.json").exists() else {}
+    one = lambda end, **checks: [{"id": 1, "end": end, "checks": {k.replace("_", " "): v for k, v in checks.items()}}]
+    named = {"": [], "running": one("", compile="SUCCESS", test=""), "partly": one("", compile="SUCCESS", lint="FAILURE"),
+             "red": one("failure", lint="FAILURE", test_3="FAILURE"), "green": one("success", compile="SUCCESS", coverage="SKIPPED")}
+    runs_of = lambda sha: (lambda v: named[v] if isinstance(v, str) else v)(ci.get(sha, ""))
+    link = lambda run: f"https://github.com/o/r/actions/runs/{run['id']}"
     verb = " ".join(args[:2])
     if verb == "pr list":
         print(json.dumps([{"number": 7, "url": pr["url"]}] if pr and pr["branch"] == opt("--head") else []))
@@ -39,23 +46,34 @@ FAKE_GH = textwrap.dedent(r'''
         print("Creating pull request\n" + pr["url"])
     elif verb == "pr view":
         head = subprocess.run(["git", "ls-remote", "origin", "refs/heads/" + pr["branch"]], capture_output=True, text=True).stdout.split()[0]
-        verdict = ci.get(head, "")
-        check = lambda name, end: {"name": name, "status": "COMPLETED" if end else "IN_PROGRESS", "conclusion": end, "detailsUrl": "https://ci/" + name}
-        checks = {"": [], "running": [check("compile", "SUCCESS"), check("test", "")],
-                  "partly": [check("compile", "SUCCESS"), check("lint", "FAILURE")],
-                  "red": [check("lint", "FAILURE"), check("test (3)", "FAILURE")],
-                  "green": [check("compile", "SUCCESS"), check("coverage", "SKIPPED")]}[verdict]
+        checks = [{"name": name, "status": "COMPLETED" if end else "IN_PROGRESS", "conclusion": end, "detailsUrl": f"{link(run)}/job/{name}"}
+                  for run in runs_of(head) for name, end in run["checks"].items()]
         print(json.dumps({"state": pr["state"], "headRefOid": head, "mergeable": "MERGEABLE", "statusCheckRollup": checks}))
     elif verb == "run list":
-        verdict = ci.get(opt("--commit"), "")
-        end = {"red": "failure", "green": "success"}.get(verdict, "")
-        print(json.dumps([{"status": "completed" if end else "in_progress", "conclusion": end, "workflowName": "CI", "url": "u"}] if verdict else []))
+        print(json.dumps([{"databaseId": run["id"], "event": "pull_request", "status": "completed" if run["end"] else "in_progress",
+                           "conclusion": run["end"], "workflowName": run.get("workflow", "CI"), "url": link(run)}
+                          for run in runs_of(opt("--commit"))]))
     elif args[:3] == ["api", "-X", "PATCH"]:
         pr.update(title=args[args.index("-f") + 1].removeprefix("title="), body=Path(opt("-F").removeprefix("body=@")).read_text())
         path.write_text(json.dumps(pr))
     else:
         sys.exit("fake gh: " + " ".join(args))
 ''').lstrip()
+
+
+def run_of(number, end, workflow="CI", **checks):
+    """A CI run; [end] is its conclusion, empty while it runs, and [checks] are its jobs with theirs (test_3 is "test 3")."""
+    return {"id": number, "end": end, "workflow": workflow, "checks": {k.replace("_", " "): v for k, v in checks.items()}}
+
+
+def judge_runs(runs, unlisted=()):
+    rollup = [{"name": name, "status": "COMPLETED" if end else "IN_PROGRESS", "conclusion": end,
+               "detailsUrl": f"https://github.com/o/r/actions/runs/{r['id']}/job/1"} for r in [*runs, *unlisted] for name, end in r["checks"].items()]
+    return train.judge(rollup, [{"databaseId": r["id"], "event": "pull_request", "status": "completed" if r["end"] else "in_progress",
+                                 "conclusion": r["end"], "workflowName": r["workflow"], "url": "u"} for r in runs])
+
+
+DUPLICATE = run_of(53037056083, "cancelled", compile="CANCELLED", test="CANCELLED")
 
 
 class TrainTest(Scratch):
@@ -117,6 +135,17 @@ class TrainTest(Scratch):
         self.assertEqual(75, self.train("run", "--wait-max", "0").returncode)
         self.assertEqual([self.tip()], self.pushes())
 
+    def test_a_batch_names_the_landings_whose_jolt_tests_windows_blocked(self):
+        self.work(self.audio, "AUD-1", "b.txt", "1\n")
+        (self.fake / "jolt").write_text("a.FooTest")
+        merge = self.work(self.render, "REN-1", "a.txt", "1\n")
+        line = f"not proven before CI: REN-1 (merge {merge[:9]}); Jolt tests left to CI: FooTest"
+        self.assertIn(line, self.train("status").stdout)
+        out = self.train("run", "--now", "--wait-max", "0").stdout
+        self.assertIn(line, out)
+        self.assertNotIn("CI: AUD-1", out)
+        self.assertIn("Jolt tests left to CI: FooTest", self.pr()["body"])
+
     def test_one_old_landing_is_enough(self):
         self.env["GIT_COMMITTER_DATE"] = f"@{int(time.time()) - 7300} +0000"
         self.work(self.render, "REN-1", "a.txt", "1\n")
@@ -168,7 +197,7 @@ class TrainTest(Scratch):
         self.ci(**{merges[1]: "red"})
         r = self.train("run")
         self.assertEqual(1, r.returncode, r.stdout)
-        self.assertIn("test (3)  https://ci/test (3)", r.stdout)
+        self.assertIn("test 3  https://github.com/o/r/actions/runs/1/job/test 3", r.stdout)
         for merge, task in zip(merges, ("REN-1", "AUD-1")):
             self.assertIn(f"land.sh revert {merge[:9]}   # {task} from", r.stdout)
         self.assertEqual(2, self.train("fix").returncode)  # nothing landed since
@@ -181,6 +210,65 @@ class TrainTest(Scratch):
         self.assertEqual("Round 72: AUD-1", self.pr()["title"])
         self.assertIsNone(self.status()["stop"])
         self.assertEqual(0, self.land(self.render, late).returncode)
+
+    def test_a_cancelled_duplicate_run_is_no_verdict(self):
+        sent = self.work(self.render, "REN-1", "a.txt", "1\n")
+        real = 53037056177
+        self.ci(**{sent: [DUPLICATE, run_of(real, "", compile="SUCCESS", test_1="")]})
+        r = self.train("run", "--now", "--wait-max", "0")
+        self.assertEqual(75, r.returncode, r.stdout + r.stderr)
+        self.assertIsNone(self.status()["stop"])
+        self.ci(**{sent: [DUPLICATE, run_of(real, "", compile="SUCCESS", test_1="", test_3="FAILURE")]})
+        self.assertEqual(75, self.train("run", "--wait-max", "0").returncode)
+        self.assertIn("is red (test 3)", self.status()["stop"]["reason"])
+        # Its failed job runs again: the stop stays, but no longer names what failed before
+        self.ci(**{sent: [DUPLICATE, run_of(real, "", compile="SUCCESS", test_1="", test_3="")]})
+        self.assertEqual(75, self.train("run", "--wait-max", "0").returncode)
+        self.assertIn(f"was red, no verdict on {sent[:9]} yet", self.status()["stop"]["reason"])
+        self.ci(**{sent: [DUPLICATE, run_of(real, "failure", compile="SUCCESS", test_1="FAILURE", test_3="SUCCESS")]})
+        r = self.train("run")
+        self.assertEqual(1, r.returncode, r.stdout)
+        self.assertIn("is red (test 1)", self.status()["stop"]["reason"])
+        self.assertNotIn(str(DUPLICATE["id"]), r.stdout)
+        self.ci(**{sent: [DUPLICATE, run_of(real, "success", compile="SUCCESS", test_1="SUCCESS", test_3="SUCCESS")]})
+        r = self.train("run")
+        self.assertEqual(0, r.returncode, r.stdout)
+        self.assertIsNone(self.status()["stop"])
+        self.assertIn(f"  test  https://github.com/o/r/actions/runs/{DUPLICATE['id']}/job/test\n", r.stdout)
+        self.assertNotIn("  compile  ", r.stdout)
+
+    def test_a_commit_whose_only_run_was_cancelled_is_neither_green_nor_red(self):
+        sent = self.work(self.render, "REN-1", "a.txt", "1\n")
+        self.ci(**{sent: [DUPLICATE]})
+        self.assertEqual(75, self.train("run", "--now", "--wait-max", "0").returncode)  # its other run may not be listed yet
+        r = self.train("run")
+        self.assertEqual(70, r.returncode, r.stdout + r.stderr)
+        self.assertIn(f"gh run rerun {DUPLICATE['id']}", r.stdout)
+        self.assertNotIn("gh pr merge", r.stdout)
+        self.assertIsNone(self.status()["stop"])
+        self.assertIn(", cancelled", self.train("status").stdout)
+
+    def test_only_the_newest_run_that_was_not_cancelled_counts(self):
+        good, bad = {"test": "SUCCESS"}, {"test": "FAILURE"}
+        cases = {
+            "newer red": ([run_of(1, "success", **good), run_of(2, "failure", **bad)], True, True),
+            "newer green": ([run_of(1, "failure", **bad), run_of(2, "success", **good)], False, True),
+            "newer runs": ([run_of(1, "success", **good), run_of(2, "", test="")], False, False),
+            "cancelled after a failure": ([run_of(1, "success", **good), run_of(2, "cancelled", **bad)], True, True),
+            "being cancelled": ([run_of(1, "", test="CANCELLED")], False, False),
+            "a job over its time": ([run_of(1, "failure", test="CANCELLED")], True, True),
+            "red without checks": ([run_of(1, "failure")], True, True),
+            "green without checks": ([run_of(1, "success")], False, False),
+            "every job skipped": ([run_of(1, "skipped", test="SKIPPED")], True, True),
+            "CI is missing": ([run_of(1, "success", "ffmpeg", build="SUCCESS")], False, False),
+            "another workflow is red": ([run_of(1, "success", **good), run_of(2, "failure", "ffmpeg", build="FAILURE")], True, True),
+        }
+        for name, (runs, red, done) in cases.items():
+            with self.subTest(name):
+                now = judge_runs(runs)
+                self.assertEqual((red, done), (bool(now["failed"]), now["done"]))
+        now = judge_runs([run_of(1, "success", **good)], unlisted=[run_of(2, "", test="CANCELLED")])
+        self.assertEqual(([], False), (now["failed"], now["done"]))
 
     def test_a_task_that_is_not_on_master_as_a_whole_is_not_archived(self):
         off = self.work(self.render, "REN-1", "a.txt", "1\n")

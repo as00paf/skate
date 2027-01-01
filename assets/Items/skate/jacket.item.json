@@ -6,7 +6,7 @@
     "slot": "TORSO",
     "model": "engine:Models/skate_jacket.glb",
     "skinned": true,
-    "hidesParts": ["torso", "arms"],
+    "hidesParts": ["torso", "upper_arm_left", "upper_arm_right"],
     "materialOverrides": {
       "jacket": { "baseColor": { "x": 0.8, "y": 0.32, "z": 0.08, "w": 1.0 }, "roughness": 0.7 }
     },
@@ -15,7 +15,8 @@
       "columns": 8,
       "freeBelowBone": "Spine1",
       "freeBelowOffset": 0.0,
-      "maxDistanceBottom": 0.12,
+      "blendBand": 0.9,
+      "maxDistanceBottom": 0.08,
       "maxInset": 0.0,
       "stretchCompliance": 0.03,
       "shearCompliance": 1.0,

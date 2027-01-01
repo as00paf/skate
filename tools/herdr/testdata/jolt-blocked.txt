@@ -1,0 +1,382 @@
+=== attempt 1: cmd.exe /c gradlew.bat '-Dorg.gradle.jvmargs=-Xmx4g -Dfile.encoding=UTF-8' -Pskate.testForks=2 --continue :compileKotlin :compileTestKotlin :engine-runtime:compileTestKotlin :engine-desktop:compileTestKotlin :guards:compileTestKotlin :tools:cli:compileTestKotlin :tools:mcp:compileTestKotlin :test --tests com.pafoid.skate.engine.scripting.ScriptingApiDocTest --tests com.pafoid.skate.templates.AiKitSyncTest --tests com.pafoid.skate.templates.TemplateScenariosTest --tests com.pafoid.skate.editor.animation.AnimatorInspectorTest --tests com.pafoid.skate.editor.operations.AnimationAudioScriptOpsTest --tests com.pafoid.skate.engine.gameplay.skate.player.SkateAnimationPipelineTest --tests com.pafoid.skate.engine.gameplay.skate.player.SkaterConfigOverrideTest --tests com.pafoid.skate.templates.MainSceneBoardTiltTest --tests com.pafoid.skate.templates.MainSceneCarriedBoardTest --tests com.pafoid.skate.templates.MainSceneSkatePushAndTrickTest --tests com.pafoid.skate.templates.ParkourFlowTest --tests com.pafoid.skate.templates.SkateParkEdgeTest --tests com.pafoid.skate.templates.SkateRollClipsTest --tests com.pafoid.skate.engine.gameplay.skate.player.SkateTrickInputControlsPickerTest --tests com.pafoid.skate.engine.gameplay.skate.PauseMenuParityTest --tests com.pafoid.skate.engine.gameplay.skate.prefabs.GenerationWithoutAssetLoadsTest --tests com.pafoid.skate.engine.gameplay.skate.input.ControlTuningTest --tests com.pafoid.skate.templates.ParkourRunningFeetTest --tests com.pafoid.skate.engine.gameplay.skate.player.MainSceneFootIkPoseTest --tests com.pafoid.skate.templates.ParkourPlayTest --tests 'com.pafoid.skate.architecture.*' --rerun :engine-runtime:test --tests com.pafoid.skate.engine.assets.strings.StringTablesTest --tests com.pafoid.skate.engine.assets.strings.StringTablesEditorLoadTest --tests com.pafoid.skate.engine.gameplay.skate.SkatingDocTest --tests com.pafoid.skate.engine.animation.RootMotionTest --tests com.pafoid.skate.engine.animation.edit.SkAnimSkaterTest --tests com.pafoid.skate.engine.animation.graph.ClimbOutControllerTest --tests com.pafoid.skate.engine.animation.graph.ClipMarksTest --tests com.pafoid.skate.engine.animation.graph.ControllerFormatTest --tests com.pafoid.skate.engine.animation.graph.SwimControllerTest --tests com.pafoid.skate.engine.animation.procedural.SkaterControllerTest --tests com.pafoid.skate.engine.assets.defaults.clips.MixamoParkourClipsTest --tests com.pafoid.skate.engine.ecs.systems.PinRootSystemTest --tests com.pafoid.skate.engine.ecs.systems.TraversalGapTest --tests com.pafoid.skate.engine.gameplay.LandingTest --tests com.pafoid.skate.engine.gameplay.PostureTest --tests com.pafoid.skate.engine.gameplay.skate.input.SkateInputContextTest --tests com.pafoid.skate.engine.gameplay.skate.player.SkateAnimationParametersTest --tests com.pafoid.skate.engine.gameplay.skate.player.SkaterFootIkBoneLengthTest --tests com.pafoid.skate.engine.gameplay.traversal.ApproachTest --tests com.pafoid.skate.engine.gameplay.traversal.TraversalClimbTest --tests com.pafoid.skate.engine.gameplay.traversal.TraversalLedgeTest --tests com.pafoid.skate.engine.gameplay.traversal.TraversalOverheadTest --tests com.pafoid.skate.engine.gameplay.traversal.TraversalVaultTest --tests com.pafoid.skate.engine.physics3d.CharacterSyncTest --tests com.pafoid.skate.engine.ecs.components.LocomotionComponentTest --tests com.pafoid.skate.engine.gameplay.LocomotionStepTest --tests com.pafoid.skate.engine.gameplay.LocomotionMathTest --tests com.pafoid.skate.engine.gameplay.LocomotionComponentTest --tests com.pafoid.skate.engine.gameplay.ik.FootIkTest --tests com.pafoid.skate.engine.gameplay.skate.player.SkateCharacterTest --tests com.pafoid.skate.engine.gameplay.skate.player.TrickClipTest --tests com.pafoid.skate.engine.gameplay.traversal.MoveClipTest --tests com.pafoid.skate.engine.gameplay.traversal.TraversalPoseTest --tests com.pafoid.skate.engine.gameplay.traversal.TraversalRefusalTest --tests com.pafoid.skate.engine.gameplay.traversal.TraversalSensorTest --tests com.pafoid.skate.engine.physics3d.IkProbesTest --tests com.pafoid.skate.engine.physics3d.components.CharacterBody3DTest --tests com.pafoid.skate.engine.physics3d.jolt.JoltCharacterTest --tests com.pafoid.skate.engine.assets.defaults.clips.MixamoSwimBuildTest --tests com.pafoid.skate.engine.gameplay.skate.customize.LookPreviewShotTest --tests com.pafoid.skate.engine.gameplay.skate.player.TrickFeetTest --tests com.pafoid.skate.engine.gameplay.skate.prefabs.PrefabGeometryTest --tests com.pafoid.skate.engine.gameplay.skate.input.FlickRecognizerTest --tests com.pafoid.skate.engine.assets.defaults.clips.MixamoParkourBuildTest --tests com.pafoid.skate.engine.gameplay.skate.player.ComboTrackerTest --tests com.pafoid.skate.engine.gameplay.skate.player.SkaterLocomotionPresetTest --tests com.pafoid.skate.engine.gameplay.skate.player.SkateTrickCompletedTest --tests com.pafoid.skate.engine.gameplay.skate.player.SkateComboBehaviorTest --tests com.pafoid.skate.engine.gameplay.skate.prefabs.SkateboardSocketsTest --tests com.pafoid.skate.engine.gameplay.skate.player.BoardFlickTest --tests com.pafoid.skate.engine.gameplay.skate.input.ControlSchemesTest --tests com.pafoid.skate.engine.gameplay.skate.player.MountTest --tests com.pafoid.skate.engine.gameplay.skate.prefabs.SkateboardModelTest --tests com.pafoid.skate.engine.gameplay.skate.player.MountPoseTest --tests com.pafoid.skate.engine.gameplay.skate.prefabs.SkaterSwimDefaultsTest --tests com.pafoid.skate.engine.gameplay.skate.player.SkateSurfaceAudioTest --tests com.pafoid.skate.engine.gameplay.skate.player.SkateSurfaceParticlesTest --tests com.pafoid.skate.engine.gameplay.skate.player.SkateSurfaceResponseTest --tests com.pafoid.skate.engine.gameplay.skate.player.SkateFeatureTest --tests com.pafoid.skate.engine.gameplay.skate.input.FlickItPathsTest --tests com.pafoid.skate.engine.gameplay.skate.prefabs.PrefabColliderBoundsTest --tests com.pafoid.skate.engine.gameplay.skate.input.SkateTricksTest --tests com.pafoid.skate.engine.gameplay.skate.player.SkateLandingLookTest --tests com.pafoid.skate.engine.gameplay.skate.customize.SkateCustomizationTest --tests com.pafoid.skate.engine.gameplay.skate.player.SkaterFootIkTest --tests com.pafoid.skate.engine.gameplay.skate.net.SkaterPredictionStepTest --tests com.pafoid.skate.engine.gameplay.skate.customize.LookPreviewSystemTest --tests com.pafoid.skate.engine.gameplay.skate.items.SkaterJacketTest --tests com.pafoid.skate.engine.gameplay.skate.player.SkateWaterBailTest --tests com.pafoid.skate.engine.assets.defaults.clips.MixamoSwimClipsTest --tests com.pafoid.skate.engine.gameplay.skate.customize.SkateCustomizationSystemTest --tests com.pafoid.skate.engine.gameplay.skate.prefabs.SkateparkShapesTest --tests com.pafoid.skate.engine.assets.defaults.clips.CrouchClipsTest --tests com.pafoid.skate.engine.gameplay.skate.input.ControlsPathGuidTest --tests com.pafoid.skate.engine.gameplay.skate.items.SkaterAccessoriesTest --tests com.pafoid.skate.engine.assets.defaults.clips.ParkourClipsTest --rerun :guards:test --tests 'com.pafoid.skate.architecture.*' --rerun :tools:cli:test --tests com.pafoid.skate.cli.CliDocsTest --tests com.pafoid.skate.cli.SkateScenariosTest --rerun :tools:mcp:test --tests com.pafoid.skate.mcp.McpDocsTest --rerun
+> Task :tools:mcp:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :tools:cli:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :guards:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :engine-desktop:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :online:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :engine-runtime:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :tools:mcp:processResources NO-SOURCE
+> Task :guards:compileKotlin NO-SOURCE
+> Task :tools:mcp:processTestResources NO-SOURCE
+> Task :tools:cli:processResources NO-SOURCE
+> Task :tools:cli:processTestResources NO-SOURCE
+> Task :guards:compileJava NO-SOURCE
+> Task :guards:processResources NO-SOURCE
+> Task :guards:classes UP-TO-DATE
+> Task :guards:jar UP-TO-DATE
+> Task :online:compileKotlin UP-TO-DATE
+> Task :online:compileJava NO-SOURCE
+> Task :online:processResources UP-TO-DATE
+> Task :online:classes UP-TO-DATE
+> Task :guards:compileTestFixturesKotlin UP-TO-DATE
+> Task :guards:compileTestFixturesJava NO-SOURCE
+> Task :online:jar UP-TO-DATE
+> Task :guards:compileTestKotlin UP-TO-DATE
+> Task :guards:processTestFixturesResources NO-SOURCE
+> Task :guards:testFixturesClasses UP-TO-DATE
+> Task :guards:testFixturesJar UP-TO-DATE
+> Task :guards:compileTestJava NO-SOURCE
+> Task :guards:processTestResources NO-SOURCE
+> Task :guards:testClasses UP-TO-DATE
+> Task :engine-desktop:processResources
+> Task :engine-runtime:processResources
+> Task :engine-runtime:processTestFixturesResources UP-TO-DATE
+> Task :engine-runtime:processTestResources UP-TO-DATE
+> Task :processResources
+> Task :processTestResources UP-TO-DATE
+> Task :testImguiNatives UP-TO-DATE
+> Task :guards:test
+> Task :engine-runtime:compileKotlin
+> Task :engine-runtime:compileJava NO-SOURCE
+> Task :engine-runtime:classes
+> Task :engine-runtime:jar
+> Task :engine-runtime:compileTestFixturesKotlin
+> Task :engine-runtime:compileTestFixturesJava NO-SOURCE
+> Task :engine-runtime:testFixturesClasses UP-TO-DATE
+> Task :engine-desktop:compileKotlin
+> Task :engine-desktop:compileJava NO-SOURCE
+> Task :engine-desktop:classes
+> Task :engine-runtime:testFixturesJar
+> Task :engine-desktop:jar
+> Task :engine-desktop:compileTestKotlin
+> Task :engine-runtime:compileTestKotlin
+> Task :engine-runtime:compileTestJava NO-SOURCE
+> Task :engine-runtime:testClasses UP-TO-DATE
+> Task :compileKotlin
+> Task :compileJava NO-SOURCE
+> Task :classes
+> Task :jar
+> Task :tools:mcp:compileKotlin
+> Task :tools:mcp:compileJava NO-SOURCE
+> Task :tools:mcp:classes UP-TO-DATE
+> Task :tools:mcp:jar
+> Task :tools:mcp:compileTestKotlin
+> Task :tools:mcp:compileTestJava NO-SOURCE
+> Task :tools:mcp:testClasses UP-TO-DATE
+> Task :tools:cli:compileKotlin
+> Task :tools:cli:compileJava NO-SOURCE
+> Task :tools:cli:classes UP-TO-DATE
+> Task :tools:cli:jar
+> Task :tools:mcp:test
+> Task :tools:cli:compileTestKotlin
+> Task :tools:cli:compileTestJava NO-SOURCE
+> Task :tools:cli:testClasses UP-TO-DATE
+
+> Task :engine-runtime:test
+
+CharacterSyncTest > CharacterSync_SettingsEditAndTransformEdit_RebuildAndTeleport(PhysicsBackend) > [2] JOLT FAILED
+    java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\Users\x\AppData\Roaming\Skate\natives\joltjni-5eaf295f3504cc2e\joltjni.dll: An Application Control policy has blocked this file
+
+TraversalGapTest > TraversalGap_SprintingAndJumpingAlongTheWall_NeverLaunches_NorVaultsEarly(PhysicsBackend, int) > [4] JOLT, 30 FAILED
+    java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\Users\x\AppData\Roaming\Skate\natives\joltjni-5eaf295f3504cc2e\joltjni.dll: An Application Control policy has blocked this file
+
+CharacterSyncTest > CharacterSync_CrouchRequest_SwitchesCapsule(PhysicsBackend) > [2] JOLT FAILED
+    java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\Users\x\AppData\Roaming\Skate\natives\joltjni-5eaf295f3504cc2e\joltjni.dll: An Application Control policy has blocked this file
+
+TraversalGapTest > TraversalGap_SprintingAndJumpingAlongTheWall_NeverLaunches_NorVaultsEarly(PhysicsBackend, int) > [5] JOLT, 60 FAILED
+    java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\Users\x\AppData\Roaming\Skate\natives\joltjni-5eaf295f3504cc2e\joltjni.dll: An Application Control policy has blocked this file
+
+CharacterSyncTest > CharacterSync_Force_BecomesVelocityOnce(PhysicsBackend) > [2] JOLT FAILED
+    java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\Users\x\AppData\Roaming\Skate\natives\joltjni-5eaf295f3504cc2e\joltjni.dll: An Application Control policy has blocked this file
+
+TraversalGapTest > TraversalGap_SprintingAndJumpingAlongTheWall_NeverLaunches_NorVaultsEarly(PhysicsBackend, int) > [6] JOLT, 144 FAILED
+    java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\Users\x\AppData\Roaming\Skate\natives\joltjni-5eaf295f3504cc2e\joltjni.dll: An Application Control policy has blocked this file
+
+> Task :compileTestKotlin
+> Task :compileTestJava NO-SOURCE
+> Task :testClasses UP-TO-DATE
+
+> Task :engine-runtime:test
+
+CharacterSyncTest > CharacterSync_Standing_FillsReadBackAndWritesTransform(PhysicsBackend) > [2] JOLT FAILED
+    java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\Users\x\AppData\Roaming\Skate\natives\joltjni-5eaf295f3504cc2e\joltjni.dll: An Application Control policy has blocked this file
+
+TraversalGapTest > TraversalGap_SprintingAtTheBlock_VaultsItCloseBy(PhysicsBackend, int) > [4] JOLT, 30 FAILED
+    java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\Users\x\AppData\Roaming\Skate\natives\joltjni-5eaf295f3504cc2e\joltjni.dll: An Application Control policy has blocked this file
+
+> Task :tools:cli:test
+
+> Task :engine-runtime:test
+
+CharacterSyncTest > CharacterSync_Held_StaysWherePut_AndGoesOnAtItsSpeedOnceLetGo(PhysicsBackend) > [2] JOLT FAILED
+    java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\Users\x\AppData\Roaming\Skate\natives\joltjni-5eaf295f3504cc2e\joltjni.dll: An Application Control policy has blocked this file
+
+TraversalGapTest > TraversalGap_SprintingAtTheBlock_VaultsItCloseBy(PhysicsBackend, int) > [5] JOLT, 60 FAILED
+    java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\Users\x\AppData\Roaming\Skate\natives\joltjni-5eaf295f3504cc2e\joltjni.dll: An Application Control policy has blocked this file
+
+TraversalGapTest > TraversalGap_SprintingAtTheBlock_VaultsItCloseBy(PhysicsBackend, int) > [6] JOLT, 144 FAILED
+    java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\Users\x\AppData\Roaming\Skate\natives\joltjni-5eaf295f3504cc2e\joltjni.dll: An Application Control policy has blocked this file
+
+JoltCharacterTest > JoltCharacter_UnderOneMetreCeiling_StaysCrouched() FAILED
+    java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\Users\x\AppData\Roaming\Skate\natives\joltjni-5eaf295f3504cc2e\joltjni.dll: An Application Control policy has blocked this file
+
+> Task :test
+
+> Task :engine-runtime:test
+
+JoltCharacterTest > JoltCharacter_InnerBody_IsHitByRaysAsTheOwner() FAILED
+    java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\Users\x\AppData\Roaming\Skate\natives\joltjni-5eaf295f3504cc2e\joltjni.dll: An Application Control policy has blocked this file
+
+JoltCharacterTest > JoltCharacter_SixtyDegreeSlope_IsSteepGround() FAILED
+    java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\Users\x\AppData\Roaming\Skate\natives\joltjni-5eaf295f3504cc2e\joltjni.dll: An Application Control policy has blocked this file
+
+JoltCharacterTest > JoltCharacter_WallOfFiftyCentimetres_BlocksIt() FAILED
+    java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\Users\x\AppData\Roaming\Skate\natives\joltjni-5eaf295f3504cc2e\joltjni.dll: An Application Control policy has blocked this file
+
+JoltCharacterTest > JoltCharacter_OnFlatGround_StaysOnGround() FAILED
+    java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\Users\x\AppData\Roaming\Skate\natives\joltjni-5eaf295f3504cc2e\joltjni.dll: An Application Control policy has blocked this file
+
+JoltCharacterTest > JoltCharacter_Removed_LeavesNoBodyAndFreesItsObjects() FAILED
+    java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\Users\x\AppData\Roaming\Skate\natives\joltjni-5eaf295f3504cc2e\joltjni.dll: An Application Control policy has blocked this file
+
+JoltCharacterTest > JoltCharacter_WalkingIntoTenKilogramBox_PushesIt() FAILED
+    java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\Users\x\AppData\Roaming\Skate\natives\joltjni-5eaf295f3504cc2e\joltjni.dll: An Application Control policy has blocked this file
+
+JoltCharacterTest > JoltCharacter_WalkingThroughTrigger_EntersThenExits() FAILED
+    java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\Users\x\AppData\Roaming\Skate\natives\joltjni-5eaf295f3504cc2e\joltjni.dll: An Application Control policy has blocked this file
+
+JoltCharacterTest > JoltCharacter_StepOfThirtyCentimetres_IsClimbed() FAILED
+    java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\Users\x\AppData\Roaming\Skate\natives\joltjni-5eaf295f3504cc2e\joltjni.dll: An Application Control policy has blocked this file
+
+548 tests completed, 20 failed, 2 skipped
+
+> Task :engine-runtime:test FAILED
+
+> Task :test
+
+SkateParkEdgeTest > TheBody_SlidesOnTheBoard_AndGripsOnFoot(PhysicsBackend) > [2] JOLT FAILED
+    java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\Users\x\AppData\Roaming\Skate\natives\joltjni-5eaf295f3504cc2e\joltjni.dll: An Application Control policy has blocked this file
+
+SkateParkEdgeTest > Gap_HeRollsOnFromEveryEdge_WithinTwoSecondsOfAPush(PhysicsBackend) > [2] JOLT FAILED
+    java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\Users\x\AppData\Roaming\Skate\natives\joltjni-5eaf295f3504cc2e\joltjni.dll: An Application Control policy has blocked this file
+
+175 tests completed, 2 failed
+
+> Task :test FAILED
+
+FAILURE: Build completed with 2 failures.
+
+1: Task failed with an exception.
+-----------
+* What went wrong:
+Execution failed for task ':engine-runtime:test'.
+> There were failing tests. See the report at: file:///C:/workspace/kotlin/skate-worktrees/landing/engine-runtime/build/reports/tests/test/index.html
+
+* Try:
+> Run with --scan to get full insights.
+==============================================================================
+
+2: Task failed with an exception.
+-----------
+* What went wrong:
+Execution failed for task ':test'.
+> There were failing tests. See the report at: file:///C:/workspace/kotlin/skate-worktrees/landing/build/reports/tests/test/index.html
+
+* Try:
+> Run with --scan to get full insights.
+==============================================================================
+
+BUILD FAILED in 5m 2s
+36 actionable tasks: 25 executed, 11 up-to-date
+=== attempt 2: cmd.exe /c gradlew.bat '-Dorg.gradle.jvmargs=-Xmx4g -Dfile.encoding=UTF-8' -Pskate.testForks=2 --continue :compileKotlin :compileTestKotlin :engine-runtime:compileTestKotlin :engine-desktop:compileTestKotlin :guards:compileTestKotlin :tools:cli:compileTestKotlin :tools:mcp:compileTestKotlin :test --tests com.pafoid.skate.engine.scripting.ScriptingApiDocTest --tests com.pafoid.skate.templates.AiKitSyncTest --tests com.pafoid.skate.templates.TemplateScenariosTest --tests com.pafoid.skate.editor.animation.AnimatorInspectorTest --tests com.pafoid.skate.editor.operations.AnimationAudioScriptOpsTest --tests com.pafoid.skate.engine.gameplay.skate.player.SkateAnimationPipelineTest --tests com.pafoid.skate.engine.gameplay.skate.player.SkaterConfigOverrideTest --tests com.pafoid.skate.templates.MainSceneBoardTiltTest --tests com.pafoid.skate.templates.MainSceneCarriedBoardTest --tests com.pafoid.skate.templates.MainSceneSkatePushAndTrickTest --tests com.pafoid.skate.templates.ParkourFlowTest --tests com.pafoid.skate.templates.SkateParkEdgeTest --tests com.pafoid.skate.templates.SkateRollClipsTest --tests com.pafoid.skate.engine.gameplay.skate.player.SkateTrickInputControlsPickerTest --tests com.pafoid.skate.engine.gameplay.skate.PauseMenuParityTest --tests com.pafoid.skate.engine.gameplay.skate.prefabs.GenerationWithoutAssetLoadsTest --tests com.pafoid.skate.engine.gameplay.skate.input.ControlTuningTest --tests com.pafoid.skate.templates.ParkourRunningFeetTest --tests com.pafoid.skate.engine.gameplay.skate.player.MainSceneFootIkPoseTest --tests com.pafoid.skate.templates.ParkourPlayTest --tests 'com.pafoid.skate.architecture.*' --rerun :engine-runtime:test --tests com.pafoid.skate.engine.assets.strings.StringTablesTest --tests com.pafoid.skate.engine.assets.strings.StringTablesEditorLoadTest --tests com.pafoid.skate.engine.gameplay.skate.SkatingDocTest --tests com.pafoid.skate.engine.animation.RootMotionTest --tests com.pafoid.skate.engine.animation.edit.SkAnimSkaterTest --tests com.pafoid.skate.engine.animation.graph.ClimbOutControllerTest --tests com.pafoid.skate.engine.animation.graph.ClipMarksTest --tests com.pafoid.skate.engine.animation.graph.ControllerFormatTest --tests com.pafoid.skate.engine.animation.graph.SwimControllerTest --tests com.pafoid.skate.engine.animation.procedural.SkaterControllerTest --tests com.pafoid.skate.engine.assets.defaults.clips.MixamoParkourClipsTest --tests com.pafoid.skate.engine.ecs.systems.PinRootSystemTest --tests com.pafoid.skate.engine.ecs.systems.TraversalGapTest --tests com.pafoid.skate.engine.gameplay.LandingTest --tests com.pafoid.skate.engine.gameplay.PostureTest --tests com.pafoid.skate.engine.gameplay.skate.input.SkateInputContextTest --tests com.pafoid.skate.engine.gameplay.skate.player.SkateAnimationParametersTest --tests com.pafoid.skate.engine.gameplay.skate.player.SkaterFootIkBoneLengthTest --tests com.pafoid.skate.engine.gameplay.traversal.ApproachTest --tests com.pafoid.skate.engine.gameplay.traversal.TraversalClimbTest --tests com.pafoid.skate.engine.gameplay.traversal.TraversalLedgeTest --tests com.pafoid.skate.engine.gameplay.traversal.TraversalOverheadTest --tests com.pafoid.skate.engine.gameplay.traversal.TraversalVaultTest --tests com.pafoid.skate.engine.physics3d.CharacterSyncTest --tests com.pafoid.skate.engine.ecs.components.LocomotionComponentTest --tests com.pafoid.skate.engine.gameplay.LocomotionStepTest --tests com.pafoid.skate.engine.gameplay.LocomotionMathTest --tests com.pafoid.skate.engine.gameplay.LocomotionComponentTest --tests com.pafoid.skate.engine.gameplay.ik.FootIkTest --tests com.pafoid.skate.engine.gameplay.skate.player.SkateCharacterTest --tests com.pafoid.skate.engine.gameplay.skate.player.TrickClipTest --tests com.pafoid.skate.engine.gameplay.traversal.MoveClipTest --tests com.pafoid.skate.engine.gameplay.traversal.TraversalPoseTest --tests com.pafoid.skate.engine.gameplay.traversal.TraversalRefusalTest --tests com.pafoid.skate.engine.gameplay.traversal.TraversalSensorTest --tests com.pafoid.skate.engine.physics3d.IkProbesTest --tests com.pafoid.skate.engine.physics3d.components.CharacterBody3DTest --tests com.pafoid.skate.engine.physics3d.jolt.JoltCharacterTest --tests com.pafoid.skate.engine.assets.defaults.clips.MixamoSwimBuildTest --tests com.pafoid.skate.engine.gameplay.skate.customize.LookPreviewShotTest --tests com.pafoid.skate.engine.gameplay.skate.player.TrickFeetTest --tests com.pafoid.skate.engine.gameplay.skate.prefabs.PrefabGeometryTest --tests com.pafoid.skate.engine.gameplay.skate.input.FlickRecognizerTest --tests com.pafoid.skate.engine.assets.defaults.clips.MixamoParkourBuildTest --tests com.pafoid.skate.engine.gameplay.skate.player.ComboTrackerTest --tests com.pafoid.skate.engine.gameplay.skate.player.SkaterLocomotionPresetTest --tests com.pafoid.skate.engine.gameplay.skate.player.SkateTrickCompletedTest --tests com.pafoid.skate.engine.gameplay.skate.player.SkateComboBehaviorTest --tests com.pafoid.skate.engine.gameplay.skate.prefabs.SkateboardSocketsTest --tests com.pafoid.skate.engine.gameplay.skate.player.BoardFlickTest --tests com.pafoid.skate.engine.gameplay.skate.input.ControlSchemesTest --tests com.pafoid.skate.engine.gameplay.skate.player.MountTest --tests com.pafoid.skate.engine.gameplay.skate.prefabs.SkateboardModelTest --tests com.pafoid.skate.engine.gameplay.skate.player.MountPoseTest --tests com.pafoid.skate.engine.gameplay.skate.prefabs.SkaterSwimDefaultsTest --tests com.pafoid.skate.engine.gameplay.skate.player.SkateSurfaceAudioTest --tests com.pafoid.skate.engine.gameplay.skate.player.SkateSurfaceParticlesTest --tests com.pafoid.skate.engine.gameplay.skate.player.SkateSurfaceResponseTest --tests com.pafoid.skate.engine.gameplay.skate.player.SkateFeatureTest --tests com.pafoid.skate.engine.gameplay.skate.input.FlickItPathsTest --tests com.pafoid.skate.engine.gameplay.skate.prefabs.PrefabColliderBoundsTest --tests com.pafoid.skate.engine.gameplay.skate.input.SkateTricksTest --tests com.pafoid.skate.engine.gameplay.skate.player.SkateLandingLookTest --tests com.pafoid.skate.engine.gameplay.skate.customize.SkateCustomizationTest --tests com.pafoid.skate.engine.gameplay.skate.player.SkaterFootIkTest --tests com.pafoid.skate.engine.gameplay.skate.net.SkaterPredictionStepTest --tests com.pafoid.skate.engine.gameplay.skate.customize.LookPreviewSystemTest --tests com.pafoid.skate.engine.gameplay.skate.items.SkaterJacketTest --tests com.pafoid.skate.engine.gameplay.skate.player.SkateWaterBailTest --tests com.pafoid.skate.engine.assets.defaults.clips.MixamoSwimClipsTest --tests com.pafoid.skate.engine.gameplay.skate.customize.SkateCustomizationSystemTest --tests com.pafoid.skate.engine.gameplay.skate.prefabs.SkateparkShapesTest --tests com.pafoid.skate.engine.assets.defaults.clips.CrouchClipsTest --tests com.pafoid.skate.engine.gameplay.skate.input.ControlsPathGuidTest --tests com.pafoid.skate.engine.gameplay.skate.items.SkaterAccessoriesTest --tests com.pafoid.skate.engine.assets.defaults.clips.ParkourClipsTest --rerun :guards:test --tests 'com.pafoid.skate.architecture.*' --rerun :tools:cli:test --tests com.pafoid.skate.cli.CliDocsTest --tests com.pafoid.skate.cli.SkateScenariosTest --rerun :tools:mcp:test --tests com.pafoid.skate.mcp.McpDocsTest --rerun
+> Task :engine-runtime:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :guards:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :tools:cli:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :engine-desktop:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :tools:mcp:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :online:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :tools:cli:processResources NO-SOURCE
+> Task :tools:mcp:processResources NO-SOURCE
+> Task :tools:cli:processTestResources NO-SOURCE
+> Task :engine-desktop:processResources UP-TO-DATE
+> Task :tools:mcp:processTestResources NO-SOURCE
+> Task :guards:compileKotlin NO-SOURCE
+> Task :guards:compileJava NO-SOURCE
+> Task :guards:processResources NO-SOURCE
+> Task :guards:classes UP-TO-DATE
+> Task :guards:jar UP-TO-DATE
+> Task :processResources UP-TO-DATE
+> Task :processTestResources UP-TO-DATE
+> Task :testImguiNatives UP-TO-DATE
+> Task :engine-runtime:compileKotlin UP-TO-DATE
+> Task :engine-runtime:compileJava NO-SOURCE
+> Task :online:compileKotlin UP-TO-DATE
+> Task :online:compileJava NO-SOURCE
+> Task :online:processResources UP-TO-DATE
+> Task :guards:compileTestFixturesKotlin UP-TO-DATE
+> Task :online:classes UP-TO-DATE
+> Task :engine-runtime:processResources UP-TO-DATE
+> Task :engine-runtime:classes UP-TO-DATE
+> Task :guards:compileTestFixturesJava NO-SOURCE
+> Task :guards:compileTestKotlin UP-TO-DATE
+> Task :online:jar UP-TO-DATE
+> Task :guards:processTestFixturesResources NO-SOURCE
+> Task :guards:testFixturesClasses UP-TO-DATE
+> Task :engine-runtime:jar UP-TO-DATE
+> Task :engine-runtime:compileTestFixturesKotlin UP-TO-DATE
+> Task :guards:testFixturesJar UP-TO-DATE
+> Task :engine-runtime:compileTestFixturesJava NO-SOURCE
+> Task :guards:compileTestJava NO-SOURCE
+> Task :guards:processTestResources NO-SOURCE
+> Task :guards:testClasses UP-TO-DATE
+> Task :engine-desktop:compileKotlin UP-TO-DATE
+> Task :engine-runtime:compileTestKotlin UP-TO-DATE
+> Task :engine-runtime:processTestFixturesResources UP-TO-DATE
+> Task :engine-runtime:testFixturesClasses UP-TO-DATE
+> Task :engine-desktop:compileJava NO-SOURCE
+> Task :engine-desktop:classes UP-TO-DATE
+> Task :engine-runtime:testFixturesJar UP-TO-DATE
+> Task :engine-desktop:jar UP-TO-DATE
+> Task :engine-runtime:compileTestJava NO-SOURCE
+> Task :engine-runtime:processTestResources UP-TO-DATE
+> Task :engine-runtime:testClasses UP-TO-DATE
+> Task :engine-desktop:compileTestKotlin UP-TO-DATE
+> Task :compileKotlin UP-TO-DATE
+> Task :compileJava NO-SOURCE
+> Task :classes UP-TO-DATE
+> Task :jar UP-TO-DATE
+> Task :compileTestKotlin UP-TO-DATE
+> Task :compileTestJava NO-SOURCE
+> Task :testClasses UP-TO-DATE
+> Task :tools:cli:compileKotlin UP-TO-DATE
+> Task :tools:cli:compileJava NO-SOURCE
+> Task :tools:cli:classes UP-TO-DATE
+> Task :tools:mcp:compileKotlin UP-TO-DATE
+> Task :tools:mcp:compileJava NO-SOURCE
+> Task :tools:mcp:classes UP-TO-DATE
+> Task :tools:cli:jar UP-TO-DATE
+> Task :tools:cli:compileTestKotlin UP-TO-DATE
+> Task :tools:cli:compileTestJava NO-SOURCE
+> Task :tools:cli:testClasses UP-TO-DATE
+> Task :tools:mcp:jar UP-TO-DATE
+> Task :tools:mcp:compileTestKotlin UP-TO-DATE
+> Task :tools:mcp:compileTestJava NO-SOURCE
+> Task :tools:mcp:testClasses UP-TO-DATE
+> Task :tools:mcp:test
+
+> Task :engine-runtime:test
+
+CharacterSyncTest > CharacterSync_SettingsEditAndTransformEdit_RebuildAndTeleport(PhysicsBackend) > [2] JOLT FAILED
+    java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\Users\x\AppData\Roaming\Skate\natives\joltjni-5eaf295f3504cc2e\joltjni.dll: An Application Control policy has blocked this file
+
+TraversalGapTest > TraversalGap_SprintingAndJumpingAlongTheWall_NeverLaunches_NorVaultsEarly(PhysicsBackend, int) > [4] JOLT, 30 FAILED
+    java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\Users\x\AppData\Roaming\Skate\natives\joltjni-5eaf295f3504cc2e\joltjni.dll: An Application Control policy has blocked this file
+
+CharacterSyncTest > CharacterSync_CrouchRequest_SwitchesCapsule(PhysicsBackend) > [2] JOLT FAILED
+    java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\Users\x\AppData\Roaming\Skate\natives\joltjni-5eaf295f3504cc2e\joltjni.dll: An Application Control policy has blocked this file
+
+TraversalGapTest > TraversalGap_SprintingAndJumpingAlongTheWall_NeverLaunches_NorVaultsEarly(PhysicsBackend, int) > [5] JOLT, 60 FAILED
+    java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\Users\x\AppData\Roaming\Skate\natives\joltjni-5eaf295f3504cc2e\joltjni.dll: An Application Control policy has blocked this file
+
+CharacterSyncTest > CharacterSync_Force_BecomesVelocityOnce(PhysicsBackend) > [2] JOLT FAILED
+    java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\Users\x\AppData\Roaming\Skate\natives\joltjni-5eaf295f3504cc2e\joltjni.dll: An Application Control policy has blocked this file
+
+> Task :guards:test
+
+> Task :test
+
+SkateParkEdgeTest > TheBody_SlidesOnTheBoard_AndGripsOnFoot(PhysicsBackend) > [2] JOLT FAILED
+    java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\Users\x\AppData\Roaming\Skate\natives\joltjni-5eaf295f3504cc2e\joltjni.dll: An Application Control policy has blocked this file
+
+> Task :tools:cli:test
+
+> Task :engine-runtime:test
+
+TraversalGapTest > TraversalGap_SprintingAndJumpingAlongTheWall_NeverLaunches_NorVaultsEarly(PhysicsBackend, int) > [6] JOLT, 144 FAILED
+    java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\Users\x\AppData\Roaming\Skate\natives\joltjni-5eaf295f3504cc2e\joltjni.dll: An Application Control policy has blocked this file
+
+CharacterSyncTest > CharacterSync_Standing_FillsReadBackAndWritesTransform(PhysicsBackend) > [2] JOLT FAILED
+    java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\Users\x\AppData\Roaming\Skate\natives\joltjni-5eaf295f3504cc2e\joltjni.dll: An Application Control policy has blocked this file
+
+TraversalGapTest > TraversalGap_SprintingAtTheBlock_VaultsItCloseBy(PhysicsBackend, int) > [4] JOLT, 30 FAILED
+    java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\Users\x\AppData\Roaming\Skate\natives\joltjni-5eaf295f3504cc2e\joltjni.dll: An Application Control policy has blocked this file
+
+CharacterSyncTest > CharacterSync_Held_StaysWherePut_AndGoesOnAtItsSpeedOnceLetGo(PhysicsBackend) > [2] JOLT FAILED
+    java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\Users\x\AppData\Roaming\Skate\natives\joltjni-5eaf295f3504cc2e\joltjni.dll: An Application Control policy has blocked this file
+
+TraversalGapTest > TraversalGap_SprintingAtTheBlock_VaultsItCloseBy(PhysicsBackend, int) > [5] JOLT, 60 FAILED
+    java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\Users\x\AppData\Roaming\Skate\natives\joltjni-5eaf295f3504cc2e\joltjni.dll: An Application Control policy has blocked this file
+
+TraversalGapTest > TraversalGap_SprintingAtTheBlock_VaultsItCloseBy(PhysicsBackend, int) > [6] JOLT, 144 FAILED
+    java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\Users\x\AppData\Roaming\Skate\natives\joltjni-5eaf295f3504cc2e\joltjni.dll: An Application Control policy has blocked this file
+
+JoltCharacterTest > JoltCharacter_UnderOneMetreCeiling_StaysCrouched() FAILED
+    java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\Users\x\AppData\Roaming\Skate\natives\joltjni-5eaf295f3504cc2e\joltjni.dll: An Application Control policy has blocked this file
+
+> Task :test
+
+SkateParkEdgeTest > Gap_HeRollsOnFromEveryEdge_WithinTwoSecondsOfAPush(PhysicsBackend) > [2] JOLT FAILED
+    java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\Users\x\AppData\Roaming\Skate\natives\joltjni-5eaf295f3504cc2e\joltjni.dll: An Application Control policy has blocked this file
+
+> Task :engine-runtime:test
+
+JoltCharacterTest > JoltCharacter_InnerBody_IsHitByRaysAsTheOwner() FAILED
+    java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\Users\x\AppData\Roaming\Skate\natives\joltjni-5eaf295f3504cc2e\joltjni.dll: An Application Control policy has blocked this file
+
+JoltCharacterTest > JoltCharacter_SixtyDegreeSlope_IsSteepGround() FAILED
+    java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\Users\x\AppData\Roaming\Skate\natives\joltjni-5eaf295f3504cc2e\joltjni.dll: An Application Control policy has blocked this file
+
+JoltCharacterTest > JoltCharacter_WallOfFiftyCentimetres_BlocksIt() FAILED
+    java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\Users\x\AppData\Roaming\Skate\natives\joltjni-5eaf295f3504cc2e\joltjni.dll: An Application Control policy has blocked this file
+
+JoltCharacterTest > JoltCharacter_OnFlatGround_StaysOnGround() FAILED
+    java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\Users\x\AppData\Roaming\Skate\natives\joltjni-5eaf295f3504cc2e\joltjni.dll: An Application Control policy has blocked this file
+
+JoltCharacterTest > JoltCharacter_Removed_LeavesNoBodyAndFreesItsObjects() FAILED
+    java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\Users\x\AppData\Roaming\Skate\natives\joltjni-5eaf295f3504cc2e\joltjni.dll: An Application Control policy has blocked this file
+
+JoltCharacterTest > JoltCharacter_WalkingIntoTenKilogramBox_PushesIt() FAILED
+    java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\Users\x\AppData\Roaming\Skate\natives\joltjni-5eaf295f3504cc2e\joltjni.dll: An Application Control policy has blocked this file
+
+JoltCharacterTest > JoltCharacter_WalkingThroughTrigger_EntersThenExits() FAILED
+    java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\Users\x\AppData\Roaming\Skate\natives\joltjni-5eaf295f3504cc2e\joltjni.dll: An Application Control policy has blocked this file
+
+JoltCharacterTest > JoltCharacter_StepOfThirtyCentimetres_IsClimbed() FAILED
+    java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\Users\x\AppData\Roaming\Skate\natives\joltjni-5eaf295f3504cc2e\joltjni.dll: An Application Control policy has blocked this file
+
+548 tests completed, 20 failed, 2 skipped
+
+> Task :engine-runtime:test FAILED
+
+
+> Task :test
+175 tests completed, 2 failed
+
+> Task :test FAILED
+
+FAILURE: Build completed with 2 failures.
+
+1: Task failed with an exception.
+-----------
+* What went wrong:
+Execution failed for task ':engine-runtime:test'.
+> There were failing tests. See the report at: file:///C:/workspace/kotlin/skate-worktrees/landing/engine-runtime/build/reports/tests/test/index.html
+
+* Try:
+> Run with --scan to get full insights.
+==============================================================================
+
+2: Task failed with an exception.
+-----------
+* What went wrong:
+Execution failed for task ':test'.
+> There were failing tests. See the report at: file:///C:/workspace/kotlin/skate-worktrees/landing/build/reports/tests/test/index.html
+
+* Try:
+> Run with --scan to get full insights.
+==============================================================================
+
+BUILD FAILED in 3m 32s
+36 actionable tasks: 5 executed, 31 up-to-date

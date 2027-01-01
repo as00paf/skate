@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.ecs.components
 
 import com.pafoid.skate.engine.animation.AnimationLodSettings
+import com.pafoid.skate.engine.animation.ClipMark
 import com.pafoid.skate.engine.animation.MotionWarp
 import com.pafoid.skate.engine.animation.PoseFade
 import com.pafoid.skate.engine.animation.RootAxes
@@ -23,6 +24,7 @@ import com.pafoid.skate.engine.animation.graph.FittedMotion
 import com.pafoid.skate.engine.animation.graph.Motion
 import com.pafoid.skate.engine.animation.graph.MountPose
 import com.pafoid.skate.engine.animation.graph.Pose
+import com.pafoid.skate.engine.animation.graph.PoseMirror
 import com.pafoid.skate.engine.animation.graph.RestMotion
 import com.pafoid.skate.engine.animation.graph.animationControllerFromJson
 import com.pafoid.skate.engine.animation.hold.WeaponHold
@@ -79,8 +81,13 @@ data class Animator(
     var starting: Boolean = false
         private set
 
+    /** False in a frame in which the level of detail left the pose as it was. */
+    @Transient
+    internal var posed: Boolean = false
+
     /** Called by `AnimationSystem` before each update of the running game, skipped or not. */
     fun beginUpdate() {
+        posed = false
         starting = !started
         if (!starting) return
         started = true
@@ -422,6 +429,9 @@ data class Animator(
     /** Where the controller's clips have what this character rides. Returns how much they move it, 0..1. */
     fun mountPose(out: MountPose): Float = stateMachine?.mountPose(out) ?: 0f
 
+    /** Of the clip that controller state [state] plays. */
+    fun marksOf(state: String): List<ClipMark> = stateMachine?.marksOf(state).orEmpty()
+
     /** A real clip wins over a procedural pose of the same name. */
     fun useController(
         asset: AnimationControllerAsset,
@@ -441,7 +451,11 @@ data class Animator(
         val motions = sources + trees + ("" to RestMotion.of(skeleton))
         requestedState = null
         val layerMasks = asset.layers.map { it.mask.build(skeleton) }
-        return AnimationStateMachine(asset, motions, skeleton.boneCount, layerMasks = layerMasks).also { stateMachine = it }
+        val mirrors = (asset.states + asset.layers.flatMap { it.states }).any { it.mirrorBy.isNotEmpty() }
+        return AnimationStateMachine(asset, motions, skeleton.boneCount, layerMasks = layerMasks).also {
+            if (mirrors) it.mirror = PoseMirror(skeleton)
+            stateMachine = it
+        }
     }
 
     /**

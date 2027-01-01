@@ -66,7 +66,7 @@ object DeckFeet {
         bindPose(skeleton, bone)?.getUnnormalizedRotation(Quaternionf())?.normalize()
             ?.transformInverse(Vector3f(WORLD_UP))
 
-    private fun bindPose(skeleton: Skeleton, bone: String): Matrix4f? {
+    internal fun bindPose(skeleton: Skeleton, bone: String): Matrix4f? {
         val index = skeleton.getBoneByName(bone)?.index ?: return null
         val locals = Array(skeleton.boneCount) { Matrix4f() }
         skeleton.getAllBones().forEach { if (it.index in locals.indices) locals[it.index].set(it.bindLocalTransform) }

@@ -16,6 +16,8 @@ In the editor, open the **Asset Browser**, tab **Prefabs**, group **Player**:
 
 - **Skater** spawns a ready skater: the James model and its animations, a rigid body and box collider, on-foot
   locomotion, swimming and climbing out of water, foot IK, an inventory and equipment, and the three skate components.
+- **Jimbo** spawns the engine's default character, standing idle, for anything but skating. **Appearance > Skin Tint** is
+  the colour of his markings.
 - **Skateboard** spawns a board. In Play, the skater walks up to it and gets on with **E** (gamepad **Y**).
 
 Game code spawns the same objects with `PrefabsGenerator.spawn(PrefabType.SKATER)` and
@@ -94,6 +96,21 @@ The tuning lives in data, not in code:
   a tooltip) and saved with the scene;
 - `engine:Animations/skater.controller.json`: the skater's animation controller. Built-in controllers are read-only;
   the Animator window makes a project copy to edit.
+
+## Taking the new ride, push and brake into an older project
+
+A project made before ANI-99 has its own copy of the skater's controller, which plays the old riding stance and does not
+know the start of the push, the mongo push, the lean into a turn or the foot brake. To take them:
+
+1. Make a new project with the Skate template, only to copy from.
+2. Copy its `Assets/Animations/skater.controller.json` over yours. If you changed yours, keep a copy: your changes are
+   lost, make them again in the Animator window.
+3. Select **Skater** in the main scene. Under **Skate State › Animations** add `PUSH_MONGO` with `push_mongo`, `BRAKE`
+   with `brake` and `CROUCH` with `skate_crouch`. Save the scene.
+
+The clips are the engine's (`engine:Animations/Skate/`); nothing else to copy. `Assets/Animations/skate riding.fbx` is no
+longer used: delete it once no scene names it. The formats and marks are in
+[animation/skater-controller.md](animation/skater-controller.md).
 
 ## Building your own HUD
 

@@ -10,7 +10,7 @@ import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 
-enum class TargetRig { SKATER, SELECTED }
+enum class TargetRig { JIMBO, SELECTED }
 
 const val NO_RIG = "lbl.mocap.no_rig"
 
@@ -20,7 +20,7 @@ data class VideoMocapOptions(
     val smoothing: Smoothing = Smoothing.MEDIUM,
     val rootMotion: Boolean = false,
     val footLock: Boolean = true,
-    val target: TargetRig = TargetRig.SKATER,
+    val target: TargetRig = TargetRig.JIMBO,
 )
 
 class VideoToAnimationController(

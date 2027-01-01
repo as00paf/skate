@@ -33,13 +33,17 @@ object ShowcaseCloth {
 
     const val FLAG_ITEM = "showcase.flag"
     const val CAPE_ITEM = "showcase.cape"
+    const val JACKET_ITEM = "showcase.jacket"
     const val FLAG_SLOT = "FLAG"
     const val CAPE_SLOT = "TORSO"
 
     const val FLAG_MODEL = "ShowcaseFlag.glb"
     const val POLE_MODEL = "ShowcaseFlagPole.glb"
     const val CAPE_MODEL = "ShowcaseCape.glb"
-    val MODEL_FILES = listOf(FLAG_MODEL, POLE_MODEL, CAPE_MODEL)
+    const val JACKET_MODEL = "ShowcaseJacket.glb"
+    val MODEL_FILES = listOf(FLAG_MODEL, POLE_MODEL, CAPE_MODEL, JACKET_MODEL)
+
+    private val SLEEVED_PARTS = listOf("upper_arm_left", "upper_arm_right")
 
     const val FLAG_X = 7.8f
     const val FLAG_Z = 0.5f
@@ -67,6 +71,15 @@ object ShowcaseCloth {
             nameKey = "showcase.item.cape",
             tags = setOf("torso", "cosmetic"),
             equip = EquipDef(CAPE_SLOT, modelPath(CAPE_MODEL), skinned = true, cloth = capeCloth()),
+        ),
+        ItemDef(
+            id = JACKET_ITEM,
+            nameKey = "showcase.item.jacket",
+            tags = setOf("torso", "cosmetic"),
+            equip = EquipDef(
+                CAPE_SLOT, modelPath(JACKET_MODEL), skinned = true, hidesParts = SLEEVED_PARTS,
+                cloth = ClothPreset.JACKET.profile(),
+            ),
         ),
     )
 

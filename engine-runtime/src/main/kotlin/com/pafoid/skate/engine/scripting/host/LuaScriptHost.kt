@@ -47,6 +47,7 @@ import com.pafoid.skate.engine.scripting.completion.CompletionProvider
 import com.pafoid.skate.engine.scripting.completion.LanguageProfiles
 import com.pafoid.skate.engine.utils.Hashing
 import org.joml.Quaternionf
+import org.joml.Quaternionfc
 import org.joml.Vector3f
 import org.luaj.vm2.Globals
 import org.luaj.vm2.LoadState
@@ -502,20 +503,22 @@ internal object LuaContextWrapper {
         }
 
         override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
-            "orientation" -> t.orientation.let { q ->
-                LuaTable().apply {
-                    set("x", num(q.x().toDouble()))
-                    set("y", num(q.y().toDouble()))
-                    set("z", num(q.z().toDouble()))
-                    set("w", num(q.w().toDouble()))
-                }
-            }
+            "orientation" -> quaternionTable(t.orientation)
+            "worldPosition" -> vectorProxy(t.worldPosition)
+            "worldOrientation" -> quaternionTable(t.worldOrientation)
             else -> super.get(key)
         }
 
         override fun set(key: LuaValue, value: LuaValue) {
             if (key.tojstring() == "orientation") t.setOrientation(toQuaternion(value)) else super.set(key, value)
         }
+    }
+
+    private fun quaternionTable(q: Quaternionfc): LuaTable = LuaTable().apply {
+        set("x", num(q.x().toDouble()))
+        set("y", num(q.y().toDouble()))
+        set("z", num(q.z().toDouble()))
+        set("w", num(q.w().toDouble()))
     }
 
     private fun toQuaternion(v: LuaValue): Quaternionf = Quaternionf(
@@ -720,6 +723,8 @@ internal object LuaContextWrapper {
             fn("getBool") { a -> bool(an.getBool(a.checkjstring(1))) }
             fn("setTrigger") { a -> bool(an.setTrigger(a.checkjstring(1))) }
             fn("play") { a -> an.play(a.checkjstring(1)); LuaValue.NIL }
+            fn("bonePosition") { a -> an.bonePosition(a.checkjstring(1))?.let { vectorProxy(it) } ?: LuaValue.NIL }
+            fn("boneOrientation") { a -> an.boneOrientation(a.checkjstring(1))?.let(::quaternionTable) ?: LuaValue.NIL }
         }
 
         override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {

@@ -145,7 +145,8 @@ internal class JoltCharacter private constructor(
     /**
      * As Jolt's `CharacterVirtualTest`: on the ground and not leaving it, vertical velocity follows the ground. The
      * character keeps its velocity relative to the ground; Jolt gets the sum for the update only. One that [descends]
-     * is [updated][update] after the bodies, or the platform it goes down with would still be in its way.
+     * is [updated][update] after the bodies, or the platform it goes down with would still be in its way. Without
+     * gravity nothing pulls it onto a floor below.
      */
     fun update(dt: Float, gravity: Vector3f, bodiesMoved: Boolean) {
         val carried = carry.active && carry.beforeStep(getPosition(scratch), dt, ahead = !bodiesMoved)
@@ -161,12 +162,13 @@ internal class JoltCharacter private constructor(
         }
         linearVelocity = velocity
         val jumpsOffDescent = carried && leaving && velocity.y <= 0f
-        if (jumpsOffDescent) updateSettings.setStickToFloorStepDown(Vec3(0f, 0f, 0f))
+        val floats = jumpsOffDescent || g == 0f
+        if (floats) updateSettings.setStickToFloorStepDown(Vec3(0f, 0f, 0f))
         character.extendedUpdate(
             dt, Vec3(gravity.x * g, gravity.y * g, gravity.z * g), updateSettings,
             broadPhaseFilter, objectLayerFilter, bodyFilter, shapeFilter, allocator,
         )
-        if (jumpsOffDescent) updateSettings.setStickToFloorStepDown(stickDown)
+        if (floats) updateSettings.setStickToFloorStepDown(stickDown)
         if (carried) linearVelocity = carry.takeOff(linearVelocity, getPosition(scratch), gravityScale == 0f)
     }
 
@@ -180,7 +182,7 @@ internal class JoltCharacter private constructor(
             groundId = id
             groundBody = if (grounded) bodyOf(id) else null
         }
-        val lift = carry.afterStep(grounded, groundBody)
+        val lift = carry.afterStep(grounded, groundBody, linearVelocity)
         if (lift != 0f) linearVelocity = linearVelocity.add(0f, lift, 0f)
     }
 

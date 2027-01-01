@@ -1,8 +1,11 @@
 package com.pafoid.skate.templates
 
 import com.pafoid.skate.engine.animation.retarget.HumanoidBone
+import com.pafoid.skate.engine.gameplay.CharacterActions
+import com.pafoid.skate.engine.gameplay.LocomotionState
 import com.pafoid.skate.engine.gameplay.traversal.TraversalState
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
+import org.joml.Vector3f
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -15,6 +18,7 @@ import org.junit.jupiter.params.provider.EnumSource
 class ParkourFlowTest {
     private val course = ParkourCourse()
     private val flow = ParkourFlow(course)
+    private val shoes = RunnerShoes()
 
     @AfterAll
     fun cleanup() = course.close()
@@ -61,7 +65,9 @@ class ParkourFlowTest {
 
     @Test
     fun WallRun_HisFeetStandOnTheTop() {
-        val onTop = single("wallrun-0").filter { it.move == TraversalState.WALL_RUN }.takeLast(15)
+        val run = ParkourFlowCourses.singles.first { it.name == "wallrun-0" }
+        val whole = flow.record(ParkourFlowCourses.lettingGo(run, TraversalState.WALL_RUN))
+        val onTop = whole.filter { it.move == TraversalState.WALL_RUN }.takeLast(15)
         val heights = onTop.map { FlowMetrics.footHeight(it) }
         assertTrue(heights.all { it in -1f..5f }, "cm over the top: $heights")
     }
@@ -86,7 +92,7 @@ class ParkourFlowTest {
     fun Vault_TheArmLetsGoGently() {
         val arm = listOf(HumanoidBone.LEFT_UPPER_ARM, HumanoidBone.LEFT_LOWER_ARM)
         val turn = FlowMetrics.armTurn(single("vault-run-0"), arm)
-        assertTrue(turn <= 44f, "$turn degrees in a frame")
+        assertTrue(turn <= 40f, "$turn degrees in a frame")
     }
 
     @Test
@@ -122,21 +128,167 @@ class ParkourFlowTest {
             assertEquals(height, run.maxOf { it.feet.y }, 0.05f, "his feet on $height m")
             val lost = FlowMetrics.secondsLost(run, -6f, -11f)
             assertTrue(lost <= 0.1f, "a run over $height m loses $lost s")
+            for (stride in 0..3) {
+                val start = Vector3f(0f, 0.05f, stride * 0.255f)
+                val slowest = slowest(steps.record(ParkourFlowCourses.step(height, from = start)), -6f, -11f)
+                assertTrue(slowest >= 6f, "a run over $height m from z ${start.z} slows to $slowest m/s")
+            }
             val walk = steps.record(ParkourFlowCourses.step(height, walks = true))
             assertTrue(walk.any { it.move == TraversalState.STEP_UP }, "a walk onto $height m")
         }
     }
 
+    @ParameterizedTest
+    @EnumSource(PhysicsBackend::class, names = ["BULLET", "JOLT"])
+    fun VaultsAndCatches_CarryTheBodyWithoutAJolt(backend: PhysicsBackend) = ParkourCourse(backend).use { world ->
+        val moves = ParkourFlow(world)
+        for (name in JOLT_FREE) {
+            val frames = moves.record(ParkourFlowCourses.singles.first { it.name == name })
+            val jolt = FlowMetrics.jolt(frames)
+            assertTrue(jolt <= 10f, "$name: the body's step changes by $jolt cm")
+            val vault = FlowMetrics.forwardSpeeds(frames, TraversalState.VAULT)
+            if (name == "vault-run-0") {
+                assertTrue(vault.min() >= 6.5f && vault.max() <= 9.5f, "vaults at ${vault.min()} to ${vault.max()} m/s")
+            }
+        }
+    }
+
+    private class StepRun(val frames: List<FlowFrame>, val deepCm: Float)
+
+    private fun ParkourCourse.stepRun(height: Float, stride: Int, until: Float): StepRun {
+        val step = ParkourFlowCourses.step(height, from = Vector3f(0f, 0.05f, stride * 0.255f))
+        val tread = step.boxes.single()
+        var deep = Float.NEGATIVE_INFINITY
+        val run = FlowRun(step.name, step.boxes, 110, step.from) {
+            step.drive(this)
+            val scene = requireNotNull(engine.sceneManager.currentScene)
+            val soles = shoes.of(requireNotNull(scene.findFirstByName(ParkourTemplate.RUNNER)))
+            if (z in until..tread.max.z + 2f) {
+                deep = maxOf(deep, soles.maxOf { (if (it.z in tread.min.z..tread.max.z) height else 0f) - it.y })
+            }
+        }
+        return StepRun(ParkourFlow(this).record(run).takeWhile { it.feet.z > until }, deep * 100f)
+    }
+
+    private fun popsOverSteps(world: ParkourCourse, heights: List<Float>, until: Float) = heights.flatMap { height ->
+        (0..9).flatMap { stride ->
+            val run = world.stepRun(height, stride, until)
+            val name = "$height m, stride $stride"
+            listOfNotNull(
+                over("$name: the pose pops by cm", FlowMetrics.pop(run.frames), 9f),
+                over("$name: a shoe is in the ground by cm", run.deepCm, 1f),
+            )
+        }
+    }
+
+    @Test
+    fun Steps_RaiseARunningFootWithoutAPop() {
+        val heights = listOf(0.15f, 0.20f, 0.25f, 0.30f, 0.35f, 0.45f)
+        assertEquals(emptyList<String>(), popsOverSteps(course, heights, until = -12f))
+    }
+
+    @Test
+    fun Steps_RaiseARunningFootWithoutAPop_OnJoltUpToTheFarEdge() = ParkourCourse(PhysicsBackend.JOLT).use { world ->
+        assertEquals(emptyList<String>(), popsOverSteps(world, listOf(0.20f, 0.30f), until = FAR_EDGE))
+    }
+
+    private fun slowest(run: List<FlowFrame>, from: Float, to: Float): Float =
+        run.zipWithNext().filter { (_, b) -> b.feet.z in to..from }.minOf { (a, b) -> (a.feet.z - b.feet.z) * 60f }
+
+    @ParameterizedTest
+    @EnumSource(PhysicsBackend::class, names = ["BULLET", "JOLT"])
+    fun Jumps_PushOffAtOnce_AndNeverFallOnTheGround(backend: PhysicsBackend) = ParkourCourse(backend).use { world ->
+        val flow = ParkourFlow(world)
+        for (jump in ParkourFlowCourses.jumps) {
+            val frames = flow.record(jump).drop(SETTLED)
+            val pushing = frames.filter { it.shown.startsWith(LocomotionState.TAKEOFF.name) }
+            assertTrue(pushing.size in 20..23, "${jump.name}: pushes off for ${pushing.size} frames")
+            assertTrue(!pushing[2].grounded, "${jump.name}: still on the ground two frames after the press")
+            val pop = FlowMetrics.pop(frames)
+            assertTrue(pop <= 15f, "${jump.name}: the pose pops by $pop cm")
+            assertEquals(emptyList<String>(), FlowMetrics.wrongPoses(frames), jump.name)
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(PhysicsBackend::class, names = ["BULLET", "JOLT"])
+    fun Stairs_NeverShowABalanceOrAFall(backend: PhysicsBackend) = ParkourCourse(backend).use { world ->
+        val flow = ParkourFlow(world)
+        for (walk in ParkourFlowCourses.stairs) {
+            val frames = flow.record(walk).drop(SETTLED)
+            assertTrue(frames.maxOf { it.feet.y } > 0.7f, "${walk.name}: up the stairs")
+            assertEquals(emptyList<String>(), FlowMetrics.wrongPoses(frames), walk.name)
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(PhysicsBackend::class, names = ["BULLET", "JOLT"])
+    fun EarlyPresses_WorkAsAMoveEnds(backend: PhysicsBackend) = ParkourCourse(backend).use { world ->
+        val moves = ParkourFlow(world)
+        val missed = ArrayList<String>()
+        for ((name, action, shown) in EARLY) {
+            val run = ParkourFlowCourses.singles.first { it.name == name }
+            val base = moves.record(run)
+            val end = (base.lastOrNull { it.move != TraversalState.NONE } ?: base.last { !it.grounded }).index
+            val pressed = moves.record(ParkourFlowCourses.early(run, action, end - 15))
+            val after = pressed.filter { it.index in end..end + 6 }.map { it.shown }
+            if (after.none { it.startsWith(shown) }) missed += "$name, $action: $after"
+        }
+        assertEquals(emptyList<String>(), missed)
+        val bars = moves.record(ParkourFlowCourses.singles.first { it.name == "bars" })
+        val letGo = bars.last { it.move == TraversalState.BARS }.index
+        assertTrue(bars.none { it.index > letGo && it.shown == "TAKEOFF" }, "the jump that let go is used up")
+    }
+
+    @ParameterizedTest
+    @EnumSource(PhysicsBackend::class, names = ["BULLET", "JOLT"])
+    fun Climbs_WithTheStickPushed_AreLeftEarly_AndHeRunsAgain(backend: PhysicsBackend) =
+        ParkourCourse(backend).use { world ->
+            val moves = ParkourFlow(world)
+            val climbs = listOf("ledge-run" to TraversalState.CLIMB_UP, "wallrun-0" to TraversalState.WALL_RUN)
+            for ((name, move) in climbs) {
+                val run = ParkourFlowCourses.singles.first { it.name == name }
+                val pushed = moves.record(run)
+                val whole = moves.record(ParkourFlowCourses.lettingGo(run, move))
+                val saved = whole.count { it.move == move } - pushed.count { it.move == move }
+                assertTrue(saved >= 8, "$name: left $saved frames early")
+                val end = pushed.last { it.move == move }.index
+                val later = pushed.filter { it.index in end + 14..end + 15 }
+                val speed = (later[0].feet.z - later[1].feet.z) * 60f
+                assertTrue(speed >= 7f, "$name: $speed m/s a quarter of a second later")
+                val first = pushed.filter { it.index in end + 1..end + 12 }
+                assertTrue(first.none { it.shown == "AIR" }, "$name: on his feet")
+            }
+        }
+
     private companion object {
+        const val SETTLED = 10
+        private val JUMP = CharacterActions.JUMP
+        private val CROUCH = CharacterActions.CROUCH
+        val EARLY = listOf(
+            Triple("vault-run-0", JUMP, "TAKEOFF"), Triple("vault-walk", JUMP, "TAKEOFF"),
+            Triple("ledge-run", JUMP, "TAKEOFF"), Triple("rock-run", JUMP, "TAKEOFF"),
+            Triple("wallrun-0", JUMP, "TAKEOFF"), Triple("step-walk", JUMP, "TAKEOFF"),
+            Triple("jump-run", JUMP, "TAKEOFF"),
+            Triple("vault-run-0", CROUCH, "SLIDE"), Triple("jump-run", CROUCH, "SLIDE"),
+        )
+
+        val JOLT_FREE = listOf(
+            "vault-run-0", "vault-walk", "ledge-run", "wallrun-0", "ladder-run",
+            "pole", "bars", "swing", "side-kick", "drop",
+        )
+
+        const val FAR_EDGE = -8.85f
+
         val CEILINGS = listOf(
-            Ceiling("jump-run", 7f, Fade(7f, 23f, 5f), 14f, 0.01f, 0.01f),
-            Ceiling("vault-run-0", 49f, Fade(36f, 78f, 46f), 133f, 0.11f, 0.05f),
+            Ceiling("jump-run", 8.2f, Fade(8.2f, 23f, 5f), 14.4f, 0.01f, 0.01f),
+            Ceiling("vault-run-0", 25f, Fade(17.5f, 26f, 9f), 135f, 0.03f, 0.01f),
             Ceiling("slide", 9f, Fade(9f, 19f, 4f), 6f, 0.21f, 0.03f),
-            Ceiling("ledge-run", 37f, Fade(13f, 41f, 15.1f), 93f, 0.07f, 1.4f),
-            Ceiling("wallrun-0", 18f, Fade(15f, 27f, 7f), 140f, 0.1f, 1.57f),
-            Ceiling("ladder-run", 39f, Fade(16f, 44f, 15.1f), 88f, 0.15f, 2.96f),
-            Ceiling("swing", 42f, Fade(40f, 16f, 7f), 24f, 0.04f, 1.07f),
-            Ceiling("bars", 34f, Fade(28f, 11f, 6f), 25f, 0.05f, 1.33f),
+            Ceiling("ledge-run", 36f, Fade(13.7f, 41f, 15.6f), 102f, 0.06f, 1.3f),
+            Ceiling("wallrun-0", 9.1f, Fade(9f, 27.1f, 7.6f), 140f, 0.03f, 1.34f),
+            Ceiling("ladder-run", 36f, Fade(16f, 44f, 15.6f), 99f, 0.06f, 2.86f),
+            Ceiling("swing", 11.6f, Fade(12f, 21.5f, 7f), 24.5f, 0.05f, 1.07f),
+            Ceiling("bars", 14f, Fade(9f, 20f, 6f), 26.1f, 0.05f, 1.33f),
             Ceiling("step-run", 9f, Fade(9f, 23f, 5f), 73f, 0.02f, 0.01f),
         )
     }

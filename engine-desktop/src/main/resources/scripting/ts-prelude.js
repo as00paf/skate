@@ -77,6 +77,8 @@ globalThis.__skateHandler = function (name) {
         };
     }
 
+    const quaternion = (q) => (q ? { x: q.x, y: q.y, z: q.z, w: q.w } : null);
+
     // Animator: controller parameters; setters return false without a controller.
     function animator(a) {
         return {
@@ -88,6 +90,8 @@ globalThis.__skateHandler = function (name) {
             getBool: (name) => a.getBool(String(name)),
             setTrigger: (name) => a.setTrigger(String(name)),
             play: (state) => { a.play(String(state)); },
+            bonePosition: (bone) => a.bonePosition(String(bone)) || null,
+            boneOrientation: (bone) => quaternion(a.boneOrientation(String(bone))),
         };
     }
 
@@ -184,9 +188,12 @@ globalThis.__skateHandler = function (name) {
             get loops() { return s.getLoops(); },
             set loops(v) { s.setLoops(!!v); },
             get isPlaying() { return s.isPlaying(); },
+            get position() { return s.getPosition(); },
+            set position(v) { s.setPosition(Number(v)); },
             play: () => { s.play(); },
             stop: () => { s.stop(); },
             pause: () => { s.pause(); },
+            fadeTo: (target, seconds) => { s.fadeTo(Number(target), Number(seconds)); },
         };
     }
 
@@ -443,9 +450,11 @@ globalThis.__skateHandler = function (name) {
             // rotation: live Euler degrees; orientation: a { x, y, z, w } copy of the same rotation.
             transform: {
                 position: t.getPosition(), rotation: t.getRotation(), scale: t.getScale(),
-                get orientation() { const q = t.getOrientation(); return { x: q.x, y: q.y, z: q.z, w: q.w }; },
+                get orientation() { return quaternion(t.getOrientation()); },
                 set orientation(q) { t.setOrientation(q); },
                 setOrientation(q) { t.setOrientation(q); },
+                get worldPosition() { return t.getWorldPosition(); },
+                get worldOrientation() { return quaternion(t.getWorldOrientation()); },
             },
             getComponent(type) {
                 const comp = e.component(type);
