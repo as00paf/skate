@@ -339,7 +339,7 @@ class JoltPhysics3D internal constructor(
     override fun createCharacter(desc: CharacterDescription, owner: GameObject): ICharacterHandle? {
         if (destroyed) return null
         val objectLayer = layers.objectLayer(desc.collisionLayer, desc.collisionMask, true)
-        val character = JoltCharacter.create(system, tempAllocator, desc, owner, objectLayer)
+        val character = JoltCharacter.create(JoltCharacterSpace(this, system, tempAllocator), desc, owner, objectLayer)
         val body = BodyLockWrite(system.bodyLockInterfaceNoLock, character.character.innerBodyId).use { it.body }
         val innerDesc = BodyDescription(
             BodyMotion(BodyType.Kinematic, desc.mass),

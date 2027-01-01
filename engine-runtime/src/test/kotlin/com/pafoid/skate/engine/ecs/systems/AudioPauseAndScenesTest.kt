@@ -11,11 +11,13 @@ import com.pafoid.skate.engine.audio.BufferInfo
 import com.pafoid.skate.engine.audio.BusId
 import com.pafoid.skate.engine.audio.FakeAudioBackend
 import com.pafoid.skate.engine.audio.PcmStreamDecoder
+import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.AudioComponent
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.events.SceneAction
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
@@ -37,9 +39,12 @@ class AudioPauseAndScenesTest {
         override fun read(out: ShortArray) = out.size
         override fun rewind() = Unit
         override fun seek(frame: Long) = true.also { soughtTo = frame }
-        override fun close() = Unit
+        var closed = false
+        override fun close() { closed = true }
     }
 
+    private val events = EventSystem(mockk(relaxed = true))
+    private var inPlay = true
     private val songs = mutableListOf<Song>()
     private val al = FakeAudioBackend()
     private val dir = createTempDirectory("aud44").toFile()
@@ -61,7 +66,8 @@ class AudioPauseAndScenesTest {
             override fun openStream(path: String, mono: Boolean) = Song().also { songs += it }
         }
         al.bufferInfo[BUFFER] = BufferInfo(RATE, RATE * 10L)
-        system = AudioSystem(AudioEngine(mockk(relaxed = true), al.backend), mockk(relaxed = true), assets, cameras)
+        val engine = AudioEngine(mockk(relaxed = true), al.backend)
+        system = AudioSystem(engine, mockk(relaxed = true), assets, cameras, eventSystem = events)
     }
 
     @AfterEach
@@ -111,6 +117,15 @@ class AudioPauseAndScenesTest {
     }
 
     @Test
+    fun Pitch_IsHeardWhileTheSoundPlays() {
+        val hum = AudioComponent(engineHum, is3D = false, loops = true)
+        play(scene(hum))
+        hum.applyPitch(1.5f)
+        frames(0.1f)
+        assertEquals(1.5f, al.playing.single().pitch)
+    }
+
+    @Test
     fun Pause_MusicStartsAndFadesInThePause_AnEffectWaits() {
         val song = music(playOnAwake = false).apply { volume = 0f }
         val effect = AudioComponent(engineHum, is3D = false, playOnAwake = false)
@@ -139,6 +154,7 @@ class AudioPauseAndScenesTest {
 
         val next = music(playOnAwake = false, kept = true).apply { volume = 0.25f }
         val scene = scene(next).apply { isRunning = false }
+        system.gameInPlay = { true }
         system.init(scene)
         assertEquals(3f, next.playbackPosition, 1e-3f, "a script can tell before play()")
         system.update(1f / 60f)
@@ -168,10 +184,24 @@ class AudioPauseAndScenesTest {
 
     @Test
     fun SceneLoad_StopReleasesAKeptSong() {
+        system.gameInPlay = { inPlay }
         play(scene(music(kept = true)))
+        inPlay = false
         system.init(scene(music(kept = true)).apply { isRunning = false })
-        frames(0.1f)
-        assertTrue(al.sources.isEmpty())
+        assertTrue(al.sources.isEmpty(), "must not wait for a frame")
+        assertTrue(songs.single().closed, "its file stays open")
+    }
+
+    @Test
+    fun SceneClosed_OutsidePlay_LetsGoOfEveryVoice_InPlayTheNextSceneDecides() {
+        system.gameInPlay = { inPlay }
+        val scene = scene(music(kept = true))
+        play(scene)
+        events.publish(SceneAction.Closed(scene))
+        assertEquals(1, al.playing.size)
+        inPlay = false
+        events.publish(SceneAction.Closed(scene))
+        assertTrue(al.sources.isEmpty() && songs.single().closed)
     }
 
     @Test

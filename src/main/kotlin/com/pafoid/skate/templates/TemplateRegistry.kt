@@ -7,7 +7,7 @@ object TemplateRegistry {
         EmptyTemplate,
         SkateGameTemplate,
         FeatureShowcaseTemplate,
-        TetrisTemplate,
+        FallingBlocksTemplate,
         MarbleRunTemplate,
         BigIslandTemplate,
         ParkourTemplate,
@@ -18,7 +18,7 @@ object TemplateRegistry {
     val sampleNames: Map<String, String> = linkedMapOf(
         FeatureShowcaseTemplate.ID to "FeatureShowcase",
         MarbleRunTemplate.ID to "MarbleRun",
-        TetrisTemplate.ID to "Tetris",
+        FallingBlocksTemplate.ID to "FallingBlocks",
         BigIslandTemplate.ID to "BigIsland",
         ParkourTemplate.ID to "Parkour",
         RacingTemplate.ID to "Racing",

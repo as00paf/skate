@@ -14,9 +14,7 @@ internal object ParkourYard {
     private fun block(
         x: ClosedFloatingPointRange<Float>, ahead: ClosedFloatingPointRange<Float>, y: ClosedFloatingPointRange<Float>,
         climb: ClimbKind? = null, limit: LabLimit = LabLimit.PLAIN,
-    ) = LabCourse.climbable(
-        labBox(ahead.start, ahead.endInclusive, y.start, y.endInclusive, limit, x.start, x.endInclusive), climb,
-    )
+    ) = labBox(ahead.start, ahead.endInclusive, y.start, y.endInclusive, limit, x.start, x.endInclusive).climbs(climb)
 
     private fun rising(): List<LabBlock> {
         var ahead = 0f

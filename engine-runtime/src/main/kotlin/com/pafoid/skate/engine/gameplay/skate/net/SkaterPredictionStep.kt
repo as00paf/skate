@@ -3,10 +3,13 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.SkateStateComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.gameplay.MotionMath
+import com.pafoid.skate.engine.gameplay.skate.player.PushClip
 import com.pafoid.skate.engine.gameplay.skate.player.PushTuning
 import com.pafoid.skate.engine.gameplay.skate.player.RideTuning
 import com.pafoid.skate.engine.gameplay.skate.player.SkateControllerConfig
 import com.pafoid.skate.engine.gameplay.skate.player.SkateState
+import com.pafoid.skate.engine.gameplay.skate.player.pushed
+import com.pafoid.skate.engine.gameplay.skate.player.rolled
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.net.NetState
 import com.pafoid.skate.engine.net.PredictionStep
@@ -21,9 +24,12 @@ data class SkaterNetInput(
     val push: Boolean = false,
     val brake: Boolean = false,
     val ollie: Boolean = false,
+    /** With the front foot; read when a push begins. */
+    val mongo: Boolean = false,
 ) {
     fun encode(): ByteArray {
-        val buttons = (if (push) PUSH else 0) or (if (brake) BRAKE else 0) or (if (ollie) OLLIE else 0)
+        val buttons = (if (push) PUSH else 0) or (if (brake) BRAKE else 0) or (if (ollie) OLLIE else 0) or
+            (if (mongo) MONGO else 0)
         return byteArrayOf(Math.round(steer.coerceIn(-1f, 1f) * STEER_SCALE).toByte(), buttons.toByte())
     }
 
@@ -31,6 +37,7 @@ data class SkaterNetInput(
         const val PUSH = 1
         const val BRAKE = 2
         const val OLLIE = 4
+        const val MONGO = 8
         private const val STEER_SCALE = 127f
 
         /** A short or empty payload is harmless. */
@@ -39,6 +46,7 @@ data class SkaterNetInput(
             return SkaterNetInput(
                 steer = payload.getOrElse(0) { 0 } / STEER_SCALE,
                 push = buttons and PUSH != 0, brake = buttons and BRAKE != 0, ollie = buttons and OLLIE != 0,
+                mongo = buttons and MONGO != 0,
             )
         }
     }
@@ -47,7 +55,8 @@ data class SkaterNetInput(
 /**
  * No Bullet: it reads and writes only replicated state and quantizes every value it writes, so the server and a
  * client replaying snapshots compute bit-identical states. Trigonometry uses `StrictMath` for the same result on
- * every JVM. Ground is flat; grinds, manuals and bails stay local to `SkateStateSystem`.
+ * every JVM. A push is timed by [PushTuning], as a server has no clips. Ground is flat; grinds, manuals and bails stay
+ * local to `SkateStateSystem`.
  */
 class SkaterPredictionStep(private val config: SkateControllerConfig = SkateControllerConfig()) : PredictionStep {
 
@@ -78,13 +87,15 @@ class SkaterPredictionStep(private val config: SkateControllerConfig = SkateCont
             verticalSpeed = air.ollieImpulse / tuning.mass
             state = SkateState.AIR
             airTicks = 0
+            values[PUSH_TICKS] = 0
         } else if (grounded) {
+            val pushing = pushing(cmd, values, push, dt)
             speed = when {
-                cmd.push -> MotionMath.approach(speed, push.maxSpeed, push.acceleration * dt)
+                pushing -> pushOn(ride.rolled(speed, dt), cmd, values, push, dt)
                 cmd.brake -> MotionMath.approach(speed, 0f, ride.brakeDecel * dt)
-                else -> MotionMath.approach(speed, 0f, ride.rollingDrag * dt)
+                else -> ride.rolled(speed, dt)
             }
-            state = groundState(speed, cmd.push, push, ride)
+            state = groundState(speed, pushing, push, ride)
         } else {
             verticalSpeed -= tuning.gravity * dt
             airTicks++
@@ -109,8 +120,23 @@ class SkaterPredictionStep(private val config: SkateControllerConfig = SkateCont
         values[BUTTONS] = input.getOrElse(1) { 0 }.toInt() and 0xFF
     }
 
+    /** A push once begun goes on to its toe-off, unless he brakes. */
+    private fun pushing(cmd: SkaterNetInput, values: IntArray, push: PushTuning, dt: Float): Boolean {
+        val toeOff = PushClip.of(push, 0f).toeOff
+        val unfinished = values[STATE] == SkateState.PUSH.ordinal && values[PUSH_TICKS] * dt < toeOff
+        return cmd.push || (unfinished && !cmd.brake)
+    }
+
+    private fun pushOn(speed: Float, cmd: SkaterNetInput, values: IntArray, push: PushTuning, dt: Float): Float {
+        val ticks = if (values[STATE] == SkateState.PUSH.ordinal) values[PUSH_TICKS] else 0
+        if (ticks == 0) values[PUSH_MONGO] = if (cmd.mongo) 1 else 0
+        val clip = PushClip.of(push, 0f)
+        values[PUSH_TICKS] = if ((ticks + 1) * dt < clip.duration) ticks + 1 else 0
+        return push.pushed(speed, clip.share(ticks * dt, (ticks + 1) * dt), values[PUSH_MONGO] != 0)
+    }
+
     private fun groundState(speed: Float, pushing: Boolean, push: PushTuning, ride: RideTuning) = when {
-        pushing && speed < push.maxSpeed -> SkateState.PUSH
+        pushing && speed < push.noGainSpeed -> SkateState.PUSH
         speed >= ride.idleSpeed -> SkateState.RIDE
         else -> SkateState.IDLE
     }
@@ -131,12 +157,17 @@ class SkaterPredictionStep(private val config: SkateControllerConfig = SkateCont
     }
 
     companion object {
-        /** [NetState] slots: speeds in 1/1024 m/s, state = [SkateState] ordinal, air time in ticks, last buttons. */
+        /**
+         * [NetState] slots: speeds in 1/1024 m/s, state = [SkateState] ordinal, air time in ticks, last buttons, ticks
+         * since the push began and 1 when it is with the front foot.
+         */
         const val SPEED = 0
         const val VERTICAL_SPEED = 1
         const val STATE = 2
         const val AIR_TICKS = 3
         const val BUTTONS = 4
+        const val PUSH_TICKS = 5
+        const val PUSH_MONGO = 6
         const val SPEED_SCALE = 1024f
 
         /** The yaw grid, in 1/128 degree. */

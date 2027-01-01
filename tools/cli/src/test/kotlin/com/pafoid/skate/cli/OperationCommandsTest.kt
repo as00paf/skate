@@ -157,6 +157,34 @@ class OperationCommandsTest {
     }
 
     @Test
+    fun Batch_EditsTheCopyThatDuplicateAsTestMadeALineEarlier() {
+        val project = TestProjects.create("Copies", dir).path
+        val batch = File(dir, "copies.jsonl").apply {
+            writeText(
+                """
+                {"op":"scene.create","args":{"name":"Race"}}
+                {"op":"entity.create","args":{"scene":"Race","name":"Shared"}}
+                {"op":"scene.duplicateAsTest","args":{"scene":"Race"}}
+                {"op":"entity.create","args":{"scene":"Race_Test","name":"OnlyInTheCopy"}}
+                {"op":"entity.create","args":{"scene":"Race","name":"OnlyInTheSource"}}
+                """.trimIndent(),
+            )
+        }
+        assertEquals(0, runner.batch(project, batch, dryRun = false), err.joinToString())
+
+        fun entities(scene: String): String {
+            out.clear()
+            val args = JsonObject(mapOf("scene" to JsonPrimitive(scene)))
+            assertEquals(0, runner.run("scene.entities", project, args, dryRun = false), err.joinToString())
+            return out.joinToString()
+        }
+        val copy = entities("Race_Test")
+        assertTrue("Shared" in copy && "OnlyInTheCopy" in copy && "OnlyInTheSource" !in copy, copy)
+        val source = entities("Race")
+        assertTrue("OnlyInTheSource" in source && "OnlyInTheCopy" !in source, source)
+    }
+
+    @Test
     fun Batch_WithAnUnknownOperation_NamesItsLineAndRunsNothing() {
         val project = showcase()
         val before = snapshot(project)

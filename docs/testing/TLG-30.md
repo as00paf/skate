@@ -1,12 +1,12 @@
-# TLG-30 test steps: Tetris sample overhaul
+# TLG-30 test steps: Falling Blocks sample overhaul
 
 ## Automated
 1. `tools/herdr/build.sh test --module tools:cli`
-   Expected: PASSED, including `TetrisTemplateTest.Tetris_AFullGameIsPlayableWithTheKeyboard` (a keyboard-only player
+   Expected: PASSED, including `FallingBlocksTemplateTest.FallingBlocks_AFullGameIsPlayableWithTheKeyboard` (a keyboard-only player
    clears 20 lines, tops out, sees the game-over panel, the `GameOver` scene is requested after 3 s, R restarts).
 
 ## Manual (editor)
-1. File > New Project, template **Tetris**. Open scene `Game` (and keep `GameOver` open as well), press Play, click the
+1. File > New Project, template **Falling Blocks**. Open scene `Game` (and keep `GameOver` open as well), press Play, click the
    game view so it has the keyboard.
    Expected: a violet-to-blue backdrop, a cyan frame with a magenta floor, a dark well; Score, Lines, Level and Best
    at the left with the controls under them; NEXT and the next piece at the right. A bright piece falls, with a dim
@@ -25,4 +25,4 @@
 8. Press R in the middle of a game: the board clears and a new game starts.
 
 ## Manual (export)
-1. Export the Tetris project (File > Export) and run the exported game. Expected: steps 1 to 8 behave the same.
+1. Export the Falling Blocks project (File > Export) and run the exported game. Expected: steps 1 to 8 behave the same.

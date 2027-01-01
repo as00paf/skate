@@ -202,6 +202,9 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
         store = { gameLocale.store },
         volume = { systemManager.getSystem<AudioSystem>()?.masterVolume },
         setVolume = { v -> systemManager.getSystem<AudioSystem>()?.masterVolume = v },
+        applyBusVolume = { bus, v ->
+            systemManager.getSystem<AudioSystem>()?.let { it.audioEngine.mixer.bus(bus).playerVolume = v }
+        },
     )
     init { assetsManager.attachAsyncLoading(jobSystem, eventSystem) }
     /** Kept to clear in [destroy]: they capture this engine, and the statics outlive it. */
@@ -390,6 +393,7 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
             .also {
                 it.surfaceQueries = physicsSystem.surfaceQueries
                 it.weapons = weapons
+                it.gameInPlay = { runtimePlaying }
             }
 
     /**

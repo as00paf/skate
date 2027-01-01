@@ -1,12 +1,12 @@
-# SMP-56: Tetris on phones, touch hints and the BEST card
+# SMP-56: Falling Blocks on phones, touch hints and the BEST card
 
-With touch controls on, Tetris names its on-screen buttons instead of keys. The NEXT box and the BEST card stand
+With touch controls on, Falling Blocks names its on-screen buttons instead of keys. The NEXT box and the BEST card stand
 further from the well, so BEST no longer covers the well's right wall on a phone.
 
 ## Setup
 
-Create a fresh sample (an older project keeps its old scenes and scripts): **File > New Project > Tetris**, or
-`skate sample tetris --dir C:\temp\smp56`. Press Play in the editor with `Menu` active, or export and run the game.
+Create a fresh sample (an older project keeps its old scenes and scripts): **File > New Project > Falling Blocks**, or
+`skate sample falling-blocks --dir C:\temp\smp56`. Press Play in the editor with `Menu` active, or export and run the game.
 
 ## A. Touch hints
 
@@ -32,7 +32,7 @@ Create a fresh sample (an older project keeps its old scenes and scripts): **Fil
 
 ## Automated
 
-- `TetrisPhoneLayoutTest` (`com.pafoid.skate.templates`): the wall's projected edge against the BEST and SCORE cards at
+- `FallingBlocksPhoneLayoutTest` (`com.pafoid.skate.templates`): the wall's projected edge against the BEST and SCORE cards at
   six ratios from 16:9 to 21:9 (2244 x 1008 included), with the right camera ratio and with the 16:9 one; the cards
   against the touch pad; the touch panel on the menu; the touch strings.
-- `TetrisMenuTest` (`tools:cli`): which hints show with touch controls off, on, and off again.
+- `FallingBlocksMenuTest` (`tools:cli`): which hints show with touch controls off, on, and off again.

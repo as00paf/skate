@@ -181,15 +181,11 @@ class ParkourFlowTest {
         }
     }
 
-    @Test
-    fun Steps_RaiseARunningFootWithoutAPop() {
+    @ParameterizedTest
+    @EnumSource(PhysicsBackend::class, names = ["BULLET", "JOLT"])
+    fun Steps_RaiseARunningFootWithoutAPop(backend: PhysicsBackend) = ParkourCourse(backend).use { world ->
         val heights = listOf(0.15f, 0.20f, 0.25f, 0.30f, 0.35f, 0.45f)
-        assertEquals(emptyList<String>(), popsOverSteps(course, heights, until = -12f))
-    }
-
-    @Test
-    fun Steps_RaiseARunningFootWithoutAPop_OnJoltUpToTheFarEdge() = ParkourCourse(PhysicsBackend.JOLT).use { world ->
-        assertEquals(emptyList<String>(), popsOverSteps(world, listOf(0.20f, 0.30f), until = FAR_EDGE))
+        assertEquals(emptyList<String>(), popsOverSteps(world, heights, until = -12f))
     }
 
     private fun slowest(run: List<FlowFrame>, from: Float, to: Float): Float =
@@ -278,14 +274,12 @@ class ParkourFlowTest {
             "pole", "bars", "swing", "side-kick", "drop",
         )
 
-        const val FAR_EDGE = -8.85f
-
         val CEILINGS = listOf(
             Ceiling("jump-run", 8.2f, Fade(8.2f, 23f, 5f), 14.4f, 0.01f, 0.01f),
             Ceiling("vault-run-0", 25f, Fade(17.5f, 26f, 9f), 135f, 0.03f, 0.01f),
             Ceiling("slide", 9f, Fade(9f, 19f, 4f), 6f, 0.21f, 0.03f),
             Ceiling("ledge-run", 36f, Fade(13.7f, 41f, 15.6f), 102f, 0.06f, 1.3f),
-            Ceiling("wallrun-0", 9.1f, Fade(9f, 27.1f, 7.6f), 140f, 0.03f, 1.34f),
+            Ceiling("wallrun-0", 9.1f, Fade(9f, 27.1f, 7.6f), 139f, 0.03f, 1.34f),
             Ceiling("ladder-run", 36f, Fade(16f, 44f, 15.6f), 99f, 0.06f, 2.86f),
             Ceiling("swing", 11.6f, Fade(12f, 21.5f, 7f), 24.5f, 0.05f, 1.07f),
             Ceiling("bars", 14f, Fade(9f, 20f, 6f), 26.1f, 0.05f, 1.33f),

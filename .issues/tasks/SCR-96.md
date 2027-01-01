@@ -1,0 +1,12 @@
+id: SCR-96
+title: Scripts can load prefabs ahead of time (ctx.scene.preload)
+status: todo
+priority: P2
+assignee: 
+deps: AST-133
+note: 
+created: 2027-01-01
+updated: 2027-01-01
+---
+- Do: ctx.scene.preload(paths) in every language over AST-133, with progress 0..1 and a ready event or callback, so a game can load its riders behind a menu or a loading screen. Docs in docs/scripting-api.md with a loading screen example, and the AI kit.
+- Done when: tests per language host; the docs example runs; CrashBang! can use it in CB-38's or a follow-up's next install.

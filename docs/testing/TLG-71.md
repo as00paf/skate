@@ -32,7 +32,7 @@ with no project open. `docs/cli.md` and `tools/mcp/README.md` are generated from
 5. `skate export <tmp>/Demo --out <tmp>/out` prints `{"outputDir":"<tmp>\\out","assets":...,"packedBytes":...,"warnings":[]}`
    and `<tmp>/out/game.bin` exists. With `--target windows` (after `.\gradlew.bat gameJar`), the folder also gets the
    game jar and launcher, as **File › Export** in the editor makes them.
-6. `skate sample tetris --dir <tmp>` creates `<tmp>/Tetris`; `skate validate <tmp>/Tetris` is valid.
+6. `skate sample falling-blocks --dir <tmp>` creates `<tmp>/FallingBlocks`; `skate validate <tmp>/FallingBlocks` is valid.
 7. `skate help` shows the aliases note at the end and `--target` on `export`.
 
 ## MCP

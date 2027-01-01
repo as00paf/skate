@@ -64,6 +64,7 @@ internal object ScenarioImages {
             input = scenario.input,
             sheet = false,
             out = dir.absolutePath,
+            quality = e.quality,
         )
         val result = try {
             CaptureOps.capture.run(session, capture)

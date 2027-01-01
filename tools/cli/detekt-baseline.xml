@@ -73,13 +73,11 @@
     <ID>MaxLineLength:CommandAliasesTest.kt$CommandAliasesTest$assertTrue(File(ProjectLayout.assetsDir(projectFile.parentFile), "Models/cube.obj").isFile, "copy mode by default")</ID>
     <ID>MaxLineLength:CommandAliasesTest.kt$CommandAliasesTest$assertTrue(ProjectLayout.duplicateAssetFolders(projectDir).isEmpty(), "${projectDir.name}: ${ProjectLayout.duplicateAssetFolders(projectDir)}")</ID>
     <ID>MaxLineLength:CommandAliasesTest.kt$CommandAliasesTest$assertTrue(index["atlasBytes"]!!.jsonPrimitive.long in 1 until bin.length(), "the atlas is the head of the pack")</ID>
-    <ID>MaxLineLength:CommandAliasesTest.kt$CommandAliasesTest$val settings = NewProjectSettings(template = "tetris", targetFps = 30, includeAiFiles = true, versionControl = true, splashImage = File("s.png"))</ID>
     <ID>MaxLineLength:CreateTemplatesTest.kt$CreateTemplatesTest$)</ID>
     <ID>MaxLineLength:CreateTemplatesTest.kt$CreateTemplatesTest$assertEquals(0, (CliArguments.parse(listOf("create", "G", "--fps", "uncapped")) as CliCommand.Create).settings.targetFps)</ID>
     <ID>MaxLineLength:CreateTemplatesTest.kt$CreateTemplatesTest$assertEquals(0, runCli(listOf("create", name, "--dir", dir.path, "--template", id, "--engine-defaults", mode)), "$id $mode")</ID>
     <ID>MaxLineLength:CreateTemplatesTest.kt$CreateTemplatesTest$assertFalse((CliArguments.parse(listOf("create", "G", "--no-ai-files")) as CliCommand.Create).settings.includeAiFiles)</ID>
     <ID>MaxLineLength:CreateTemplatesTest.kt$CreateTemplatesTest$assertTrue((CliArguments.parse(listOf("create", "G")) as CliCommand.Create).settings.includeAiFiles, "AI files by default")</ID>
-    <ID>MaxLineLength:CreateTemplatesTest.kt$CreateTemplatesTest$template = "tetris"</ID>
     <ID>MaxLineLength:HostNativesTest.kt$HostNativesTest$assertNotNull(javaClass.classLoader.getResource(resource), "$resource is not on the CLI's runtime classpath")</ID>
     <ID>MaxLineLength:HostNativesTest.kt$HostNativesTest$val arch = System.getProperty("os.arch").lowercase().let { if (it == "aarch64" || it == "arm64") "arm64" else "x64" }</ID>
     <ID>MaxLineLength:OperationCommandsTest.kt$OperationCommandsTest$assertEquals(0, runner.run("scene.entities", project, JsonObject(mapOf("scene" to JsonPrimitive("FeatureShowcase"))), dryRun = false))</ID>
@@ -117,16 +115,8 @@
     <ID>MaxLineLength:TestProjects.kt$TestProjects$/** The project's scenes, read and prepared (parents linked, components bound) by the editor's loader, not opened. */</ID>
     <ID>MaxLineLength:TestProjects.kt$TestProjects$val prepared = projects.prepareProject(findProjectFile(project)) ?: error(projects.lastError ?: "Could not read $project")</ID>
     <ID>MaxLineLength:TestProjects.kt$TestProjects$val session = call.project?.let { headlessEditorSession(File(it)) { _, _ -&gt; } } ?: emptyHeadlessEditorSession { _, _ -&gt; }</ID>
-    <ID>MaxLineLength:TetrisTemplateTest.kt$TetrisTemplateTest$assertEquals(TetrisTemplate::class.java.getResource(TetrisTemplate.SCRIPT_RESOURCE)!!.readText(), File(component.path).readText())</ID>
-    <ID>MaxLineLength:TetrisTemplateTest.kt$TetrisTemplateTest$assertEquals(locked + 4, lockedBoard().sumOf { row -&gt; row.count { it } }, "the D-pad's up hard-drops and locks the piece")</ID>
-    <ID>MaxLineLength:TetrisTemplateTest.kt$TetrisTemplateTest$assertTrue(scene.children.first { it.name == "Shade" }.getComponent&lt;Transform&gt;()!!.translation.y &gt; 0f, "board not dimmed")</ID>
-    <ID>MaxLineLength:TetrisTemplateTest.kt$TetrisTemplateTest$listOf("GameOverText", "FinalScoreText", "RestartText").forEach { assertTrue(visible(it), "$it hidden at game over") }</ID>
-    <ID>MaxLineLength:TetrisTemplateTest.kt$TetrisTemplateTest$listOf("tetris.score=", "tetris.over=", "tetris.paused=", "tetris.next=").forEach { assertTrue(it in strings, it) }</ID>
-    <ID>MaxLineLength:TetrisTemplateTest.kt$TetrisTemplateTest$scene.children.firstNotNullOfOrNull { findDeep(it, name) ?: it.takeIf { go -&gt; go.name == name } }!!.getComponent()!!</ID>
-    <ID>MaxLineLength:TetrisTemplateTest.kt$TetrisTemplateTest$val sfx = scene.children.filter { it.name.startsWith("Sfx") }.map { it.name to it.getComponent&lt;AudioComponent&gt;()!! }</ID>
     <ID>NestedBlockDepth:CreateTemplatesTest.kt$CreateTemplatesTest$@Test fun CreateTemplates_EveryTemplateValidatesInBothModesAndRunsReference()</ID>
     <ID>NoConsecutiveBlankLines:CliArguments.kt$CliArguments.Parsed$ </ID>
-    <ID>NoConsecutiveBlankLines:TetrisTemplateTest.kt$TetrisTemplateTest$ </ID>
     <ID>ReturnCount:OperationRunner.kt$OperationRunner$fun batch(project: String, file: File, dryRun: Boolean): Int</ID>
     <ID>ReturnCount:OperationRunner.kt$OperationRunner$fun list(area: String?, grep: String? = null): Int</ID>
     <ID>ReturnCount:OperationRunner.kt$OperationRunner$fun validate(project: String): Int</ID>
@@ -139,6 +129,5 @@
     <ID>TooGenericExceptionCaught:CliArguments.kt$CliArguments$e: Exception</ID>
     <ID>TooGenericExceptionCaught:OperationRunner.kt$OperationRunner$e: Exception</ID>
     <ID>TooManyFunctions:CliArguments.kt$CliArguments</ID>
-    <ID>UnusedPrivateProperty:TetrisTemplateTest.kt$TetrisTemplateTest$turn</ID>
   </CurrentIssues>
 </SmellBaseline>

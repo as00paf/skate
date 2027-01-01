@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.gameplay.skate.player
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
+import com.pafoid.skate.engine.ecs.components.Range
 import com.pafoid.skate.engine.gameplay.LocomotionConfig
 import com.pafoid.skate.engine.gameplay.camera.SpotCameraTuning
 import com.pafoid.skate.engine.gameplay.skate.customize.LookPreviewTuning
@@ -11,14 +12,32 @@ import org.joml.Vector3f
 
 enum class SkateState { IDLE, PUSH, RIDE, AIR, GRIND, MANUAL, BAIL, THROW_DOWN }
 
-/** The state requests of configs/skater.controller.json. A trick with its own clip adds its [TrickType] name. */
+/**
+ * The state requests of configs/skater.controller.json. A [TrickType] name is the clip of a trick that has its own and
+ * turns the board itself, with `LATE_` in front when it is asked in the air; `TRICK` is the look of every other one,
+ * over the board that the game turns.
+ */
 val DEFAULT_SKATE_ANIMATIONS: Map<String, String> = mapOf(
     "IDLE" to "ride_idle",
     "PUSH" to "push",
     "PUSH_MONGO" to "push_mongo",
     "BRAKE" to "brake",
     "RIDE" to "ride",
-    "AIR" to "ollie",
+    "AIR" to "skate_air",
+    "OLLIE" to "ollie_pop",
+    "KICKFLIP" to "kickflip",
+    "HEELFLIP" to "heelflip",
+    "SHOVE_IT" to "shove_it",
+    "FRONTSIDE_SHOVE_IT" to "fs_shove_it",
+    "THREE_SIXTY_SHOVE_IT" to "shove_it_360",
+    "FRONTSIDE_THREE_SIXTY_SHOVE_IT" to "fs_shove_it_360",
+    "LATE_KICKFLIP" to "late_kickflip",
+    "LATE_HEELFLIP" to "late_heelflip",
+    "LATE_SHOVE_IT" to "late_shove_it",
+    "LATE_FRONTSIDE_SHOVE_IT" to "late_fs_shove_it",
+    "LATE_THREE_SIXTY_SHOVE_IT" to "late_shove_it_360",
+    "LATE_FRONTSIDE_THREE_SIXTY_SHOVE_IT" to "late_fs_shove_it_360",
+    "TRICK" to "ollie",
     "GRIND" to "grind",
     "MANUAL" to "manual",
     "BAIL" to "bail",
@@ -26,15 +45,27 @@ val DEFAULT_SKATE_ANIMATIONS: Map<String, String> = mapOf(
     "CROUCH" to "skate_crouch",
 )
 
-/** Plus the controller-only `land`. */
 val DEFAULT_SKATE_BLEND_TIMES: Map<String, Float> = mapOf(
     "ride_idle" to 0.2f,
     "push" to 0.2f,
     "push_mongo" to 0.2f,
     "ride" to 0.2f,
+    "skate_air" to 0.2f,
+    "ollie_pop" to 0.08f,
+    "kickflip" to 0.08f,
+    "heelflip" to 0.08f,
+    "shove_it" to 0.08f,
+    "fs_shove_it" to 0.08f,
+    "shove_it_360" to 0.08f,
+    "fs_shove_it_360" to 0.08f,
+    "late_kickflip" to 0.1f,
+    "late_heelflip" to 0.1f,
+    "late_shove_it" to 0.1f,
+    "late_fs_shove_it" to 0.1f,
+    "late_shove_it_360" to 0.1f,
+    "late_fs_shove_it_360" to 0.1f,
     "ollie" to 0.05f,
     "skate_crouch" to 0.1f,
-    "land" to 0.05f,
     "grind" to 0.15f,
     "manual" to 0.2f,
     "bail" to 0.1f,
@@ -101,15 +132,31 @@ data class InputTuning(
 
 @Serializable
 data class PushTuning(
-    var acceleration: Float = 4f,
-    var maxSpeed: Float = 6f,
+    /** m/s that one push gives from standing. The faster he goes, the less it gives. */
+    @Range(min = 0.0) var gain: Float = 2.2f,
+    /** m/s at which a push gives nothing: the leg cannot go faster. */
+    @Range(min = 0.1) var noGainSpeed: Float = 8f,
+    /** Share of the gain with the front foot. */
+    @Range(min = 0.0, max = 1.0) var mongoGain: Float = 0.85f,
+    /**
+     * Seconds of one push and when the foot is on the ground in it, for a push clip without `plant` and `toe_off` marks
+     * and for network prediction. The marks of the clip that plays go first.
+     */
+    @Range(min = 0.1) var cycleSeconds: Float = 1.6f,
+    @Range(min = 0.0) var plant: Float = 0.5f,
+    @Range(min = 0.0) var toeOff: Float = 0.7f,
+    /** Uphill, a skater who keeps pushing does not roll back between two pushes on a slope up to this steep. */
+    @Range(min = 0.0, max = 50.0) var holdSlopeDeg: Float = 15f,
 )
 
 @Serializable
 data class RideTuning(
     /** m/s, without push. */
     var idleSpeed: Float = 0.3f,
-    var rollingDrag: Float = 0.6f,
+    /** m/s², of the wheels at any speed. The surface adds its own. */
+    @Range(min = 0.0) var rollingResistance: Float = 0.2f,
+    /** 1/m, times the speed squared. */
+    @Range(min = 0.0) var airDrag: Float = 0.0045f,
     var brakeDecel: Float = 6f,
     /** rad/s at [slowSpeed] and at [fastSpeed], interpolated. */
     var turnRateSlow: Float = 3.0f,

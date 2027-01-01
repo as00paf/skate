@@ -140,6 +140,9 @@ fun AudioComponent.imgui(engine: Engine) {
         if (NumberFields.sliderFloat("##value", volume, 0f, 1f)) preview(draft.copy(volume = volume[0]))
         after()
     }
+    floatField("pitch", draft.pitch, 0.01f, AudioComponent.MIN_PITCH, AudioComponent.MAX_PITCH) {
+        draft.copy(pitch = it)
+    }
     boolField("loops", draft.loops) { draft.copy(loops = it) }
     boolField("playOnAwake", draft.playOnAwake) { draft.copy(playOnAwake = it) }
     boolField("keepAcrossScenes", draft.keepAcrossScenes) { draft.copy(keepAcrossScenes = it) }

@@ -13,7 +13,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `currency` | `val currency: ScriptCurrency` | The player's wallet: balance, add, spend, canAfford, onChanged. |
 | `entity` | `val entity: ScriptEntity` | The entity this script is attached to. |
 | `events` | `val events: ScriptEvents` | String-keyed event bus shared by all scripts. |
-| `game` | `val game: ScriptGame` | The game's saved player settings, pause and quitting: masterVolume, frameRate, fullscreen, language, paused, quit. |
+| `game` | `val game: ScriptGame` | The game's saved player settings, pause and quitting: masterVolume, musicVolume, effectsVolume, uiVolume, frameRate, fullscreen, language, paused, quit. |
 | `input` | `val input: ScriptInput` | Keyboard, mouse and named-action input. |
 | `leaderboards` | `val leaderboards: ScriptLeaderboards` | Online leaderboards (local board when offline): submit, top, aroundMe, setName; isOnline, name. |
 | `log` | `val log: ScriptLog` | Writes to the editor console (Engine tab). |
@@ -128,6 +128,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `isPlaying` | `val isPlaying: Boolean` | True while the clip plays (false when stopped or paused). |
 | `loops` | `var loops: Boolean` | True to restart the clip when it ends. |
 | `pause` | `fun pause(): Unit` | Pauses playback; play() resumes it. |
+| `pitch` | `var pitch: Float` | Speed and pitch: 1 as the file, 2 an octave up and twice as fast; clamped to [0.1, 4]. |
 | `play` | `fun play(): Unit` | Plays the clip from the start, or resumes it when paused. |
 | `position` | `var position: Float` | Seconds into the clip; set it to jump, or before play() to start there. |
 | `stop` | `fun stop(): Unit` | Stops playback and rewinds to the start. |
@@ -279,14 +280,17 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 
 | Member | Signature | Description |
 |--------|-----------|-------------|
+| `effectsVolume` | `var effectsVolume: Float` | As musicVolume, for the Sound Effects bus: its sources and the engine's own sounds (steps, landings). |
 | `frameRate` | `var frameRate: String` | The player's frame rate limit, one of frameRates (the pause menu's row); applied now and saved. |
 | `frameRates` | `val frameRates: List<String>` | The values frameRate takes: project, 30, 60, 120, 144, uncapped. |
 | `fullscreen` | `var fullscreen: Boolean` | Fullscreen (true) or window (false), saved; an exported game switches now, editor Play only keeps it. |
 | `language` | `val language: String` | Language of the game's UI text, e.g. en or fr. |
 | `masterVolume` | `var masterVolume: Float` | Volume of everything the game plays, 0 to 1 (the pause menu's slider); clamped, NaN ignored, saved. |
+| `musicVolume` | `var musicVolume: Float` | The player's volume of the Music bus, 0 to 1 on top of the project's mix; clamped, NaN ignored, saved. |
 | `paused` | `var paused: Boolean` | Freezes (true) or resumes (false) the game; scripts then get events, not onUpdate. Never freezes online. |
 | `quit` | `fun quit(): Boolean` | Quits after this frame like the pause menu's Quit (game closes, Play stops); false when unavailable. |
 | `setLanguage` | `fun setLanguage(language: String): Boolean` | Switches the UI text to a language (en, fr, pt-BR) now and for the next runs; false for a bad code. |
+| `uiVolume` | `var uiVolume: Float` | As musicVolume, for the UI bus. |
 
 ## `ScriptHealth`
 

@@ -136,6 +136,7 @@ internal class LuaGameplayFacades(
             "loops" -> bool(s.loops)
             "isPlaying" -> bool(s.isPlaying)
             "position" -> num(s.position)
+            "pitch" -> num(s.pitch)
             else -> super.get(key)
         }
 
@@ -144,6 +145,7 @@ internal class LuaGameplayFacades(
                 "volume" -> s.volume = value.checkdouble().toFloat()
                 "loops" -> s.loops = value.checkboolean()
                 "position" -> s.position = value.checkdouble().toFloat()
+                "pitch" -> s.pitch = value.checkdouble().toFloat()
                 else -> super.set(key, value)
             }
         }

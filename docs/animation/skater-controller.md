@@ -24,7 +24,11 @@ policy), `GroundStateComponent` (`GroundProbeSystem`), `LocomotionComponent` (on
 | PUSH_MONGO: the front foot pushes | `push_mongo`, from standing `push_mongo_start` | clips `skate_push_mongo`, `skate_push_mongo_start` |
 | RIDE | `ride` | the blend `skating` |
 | BRAKE: the brake is held while rolling | `brake`, through `brake_in` and `brake_out` | clips `skate_brake_in`, `skate_brake`, `skate_brake_out` |
-| AIR | `ollie`, then `land` on touchdown | clip `ollie`, procedural slot `land` |
+| AIR, rolled off an edge | `skate_air`, then `land` on touchdown | clips `skate_air`, `skate_land` |
+| AIR after an ollie, kickflip or heelflip from the ground (keys `OLLIE`, `KICKFLIP`, `HEELFLIP`) | `ollie_pop`, `kickflip`, `heelflip`, then `land` | clips `skate_ollie_pop`, `skate_kickflip`, `skate_heelflip`, `skate_land` |
+| AIR after a shove-it from the ground (keys `SHOVE_IT`, `FRONTSIDE_SHOVE_IT`, `THREE_SIXTY_SHOVE_IT`, `FRONTSIDE_THREE_SIXTY_SHOVE_IT`) | `shove_it`, `fs_shove_it`, `shove_it_360`, `fs_shove_it_360`, then `land` | clips `skate_<state>` |
+| AIR with a trick asked for in the air (the same key with `LATE_` in front, e.g. `LATE_KICKFLIP`) | `late_kickflip`, `late_heelflip`, `late_shove_it`, …, then `land` | clips `skate_late_kickflip`, … |
+| AIR with a trick that has no clip (key `TRICK`) | `ollie`, then `land` | clip `ollie`; code turns the board |
 | GRIND | `grind` | procedural slot `grind` |
 | MANUAL | `manual` | procedural slot `manual` |
 | BAIL | `bail` | clip `falling idle` |
@@ -43,15 +47,17 @@ request when the state changes, or on every mount and dismount. Every frame it a
 - **Parameters:** `SkateCharacter.writeAnimationParameters` writes float parameters for blend trees and conditions:
   `speed`, `verticalSpeed`, `airTime`, `landImpact` (fall speed of the last landing, m/s), `manualBalance` (-1..1
   toward a bail), `turn` (steering, -1..1) and `carve` (how far he leans into the turn: 1 over his toes, -1 over his
-  heels; it follows the speed and the turn rate, softly).
+  heels; it follows the speed and the turn rate, softly), `backward` (0 he goes over the front of the board, 1 over the
+  back, as in fakie; it turns with a spin) and `spinLead` (how far the shoulders are ahead in a spin, 1 to the left).
 
 - **Stance:** the bool `goofy` is true for a skater whose **Stance** is GOOFY. The riding states have
   `"mirrorBy": "goofy"`, so one set of clips, drawn regular (left foot in front), serves both.
 
 ### Clips that lead a trick (ANI-98)
 
-A trick may have a clip of its own: map it in the skater's `animations`, e.g. `KICKFLIP` to a state of the controller. Such
-a `.skanim` can carry the board as the track `Mount`, and marks in its `events` (seconds) that the game follows:
+A trick may have a clip of its own: map it in the skater's `animations`, e.g. `KICKFLIP` to a state of the controller, as the
+shipped skater does for the ollie, the kickflip and the heelflip. A trick without one plays `TRICK`, or `AIR` if that is missing
+too. Such a `.skanim` can carry the board as the track `Mount`, and marks in its `events` (seconds) that the game follows:
 
 | Mark | Where | What the game does |
 |---|---|---|
@@ -60,11 +66,94 @@ a `.skanim` can carry the board as the track `Mount`, and marks in its `events` 
 | `flick` | trick clip | a short hop plays faster from here on |
 | `catch` | trick clip | a landing counts from here; before it he bails |
 | `land` | trick clip, at its end | meets the real landing: the time from `catch` stretches or shrinks to fit |
-| `step_off`, `plant`, `toe_off`, `step_on` | push clip | the foot leaves the deck, stands on the ground from `plant` to `toe_off`, and is back on the deck: see below |
+| `step_off`, `plant`, `toe_off`, `step_on` | push clip | the foot leaves the deck, stands on the ground from `plant` to `toe_off`, and is back on the deck. Only from `plant` to `toe_off` the board gains speed: see below |
 
 Each mark is also sent as an animation event. A clip without `catch` and `land` just plays, and the trick keeps its time
 from the skater's **Tricks** settings. The landing clip should start in the pose the trick clip ends in, with a blend of about
 0.02 s: a longer one holds the pose and then rushes it. On a slope the feet of such a clip lean with the board.
+
+A trick asked for in the first 0.08 s of an ollie plays its own clip, which starts like the ollie; a later one plays the
+`LATE_` clip from its start. A late clip has no `pop` mark, and its `catch` counts from the moment it was asked for.
+
+A board looks the same from both ends, so a shove-it may end with the board turned half round: the blend into the next
+clip does not turn it back.
+
+### Fakie and switch (ANI-101)
+
+The controller's `turnAround` turns him without other clips:
+
+```json
+"turnAround": { "parameter": "backward", "bone": "Spine", "turning": ["push", "brake_in"], "keeping": ["ride", "land"] }
+```
+
+- `parameter`: a float, 0 while he goes the way the clips face, 1 while he goes the other way.
+- `bone`: this bone and all above it turn with the parameter, so chest, shoulders and head look where he goes. The feet, the
+  legs and the board stay as the clip has them.
+- `turning`: a state that starts while the parameter is 0.5 or more plays the other way round: left and right swapped and
+  half a turn. That is switch stance: a push in fakie pushes the board the way it rolls, with the foot that is behind.
+- `keeping`: these keep the feet as the state before them had them, until the next push. A state in neither list never turns.
+
+The mongo push is the one with the foot in front *as he rolls*, so in fakie the two push buttons change places.
+
+### How a push speeds you up (GPL-160)
+
+The board gains speed only while the foot is on the ground, from the mark `plant` to `toe_off` of whatever push clip plays,
+at whatever rate it plays. Then it rolls. One push gives the same speed at any frame rate and any length of contact.
+
+| Setting (Skate State) | Value | What it does |
+|---|---|---|
+| Push: Speed per Push (`gain`) | 2.2 m/s | What a push gives from standing. At 2, 4 and 6 m/s it gives 1.65, 1.1 and 0.55 |
+| Push: No Gain Speed (`noGainSpeed`) | 8 m/s | Here a push gives nothing: the leg cannot go faster |
+| Push: Mongo Share (`mongoGain`) | 0.85 | The front foot pushes a little less |
+| Push: Push Time, Foot Down, Foot Up | 1.6, 0.5, 0.7 s | Only for a clip without the two marks, for a run without models (`skate test`) and for network prediction |
+| Ride: Rolling Resistance | 0.2 m/s² | The wheels, at any speed. The surface adds its own (concrete: 2 % of the speed per second) |
+| Ride: Air Drag | 0.0045 1/m | Times the speed squared |
+
+What comes out of it on flat concrete (`SkatePushTest`):
+
+| | In the game | Real riders |
+|---|---|---|
+| Top speed from pushes alone | 6.0 m/s, 5.4 m/s before the next push | Longboarders choose 3.7 m/s (slow), 4.5 (typical) and 5.1 (fast) [1]; the 24-hour distance record is 505 km, 5.8 m/s on average [2] |
+| Coast from 6 m/s to a stop | 52 m in 19 s | No measured coast of a skateboard was found. Estimate: a rolling coefficient of 0.02 (usual range for small urethane wheels 0.01 to 0.02) gives 0.2 m/s², and a standing adult of 80 kg with a drag area of 0.6 m² gives 0.0045 1/m |
+| Slowing down at 4.5 m/s | 0.38 m/s² | Riding costs 2.2 J/kg/m [1]; at the 20 % efficiency of muscles that is 0.44 m/s² to overcome |
+
+1. Board and Browning, *Self-selected speeds and metabolic cost of longboard skateboarding*, Eur J Appl Physiol 114, 2014
+   (<https://link.springer.com/article/10.1007/s00421-014-2959-x>; the three speeds read from a summary, not the paper itself).
+2. International Distance Skateboard Association (<https://theidsa.org/pages/distance_skateboarding_world_records>).
+
+The gain of one push has no source either: it is set so that the top speed comes out right.
+
+The table is for one push every 1.6 s. The shipped push clips play up to 1.35 times faster with the board, so he pushes more
+often: in a scene he comes to about 6.6 m/s after ten seconds, and to 6.2 m/s with the front foot.
+
+- The body's own damping (`RigidBody3D.linearDamping`, 0.2 on the Skater) does not slow a rolling board any more; it took
+  20 % of the speed every second. In the air and in a grind it works as before.
+- `push.acceleration`, `push.maxSpeed` and `ride.rollingDrag` are gone. A scene or `*.character.json` that still has them
+  gets the values above.
+
+### What a slope does to your speed (GPL-164)
+
+Gravity pulls a rolling board along its own heading: `g sin(slope)` straight down or up, less when it carves across, nothing
+when it stands across the slope. The wheels and the air slow it as on the flat. Measured from rest on Bullet and on Jolt
+(both the same to 0.02 m/s):
+
+| Slope | After 1 s | After 2 s | Up a ramp at 5 m/s, back at its foot |
+|---|---|---|---|
+| 10° | 1.5 m/s | 2.9 m/s | 4.2 m/s |
+| 20° | 3.1 m/s | 6.0 m/s | 4.5 m/s |
+| 40° | 5.9 m/s | 11.4 m/s | 4.7 m/s on Bullet, 4.9 on Jolt |
+
+- When the speed runs out going up, the board rolls back down and he rides fakie (or regular again).
+- From standing it starts to roll by itself when it points down a slope of more than about 1.2°; below that the wheels hold.
+- The brake holds a board that stands on any slope. Rolling, it takes 6 m/s² (`ride.brakeDecel`): on more than about 38° it
+  cannot stop him.
+- Who keeps pushing uphill does not roll back between two pushes on a slope up to `push.holdSlopeDeg` (15°). On a steeper
+  one, a ramp, he does.
+- Landing on a slope keeps the part of the speed that points along it: a landing on a down slope gives speed, one against
+  an up slope takes it.
+- Ground over 50° (`GroundConfig.maxSlopeDeg`) is too steep to ride: his body hits it and loses speed. Up the template's
+  quarter pipe he comes back with 2.7 of 3 m/s, but with 3.7 of 5 m/s, as he then reaches the steep top.
+- A grind keeps its speed on a sloped rail. Network prediction runs on flat ground; replays play back recorded poses.
 
 ### A push at any speed (ANI-99)
 
@@ -83,16 +172,16 @@ What decides each state:
 
 | State | Gameplay trigger |
 |---|---|
-| PUSH | push held (Shift / right trigger, or stick forward past `input.pushStickThreshold`) below `push.maxSpeed` |
+| PUSH | push held (Shift / right trigger, or stick forward past `input.pushStickThreshold`) below `push.noGainSpeed`. A push once begun goes on to its `toe_off` when let go; a trick, a crouch, a manual or the brake ends it at once |
 | RIDE | rolling at or above `ride.idleSpeed` without pushing |
-| AIR (`ollie`) | jump on the ground (`air.ollieImpulse`), or rolling off an edge for longer than `air.coyoteTime` |
+| AIR | jump on the ground (`air.ollieImpulse`), or rolling off an edge for longer than `air.coyoteTime` |
 | `land` | the controller's own state, after touching down from AIR |
 | GRIND | `GRINDABLE`-tagged surface underfoot at `grind.minEntrySpeed` or faster, from RIDE or from AIR while falling. The ground probe reports the tag in `GroundStateComponent.groundTag` with a short sphere sweep, so thin rails count. |
 | MANUAL | crouch held (Left Ctrl / LB) while riding at `manual.minSpeed` or faster |
 | BAIL | landing at `air.bailImpactSpeed` or faster, landing more than `air.landingToleranceDeg` sideways, losing the manual balance, or grinding too slowly |
 | THROW_DOWN | getting on with the board in the hand. Lasts `MountRiderComponent.handling.throwSeconds` (0.5 s): the board leaves the hand at 0, is flat on the ground `throwAhead` metres ahead at 55 %, and the feet lock onto it from 85 %. The speed is kept, standing or running |
 
-`land` is controller-only. It is entered from `ollie` when a ground request arrives, and it exits to that request after it has played. The any-state transitions into ground states list it in `exceptFrom` so they can't cut it short.
+`land` is controller-only. It is entered from every trick state and `skate_air` when a ground request arrives, and it exits to that request after it has played. The any-state transitions into ground states list it in `exceptFrom` so they can't cut it short.
 
 ## Procedural slots and dropping in real clips
 
@@ -121,8 +210,6 @@ These are Mixamo search terms (search "skateboard"). The exact titles vary, so p
 
 | Slot | Look for | Notes |
 |---|---|---|
-| `ollie` | Skateboard Ollie / Skateboarding Jump | one-shot, ending in the air pose |
-| `land` | Skateboard Landing (or "Hard Landing" trimmed) | one-shot, about 0.4 s |
 | `grind` | Skateboard Grind (50-50) | looping |
 | `manual` | Skateboard Manual | looping balance |
 | `bail` | Skateboard Fall / Falling Back Death | one-shot |

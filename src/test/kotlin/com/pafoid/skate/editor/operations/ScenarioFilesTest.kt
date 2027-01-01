@@ -181,7 +181,7 @@ class ScenarioFilesTest {
                   "at": [60, 0, 60], "camera": "Cam", "width": 320, "height": 200, "ui": false,
                   "tolerance": 4, "perceptual": 0.05, "maxDiff": 0.001,
                   "masks": [[0, 0, 100, 20]],
-                  "baselines": "shots"
+                  "baselines": "shots", "quality": "project"
                 }
               }
             }
@@ -194,6 +194,7 @@ class ScenarioFilesTest {
         val options = ImageCompare.Options(4, 0.05, 0.001, listOf(ImageCompare.Mask(0, 0, 100, 20)))
         assertEquals(options, images.options)
         assertEquals(File("base/shots").absoluteFile, images.baselines)
+        assertEquals(CaptureQuality.PROJECT, images.quality)
     }
 
     @Test
@@ -206,6 +207,7 @@ class ScenarioFilesTest {
         assertEquals(4, error("{\"sise\": 3}"))
         assertEquals(4, error("{\"masks\": [[600, 0, 100, 10]]}"), "outside the 640 wide image")
         assertEquals(4, error("{\"maxDiff\": 2}"))
+        assertEquals(4, error("{\"quality\": \"high\"}"))
         assertEquals(4, error("{\"tolerance\": 1.5}"))
         assertEquals(4, error("true"))
         assertEquals(4, error("{\"lookAt\": \"Box\"}"), "lookAt needs a position")

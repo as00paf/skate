@@ -14,6 +14,32 @@ object MixamoParkourClips {
     /** Relative to the project, git-ignored. */
     const val BUILD_DIR = "build/mixamo/parkour"
 
+    /**
+     * Our own keys, not Mixamo's: `tools/scripts/parkour_clips.py` writes it. It starts in the hang, facing the
+     * wall, and its hips turn half round by themselves. Its marks are `push`, `off` (the last foot leaves the wall)
+     * and `ready`.
+     */
+    const val JUMP_BACK = "engine:Animations/Parkour/parkour_jump_back.skanim"
+
+    /**
+     * From the hang on one edge to the hang on the next, by the same script: 1.8 m up, or 1.2 m beside. Their marks are
+     * `push`, `off` (the last foot leaves the wall) and `catch` (the first hand is on the next edge).
+     */
+    const val HOP_UP = "engine:Animations/Parkour/parkour_hop_up.skanim"
+    const val HOP_BESIDE_RIGHT = "engine:Animations/Parkour/parkour_hop_beside_right.skanim"
+    const val HOP_BESIDE_LEFT = "engine:Animations/Parkour/parkour_hop_beside_left.skanim"
+
+    /**
+     * By the same script, from standing with an edge 0.35 m ahead: he turns to his right, kneels and lets himself down
+     * to the hang, or to the start of the ladder clip. Their marks are `hold` (both hands on the edge) and `down`.
+     */
+    const val GET_DOWN = "engine:Animations/Parkour/parkour_get_down.skanim"
+    const val GET_DOWN_LADDER = "engine:Animations/Parkour/parkour_get_down_ladder.skanim"
+
+    /** By the same script: along a climbing wall, a loop of 0.5 m at 0.6 m/s. */
+    const val WALL_SIDE_RIGHT = "engine:Animations/Parkour/parkour_wall_side_right.skanim"
+    const val WALL_SIDE_LEFT = "engine:Animations/Parkour/parkour_wall_side_left.skanim"
+
     /** The skater's controller lists these clips. */
     const val SKATE_DIR = "engine:Animations/Skate/"
 

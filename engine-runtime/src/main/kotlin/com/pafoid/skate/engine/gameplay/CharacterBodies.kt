@@ -18,8 +18,8 @@ import kotlin.math.acos
 
 /**
  * A [CharacterBody3D]'s position is its feet; a [RigidBody3D]'s is its origin, the ground state's foot offset above
- * them. A native character (Jolt's `CharacterVirtual`) climbs steps and holds slopes itself, so gameplay's ground
- * following is skipped for it; on Bullet and Simple a character is a dynamic capsule and gameplay's ground handling applies.
+ * them. A native character (Jolt's `CharacterVirtual`) holds slopes itself, so gameplay leads it over steps only; on
+ * Bullet and Simple a character is a dynamic capsule and all of gameplay's ground handling applies.
  */
 object CharacterBodies {
 

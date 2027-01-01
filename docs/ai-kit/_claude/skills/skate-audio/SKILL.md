@@ -28,7 +28,7 @@ or `UI`. Bus volumes are project settings; the pause menu's Volume row changes t
 - `audio.addComponent --entity <path> --sound Assets/Sounds/x.ogg [--bus SFX]` adds a source (or retargets the
   one the entity has). `audio.editComponent --fields '{...}'` changes the rest:
   - `is3D` (positional, attenuated and panned; off for music and UI), `loops`, `volume` (0..1, before the bus),
-    `playOnAwake` (plays when the scene starts; turn it off for sounds a script triggers).
+    `pitch` (0.1 to 4, also the speed), `playOnAwake` (plays when the scene starts; turn it off for sounds a script triggers).
   - 3D: `attenuationModel` (`INVERSE_CLAMPED` default, `NONE` keeps the volume), `minDistance` (full volume within),
     `maxDistance` (stops getting quieter beyond), `rolloff`, `dopplerFactor` (0 turns Doppler off).
   - `clips`: a list of sounds; when not empty a random one plays each time, never the same twice in a row. Use it for
@@ -43,7 +43,8 @@ or `UI`. Bus volumes are project settings; the pause menu's Volume row changes t
 ## Playing sounds from scripts
 
 A source is a `ScriptAudioSource` with `play()`, `stop()`, `pause()`, `fadeTo(target, seconds)`,
-`isPlaying`, `volume`, `loops` and `position` (seconds into the sound).
+`isPlaying`, `volume`, `loops`, `position` (seconds into the sound) and `pitch` (speed and pitch, 1 = as the file, 0.1 to
+4: raise it with speed for a motor or a sliding runner).
 Lua and TypeScript get it with `getComponent("AudioSource")` and use the same names.
 
 ```kotlin
@@ -90,6 +91,10 @@ the project at once. Fields: `masterVolume`, `musicVolume` (0.8 default), `sfxVo
 flags, `*LowPass` (1 = open, lower = duller), `musicReverbSend`, `sfxReverbSend`, `uiReverbSend`, and
 `underwaterEnabled` (muffle every bus but UI under water). Read the block first (`gameplaySettings.audio` in the `.skateproject`
 file) and send it back changed; missing fields take their defaults.
+
+These are the project's mix. The player's own volumes are `ctx.game.musicVolume`, `effectsVolume` and `uiVolume` in a
+script (0 to 1, on top of the mix, saved for the next run), for the game's options menu. `effectsVolume` also lowers the
+sounds the engine plays itself, so never multiply source volumes by an option of your own.
 
 Mixing rules of thumb: music on `MUSIC` and 2D, menu clicks on `UI` and 2D, everything in the world on `SFX` and 3D.
 Keep the master at 1 and balance with source volumes and the other buses.

@@ -1,16 +1,19 @@
-"""Builds James's skate clips: the .skanim files from the keys in skate_clips_moves.py, and pictures of them.
+"""Builds James's skate clips: the .skanim files from the keys in skate_clips_moves.py,
+skate_clips_tricks.py and skate_clips_turns.py, and pictures of them.
 
 The board is a part of each clip, as the track `Mount`.
 
-Usage: (needs numpy and skate_clips_rig.py, skate_clips_motion.py, skate_clips_moves.py, skate_clips_skin.py;
-Blender 5.2 and skate_clips_pictures.py for pictures)
+Usage: (needs numpy and skate_clips_rig.py, skate_clips_motion.py, skate_clips_moves.py, skate_clips_tricks.py,
+skate_clips_turns.py, skate_clips_skin.py; Blender 5.2 and skate_clips_pictures.py for pictures)
 
     blender --background --factory-startup --python-exit-code 1 --python tools/scripts/skate_clips.py -- [names]
         [--out DIR] [--pictures DIR] [--every SECONDS] [--from T] [--to T] [--views side,front,feet]
 
-The clips go to assets/Animations/Skate, the kickflip to docs/testing/ANI-91 until the skate set takes it. Without
---pictures `uv run --no-project --with numpy python tools/scripts/skate_clips.py` is enough. It also says where a leg cannot reach.
-Check the result with skate_clips_overlap.py.
+The clips go to assets/Animations/Skate. Without --pictures this is enough:
+
+    uv run --no-project --with numpy python tools/scripts/skate_clips.py
+
+It also says where a leg cannot reach. Check the result with skate_clips_overlap.py.
 """
 import argparse
 import os
@@ -24,6 +27,8 @@ import skate_clips_motion as motion
 import skate_clips_moves as moves
 import skate_clips_rig as rig
 import skate_clips_skin as skins
+import skate_clips_tricks as tricks
+import skate_clips_turns as turns
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 MODELS = os.path.join(ROOT, "assets", "Models")
@@ -32,6 +37,10 @@ SHIPPED = os.path.join(ROOT, "assets", "Animations", "Skate")
 
 # Projects made before ANI-99 have their own controller, which finds the push by this name.
 NAMES = {"skate_push": "push"}
+
+# skate_ollie is the older clip, without a board; the tricks that turn the board by code still use it.
+FILES = {"ollie": "ollie_pop"}
+MOVES = moves.MOVES | tricks.TRICKS | turns.TURNS
 
 
 def check(move, skeleton):
@@ -44,20 +53,20 @@ def check(move, skeleton):
 
 
 def write(move, skeleton, out):
-    """The skater every game gets plays the clips in SHIPPED. The kickflip is still a sample in `out`."""
+    """The tricks share the crouch and the landing, cut from the ollie."""
     whole = move.duration
-    if move.name == "kickflip":
-        pop, land = move.marks["pop"], move.marks["land"]
-        parts = [(SHIPPED, "skate_crouch", 0., move.marks["snap"], ("crouch", "snap"), False),
-                 (out, "skate_kickflip", pop, land, ("pop", "flick", "catch", "land"), False),
-                 (out, "skate_kickflip_land", land, whole, (), False)]
+    if isinstance(move, tricks.Trick):
+        pop, land = move.marks.get("pop", 0.), move.marks["land"]
+        parts = [(f"skate_{FILES.get(move.name, move.name)}", pop, land, ("pop", "flick", "catch", "land"), False)]
+        if move.name == "ollie":
+            parts += [("skate_crouch", 0., move.marks["snap"], ("crouch", "snap"), False), ("skate_land", land, whole, (), False)]
     elif move.name == "brake":
-        parts = [(SHIPPED, "skate_brake_in", 0., move.DRAG, (), False), (SHIPPED, "skate_brake", move.DRAG, move.LIFT, ("drag",), True),
-                 (SHIPPED, "skate_brake_out", move.LIFT, whole, (), False)]
+        parts = [("skate_brake_in", 0., move.DRAG, (), False), ("skate_brake", move.DRAG, move.LIFT, ("drag",), True),
+                 ("skate_brake_out", move.LIFT, whole, (), False)]
     else:
-        parts = [(SHIPPED, f"skate_{move.name}", 0., whole, None, move.loop)]
-    for where, name, start, end, marks, loop in parts:
-        path = os.path.join(where, name + ".skanim")
+        parts = [(f"skate_{move.name}", 0., whole, None, move.loop)]
+    for name, start, end, marks, loop in parts:
+        path = os.path.join(out, name + ".skanim")
         clip = motion.bake(move, skeleton, start, end, NAMES.get(name, name), loop, marks)
         motion.save(path, clip)
         print(f"{path}: {clip['duration']:.3f} s, {os.path.getsize(path) // 1024} KB")
@@ -66,7 +75,7 @@ def write(move, skeleton, out):
 def main():
     args = argparse.ArgumentParser()
     args.add_argument("names", nargs="*")
-    args.add_argument("--out", default=os.path.join(ROOT, "docs", "testing", "ANI-91", "Assets", "Animations"))
+    args.add_argument("--out", default=SHIPPED)
     args.add_argument("--pictures")
     args.add_argument("--every", type=float, default=.05)
     args.add_argument("--from", dest="start", type=float, default=0.)
@@ -78,8 +87,8 @@ def main():
     skeleton = rig.Skeleton(JAMES)
     found, deck = skins.parts(JAMES, skeleton.rest), skins.Deck(os.path.join(MODELS, "skateboard.obj"))
     shoes = {side: skins.Shoe(side, skeleton, found) for side in rig.SIDES}
-    for name in a.names or moves.MOVES:
-        move = moves.MOVES[name]().wear(shoes, deck)
+    for name in a.names or MOVES:
+        move = MOVES[name]().wear(shoes, deck)
         check(move, skeleton)
         write(move, skeleton, a.out)
         if a.pictures:

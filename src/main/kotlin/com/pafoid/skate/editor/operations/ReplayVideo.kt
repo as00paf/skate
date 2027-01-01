@@ -39,6 +39,7 @@ data class ReplayVideoRequest(
     val ui: Boolean,
     val sound: Boolean,
     val language: String?,
+    val quality: CaptureQuality = CaptureQuality.MEDIUM,
     val logTo: LoggerService? = null,
     val module: ProjectModuleHost? = null,
 ) {

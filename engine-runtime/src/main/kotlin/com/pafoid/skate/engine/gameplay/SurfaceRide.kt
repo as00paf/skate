@@ -3,11 +3,14 @@ package com.pafoid.skate.engine.gameplay
 import com.pafoid.skate.engine.gameplay.ground.GroundInfo
 import com.pafoid.skate.engine.gameplay.ground.GroundMath
 import org.joml.Vector3f
+import kotlin.math.cos
+import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * Carries a mounted rider along the ground at a constant speed *along the surface*, so a ramp turns the motion upward
- * instead of stopping it, and lets go where the ground drops away faster than the rider does (a ramp's lip).
+ * Carries a mounted rider along the ground at the speed *along the surface* it is given, so a ramp turns the motion
+ * upward instead of stopping it, and lets go where the ground drops away faster than the rider does (a ramp's lip).
+ * What the slope does to that speed is [pull], for the rider to add.
  */
 class SurfaceRide {
 
@@ -30,7 +33,8 @@ class SurfaceRide {
     /**
      * Turns [velocity] along [ground] at [hoverHeight] above it; false when the rider is in the air, on ground too
      * steep to ride or leaving it, where only the vertical speed is left to physics. The horizontal part of [velocity]
-     * is a speed along the surface when [alongSurface], else the body's own.
+     * is a speed along the surface when [alongSurface], else the body's own. Coming down on a slope he keeps the part
+     * of his velocity that points along it.
      */
     fun follow(ground: GroundInfo, hoverHeight: Float, velocity: Vector3f, alongSurface: Boolean): Boolean {
         val horizontalShare = if (alongSurface) 1f / stretch else 1f
@@ -44,9 +48,12 @@ class SurfaceRide {
         }
         val horizontal = GroundMath.horizontalLength(velocity.x, velocity.z)
         val along = speed(horizontal)
+        val falling = velocity.y
+        val caught = !following
         climb = if (horizontal > MIN_SPEED) rise / horizontal else 0f
         lift = hover
-        val share = if (horizontal > MIN_SPEED) along / stretch / horizontal else 1f
+        val kept = if (caught) ((along + falling * climb) / stretch).coerceAtLeast(0f) else along
+        val share = if (horizontal > MIN_SPEED) kept / stretch / horizontal else 1f
         velocity.x *= share
         velocity.z *= share
         velocity.y = rise * share + hover
@@ -68,10 +75,20 @@ class SurfaceRide {
         lift = 0f
     }
 
-    private companion object {
-        const val MIN_SPEED = 1e-3f
+    companion object {
+
+        /**
+         * m/s² along ground with [normal] that [gravity] gives something on wheels heading for [yaw]: + downhill, 0
+         * across the slope.
+         */
+        fun pull(normal: Vector3f, yaw: Float, gravity: Float): Float {
+            val climb = GroundMath.verticalOnSlope(sin(yaw), cos(yaw), normal)
+            return -gravity * climb / sqrt(1f + climb * climb)
+        }
+
+        private const val MIN_SPEED = 1e-3f
 
         /** m/s away from the surface. */
-        const val RELEASE_SPEED = 0.5f
+        private const val RELEASE_SPEED = 0.5f
     }
 }

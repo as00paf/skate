@@ -97,16 +97,22 @@ The tuning lives in data, not in code:
 - `engine:Animations/skater.controller.json`: the skater's animation controller. Built-in controllers are read-only;
   the Animator window makes a project copy to edit.
 
-## Taking the new ride, push and brake into an older project
+## Taking the new skate clips into an older project
 
-A project made before ANI-99 has its own copy of the skater's controller, which plays the old riding stance and does not
-know the start of the push, the mongo push, the lean into a turn or the foot brake. To take them:
+A project made before ANI-101 has its own copy of the skater's controller, without the shove-its, the late tricks and the
+look of fakie; one from before ANI-100 plays the old ollie for every trick. One
+from before ANI-99 also has the old riding stance, without the mongo push, the lean into a turn or the foot brake. To take the
+new ones:
 
 1. Make a new project with the Skate template, only to copy from.
 2. Copy its `Assets/Animations/skater.controller.json` over yours. If you changed yours, keep a copy: your changes are
    lost, make them again in the Animator window.
 3. Select **Skater** in the main scene. Under **Skate State › Animations** add `PUSH_MONGO` with `push_mongo`, `BRAKE`
-   with `brake` and `CROUCH` with `skate_crouch`. Save the scene.
+   with `brake`, `CROUCH` with `skate_crouch`, `OLLIE` with `ollie_pop`, `KICKFLIP` with `kickflip`, `HEELFLIP` with
+   `heelflip` and `TRICK` with `ollie`, and change `AIR` to `skate_air`.
+4. Add the shove-its: `SHOVE_IT` with `shove_it`, `FRONTSIDE_SHOVE_IT` with `fs_shove_it`, `THREE_SIXTY_SHOVE_IT` with
+   `shove_it_360` and `FRONTSIDE_THREE_SIXTY_SHOVE_IT` with `fs_shove_it_360`. For the tricks asked for in the air add the
+   six again with `LATE_` and `late_` in front: `LATE_KICKFLIP` with `late_kickflip`, and so on. Save the scene.
 
 The clips are the engine's (`engine:Animations/Skate/`); nothing else to copy. `Assets/Animations/skate riding.fbx` is no
 longer used: delete it once no scene names it. The formats and marks are in

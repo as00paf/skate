@@ -35,7 +35,7 @@ Covered headlessly by `CursorCaptureTest`, `InputSystemCursorCaptureTest` and `P
 
 ## Scenes that must not capture
 
-- **Tetris**, **Marble Run**, **Racing**: Play shows a normal cursor (no character driven by local input behind the active camera).
+- **Falling Blocks**, **Marble Run**, **Racing**: Play shows a normal cursor (no character driven by local input behind the active camera).
 - **Feature Showcase**: the cursor stays free while the free-fly or a non-player camera is active (UI buttons stay clickable). It is captured only while a camera follows a locally driven character.
 
 ## Notes

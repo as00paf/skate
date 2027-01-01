@@ -73,6 +73,25 @@ class SurfaceRideTest {
     }
 
     @Test
+    fun SurfaceRide_CatchingASlope_KeepsTheVelocityAlongIt() {
+        val (followed, v) = step(slope(40f), 3.5f, 3f)
+        assertTrue(followed)
+        assertEquals(4.6f, ride.speed(v.z), 0.05f, "still climbing")
+        ride.release()
+        assertEquals(0f, ride.speed(step(slope(40f), 1f, -5f).second.z), "fell onto it")
+    }
+
+    @Test
+    fun SurfaceRide_PullOfASlope_IsAlongTheHeading() {
+        val normal = slope(30f).normal
+        fun pull(yaw: Double) = SurfaceRide.pull(normal, Math.toRadians(yaw).toFloat(), gravity = 10f)
+        assertEquals(-5f, pull(0.0), 1e-3f)
+        assertEquals(5f, pull(180.0), 1e-3f)
+        assertEquals(0f, pull(90.0), 1e-3f)
+        assertTrue(pull(135.0) in 3.5f..4f, "carving down: ${pull(135.0)}")
+    }
+
+    @Test
     fun SurfaceRide_TooSteepOrTooHigh_IsLeftToPhysics() {
         assertFalse(step(slope(60f), SPEED, 0f).first)
         assertFalse(step(slope(0f, distance = HOVER + 0.1f), SPEED, 0f).first)

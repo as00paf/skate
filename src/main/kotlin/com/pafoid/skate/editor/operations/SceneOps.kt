@@ -3,6 +3,7 @@ package com.pafoid.skate.editor.operations
 import com.pafoid.skate.editor.commands.project.CreateSceneCommand
 import com.pafoid.skate.editor.commands.project.DeleteSceneCommand
 import com.pafoid.skate.editor.commands.project.DuplicateSceneAsTestCommand
+import com.pafoid.skate.editor.commands.project.OpenSceneFileCommand
 import com.pafoid.skate.editor.commands.project.ProjectSceneList
 import com.pafoid.skate.editor.commands.project.RenameSceneCommand
 import com.pafoid.skate.editor.commands.project.SaveSceneAsCommand
@@ -155,12 +156,12 @@ object SceneOps {
         }
     }
 
-    data class DuplicateAsTest(val name: String, val scene: Scene? = null)
+    data class DuplicateAsTest(val name: String, val scene: Scene? = null, val open: Boolean = true)
 
     val duplicateAsTest = object : Operation<DuplicateAsTest>(
         "scene.duplicateAsTest",
         "Saves an open scene and copies its file as <name>_Test, listed in the project and flagged as a test scene " +
-            "(exports leave it out); returns the copy's file",
+            "(exports leave it out), and opens the copy: later calls edit it under the returned scene name",
         OpKind.FILE, listOf(sceneParam),
     ) {
         override fun parse(args: OpArgs) = DuplicateAsTest(args.string("scene"))
@@ -179,7 +180,17 @@ object SceneOps {
                 if (!file.exists()) throw OpFailure("Scene '${scene.name}' has no file to copy")
                 session.execute(command)
             }
-            return OpResult.Ok(JsonPrimitive(command.copy?.path))
+            val copy = command.copy ?: throw OpFailure("Scene '${scene.name}' was not copied")
+            val name = if (args.open) session.sceneRef(open(session, copy)) else copy.nameWithoutExtension
+            return OpResult.Ok(buildJsonObject { put("scene", name); put("file", copy.path) })
+        }
+
+        private fun open(session: EditorSession, file: File): Scene {
+            val decoded = OpenSceneFileCommand.decode(file, session.engine.serializer)
+            val scene = decoded.getOrNull()
+                ?: throw OpFailure("Could not open ${file.path}: ${decoded.exceptionOrNull()?.message ?: "no scene"}")
+            session.engine.sceneManager.openScene(scene)
+            return scene
         }
     }
 

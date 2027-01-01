@@ -106,6 +106,21 @@ interface ScriptGame {
     var masterVolume: Float
 
     /**
+     * The player's volume of the Music bus, 0 (silent) to 1, on top of the project's mix (Audio Mixer): 1, the default,
+     * plays the music as loud as the project has it. Clamped and saved as [masterVolume].
+     */
+    var musicVolume: Float
+
+    /**
+     * As [musicVolume], for the Sound Effects bus: the sources on it and the engine's own sounds (footsteps, rolling,
+     * sliding, landings, water, vehicles, weapons, breaking).
+     */
+    var effectsVolume: Float
+
+    /** As [musicVolume], for the UI bus. */
+    var uiVolume: Float
+
+    /**
      * The player's frame rate limit, as the pause menu's Frame rate row: one of [frameRates], where `project` keeps the
      * project's own limit and `uncapped` removes it. Applied at once and saved for the next run; other values are
      * ignored.
@@ -149,6 +164,15 @@ interface ScriptGame {
 
 object NoScriptGame : ScriptGame {
     override var masterVolume: Float
+        get() = 1f
+        set(value) = Unit
+    override var musicVolume: Float
+        get() = 1f
+        set(value) = Unit
+    override var effectsVolume: Float
+        get() = 1f
+        set(value) = Unit
+    override var uiVolume: Float
         get() = 1f
         set(value) = Unit
     override var frameRate: String
@@ -401,6 +425,12 @@ interface ScriptAudioSource {
     var volume: Float
     var loops: Boolean
     val isPlaying: Boolean
+
+    /**
+     * Playback speed and pitch: 1 as the file, 2 an octave higher and twice as fast, 0.5 an octave lower. Clamped to
+     * 0.1 to 4; NaN or infinite values are ignored. Doppler counts on top.
+     */
+    var pitch: Float
 
     /** Seconds into the clip; set it before or after [play] to start or go on there. */
     var position: Float

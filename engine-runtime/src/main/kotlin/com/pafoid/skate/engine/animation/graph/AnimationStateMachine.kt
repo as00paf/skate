@@ -82,6 +82,18 @@ class AnimationStateMachine(
             layers.forEach { it.mirror = value }
         }
 
+    /** Null: the controller's `turnAround` does nothing. */
+    var turnAround: PoseTurn? = null
+
+    private var currentTurned = false
+    private var nextTurned = false
+
+    /** [leadState] plays half a turn round, with left and right swapped: see [TurnAroundDef]. */
+    val turned: Boolean get() = isTurned(leadState)
+
+    private fun isTurned(state: String): Boolean =
+        turnAround != null && if (state == nextState) nextTurned else currentTurned
+
     /** The next state during a fade, else the current one. */
     val leadState: String get() = nextState ?: currentState
 
@@ -95,7 +107,7 @@ class AnimationStateMachine(
     val mirrored: Boolean get() = isMirrored(states.getValue(leadState))
 
     private fun isMirrored(state: StateDef): Boolean =
-        mirror != null && state.mirrorBy.isNotEmpty() && parameters.getBool(state.mirrorBy)
+        mirror != null && (state.mirrorBy.isNotEmpty() && parameters.getBool(state.mirrorBy)) != isTurned(state.name)
 
     /** Empty for a state that does not exist. */
     fun marksOf(state: String): List<ClipMark> = states[state]?.let { motions.getValue(it.motion).marks }.orEmpty()
@@ -134,6 +146,7 @@ class AnimationStateMachine(
     private fun mountIn(state: String, time: Float, out: MountPose): Float {
         if (!motionOf(state).mountPose(parameters, time, out)) return 0f
         if (isMirrored(states.getValue(state))) out.mirror()
+        if (isTurned(state)) out.halfTurn()
         return 1f
     }
 
@@ -214,6 +227,7 @@ class AnimationStateMachine(
     /** Without a crossfade; parameters are kept. */
     fun reset() {
         currentState = asset.defaultState
+        currentTurned = false
         normalizedTime = 0f
         nextState = null
         nextTime = 0f
@@ -282,6 +296,7 @@ class AnimationStateMachine(
             rootPart.translation.x = -rootPart.translation.x
             rootPart.yaw = -rootPart.yaw
         }
+        if (isTurned(state)) rootPart.translation.mul(-1f, 1f, -1f)
         return rootPart
     }
 
@@ -332,6 +347,7 @@ class AnimationStateMachine(
             fadeFromFrozen = false
             frozenIk = null
         }
+        nextTurned = asset.turnAround?.turns(tr.to, turned, parameters) ?: false
         nextState = tr.to
         nextTime = 0f
         fadeElapsed = 0f
@@ -341,6 +357,7 @@ class AnimationStateMachine(
 
     private fun completeTransition() {
         currentState = nextState ?: return
+        currentTurned = nextTurned
         normalizedTime = nextTime
         nextState = null
         fadeFromFrozen = false
@@ -396,6 +413,9 @@ class AnimationStateMachine(
     private fun sample(def: StateDef, motion: Motion, time: Float, out: Pose) {
         motion.evaluate(parameters, time, out)
         if (isMirrored(def)) mirror?.apply(out)
+        val turn = turnAround ?: return
+        if (isTurned(def.name)) turn.halfTurn(out)
+        asset.turnAround?.let { turn.look(out, it.look(def.name, isTurned(def.name), parameters)) }
     }
 
     private companion object {

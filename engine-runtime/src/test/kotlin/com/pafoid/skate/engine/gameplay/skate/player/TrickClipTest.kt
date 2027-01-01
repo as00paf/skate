@@ -15,12 +15,12 @@ import org.junit.jupiter.api.Test
 class TrickClipTest {
     private val step = SkateStep()
     private val combo = ComboTracker(SkateComboComponent())
-    private val skater = SkateStateComponent(animations = DEFAULT_SKATE_ANIMATIONS + ("KICKFLIP" to "kickflip"))
+    private val skater = SkateStateComponent(animations = DEFAULT_SKATE_ANIMATIONS)
         .also { it.state = SkateState.RIDE }
 
     private fun frame(asked: SkateIntent, grounded: Boolean = true): CharacterMotion {
         skater.intent = asked
-        return step.update(skater, combo, CharacterInput(grounded = grounded, horizontalSpeed = 3f), 1f / 60f)
+        return step.update(skater, combo, CharacterInput(grounded = grounded, horizontalSpeed = 3f), 1f / 60f) {}
     }
 
     @Test
@@ -33,11 +33,27 @@ class TrickClipTest {
     }
 
     @Test
-    fun aFlipAskedAfterThePop_KeepsTheOlliesClip() {
-        assertNotNull(frame(SkateIntent(olliePressed = true)).impulse)
+    fun aFlipAskedAfterThePop_PlaysItsOwnClipOrTheLateOne() {
+        fun askedAfter(frames: Int): String? {
+            skater.reset()
+            skater.state = SkateState.RIDE
+            frame(SkateIntent(olliePressed = true))
+            repeat(frames) { frame(SkateIntent.NONE, grounded = false) }
+            return frame(SkateIntent(airTrick = TrickType.KICKFLIP), grounded = false).animation
+        }
 
-        assertEquals("ollie", frame(SkateIntent(airTrick = TrickType.KICKFLIP), grounded = false).animation)
-        assertEquals(TrickType.KICKFLIP, skater.trick)
+        assertEquals("kickflip", askedAfter(1))
+        assertEquals("late_kickflip", askedAfter(10))
+        skater.animations = DEFAULT_SKATE_ANIMATIONS - "LATE_KICKFLIP"
+        assertEquals("ollie", askedAfter(10))
+    }
+
+    @Test
+    fun aShortOllie_IsNoBail() {
+        frame(SkateIntent(olliePressed = true))
+        skater.popMarks = FLIP
+
+        assertFalse(skater.trickUnfinished)
     }
 
     /** The clip's time at each step until the ground, [flight] seconds after the pop. */
