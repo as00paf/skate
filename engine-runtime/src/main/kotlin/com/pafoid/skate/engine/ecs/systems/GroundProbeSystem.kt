@@ -54,6 +54,9 @@ class GroundProbeSystem(private val queries: GroundQueries) : System() {
             probedGround
         }
         if (state.ground.standing || CharacterBodies.velocity(body).y > RISING_SPEED) state.settled = true
+        val landingHeight = rider?.let { it.hoverHeight + config.groundedDistance }
+        state.landingIn = landingHeight?.takeIf { !state.ground.found || state.ground.distance > it }
+            ?.let { FallProbe(queries, mask, body).seconds(feet, CharacterBodies.velocity(body), it) } ?: Float.NaN
         val underfoot = queries.sphereCast(
             maxOf(config.sampleRadius, TAG_MIN_RADIUS),
             Vector3f(feet).add(0f, config.probeStartHeight + TAG_MIN_RADIUS, 0f),

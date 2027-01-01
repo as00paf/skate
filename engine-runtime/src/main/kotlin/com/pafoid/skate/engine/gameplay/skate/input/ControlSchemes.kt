@@ -48,10 +48,10 @@ object ControlSchemes {
         SkateActions.BRAKE to listOf(GamepadButton(Pad.BUTTON_B)),
     )
 
-    /** Which button pushes with which foot. */
+    /** Which button pushes with which foot, as in the new skate. (Skate 2 and 3 have them the other way round). */
     private val pushFeet = mapOf(
-        SkateActions.PUSH to listOf(GamepadButton(Pad.BUTTON_A)),
-        SkateActions.PUSH_LEFT to listOf(GamepadButton(Pad.BUTTON_X)),
+        SkateActions.PUSH_LEFT to listOf(GamepadButton(Pad.BUTTON_A)),
+        SkateActions.PUSH to listOf(GamepadButton(Pad.BUTTON_X)),
     )
 
     /**

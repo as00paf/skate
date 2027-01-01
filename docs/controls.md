@@ -34,7 +34,7 @@ always flicked over the toes.
 
 | Action | Gamepad |
 |---|---|
-| Push | **A** (hold): right foot, **X** (hold): left foot. For a regular rider X is mongo; for a goofy one A is |
+| Push | **A** (hold): left foot, **X** (hold): right foot. For a regular rider A is mongo; for a goofy one X is |
 | Steer | Left stick |
 | Brake | **B** |
 | Crouch, ready to pop | Right stick back (hold) |
@@ -68,7 +68,7 @@ shove-it) and you bail. Landed tricks score points (ollie 100, shove-it 300, fli
 trick publishes a `TrickCompleted` event (the engine shows no skate HUD: a game builds its own, GPL-92). After a trick the stick must come back to the centre before the next one. Times and points are in the
 skater config under `tricks`: `Assets/Data/skater.character.json` in a project (edit it in the Properties window),
 else the engine default `engine:Data/skater.character.json`. The gestures (window, manual band, the rim's
-radius, the speeds of a slow and a full pop) are under `controls.flick_it`, the crouch under `tricks.crouchDepth`, the
+radius, the speeds of a slow and a full pop) are under `controls.flick_it`, the crouch is a clip (`CROUCH` under `animations`), the
 push that drops off a grind under `grind.dropOffImpulse`.
 
 ## How it works

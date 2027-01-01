@@ -55,13 +55,14 @@ def failed_jobs(run_id):
 
 
 def last_batch():
-    """The pull request merged into master last, with "runs": the newest run of each workflow on its head."""
+    """The pull request merged into master last, with "runs": the newest run of each workflow on its head,
+    a cancelled one only when there is no other: GitHub may start two for one push and cancel one."""
     prs = gh("pr", "list", "--state", "merged", "--base", BRANCH, "--limit", "20", "--json", "number,title,headRefOid,mergedAt,url")
     if not prs:
         raise RuntimeError(f"no pull request merged into {BRANCH} found")
     pr = max(prs, key=lambda p: p["mergedAt"])
     runs = gh("run", "list", "--commit", pr["headRefOid"], "--event", "pull_request", "--limit", "50", "--json", FIELDS)
-    newest = {r["workflowName"]: r for r in sorted(runs, key=lambda r: r["createdAt"])}
+    newest = {r["workflowName"]: r for r in sorted(runs, key=lambda r: (r["conclusion"] != "cancelled", r["databaseId"]))}
     return {**pr, "runs": [newest[name] for name in sorted(newest)]}
 
 

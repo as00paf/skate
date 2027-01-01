@@ -25,7 +25,7 @@ The engine skates an object only when it has all three, plus **Player Controller
 
 ## Controls
 
-On the board only a **gamepad** plays, with the controls of EA's Skate: **A** and **X** push with the right and the left foot, the left stick steers and **B** brakes. Pull the right stick back to crouch, then flick it: up for an ollie, up-right for a kickflip, up-left for a heelflip, along the rim to a side for a shove-it. Half back or half forward is a manual. For a goofy rider left and right swap on the right stick. On foot, in the menus and for the camera, the keyboard and the mouse work too.
+On the board only a **gamepad** plays, with the controls of EA's Skate: **A** and **X** push with the left and the right foot, the left stick steers and **B** brakes. Pull the right stick back to crouch, then flick it: up for an ollie, up-right for a kickflip, up-left for a heelflip, along the rim to a side for a shove-it. Half back or half forward is a manual. For a goofy rider left and right swap on the right stick. On foot, in the menus and for the camera, the keyboard and the mouse work too.
 
 A player with no gamepad can walk around. The Skate template shows a message when they step on the board. Change the buttons in **Key Bindings**, category Skate.
 

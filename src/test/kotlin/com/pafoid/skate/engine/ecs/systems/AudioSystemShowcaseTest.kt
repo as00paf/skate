@@ -104,7 +104,7 @@ class AudioSystemShowcaseTest {
     }
 
     @Test
-    fun Showcase_Audio_TheOnlySourceIsThePositionalBundledMp3() {
+    fun Showcase_Audio_TheOnlySourceIsThePositionalBundledSong() {
         val sources = loadShowcaseFromDisk().descendants().filter { it.getComponent<AudioComponent>() != null }
         assertEquals(listOf("[Audio] Emitter3D"), sources.map { it.name })
         val emitter = sources.single().requireComponent<AudioComponent>()
@@ -115,7 +115,7 @@ class AudioSystemShowcaseTest {
     }
 
     @Test
-    fun Showcase_Audio_Mp3StreamsInPlayAttenuatesPansAndStops() {
+    fun Showcase_Audio_TheSongStreamsInPlayAttenuatesPansAndStops() {
         copyBundledMusic()
         val scene = loadShowcaseFromDisk()
         val emitterGo = scene.named("[Audio] Emitter3D")
@@ -131,7 +131,8 @@ class AudioSystemShowcaseTest {
         val source = al.playing.single()
         assertFalse(source.relative)
         assertEquals(0, source.buffer)
-        assertTrue(al.uploads.isNotEmpty() && al.uploads.none { it.stereo } && al.uploads.all { it.sampleRate == 44100 })
+        assertTrue(al.uploads.isNotEmpty())
+        assertTrue(al.uploads.all { !it.stereo && it.sampleRate == 48_000 })
         val emitterPos = emitterGo.requireComponent<Transform>().worldMatrix.getTranslation(Vector3f())
         assertEquals(emitterPos, source.position)
         val far = source.gain
@@ -275,7 +276,7 @@ class AudioSystemShowcaseTest {
     }
 
     @Test
-    fun Showcase_Audio_MissingMp3LogsOneWarningAndTheSceneKeepsRunning() {
+    fun Showcase_Audio_MissingSongLogsOneWarningAndTheSceneKeepsRunning() {
         val scene = loadShowcaseFromDisk()
         val system = system(scene, engineMissing = true)
         scene.isRunning = true
@@ -286,7 +287,9 @@ class AudioSystemShowcaseTest {
         repeat(3) { frame(system, scene) }
 
         assertTrue(al.sources.isEmpty())
-        verify(exactly = 1) { logger.log(match { it.contains("not found") && it.contains("aquarela do brasil.mp3") }, LogLevel.WARN, any()) }
+        verify(exactly = 1) {
+            logger.log(match { "not found" in it && "neon_arcade_nights.ogg" in it }, LogLevel.WARN, any())
+        }
         verify(exactly = 0) { logger.log(any(), LogLevel.ERROR, any()) }
     }
 

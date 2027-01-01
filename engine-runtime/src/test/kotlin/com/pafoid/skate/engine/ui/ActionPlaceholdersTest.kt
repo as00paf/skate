@@ -128,7 +128,7 @@ class ActionPlaceholdersTest {
         )
         InputScheme.entries.forEach {
             scheme = it
-            assertEquals(listOf("A", "B", "Left Stick") + flick, shown(ControlSchemes.FLICK_IT))
+            assertEquals(listOf("X", "B", "Left Stick") + flick, shown(ControlSchemes.FLICK_IT))
         }
         val feet = listOf("Right Stick down and Left Stick up", "Right Stick down and Left Stick up to a side", "LB")
         assertEquals(listOf("A", "B", "LT / RT") + feet, shown(ControlSchemes.FEET))

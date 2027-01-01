@@ -36,7 +36,8 @@ object MixamoClipBuild {
         val rewritten = ArrayList<String>()
         val summary = StringBuilder()
         for (spec in specs) {
-            val fbx = File(source, spec.source)
+            val fbx = File(source, spec.source).takeIf { it.isFile }
+                ?: File(EngineDefaults.REPO_ASSETS_DIR, "Animations/${spec.source}")
             check(fbx.isFile) { "missing download: ${fbx.path}" }
             val clip = AnimationLoader().loadAnimations(fbx.path).single()
             summary.append(describe(spec, clip))

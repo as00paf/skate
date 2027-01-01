@@ -8,7 +8,7 @@ import com.pafoid.skate.editor.operations.ProjectLifecycleOps
 import com.pafoid.skate.editor.operations.ReplayOps
 import com.pafoid.skate.editor.operations.emptyHeadlessEditorSession
 import com.pafoid.skate.engine.addComponent
-import com.pafoid.skate.engine.audio.Mp3Decoder
+import com.pafoid.skate.engine.audio.PcmDecoders
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.AudioComponent
 import com.pafoid.skate.engine.ecs.components.CameraComponent
@@ -80,7 +80,7 @@ class ReplayExportOpGpuTest {
         val scene = session.scenes.single()
         val projectDir = session.projectFile.parentFile
         val assets = File(projectDir, "Assets").apply { mkdirs() }
-        MUSIC.copyTo(File(assets, "music.mp3"))
+        MUSIC.copyTo(File(assets, "music.ogg"))
         File(assets, "slide.kts").writeText(
             "onUpdate { ctx, dt -> ctx.entity.transform.position.x += dt * ${SPEED}f }\n",
         )
@@ -88,7 +88,7 @@ class ReplayExportOpGpuTest {
         val camera = GameObject("Cam")
             .addComponent(CameraComponent(fov = FOV, isDefault = true))
             .addComponent(Transform(Vector3f(0f, 0.5f, DISTANCE)))
-            .addComponent(AudioComponent("Assets/music.mp3", is3D = false))
+            .addComponent(AudioComponent("Assets/music.ogg", is3D = false))
         scene.addChild(camera)
         ok(EntityOps.createPrimitive.invoke(session, buildJsonObject {
             put("scene", scene.name)
@@ -170,18 +170,18 @@ class ReplayExportOpGpuTest {
         return ShortArray(samples.remaining()).also(samples::get)
     }
 
-    private fun music(): List<Double> = Mp3Decoder(MUSIC.path).use { mp3 ->
-        val pcm = ShortArray(mp3.sampleRate * mp3.channels * 3)
+    private fun music(): List<Double> = PcmDecoders.open(MUSIC.path).use { song ->
+        val pcm = ShortArray(song.sampleRate * song.channels * 3)
         var at = 0
         while (at < pcm.size) {
             val chunk = ShortArray(minOf(8192, pcm.size - at))
-            val read = mp3.read(chunk)
+            val read = song.read(chunk)
             check(read > 0) { "the clip is too short" }
             chunk.copyInto(pcm, at, 0, read)
             at += read
         }
-        check(mp3.channels == 2)
-        envelope(pcm, mp3.sampleRate)
+        check(song.channels == 2)
+        envelope(pcm, song.sampleRate)
     }
 
     private fun envelope(stereo: ShortArray, rate: Int): List<Double> {
@@ -216,7 +216,7 @@ class ReplayExportOpGpuTest {
         const val RATE = 48_000
         const val WINDOWS_PER_SECOND = 100
         const val FROM = 0.5f
-        val MUSIC = File("assets/Sounds/Music/aquarela do brasil.mp3")
+        val MUSIC = File("assets/Sounds/Music/neon_arcade_nights.ogg")
         const val START = -2f
         const val SPEED = 2f
         const val FOV = 60f

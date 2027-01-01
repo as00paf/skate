@@ -1,0 +1,59 @@
+package com.pafoid.skate.engine.gameplay.ik
+
+import com.pafoid.skate.engine.animation.ik.IkPass
+import com.pafoid.skate.engine.animation.ik.IkSolvers
+import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
+import org.joml.Matrix4f
+import org.joml.Quaternionf
+import org.joml.Vector3f
+
+/** One leg's [FootLift] on a pose. */
+internal class LegLift(private val skeleton: Skeleton, leg: LegIk) {
+    private val sole = Sole(skeleton, leg)
+    private val bones = intArrayOf(sole.root, sole.mid, sole.end)
+    private val clip = Array(bones.size) { Matrix4f() }
+    private val lifted = Array(bones.size) { Matrix4f() }
+    private var applied = false
+    val lift = FootLift()
+
+    /** Takes the last lift back when the animation left the pose as it was (paused, or updated less often). */
+    fun undo(locals: Array<Matrix4f>) {
+        if (applied && bones.indices.all { locals[bones[it]] == lifted[it] }) {
+            bones.forEachIndexed { i, bone -> locals[bone].set(clip[i]) }
+        }
+        applied = false
+    }
+
+    /** True when it changed [locals]. Without a [setting] the last lift only fades out. */
+    fun apply(
+        locals: Array<Matrix4f>, world: Matrix4f, worldToModel: Matrix4f, setting: LiftSetting?, dt: Float,
+    ): Boolean {
+        val parents = IkPass.parentsOf(skeleton)
+        val end = IkSolvers.globalOf(parents, locals, sole.end)
+        val ankle = world.transformPosition(end.getTranslation(Vector3f()))
+        if (setting == null) {
+            lift.hold(ankle)
+        } else {
+            lift.step(ankle, sole.count, setting, dt) { sole.place(parents, locals, world, it) }
+        }
+        if (!lift.active) return false
+        val share = shown(lift.strength)
+        val target = worldToModel.transformPosition(Vector3f(ankle).add(0f, lift.height * share, 0f))
+        val axis = worldToModel.transformDirection(Vector3f(lift.axis)).normalize()
+        val rotation = Quaternionf().rotationAxis(lift.pitch * share, axis.x, axis.y, axis.z)
+            .mul(end.getUnnormalizedRotation(Quaternionf()).normalize())
+        bones.forEachIndexed { i, bone -> clip[i].set(locals[bone]) }
+        applied = IkSolvers.solveTwoBone(
+            parents, locals, sole.root, sole.mid, sole.end, target, endRotation = rotation,
+            softness = FootIkBinder.LEG_SOFTNESS,
+        )
+        bones.forEachIndexed { i, bone -> lifted[i].set(locals[bone]) }
+        return applied
+    }
+
+    /** All of it from half way through the fade: the normal foot IK then no longer holds the foot by itself. */
+    private fun shown(strength: Float): Float {
+        val t = (strength * 2f).coerceIn(0f, 1f)
+        return t * t * (3f - 2f * t)
+    }
+}

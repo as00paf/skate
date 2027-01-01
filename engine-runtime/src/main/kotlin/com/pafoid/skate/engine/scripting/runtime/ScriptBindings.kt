@@ -290,7 +290,7 @@ object ScriptFacades {
         register(ScriptHealth::class) { go -> go.getComponent<HealthComponent>()?.let { HealthFacade(it) } }
         registerName("Health", ScriptHealth::class)
 
-        register(ScriptAnimator::class) { go -> go.getComponent<Animator>()?.let { AnimatorFacade(it) } }
+        register(ScriptAnimator::class) { go -> go.getComponent<Animator>()?.let { AnimatorFacade(it, go) } }
         registerName("Animator", ScriptAnimator::class)
 
         register(ScriptRagdoll::class) { go -> go.getComponent<RagdollComponent>()?.let { RagdollFacade(it) } }
@@ -552,11 +552,13 @@ private class ScatterItemFacade(private val item: ScatterItem) : ScriptScatterIt
     override fun detach(): Boolean = item.detach()
 }
 
-private class TransformFacade(private val transform: Transform) : ScriptTransform {
+private class TransformFacade(private val go: GameObject, private val transform: Transform) : ScriptTransform {
     override val position: Vector3f = transform.translation
     override val rotation: Vector3f = transform.rotation
     override val scale: Vector3f = transform.scale
     override val orientation: Quaternionfc get() = Quaternionf(transform.orientation)
+    override val worldPosition: Vector3f get() = go.worldPosition
+    override val worldOrientation: Quaternionfc get() = go.worldRotation
 
     override fun setOrientation(orientation: Quaternionfc) {
         if (orientation.isFinite && orientation.lengthSquared() > 0f) transform.setOrientation(orientation)
@@ -570,7 +572,7 @@ class ScriptEntityImpl(val gameObject: GameObject, private val env: ScriptFacade
         set(value) { gameObject.name = value }
 
     override val transform: ScriptTransform =
-        TransformFacade(gameObject.getComponent<Transform>() ?: Transform())
+        TransformFacade(gameObject, gameObject.getComponent<Transform>() ?: Transform())
 
     override fun <T : Any> getComponent(type: KClass<T>): T? = ScriptFacades.create(type, gameObject, env)
 

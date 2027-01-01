@@ -62,6 +62,10 @@ class CharacterAnimationComponent(
     @Transient
     var bodyMoves: RootAxes = RootAxes.NONE
 
+    /** The fade to [clip] in seconds, unless [blendTimes] has one; NaN: [DEFAULT_CLIP_BLEND]. */
+    @Transient
+    var blendTime: Float = Float.NaN
+
     /** Also clears last frame's parameters and rates. */
     fun request(motion: CharacterMotion) {
         requestedState = motion.state
@@ -69,6 +73,7 @@ class CharacterAnimationComponent(
         remount = motion.mount != MountRequest.NONE
         clipTime = motion.animationTime
         bodyMoves = motion.bodyMoves
+        blendTime = motion.blendTime
         floats.clear()
         rates.clear()
         motion.animation?.let { if (motion.animationRate != 1f) rates[it] = motion.animationRate }
@@ -95,6 +100,7 @@ class CharacterAnimationComponent(
         pending = false
         clipTime = Float.NaN
         bodyMoves = RootAxes.NONE
+        blendTime = Float.NaN
         floats.clear()
         rates.clear()
         bools.clear()

@@ -115,7 +115,7 @@ class RigidBodyCharacter private constructor(
             capsule.linearVelocity = carry.takeOff(capsule.linearVelocity, getPosition(tmp), capsule.gravityScale == 0f)
         }
         ground.probe(getPosition(tmp))
-        val lift = carry.afterStep(groundState != CharacterGround.IN_AIR, ground.body)
+        val lift = carry.afterStep(groundState != CharacterGround.IN_AIR, ground.body, capsule.linearVelocity)
         if (lift != 0f) capsule.linearVelocity = capsule.linearVelocity.add(0f, lift, 0f)
     }
 

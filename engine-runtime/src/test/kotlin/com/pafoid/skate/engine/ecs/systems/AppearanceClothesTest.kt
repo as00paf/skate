@@ -179,6 +179,8 @@ class AppearanceClothesTest {
         assertNull(MaterialOverride(baseColorTexture = "gone.png").applyTo(base) { null }.baseColorTexture, "a missing texture keeps the base's")
         val tinted = MaterialOverride.tinted(base, Vector4f(0.5f, 1f, 1f, 1f))
         assertEquals(Vector4f(0.1f, 0.3f, 0.4f, 1f), tinted.baseColor)
+        val accent = MaterialOverride.tinted(base.copy(name = "body_accent"), Vector4f(0.5f, 1f, 1f, 1f))
+        assertEquals(Vector4f(0.5f, 1f, 1f, 1f), accent.baseColor, "an accent's own colour is replaced")
     }
 
     @Test
@@ -202,6 +204,23 @@ class AppearanceClothesTest {
         appearance.init(scene)
         appearance.update(0f)
         assertTrue(rc.materialOverrides.isEmpty(), "the body's own material again")
+    }
+
+    @Test
+    fun Appearance_InTheBodysOwnColour_LeavesItsPartsMergeable_UntilTheObjectHasAMaterial() {
+        val rc = hero.requireComponent<RenderComponent>()
+        val look = AppearanceComponent("skin", Vector4f(0.5f, 0.5f, 0.5f, 1f))
+        hero.addComponent(look)
+        appearance.init(scene)
+        appearance.update(0f)
+        look.skinTint.set(1f, 1f, 1f, 1f)
+        appearance.update(0f)
+        assertTrue(rc.materialOverrides.isEmpty())
+
+        rc.material = Material(baseColor = Vector4f(1f, 0f, 0f, 1f))
+        look.skinTint.set(1f, 1f, 0.999f, 1f)
+        appearance.update(0f)
+        assertEquals(setOf("skin"), rc.materialOverrides.keys, "drawn over the object's material")
     }
 
     @Test

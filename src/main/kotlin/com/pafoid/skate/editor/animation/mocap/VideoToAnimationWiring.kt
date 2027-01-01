@@ -43,7 +43,7 @@ object VideoToAnimationWiring {
     }
 
     internal fun skeletonFor(engine: Engine, rig: TargetRig) = when (rig) {
-        TargetRig.SKATER -> engine.assetsManager.loadModel(EngineDefaults.Models.JAMES).skeleton
+        TargetRig.JIMBO -> engine.assetsManager.loadModel(EngineDefaults.Models.JIMBO).skeleton
         TargetRig.SELECTED -> engine.sceneManager.currentScene?.selectedGameObject?.getComponent<SkeletonComponent>()?.pose?.skeleton
     }
 }

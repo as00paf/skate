@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.gameplay.skate.player.SkateCharacter
 import com.pafoid.skate.engine.gameplay.skate.player.SkateControllerConfig
 import com.pafoid.skate.engine.gameplay.skate.player.standalone
 import com.pafoid.skate.engine.gameplay.skate.player.update
+import com.pafoid.skate.engine.gameplay.skate.skateboard.PreferredStance
 import com.pafoid.skate.engine.input.ActionInputReader
 import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.ContextBlocking
@@ -102,7 +103,7 @@ class SkateInputContextTest {
         assertTrue(rig.reader.isContextActive(InputContext.GAMEPLAY))
     }
 
-    /** `skate.push` and `ui.confirm` share gamepad A; skate sits under ui. */
+    /** `skate.pushLeft` and `ui.confirm` share gamepad A; skate sits under ui. */
     @Test
     fun riding_DoesNotTakeMenuInputAway() {
         val rig = Rig()
@@ -114,7 +115,7 @@ class SkateInputContextTest {
         assertTrue(rig.reader.isContextActive(InputContext.UI))
         rig.raw.buttons += GamepadConstants.BUTTON_A
         assertTrue(rig.reader.isActionDown(UiNavigationActions.CONFIRM), "A still confirms in menus")
-        assertTrue(rig.reader.isActionDown(SkateActions.PUSH), "and still pushes")
+        assertTrue(rig.reader.isActionDown(SkateActions.PUSH_LEFT), "and still pushes")
     }
 
     @Test
@@ -144,6 +145,22 @@ class SkateInputContextTest {
         repeat(10) { states += rig.frame(trickY = -1f) }
         states += rig.frame(trickY = 1f)
         assertEquals(listOf("PUSH", "RIDE", "MANUAL", "AIR"), states.filter { it != "IDLE" }.distinct())
+    }
+
+    @Test
+    fun aRegularRider_PushesRegularWithX_AndMongoWithA_AGoofyOneTheOtherWayRound() {
+        val rig = Rig()
+        rig.behavior.mounted = true
+        rig.frame()
+        fun mongo(button: Int, stance: PreferredStance): Boolean? {
+            assertEquals("PUSH", rig.frame(buttons = setOf(button)))
+            val input = characterInput(rig.state, rig.actions, rig.speed)
+            return SkateIntent.read(input, config.input, ControlSchemes.DEFAULT, Vector2f()).pushFoot?.isMongo(stance)
+        }
+        assertEquals(false, mongo(GamepadConstants.BUTTON_X, PreferredStance.REGULAR))
+        assertEquals(true, mongo(GamepadConstants.BUTTON_A, PreferredStance.REGULAR))
+        assertEquals(true, mongo(GamepadConstants.BUTTON_X, PreferredStance.GOOFY))
+        assertEquals(false, mongo(GamepadConstants.BUTTON_A, PreferredStance.GOOFY))
     }
 
     @Test

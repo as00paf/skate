@@ -18,6 +18,12 @@ class MountPose {
         rotation.set(other.rotation)
     }
 
+    /** Left and right swapped. */
+    fun mirror() {
+        position.x = -position.x
+        rotation.set(rotation.x, -rotation.y, -rotation.z, rotation.w)
+    }
+
     /**
      * This pose at [weight] over [from] at [fromWeight], [progress] of the way between them. A side with no pose has a
      * weight of 0 and does not pull. Returns how much of the result is a clip's.

@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.gameplay.LocomotionState
 import com.pafoid.skate.engine.gameplay.LookTuning
 import com.pafoid.skate.engine.gameplay.Posture
 import com.pafoid.skate.engine.gameplay.PostureTuning
+import com.pafoid.skate.engine.gameplay.PushOffTuning
 import com.pafoid.skate.engine.gameplay.ground.GroundConfig
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -48,6 +49,7 @@ class LocomotionComponent(
     var lookMouseSensitivity: Float = 0.1f,
     var postureTuning: PostureTuning = PostureTuning(),
     var landingTuning: LandingTuning = LandingTuning(),
+    var pushOffTuning: PushOffTuning = PushOffTuning(),
     /** Each component holds its own copy, never a shared map. */
     var animations: Map<String, String> = LinkedHashMap(LocomotionConfig.DEFAULT_ANIMATIONS),
 ) : Component() {
@@ -79,6 +81,22 @@ class LocomotionComponent(
     @Transient
     var jumpRising: Boolean = false
 
+    /** The walking rules ran this frame, whichever system called them: the pending motion is their own. */
+    @Transient
+    var stepped: Boolean = false
+
+    /** In the air from a jump, not from an edge. */
+    @Transient
+    var launched: Boolean = false
+
+    /** Seconds since the feet pushed off, negative during a wind-up; NaN: no push-off shows. */
+    @Transient
+    var pushOffTime: Float = Float.NaN
+
+    /** Its key in [animations]. */
+    @Transient
+    var pushOffPose: String = ""
+
     @Transient
     val heading: Vector3f = Vector3f()
 
@@ -91,6 +109,10 @@ class LocomotionComponent(
     /** Crouch was held last frame: a press is its first frame. */
     @Transient
     var crouchHeld: Boolean = false
+
+    /** The body was told to crouch last frame, so it may still be low. */
+    @Transient
+    var crouchAsked: Boolean = false
 
     /** Fastest fall (m/s, downward positive) since leaving the ground. */
     @Transient
@@ -146,10 +168,15 @@ class LocomotionComponent(
         airborneTime = 0f
         jumpBuffer = 0f
         jumpRising = false
+        stepped = false
+        launched = false
+        pushOffTime = Float.NaN
+        pushOffPose = ""
         speedScale = 1f
         posture = Posture.STAND
         postureTime = 0f
         crouchHeld = false
+        crouchAsked = false
         fallSpeed = 0f
         landing = Landing.NONE
         landingTime = 0f

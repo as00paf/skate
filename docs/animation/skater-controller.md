@@ -26,6 +26,7 @@ policy), `GroundStateComponent` (`GroundProbeSystem`), `LocomotionComponent` (on
 | GRIND | `grind` | procedural slot `grind` |
 | MANUAL | `manual` | procedural slot `manual` |
 | BAIL | `bail` | clip `falling idle` |
+| CROUCH: the trick stick is pulled back while riding | `skate_crouch` | clip `skate_crouch`; does nothing without a `crouch` mark |
 | THROW_DOWN | `jump` until the throw-down clip exists (ANI-91): add its state to the controller and map `THROW_DOWN` to it in `animations` | clip `jump` |
 
 ### Gameplay side (GPL-06)
@@ -40,6 +41,27 @@ request when the state changes, or on every mount and dismount. Every frame it a
 - **Parameters:** `SkateCharacter.writeAnimationParameters` writes float parameters for blend trees and conditions:
   `speed`, `verticalSpeed`, `airTime`, `landImpact` (fall speed of the last landing, m/s), `manualBalance` (-1..1
   toward a bail) and `turn` (steering, -1..1).
+
+- **Stance:** the bool `goofy` is true for a skater whose **Stance** is GOOFY. The riding states have
+  `"mirrorBy": "goofy"`, so one set of clips, drawn regular (left foot in front), serves both.
+
+### Clips that lead a trick (ANI-98)
+
+A trick may have a clip of its own: map it in the skater's `animations`, e.g. `KICKFLIP` to a state of the controller. Such
+a `.skanim` can carry the board as the track `Mount`, and marks in its `events` (seconds) that the game follows:
+
+| Mark | Where | What the game does |
+|---|---|---|
+| `crouch`, `snap` | crouch clip | the deepest point, and the last moment before the tail goes down: how far the trick stick is pulled back picks the depth, letting go plays on to `snap` |
+| `pop` | trick clip, at 0 | the board leaves the ground |
+| `flick` | trick clip | a short hop plays faster from here on |
+| `catch` | trick clip | a landing counts from here; before it he bails |
+| `land` | trick clip, at its end | meets the real landing: the time from `catch` stretches or shrinks to fit |
+| `plant`, `toe_off` | push clip | the foot pushes between them |
+
+Each mark is also sent as an animation event. A clip without `catch` and `land` just plays, and the trick keeps its time
+from the skater's **Tricks** settings. The landing clip should start in the pose the trick clip ends in, with a blend of about
+0.02 s: a longer one holds the pose and then rushes it. On a slope the feet of such a clip lean with the board.
 
 What decides each state:
 
