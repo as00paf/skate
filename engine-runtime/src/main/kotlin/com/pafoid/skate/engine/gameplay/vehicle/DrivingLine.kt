@@ -5,9 +5,11 @@ import org.joml.Vector3f
 import org.joml.Vector3fc
 import kotlin.math.abs
 import kotlin.math.ceil
+import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.pow
 import kotlin.math.roundToInt
+import kotlin.math.sin
 
 /**
  * A smooth line through a path's points, measured in metres from the first point. A distance past the end comes round
@@ -28,6 +30,12 @@ class DrivingLine private constructor(
         val place = wrap(distance) / spacing
         val i = floor(place).toInt()
         return out.set(sample(i)).lerp(sample(i + 1), place - i)
+    }
+
+    /** Direction of the line at [distance], seen from above, in radians. */
+    fun yawAt(distance: Float): Float {
+        val i = floor(wrap(distance) / spacing).toInt().coerceAtMost(if (loop) samples.size - 1 else samples.size - 2)
+        return MotionMath.yawOfDirection(sample(i + 1).sub(sample(i), Vector3f()))
     }
 
     /** One over the bend's radius at [distance], in 1/m, seen from above: positive turns left, 0 is straight. */
@@ -141,4 +149,16 @@ class DrivingLine private constructor(
             return DrivingLine(samples, spacing, loop)
         }
     }
+}
+
+/** The point [side] metres to the left of the line at [distance]. */
+internal fun DrivingLine.pointBeside(distance: Float, side: Float): Vector3f {
+    val yaw = yawAt(distance)
+    return pointAt(distance).add(side * cos(yaw), 0f, -side * sin(yaw))
+}
+
+/** Metres from [from] on to [to]: on a loop the shorter way round, negative when [to] is behind. */
+internal fun DrivingLine.between(from: Float, to: Float): Float {
+    val ahead = to - from
+    return if (loop) ahead - length * (ahead / length).roundToInt() else ahead
 }

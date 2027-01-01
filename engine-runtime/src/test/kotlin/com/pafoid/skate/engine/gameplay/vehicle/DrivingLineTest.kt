@@ -50,17 +50,19 @@ class DrivingLineTest {
     @Test
     fun AllowedSpeed_LeavesRoomToBrakeForTheEndOfThePath() {
         val line = straight(200f)
-        val braking = 0.8f * VehicleDriverModel.GRAVITY
-        val halfway = VehicleDriverModel.allowedSpeed(line, 100f, 40f, grip = 1f, skill = 1f)
-        assertEquals(sqrt(2f * braking * 99f), halfway, 0.1f)
-        assertEquals(0f, VehicleDriverModel.allowedSpeed(line, 200f, 5f, grip = 1f, skill = 1f))
+        val driver = DriverLimits(grip = 1f, skill = 1f)
+        val halfway = VehicleDriverModel.allowedSpeed(line, 100f, 0f, 40f, driver)
+        assertEquals(sqrt(2f * driver.braking * 99f), halfway, 0.1f)
+        assertEquals(0f, VehicleDriverModel.allowedSpeed(line, 200f, 0f, 5f, driver))
     }
 
     @Test
     fun AllowedSpeed_InABend_FollowsGripAndSkill() {
         val line = circle(radius = 20f, points = 12)
-        fun speed(grip: Float, skill: Float) = VehicleDriverModel.allowedSpeed(line, 10f, 10f, grip, skill)
-        assertEquals(sqrt(0.85f * VehicleDriverModel.GRAVITY * 20f), speed(1f, 1f), 1f)
+        fun speed(grip: Float, skill: Float, side: Float = 0f) =
+            VehicleDriverModel.allowedSpeed(line, 10f, side, 10f, DriverLimits(grip, skill))
+        assertEquals(sqrt(DriverLimits(1f, 1f).cornering * 20f), speed(1f, 1f), 1f)
+        assertEquals(sqrt(DriverLimits(1f, 1f).cornering * 15f), speed(1f, 1f, side = 5f), 1f)
         assertTrue(speed(0.3f, 1f) < speed(1f, 0f) && speed(1f, 0f) < speed(1f, 1f))
     }
 

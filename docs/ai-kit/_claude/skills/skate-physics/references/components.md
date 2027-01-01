@@ -115,7 +115,7 @@ Add one with `component.add --type <Type>`, set a field with `component.set`. A 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
 | `loop` | Boolean | `true` | The last point leads back to the first, as on a circuit. Off: vehicles stop at the last point. |
-| `halfWidth` | Float | `5` | From the middle of the road to its edge. The path's points are this object's children, in order; a smooth line runs through them. |
+| `halfWidth` | Float | `5` | From the middle of the road to its edge. The path's points are this object's children, in order; a smooth line runs through them. Vehicles pass each other within this width. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"DrivingPathComponent"` |  |
 
@@ -226,7 +226,7 @@ Add one with `component.add --type <Type>`, set a field with `component.set`. A 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
 | `path` | String | `""` | The object with the Driving Path to follow. Empty: the path nearest to the vehicle when it starts. |
-| `skill` | Float | `0.5` | How well it drives. 0 = slow and careful, 1 = close to the limit of the tyres. |
+| `skill` | Float | `0.5` | How well it drives. 0 = slow and careful, 1 = close to the limit of the tyres. A better driver also follows closer and passes slower ones. |
 | `driving` | Boolean | `true` | Off: brakes and stands still, for a start grid or after the finish. To drive the vehicle yourself, disable the component instead. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"VehicleDriverComponent"` |  |
