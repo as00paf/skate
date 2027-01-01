@@ -151,7 +151,7 @@ class ScriptVehicleDriverHostsTest {
 
     private val body = FakeBodyHandle()
     private val path = DrivingPathComponent()
-    private val driver = VehicleDriverComponent(path = "Elsewhere")
+    private val driver = VehicleDriverComponent(drivingPath = "Elsewhere")
     private val transform = Transform()
     private val script = ScriptComponent()
     private val drivers = VehicleDriverSystem(::teleport)
