@@ -82,6 +82,10 @@ class VaultPlan(
     /** The run-up's speed along the move's heading. */
     val exitVelocity: Vector3f,
 ) {
+    /** [yaw], turned with the obstacle since. */
+    var facing: Float = yaw
+        internal set
+
     /** The clip's own path, which the pose keeps to; null on the built-in path. */
     var hips: List<WarpPoint>? = null
         internal set
