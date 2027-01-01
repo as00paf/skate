@@ -4,9 +4,9 @@ status: blocked
 priority: P3
 assignee: skate-samples
 deps: GPL-86, GPL-87, GPL-88, GPL-89, GPL-90, ANI-62, GPL-97
-note: waits for SMP-90 to SMP-96, GPL-150, GPL-151
+note: waits for ANI-103 and ANI-105 (the Skate sample's last animations); every other task of the overhaul is done
 created: 2026-12-14
-updated: 2026-12-31
+updated: 2027-01-01
 ---
 - Do: (phase 61, docs/plans/phase-61.md) design note first: each sample project and template drastically improved, every template with in-game instructions.
 - Done when: the note is approved and every sample in it is done.
