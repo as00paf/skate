@@ -70,7 +70,10 @@ class WorldTextPass(
         val input = glyphs.upload(writeGlyphs(), view.glyphCount)
         val pipeline = pipelines.get(program, input.layout) ?: return
         val cmd = device().commandList()
-        cmd.beginPass(if (useFbo) frameBuffer.target else null, viewport = presentedViewport.of(frameBuffer, useFbo))
+        cmd.beginPass(
+            if (useFbo) frameBuffer.sceneTarget else null,
+            viewport = presentedViewport.of(frameBuffer, useFbo),
+        )
         program.start()
         uploadCamera(program)
         program.uploadVec3f(Uniforms.CAMERA_POSITION, cameraPosition)

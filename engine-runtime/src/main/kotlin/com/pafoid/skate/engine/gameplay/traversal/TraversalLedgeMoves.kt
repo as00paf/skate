@@ -65,6 +65,7 @@ private fun TraversalStep.climbUp(
     if (path == null) return false
     c.path = path
     c.state = TraversalState.CLIMB_UP
+    c.pose = ""
     c.time = 0f
     moveTo(c, body, hold.feet(c.ledgeTuning), dt)
     return true
@@ -85,7 +86,20 @@ private fun TraversalStep.shimmy(
         c.state = TraversalState.HANG
         c.pose = ""
     }
+    brace(c, hold, input)
     return stay(c, body, hold, dt, TraversalEvent.MOVING)
+}
+
+/** Where there is wall under his feet he hangs with them on it, if the Animator has the clip. */
+internal fun TraversalStep.brace(c: TraversalComponent, hold: LedgeHold, input: TraversalInput) {
+    val braced = when (c.poseName) {
+        TraversalState.HANG.name -> TraversalComponent.HANG_BRACED
+        TraversalState.SHIMMY.name -> TraversalComponent.SHIMMY_BRACED
+        TraversalComponent.SHIMMY_LEFT -> TraversalComponent.SHIMMY_BRACED_LEFT
+        else -> return
+    }
+    val shown = clipFor(c, braced, loop = true) != null
+    if (shown && hold.braced(c.ledgeTuning, probeOf(input))) c.pose = braced
 }
 
 /**

@@ -2141,7 +2141,7 @@ object FeatureShowcase {
         private fun walker() {
             val clips = listOf(EngineDefaults.Animations.IDLE_0, EngineDefaults.Animations.RUNNING, EngineDefaults.Animations.JUMP, EngineDefaults.Animations.FALLING_IDLE) +
                 MixamoParkourClips.SPECS.filter { it.state != null }.map(MixamoParkourClips::reference) +
-                MixamoParkourClips.JUMP_BACK
+                MixamoParkourClips.OWN_STATE_CLIPS.values
             add(prefabs.spawnAnimatedCharacter(WALKER, at("animation", WALKER_X, 0.05f, WALKER_Z), EngineDefaults.Animations.WALKING, clips).apply {
                 addComponent(CharacterBody3D(radius = WALKER_RADIUS, height = WALKER_HEIGHT - 2f * WALKER_RADIUS, mass = WALKER_MASS))
                 addComponent(InputStateComponent(source = InputSource.NONE))

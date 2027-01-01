@@ -105,6 +105,8 @@ object Gl {
     const val READ_FRAMEBUFFER = 0x8CA8
     const val DRAW_FRAMEBUFFER = 0x8CA9
     const val FRAMEBUFFER_COMPLETE = 0x8CD5
+    const val RENDERBUFFER = 0x8D41
+    const val MAX_SAMPLES = 0x8D57
     const val COLOR_ATTACHMENT0 = 0x8CE0
     const val DEPTH_ATTACHMENT = 0x8D00
     const val FRAGMENT_SHADER = 0x8B30

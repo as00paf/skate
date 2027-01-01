@@ -57,7 +57,9 @@ class TraversalLedgeTest {
         assertEquals(0f, b.yaw, 1e-4f, "facing the wall")
         val hold = c.hold.orFail()
         assertEquals(wall, hold.obstacle)
-        listOf(hold.leftHand(tuning), hold.rightHand(tuning)).forEach { assertEquals(2f, it.y, 1e-4f, "hands on the edge") }
+        listOf(hold.leftHand(tuning), hold.rightHand(tuning)).forEach {
+            assertEquals(2f + tuning.palmUp, it.y, 1e-4f, "palms on the edge")
+        }
 
         play(c, b, 120)
         assertEquals(TraversalState.HANG, c.state, "it keeps hanging with no input")
@@ -215,6 +217,15 @@ class TraversalLedgeTest {
     }
 
     @Test
+    fun Climb_OutOfTheBracedHang_ShowsTheClimb() {
+        val c = TraversalComponent()
+        val b = hang(c)
+        c.pose = TraversalComponent.HANG_BRACED
+        play(c, b, 1, jump = true)
+        assertEquals(TraversalState.CLIMB_UP.name, c.poseName)
+    }
+
+    @Test
     fun Climb_WithTheStickPushed_IsLeftOnceHeIsOnTheTop() {
         val c = TraversalComponent()
         val b = hang(c)
@@ -340,11 +351,11 @@ class TraversalLedgeTest {
         assertEquals(2f * tuning.handSpread, left.distance(rightHand), 1e-4f)
         listOf(TraversalGoals.LEFT_FOOT, TraversalGoals.RIGHT_FOOT).forEach {
             val foot = goals.getValue(it).position
-            assertEquals(2.95f, foot.z, 1e-3f, "$it on the wall face")
+            assertEquals(2.73f, foot.z, 1e-3f, "$it: the ankle off the wall, the ball of the foot on it")
             assertEquals(0.1f + tuning.wallFootHeight, foot.y, 1e-3f)
         }
         val hips = goals.getValue(TraversalGoals.HIPS).position
-        assertEquals(2.85f, hips.z, 1e-3f, "hips against the wall")
+        assertEquals(2.75f, hips.z, 1e-3f, "hips against the wall")
         assertEquals(0.1f + tuning.hipHeight, hips.y, 1e-3f)
     }
 

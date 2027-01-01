@@ -98,6 +98,14 @@ object LwjglGlesApi : GlesApi {
         GLES20.glFramebufferTexture2D(target, attachment, textureTarget, texture, level)
     override fun framebufferTextureLayer(target: Int, attachment: Int, texture: Int, level: Int, layer: Int) =
         GLES30.glFramebufferTextureLayer(target, attachment, texture, level, layer)
+    override fun genRenderbuffer() = GLES20.glGenRenderbuffers()
+    override fun deleteRenderbuffer(renderbuffer: Int) = GLES20.glDeleteRenderbuffers(renderbuffer)
+    override fun bindRenderbuffer(target: Int, renderbuffer: Int) = GLES20.glBindRenderbuffer(target, renderbuffer)
+    override fun renderbufferStorageMultisample(
+        target: Int, samples: Int, internalFormat: Int, width: Int, height: Int,
+    ) = GLES30.glRenderbufferStorageMultisample(target, samples, internalFormat, width, height)
+    override fun framebufferRenderbuffer(target: Int, attachment: Int, renderbufferTarget: Int, renderbuffer: Int) =
+        GLES20.glFramebufferRenderbuffer(target, attachment, renderbufferTarget, renderbuffer)
     override fun checkFramebufferStatus(target: Int) = GLES20.glCheckFramebufferStatus(target)
     override fun drawBuffers(buffers: IntArray) = GLES30.glDrawBuffers(buffers)
     override fun readBuffer(source: Int) = GLES30.glReadBuffer(source)

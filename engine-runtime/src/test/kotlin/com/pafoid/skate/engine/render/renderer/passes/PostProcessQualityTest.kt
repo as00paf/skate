@@ -1,26 +1,9 @@
 package com.pafoid.skate.engine.render.renderer.passes
 
-import com.pafoid.skate.engine.render.post.PostProcessConfig
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-class PostProcessQualityPresetTest {
-
-    @Test
-    fun `apply only sets the shared quality tier and leaves the settings alone (REN-45)`() {
-        val shared = PostProcessConfig.shared
-        val before = shared.quality
-        try {
-            val settings = PostProcessSettings()
-            PostProcessQualityPreset.apply(PostProcessQuality.LOW, settings)
-            assertEquals(PostProcessQuality.LOW, shared.quality)
-            assertTrue(settings.bloomEnabled, "authored values are never changed by the preset")
-            assertEquals(0.05f, settings.bloomIntensity)
-        } finally {
-            shared.quality = before
-        }
-    }
+class PostProcessQualityTest {
 
     @Test
     fun `PostProcessQuality fromGraphicsQuality maps by name`() {

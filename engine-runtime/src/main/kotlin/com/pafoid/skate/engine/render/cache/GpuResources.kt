@@ -4,13 +4,14 @@ import com.pafoid.skate.engine.assets.data.Shader
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.render.rhi.RhiBuffer
 import com.pafoid.skate.engine.render.rhi.RhiVertexInput
+import com.pafoid.skate.engine.render.texture.TextureQualitySettings
 
 class GpuMesh(val input: RhiVertexInput, val buffers: List<RhiBuffer>)
 
 /** Key by a stable asset identity (path or GUID), so loading the same asset twice yields one GPU resource. */
 class GpuResources(
     destroyShader: (Shader) -> Unit = { it.destroy() },
-    destroyTexture: (Texture) -> Unit = { it.rhi?.close() },
+    destroyTexture: (Texture) -> Unit = { it.rhi?.let(TextureQualitySettings::close) },
     destroyMesh: (GpuMesh) -> Unit = { mesh ->
         mesh.input.close()
         mesh.buffers.forEach { it.close() }

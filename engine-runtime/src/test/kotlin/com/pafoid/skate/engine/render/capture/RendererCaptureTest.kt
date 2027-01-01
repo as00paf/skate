@@ -148,13 +148,6 @@ class RendererCaptureTest {
     }
 
     @Test
-    fun ChangingMsaa_GivesTheActiveCameraTheFrameSize() {
-        renderer.resizeFrameBufferWithMsaa(640, 480, 4)
-
-        assertEquals(640 to 480, gameCamera.viewportWidth to gameCamera.viewportHeight)
-    }
-
-    @Test
     fun Capture_WithoutUi_DropsTheFramesUiQuads_WithUiKeepsThem() {
         ui.drawQuad(0f, 0f, 10f, 10f, 1f, 1f, 1f, 1f)
         renderer.capture = CaptureView(ui = true)

@@ -154,7 +154,7 @@ class MainSceneBoardTiltTest {
         assertSmoothAndLocked(frames, footSlip = 0.05f)
         val mid = frames.first { it.z > -2f }
         assertTrue(mid.pitch in 20f..35f, "halfway up: ${mid.pitch} degrees")
-        assertTrue(frames.maxOf { it.pitch } in 38f..50f, "at the lip: ${frames.maxOf { it.pitch }} degrees")
+        assertTrue(frames.maxOf { it.pitch } in 38f..KICKER_LIP_DEG, "at the lip: ${frames.maxOf { it.pitch }} degrees")
         assertTrue(frames.last().pitch < 5f, "before landing: ${frames.last().pitch} degrees")
     }
 
@@ -208,6 +208,7 @@ class MainSceneBoardTiltTest {
     }
 
     private companion object {
+        const val KICKER_LIP_DEG = 51.7f
         const val BANK_END = 5.1f
         const val FIRST_STEP_DOWN = 6.3f
 

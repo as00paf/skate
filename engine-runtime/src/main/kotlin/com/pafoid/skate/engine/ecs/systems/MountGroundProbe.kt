@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.ecs.systems
 
+import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.gameplay.CharacterBodies
 import com.pafoid.skate.engine.gameplay.MotionMath
 import com.pafoid.skate.engine.gameplay.MountGround
@@ -24,8 +25,22 @@ internal class MountGroundProbe(
     private val radius = maxOf(config.sampleRadius, MIN_RADIUS)
     private val reach = config.probeStartHeight + config.snapDistance
 
-    /** Null over a gap, an edge or the side of a ledge. */
-    fun probe(feet: Vector3f): MountGround? = wheel(feet)?.let { rolled(feet, it) } ?: wall(feet)
+    /**
+     * Ground steeper than a walker stands on counts only as the way he already rides goes on up it, or when he falls
+     * onto it. His body is round below, with the radius [ball]. Null over a gap, an edge or the side of a ledge.
+     */
+    fun probe(feet: Vector3f, rider: MountRiderComponent, ball: Float): MountGround? {
+        val face = MountFaceProbe(queries, config, mask, body, ball, rider.hoverHeight)
+        val ridden = rider.surface.takeIf { it.following }?.normal
+        val onFace = ridden?.takeIf { it.y < MountFaceProbe.STEEP_Y }?.let { face.along(feet, it) }
+        val level = if (onFace == null) level(feet) else null
+        return onFace
+            ?: level?.takeIf { it.info.walkable }
+            ?: (if (ridden != null) face.along(feet, ridden) else face.below(feet))
+            ?: level
+    }
+
+    private fun level(feet: Vector3f): MountGround? = wheel(feet)?.let { rolled(feet, it) } ?: wall(feet)
 
     private fun rolled(feet: Vector3f, under: GroundInfo): MountGround {
         val travel = CharacterBodies.velocity(body).apply { y = 0f }

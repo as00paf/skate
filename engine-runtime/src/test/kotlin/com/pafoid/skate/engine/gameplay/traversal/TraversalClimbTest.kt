@@ -122,7 +122,8 @@ class TraversalClimbTest {
         assertEquals(TraversalState.WALL_RUN, c.state)
         assertEquals("wall_run_climb", c.animationOf(c.poseName))
         val hold = c.hold.orFail()
-        assertEquals(2f, hold.leftHand(c.ledgeTuning).y, 1e-4f, "the hands' goals are on the edge")
+        val hand = hold.leftHand(c.ledgeTuning)
+        assertEquals(2f + c.ledgeTuning.palmUp, hand.y, 1e-4f, "the hands' goals are on the edge")
         val clip = MoveClips.WALL_RUN
         val ledge = clip.window(MoveClips.LEDGE).orFail()
         val atLedge = c.move.orFail().at(ledge.end)

@@ -234,6 +234,16 @@ class FakeGlesApi(
     override fun framebufferTextureLayer(target: Int, attachment: Int, texture: Int, level: Int, layer: Int) {
         use("texture", texture); framebuffers.getValue(boundFramebuffer)[attachment] = texture
     }
+    override fun genRenderbuffer() = create("renderbuffer")
+    override fun deleteRenderbuffer(renderbuffer: Int) = delete("renderbuffer", renderbuffer)
+    override fun bindRenderbuffer(target: Int, renderbuffer: Int) = use("renderbuffer", renderbuffer)
+    override fun renderbufferStorageMultisample(target: Int, samples: Int, internalFormat: Int, width: Int, height: Int) {
+        calls += "renderbuffer ${samples}x $internalFormat ${width}x$height"
+    }
+    override fun framebufferRenderbuffer(target: Int, attachment: Int, renderbufferTarget: Int, renderbuffer: Int) {
+        use("renderbuffer", renderbuffer)
+        framebuffers.getValue(boundFramebuffer)[attachment] = renderbuffer
+    }
     override fun checkFramebufferStatus(target: Int) = Gl.FRAMEBUFFER_COMPLETE
     override fun drawBuffers(buffers: IntArray) {}
     override fun readBuffer(source: Int) {}

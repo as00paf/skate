@@ -26,7 +26,7 @@ object TraversalPose {
             c.state == TraversalState.VAULT && vault != null ->
                 PATH.copy(off = MotionWarp.sample(vault, c.time - behind).position)
             climb != null -> PATH.copy(off = climb)
-            c.state == TraversalState.JUMP_BACK -> ALL.copy(off = c.jump?.hipsOff(c.time - behind))
+            c.state == TraversalState.JUMP_BACK -> ALL.copy(off = c.jump?.hipsOff(c.time, behind))
             c.state == TraversalState.POLE -> ALL.copy(lean = c.climbHold?.pole?.lean ?: 0f)
             c.state == TraversalState.BARS -> RootAxes(off = underBar(c, clip))
             c.state == TraversalState.SWING -> {
