@@ -142,7 +142,6 @@ class ParkourLinesTest {
                 jump(at.getValue("wall") - 2.4f), jump(at.getValue("gap") - 0.4f), jump(at.getValue("swing") - 1f),
                 Press(CharacterActions.JUMP, 3) { move == "SWING" && frames >= 20 },
                 jump(at.getValue("bars") - 1f),
-                Press(CharacterActions.JUMP, 3) { move == "BARS" && ahead >= at.getValue("bars") + 6.3f },
                 jump(at.getValue("ledge") - 1f),
                 Press(CharacterActions.JUMP, 140) { move == "UNDER_SWIM" },
                 Press(CharacterActions.JUMP, 24) {

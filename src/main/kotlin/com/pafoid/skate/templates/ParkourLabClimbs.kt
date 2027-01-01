@@ -56,13 +56,13 @@ internal object ParkourLabClimbs {
             }),
         ),
         LabStation(
-            "pole_deck", listOf(metres(1f)), "holds_pole",
+            "pole_deck", listOf(metres(1f)), "steps_deck",
             listOf(
-                labBox(0f, 0.15f, 0f, 3f, LabLimit.PAST, -0.08f, 0.08f).climbs(ClimbKind.POLE),
-                labBox(DECK_NEAR, DECK_NEAR + 3f, 0f, DECK_TOP, LabLimit.PAST),
+                labBox(0f, 0.15f, 0f, 3f, LabLimit.WITHIN, -0.08f, 0.08f).climbs(ClimbKind.POLE),
+                labBox(DECK_NEAR, DECK_NEAR + 3f, 0f, DECK_TOP, LabLimit.WITHIN),
             ),
-            labBox(-0.8f, 0.3f, 0.5f, 3f, LabLimit.PLAIN, -0.8f, 0.8f),
-            listOf(LabDrive(330) { near(); jump(100); walk(320, from = LabDrive.NEAR) }),
+            labGoal(DECK_NEAR, DECK_NEAR + 3f, DECK_TOP - 0.05f),
+            listOf(LabDrive(290) { near(); jump(100); walk(250, from = LabDrive.NEAR) }),
         ),
     )
 

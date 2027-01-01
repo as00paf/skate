@@ -65,7 +65,7 @@ object TraversalPose {
     fun clipTime(c: TraversalComponent, clip: MoveClip): Float {
         if (clip.duration <= 0f) return Float.NaN
         return when (c.state) {
-            TraversalState.STEP_UP, TraversalState.WALL_RUN, TraversalState.DROP -> held(c.time, clip)
+            TraversalState.STEP_UP, TraversalState.WALL_RUN, TraversalState.DROP -> moveTime(c, clip)
             TraversalState.JUMP_BACK -> jumpBackTime(c, clip)
             TraversalState.VAULT -> vaultTime(c, clip)
             TraversalState.GRAB, TraversalState.CLIMB_UP -> pathTime(c, clip)
@@ -81,6 +81,12 @@ object TraversalPose {
     private fun vaultTime(c: TraversalComponent, clip: MoveClip): Float {
         val plan = c.plan ?: return Float.NaN
         return plan.pose?.clipTime(c.time) ?: along(c.time / plan.duration, clip, 0f..clip.duration)
+    }
+
+    private fun moveTime(c: TraversalComponent, clip: MoveClip): Float {
+        val move = c.move
+        val part = move?.part
+        return if (part == null) held(c.time, clip) else along(c.time / move.duration, clip, part)
     }
 
     private fun pathTime(c: TraversalComponent, clip: MoveClip): Float {

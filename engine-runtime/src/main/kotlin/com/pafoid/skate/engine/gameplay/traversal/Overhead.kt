@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.gameplay.traversal
 
+import com.pafoid.skate.engine.animation.MotionWarp
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.ClimbKind
 import com.pafoid.skate.engine.ecs.components.ClimbableComponent
@@ -23,6 +24,10 @@ data class OverheadTuning(
     /** How far from the hands a bar is caught in the air. */
     @field:Range(min = 0.05) var catchReach: Float = 0.6f,
     @field:Range(min = 0.0) var barsSpeed: Float = 2.4f,
+    /** Between the end of some bars and the next ones he reaches across to. */
+    @field:Range(min = 0.0) var barsGap: Float = 0.6f,
+    /** From the end of the bars to a floor he steps off onto. */
+    @field:Range(min = 0.0) var stepOffReach: Float = 1.2f,
     /** Angular acceleration the stick adds to a swing, in rad/s². */
     @field:Range(min = 0.0) var swingPump: Float = 5f,
     /** Share of the swing's angular speed lost per second. */
@@ -52,10 +57,21 @@ class BarHold(val kind: ClimbKind, hands: Vector3f, along: Vector3f, obstacle: G
     val along: Vector3f = Vector3f(along).setComponent(1, 0f).let {
         if (it.lengthSquared() < 1e-8f) it.set(0f, 0f, 1f) else it.normalize()
     }
+
+    /** While he reaches across to the next bars. */
+    var gap: BarGap? = null
+        internal set
+
     var angle = 0f
     var rate = 0f
 
     val yaw: Float get() = MotionMath.yawOfDirection(along)
+
+    /** Where that hand holds, [spread] metres to its side: across a gap the right one goes first. */
+    fun hand(left: Boolean, spread: Float): Vector3f {
+        val at = gap?.hand(left) ?: Vector3f(hands)
+        return at.fma(if (left) -spread else spread, LedgePlanner.rightOf(along))
+    }
 
     fun feet(reach: Float, out: Vector3f = Vector3f()): Vector3f =
         out.set(hands).fma(sin(angle) * reach, along).sub(0f, cos(angle) * reach, 0f)
@@ -63,6 +79,30 @@ class BarHold(val kind: ClimbKind, hands: Vector3f, along: Vector3f, obstacle: G
     /** The feet's velocity on the swing. */
     fun swingVelocity(reach: Float, out: Vector3f = Vector3f()): Vector3f =
         out.set(along).mul(cos(angle) * rate * reach).add(0f, sin(angle) * rate * reach, 0f)
+}
+
+/** From the last place on the bars he leaves to the first on the next ones. */
+class BarGap(val from: Vector3f, val to: Vector3f) {
+    /** 0..1 */
+    var done = 0f
+        private set
+
+    fun advance(metres: Float): Vector3f {
+        done = (done + metres / from.distance(to).coerceAtLeast(MIN_LENGTH)).coerceAtMost(1f)
+        return Vector3f(from).lerp(to, done)
+    }
+
+    internal fun hand(left: Boolean): Vector3f {
+        val reached = if (left) (done - 1f + HAND_SHARE) / HAND_SHARE else done / HAND_SHARE
+        return Vector3f(from).lerp(to, MotionWarp.ease(reached))
+    }
+
+    private companion object {
+        const val MIN_LENGTH = 1e-3f
+
+        /** Of the way: how long each hand takes. */
+        const val HAND_SHARE = 0.65f
+    }
 }
 
 /** Pure over [Probe], so a fake world tests it. */
@@ -107,6 +147,21 @@ object OverheadPlanner {
         return hit?.takeIf { overheadOf(it.gameObject) == ClimbKind.BARS }
     }
 
+    /** The nearest bars ahead of [hands] across a gap of at most [OverheadTuning.barsGap]. */
+    fun barsAcross(hands: Vector3f, way: Vector3f, t: OverheadTuning, probe: Probe): PhysicsHit? {
+        val steps = (t.barsGap / GAP_STEP + ROUNDING).toInt() + 1
+        return (1..steps).firstNotNullOfOrNull { barsAt(Vector3f(hands).fma(it * GAP_STEP, way), probe) }
+    }
+
+    /**
+     * Slanting off the side of the bars, he keeps along them: the next place for the hands, null where the bars end
+     * ahead of him.
+     */
+    fun alongSide(hands: Vector3f, way: Vector3f, metres: Float, probe: Probe): PhysicsHit? =
+        listOf(-SIDE_TURN, SIDE_TURN).firstNotNullOfOrNull { turn ->
+            barsAt(Vector3f(way).rotateY(turn).mul(metres).add(hands), probe)
+        }
+
     /**
      * One pendulum step: gravity, the stick's [push] (-1..1 along the swing), damping; slowed down to a stop at the
      * max angle. The stick only pumps along the swing's motion and fades out toward the horizontal, so it never holds
@@ -135,6 +190,11 @@ object OverheadPlanner {
     /** Three rays, so a thin bar is not missed between two frames of a jump. */
     private val AHEAD_HEIGHTS = floatArrayOf(0f, -0.2f, 0.2f).toList()
     private const val BAR_PROBE = 0.3f
+    private const val GAP_STEP = 0.05f
+    private const val ROUNDING = 0.01f
+
+    /** Radians: the end of the bars may be this far off square to him, and is still their end. */
+    private const val SIDE_TURN = 0.87f
 
     /** rad/s². */
     private const val MAX_BRAKE = 25f
