@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.animation.retarget.HumanoidBone
 import com.pafoid.skate.engine.gameplay.LocomotionState
 import com.pafoid.skate.engine.gameplay.traversal.TraversalState
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
+import org.joml.Vector3f
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -123,10 +124,18 @@ class ParkourFlowTest {
             assertEquals(height, run.maxOf { it.feet.y }, 0.05f, "his feet on $height m")
             val lost = FlowMetrics.secondsLost(run, -6f, -11f)
             assertTrue(lost <= 0.1f, "a run over $height m loses $lost s")
+            for (stride in 0..3) {
+                val start = Vector3f(0f, 0.05f, stride * 0.255f)
+                val slowest = slowest(steps.record(ParkourFlowCourses.step(height, from = start)), -6f, -11f)
+                assertTrue(slowest >= 6f, "a run over $height m from z ${start.z} slows to $slowest m/s")
+            }
             val walk = steps.record(ParkourFlowCourses.step(height, walks = true))
             assertTrue(walk.any { it.move == TraversalState.STEP_UP }, "a walk onto $height m")
         }
     }
+
+    private fun slowest(run: List<FlowFrame>, from: Float, to: Float): Float =
+        run.zipWithNext().filter { (_, b) -> b.feet.z in to..from }.minOf { (a, b) -> (a.feet.z - b.feet.z) * 60f }
 
     @ParameterizedTest
     @EnumSource(PhysicsBackend::class, names = ["BULLET", "JOLT"])

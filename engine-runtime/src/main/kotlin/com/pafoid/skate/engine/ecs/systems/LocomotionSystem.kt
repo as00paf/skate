@@ -49,7 +49,7 @@ class LocomotionSystem(
             if (!controller.enabled) return@forEach
             val locomotion = go.getComponent<LocomotionComponent>()?.takeIf { it.enabled } ?: return@forEach
             if (movedByAnother(go)) {
-                step.interrupt(locomotion)
+                leave(locomotion)
                 return@forEach
             }
             val ground = go.getComponent<GroundStateComponent>() ?: return@forEach
@@ -63,6 +63,7 @@ class LocomotionSystem(
                 .let { striding(go, it, locomotion) }
             val before = locomotion.state
             val motion = step.update(locomotion, character, dt)
+            locomotion.stepped = false
             (body as? CharacterBody3D)?.crouching = motion.crouch
             noise(go, locomotion, before, dt)
             CharacterInputs.intentOf(go).set(motion)
@@ -86,6 +87,12 @@ class LocomotionSystem(
     private fun surroundings(go: GameObject, input: CharacterInput): CharacterInput {
         val around = go.getComponent<TraversalComponent>() ?: return input
         return input.copy(overheadClearance = around.overhead, groundWidth = around.groundWidth)
+    }
+
+    /** A skater's own system already walked him with these rules: then his jump goes on. */
+    private fun leave(locomotion: LocomotionComponent) {
+        if (!locomotion.stepped) step.interrupt(locomotion)
+        locomotion.stepped = false
     }
 
     private fun movedByAnother(go: GameObject) =

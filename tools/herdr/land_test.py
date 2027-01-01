@@ -2,9 +2,11 @@
 """Offline tests of land.sh (TLG-182) in scratch repositories, with a fake build.sh. Run: tools/herdr/land.test.sh"""
 import json
 import os
+import re
 import shutil
 import signal
 import subprocess
+import sys
 import tempfile
 import textwrap
 import time
@@ -12,6 +14,8 @@ import unittest
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import land  # noqa: E402
 
 # Logs "<verb and options>" and the commit it runs on. A Kotlin file holding BROKEN fails the job; while <fake>/hold
 # exists the landing job stays "running"; <fake>/exit is the exit code of the next call. The doc tests rewrite docs/cli.md.
@@ -444,7 +448,44 @@ class LandTest(Scratch):
         r = self.land(self.audio, "HEAD")
         self.assertEqual(0, r.returncode, r.stdout)
 
+    def quick(self, name, package="com.pafoid.skate.cli"):
+        return {f"src/test/kotlin/q/{name}.kt": f"package {package}\n\nclass {name} {{\n    @Test\n    fun works() = 1\n}}\n"}
+
+    def test_every_landing_runs_the_quick_tests_of_generated_files_and_tables(self):
+        self.commit(self.render, "REN-1: base", {**self.quick("CliDocsTest"), **self.quick("StringTablesTest", "a")})
+        self.assertEqual(0, self.land(self.render, "HEAD").returncode)
+        # Nothing tells that this file is a source of docs/cli.md, which its landing leaves stale
+        r = self.land(self.render, self.commit(self.render, "REN-2: x", {"ops/a.txt": "new\n"}))
+        self.assertEqual(0, r.returncode, r.stdout + r.stderr)
+        self.assertEqual("land --tests com.pafoid.skate.cli.CliDocsTest --tests a.StringTablesTest", self.calls()[-1][1])
+        self.assertEqual("new", self.on_landing("docs/cli.md"))
+
+    def test_the_budget_leaves_out_the_tests_that_take_long_not_the_quick_ones_after_them(self):
+        test = "package a\n\nclass %s {\n    @Test\n    fun works() = %s\n}\n"
+        names = [f"Long{n}Test" for n in range(6)] + [f"Quick{n}Test" for n in range(50)]
+        self.commit(self.render, "REN-1: x", {f"src/test/kotlin/a/{n}.kt": test % (n, f"rare{i:02}()") for i, n in enumerate(names)})
+        self.assertEqual(0, self.land(self.render, "HEAD").returncode)
+        state = next((self.tmp / "state").iterdir())
+        (state / "times.json").write_text(json.dumps({f"a.{n}": 50 if n.startswith("Long") else 0.1 for n in names}))
+        self.commit(self.render, "REN-2: x", {"src/main/kotlin/a/Rare.kt": "package a\n\n" + "".join(f"fun rare{i:02}() = 1\n" for i in range(56))})
+        r = self.land(self.render, "HEAD")
+        self.assertIn("3 more test file(s) left to CI", r.stdout)
+        ran = self.calls()[-1][1]
+        self.assertEqual((3, 50), (ran.count("a.Long"), ran.count("a.Quick")))
+
+    def test_a_changed_clip_plays_the_scenarios_however_long_they_take(self):
+        clip = "assets/Animations/jump.skanim"
+        self.commit(self.render, "REN-1: x", {".gitignore": "build/\n", clip: "1\n", **self.quick("SkateScenariosTest", "a")})
+        self.env["TOOK"] = "SkateScenariosTest"
+        for files, ran in (({clip: "2\n"}, True), ({clip: "3\n"}, True), ({"src/main/kotlin/a/Baz.kt": "package a\n\nclass Baz\n"}, False)):
+            self.commit(self.render, "REN-2: x", files)
+            self.assertEqual(0, self.land(self.render, "HEAD").returncode)
+            self.assertEqual("land --tests a.SkateScenariosTest" if ran else "land", self.calls()[-1][1])
+
     def test_generated_docs_are_regenerated_not_merged(self):
+        self.commit(self.render, "REN-0: x", self.quick("CliDocsTest"))
+        self.assertEqual(0, self.land(self.render, "HEAD").returncode)
+        self.git(self.audio, "merge", "-q", "landing")
         first = self.commit(self.render, "REN-1: x", {"ops/b.txt": "render\n", "docs/cli.md": "base\nrender\n"})
         second = self.commit(self.audio, "AUD-1: y", {"ops/c.txt": "audio\n", "docs/cli.md": "base\naudio\n"})
         self.assertEqual(0, self.land(self.render, first).returncode)
@@ -460,38 +501,6 @@ class LandTest(Scratch):
         self.assertEqual(0, r.returncode, r.stdout)
         self.assertEqual("base\nrender\naudio\nmore", self.on_landing("docs/cli.md"))
 
-    def test_a_changed_source_runs_the_tests_of_the_docs_made_from_it(self):
-        kotlin = "src/main/kotlin/com/pafoid/skate"
-        ops, strings = f"{kotlin}/editor/operations/QueryOps.kt", "src/main/resources/editor/strings/core.properties"
-        components = f"engine-runtime/{kotlin}/engine/ecs/components"
-        self.commit(self.render, "REN-1: base", {
-            ops: 'val doc = "old ${Preset.entries}"\n', strings: "component.Water.depth=Depth\nbtn.ok=OK\n",
-            f"{components}/ComponentRegistry.kt": "val builtIn = listOf(component<Water>(RENDERING) { Water() })\n",
-            f"{kotlin}/templates/IslandTemplate.kt": 'const val SCENE_NAME = "Island"\nval trees = 1\n'})
-        self.assertEqual(0, self.land(self.render, "HEAD").returncode)
-        cli, mcp, kit, script = ("cli.CliDocsTest", "mcp.McpDocsTest", "templates.AiKitSyncTest", "engine.scripting.ScriptingApiDocTest")
-        for files, docs in (
-                ({ops: 'val doc = "new ${Preset.entries}"\n', "ops/a.txt": "new\n"}, [cli, mcp, kit]),
-                ({f"{kotlin}/a/Preset.kt": "enum class Preset { CAR }\n"}, [cli, mcp, kit]),
-                ({f"{kotlin}/a/Water.kt": "class Water : Component()\n"}, [kit]),
-                ({strings: "component.Water.depth=Deep\nbtn.ok=OK\n"}, [kit]),
-                ({"src/main/resources/templates/ai/agents-hub.md": "hub\n"}, [kit]),
-                ({f"{kotlin}/templates/IslandTemplate.kt": 'const val SCENE_NAME = "Isle"\nval trees = 1\n'}, [cli, kit]),
-                ({f"engine-runtime/{kotlin}/engine/scripting/api/ScriptUi.kt": "interface ScriptUi\n"}, [kit, script]),
-                # None of these is in a generated doc
-                ({strings: "component.Water.depth=Deep\nbtn.ok=Okay\n"}, []),
-                ({strings.replace("core", "core_fr"): "component.Water.depth=Profondeur\n"}, []),
-                ({f"{kotlin}/templates/IslandTemplate.kt": 'const val SCENE_NAME = "Isle"\nval trees = 2\n'}, []),
-                ({f"{kotlin}/a/Preset.kt": "enum class Preset { CAR }\nval other = 1\n"}, []),
-                ({f"{kotlin}/editor/ui/Panel.kt": "class Panel\n"}, [])):
-            with self.subTest(files=files):
-                before = len(self.calls())
-                r = self.land(self.render, self.commit(self.render, "REN-2: x", files))
-                self.assertEqual(0, r.returncode, r.stdout + r.stderr)
-                self.assertEqual(" ".join(["land", *(f"--tests com.pafoid.skate.{d}" for d in docs)]), self.calls()[before][1])
-        # The first of them left docs/cli.md stale, and its landing regenerated it
-        self.assertEqual("new", self.on_landing("docs/cli.md"))
-
     def test_it_never_touches_a_worktree_that_is_not_its_own(self):
         work = self.commit(self.render, "REN-1: x", {"src/main/kotlin/a/Foo.kt": "class Foo // 1\n"})
         wt, tip = self.trees / "landing", self.tip()
@@ -503,6 +512,38 @@ class LandTest(Scratch):
             self.assertEqual("someone's work\n", (wt / "src/main/kotlin/a/Foo.kt").read_text())
             self.git(wt, "checkout", "-q", "--", ".")
         self.assertEqual((tip, []), (self.tip(), self.calls()))
+
+
+class ReplayTest(unittest.TestCase):
+    """TLG-203: what turned batches 101 and 102 red, on this repository's own files."""
+    FILES = subprocess.run(["git", "ls-files", "--full-name", ":/"], cwd=HERE, capture_output=True, text=True, check=True).stdout.splitlines()
+    TESTS = [p for p in FILES if "/src/test/" in f"/{p}" and p.endswith("Test.kt")]
+    RUNTIME = "engine-runtime/src/main/kotlin/com/pafoid/skate/engine"
+
+    def test_a_changed_file_selects_the_test_or_scenario_that_was_red(self):
+        for changed, red in (
+                ("assets/Data/strings/game/hud.properties", "StringTablesTest"),
+                (f"{self.RUNTIME}/gameplay/skate/player/SkateStep.kt", "SkateComboBehaviorTest"),
+                ("assets/Animations/Parkour/Mixamo/parkour_vault.skanim", "ParkourClimbPoseTest"),
+                ("assets/Sounds/Music/neon_arcade_nights.ogg", "DesktopDecodersTest"),
+                (f"{self.RUNTIME}/assets/prefab/PrefabCatalog.kt", "McpDocsTest"),
+                ("assets/Models/jimbo.glb", "AppearanceTattoosTest"),
+                ("assets/Animations/skater.controller.json", "MixamoParkourClipsTest"),
+                ("assets/Animations/Parkour/Mixamo/parkour_push_off_left.skanim", "SkateScenariosTest"),
+                (f"{self.RUNTIME}/ecs/systems/LocomotionSystem.kt", "SkateScenariosTest")):
+            with self.subTest(changed=changed):
+                self.assertIn(changed, self.FILES)
+                chosen = land.always([changed], self.TESTS) + land.readers([changed], self.TESTS)
+                self.assertIn(red, [Path(p).stem for p in chosen])
+        self.assertEqual(land.matching(self.TESTS, land.QUICK), land.always(["src/main/kotlin/com/pafoid/skate/editor/ui/Panel.kt"], self.TESTS))
+
+    def test_no_entry_of_the_tables_is_out_of_date(self):
+        for pattern in {*land.QUICK, land.SCENARIOS, *(t for _, tests in land.READERS for t in tests)}:
+            self.assertTrue(land.matching(self.TESTS, [pattern]), pattern)
+        for path in [*(path for path, _ in land.READERS), land.PLAYED_BY_SCENARIOS]:
+            for part in path.pattern.split("|"):
+                if part.count("(") == part.count(")"):
+                    self.assertTrue(any(re.search(part, p) for p in self.FILES), part)
 
 
 if __name__ == "__main__":

@@ -13,9 +13,9 @@
 {"op":"wait","frames":20}
 {"op":"tab","window":"window.asset_browser"}
 {"op":"click","path":"window.asset_browser/tab.asset_browser.sounds"}
-{"op":"type","path":"window.asset_browser/lbl.search","text":"aquarela do brasil.mp3","enter":false}
+{"op":"type","path":"window.asset_browser/lbl.search","text":"neon_arcade_nights.ogg","enter":false}
 {"op":"wait","seconds":1.5}
-{"op":"click","path":"window.asset_browser/aquarela do brasil.mp3","button":"right"}
+{"op":"click","path":"window.asset_browser/neon_arcade_nights.ogg","button":"right"}
 {"op":"wait","frames":20}
 {"op":"hover","path":"window.asset_browser/context.asset_browser.add_to_gameobject.no_object"}
 {"op":"wait","seconds":1}
@@ -67,9 +67,9 @@
 {"op":"wait","frames":20}
 {"op":"tab","window":"window.asset_browser"}
 {"op":"click","path":"window.asset_browser/tab.asset_browser.sounds"}
-{"op":"type","path":"window.asset_browser/lbl.search","text":"aquarela do brasil.mp3","enter":false}
+{"op":"type","path":"window.asset_browser/lbl.search","text":"neon_arcade_nights.ogg","enter":false}
 {"op":"wait","seconds":1.5}
-{"op":"click","path":"window.asset_browser/aquarela do brasil.mp3","button":"right"}
+{"op":"click","path":"window.asset_browser/neon_arcade_nights.ogg","button":"right"}
 {"op":"wait","frames":20}
 {"op":"shot","name":"sound_two_selected"}
 {"op":"click","path":"window.asset_browser/context.asset_browser.add_to_gameobject.tooltip"}

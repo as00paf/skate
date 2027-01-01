@@ -215,7 +215,11 @@ object EngineDefaults {
     }
 
     object Sounds {
-        const val MUSIC = "engine:Sounds/Music/aquarela do brasil.mp3"
+        /**
+         * Loops without a gap, cut by `tools/scripts/music_loop.py`. Ogg, because an MP3 decodes with silence at
+         * both ends.
+         */
+        const val MUSIC = "engine:Sounds/Music/neon_arcade_nights.ogg"
 
         val WATER: List<String> = listOf(WaterAudio.DEFAULT_AMBIENCE) + WaterAudio.DEFAULT_SPLASHES
 

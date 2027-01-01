@@ -8,6 +8,8 @@ import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.systems.CameraControlSystem
+import com.pafoid.skate.engine.ecs.systems.FlyInput
 import com.pafoid.skate.engine.ecs.systems.TerrainStreamingSystem
 import com.pafoid.skate.engine.ecs.systems.TerrainSystem
 import com.pafoid.skate.engine.requireComponent
@@ -25,6 +27,7 @@ import java.util.concurrent.Executor
 private const val DT = 1f / 60f
 private const val FLIGHT_METRES = 2000f
 private const val DRAIN_FRAMES = 300
+private const val HOLD_FRAMES = 15 * 60
 private const val MB = 1024L * 1024L
 
 class BigIslandStreamingTest {
@@ -37,6 +40,39 @@ class BigIslandStreamingTest {
         val prefabs = prefabsOver(assets)
             .apply { projectAssetsDir = "P\\Assets\\" }
         return BigIslandTemplate.island(prefabs)
+    }
+
+    private fun holdForward(from: Transform? = null): Pair<Vector3f, Float> {
+        val scene = scene().apply { isRunning = true }
+        fun named(name: String) = scene.children.single { it.name == name }
+        val terrain = named(BigIslandTemplate.TERRAIN).requireComponent<TerrainComponent>()
+        val camera = named(BigIslandTemplate.CAMERA).requireComponent<Transform>()
+        from?.let(camera::copyFrom)
+        val eye = camera.translation
+        val stream = TerrainStreamingSystem(cameraPosition = { eye }, executor = Executor { it.run() })
+        val holdW = CameraControlSystem { FlyInput(forward = 1f) }
+        val systems = listOf(TerrainSystem(debounceSeconds = 0f), stream, holdW)
+        systems.forEach { it.init(scene) }
+        var lowest = Float.MAX_VALUE
+        repeat(HOLD_FRAMES) {
+            systems.forEach { it.update(DT) }
+            lowest = minOf(lowest, eye.y - terrain.runtime.heightField.orFail().heightAt(eye.x, eye.z))
+        }
+        stream.streamer(terrain)?.close()
+        return eye to lowest
+    }
+
+    @Test
+    fun HoldingForwardFromTheStartView_TheCameraReachesTheGroundAndStaysAboveIt() {
+        val (_, lowest) = holdForward()
+        assertEquals(2f, lowest, 0.1f, "the flight reaches the ground and stops at the clearance")
+    }
+
+    @Test
+    fun FlyingDownOverTheSea_TheCameraGoesUnderTheSurfaceAndStopsAboveTheSeabed() {
+        val (eye, lowest) = holdForward(Transform(Vector3f(0f, 5f, 1950f), rotation = Vector3f(80f, 180f, 0f)))
+        assertTrue(eye.y < BigIslandTemplate.SEA_LEVEL - 1f, "under the sea: $eye")
+        assertEquals(2f, lowest, 0.1f, "above the seabed")
     }
 
     @Test
