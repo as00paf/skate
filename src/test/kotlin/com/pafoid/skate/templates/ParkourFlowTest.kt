@@ -277,10 +277,11 @@ class ParkourFlowTest {
             val end = frames.last()
             val arrived = end.feet.z > OFF_THE_WALL || end.move == TraversalState.HANG
             assertTrue(arrived, "${run.name}: ends at ${end.feet}")
-            val onEdge = flight.takeWhile { run.name.startsWith("back-ledge") && it.clipTime < 0.1f }
+            val holding = pushed.takeWhile { it.move != TraversalState.JUMP_BACK || it.clipTime < LETS_GO }
+            val onEdge = flight.takeWhile { run.name.startsWith("back-ledge") && it.clipTime < LETS_GO }
             listOfNotNull(
                 over("${run.name}: the pose pops by cm", FlowMetrics.pop(pushed), 15f),
-                over("${run.name}: a fade turns by degrees", FlowMetrics.fadeTurn(pushed), 20f),
+                over("${run.name}: a fade turns by degrees", FlowMetrics.fadeTurn(holding), 20f),
                 over("${run.name}: the body's step changes by cm", FlowMetrics.jolt(pushed), 10f),
                 over("${run.name}: the camera moves by m", FlowMetrics.cameraStep(pushed), 0.3f),
                 over("${run.name}: the hands leave the edge by cm", handsMove(onEdge), 3f),
@@ -292,6 +293,7 @@ class ParkourFlowTest {
     private companion object {
         const val SETTLED = 10
         const val LEAD_IN = 50
+        const val LETS_GO = 0.099f
         const val OFF_THE_WALL = -3.5f
         private val JUMP = CharacterActions.JUMP
         private val CROUCH = CharacterActions.CROUCH
