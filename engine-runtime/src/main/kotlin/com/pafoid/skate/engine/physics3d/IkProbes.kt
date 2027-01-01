@@ -91,6 +91,14 @@ class IkProbes(private val queries: ScenePhysicsQueries) {
         return GroundContact(Vector3f(hit.point), normal, Vector3f(point).sub(hit.point).dot(u), hit.gameObject)
     }
 
+    /** Metres from [from] to what stands in the way, at most [reach]. */
+    fun freeAhead(
+        from: Vector3f, direction: Vector3f, reach: Float, layerMask: Int = ALL_LAYERS, exclude: IPhysicsBody3D? = null,
+    ): Float {
+        val hit = queries.raycast(from, Vector3f(from).fma(reach, direction), layerMask, exclude)
+        return reach * (hit?.fraction ?: 1f)
+    }
+
     /**
      * Downward rays find the top surface, a forward ray just under it the wall face; the edge is where they meet. An
      * overlap first skips the rays over empty space, and one above the edge rejects ledges with no room for a hand.

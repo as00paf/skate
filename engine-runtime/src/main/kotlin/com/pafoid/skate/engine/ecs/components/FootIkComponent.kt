@@ -107,6 +107,10 @@ class FootIkComponent(
     @Transient
     var pushPhase: Float = -1f
 
+    /** Meters the hips are down for a foot of a riding clip to reach its spot. */
+    @Transient
+    var deckHipDrop: Float = 0f
+
     /** -1 when not pushing. */
     @Transient
     var pushCycle: Float = -1f
@@ -169,6 +173,7 @@ class FootIkComponent(
         frontFootFlick = 0f
         pushPhase = -1f
         pushCycle = -1f
+        deckHipDrop = 0f
         pushStepPhase = PushStride.Phase.DECK
     }
 }
@@ -176,5 +181,6 @@ class FootIkComponent(
 /** Shown read-only by the inspector. */
 val FOOT_IK_RUNTIME_FIELDS = setOf(
     "legStates", "appliedWeight", "pelvisOffset", "resolvedPelvis", "speed", "frozen", "frontFootDeckWeight",
-    "backFootDeckWeight", "deckLift", "frontFootFlick", "pushPhase", "pushCycle", "pushStepPhase", "pushTiming",
+    "backFootDeckWeight", "deckLift", "frontFootFlick", "pushPhase", "pushCycle",
+    "deckHipDrop", "pushStepPhase", "pushTiming",
 )

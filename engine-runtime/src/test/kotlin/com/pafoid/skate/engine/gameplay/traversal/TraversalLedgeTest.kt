@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.gameplay.traversal
 
+import com.pafoid.skate.engine.ecs.components.LocomotionComponent
 import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
@@ -193,9 +194,11 @@ class TraversalLedgeTest {
 
     @Test
     fun `climb up stands on top`() {
+        val back = Vector3f(north).negate()
         listOf<(TraversalComponent, SlidingBody) -> List<TraversalEvent>>(
             { c, b -> play(c, b, 1, jump = true) + play(c, b, 600) },
-            { c, b -> play(c, b, 600, move = north) },
+            { c, b -> play(c, b, 1, move = north) + play(c, b, 600) },
+            { c, b -> play(c, b, 1, jump = true) + play(c, b, 600, move = back) },
         ).forEach { climb ->
             val c = TraversalComponent()
             val b = hang(c, x = 0.4f)
@@ -208,6 +211,48 @@ class TraversalLedgeTest {
             assertEquals(0.4f, b.position.x, 1e-4f, "where it hung")
             assertEquals(0f, b.velocity.length(), 1e-4f, "standing still")
             assertNull(c.hold)
+        }
+    }
+
+    @Test
+    fun Climb_WithTheStickPushed_IsLeftOnceHeIsOnTheTop() {
+        val c = TraversalComponent()
+        val b = hang(c)
+        val climbs = play(c, b, 600, move = north)
+        assertEquals(TraversalEvent.FINISHED, climbs.last())
+        assertTrue(climbs.size * dt < tuning.climbDurationSec - 0.05f, "after ${climbs.size} frames")
+        assertEquals(2f, b.position.y, 1e-4f, "on the top")
+        assertTrue(b.position.z >= 3.05f, "past the edge: ${b.position.z}")
+        assertTrue(b.velocity.z > 0.5f, "moving on: ${b.velocity}")
+    }
+
+    @Test
+    fun Grab_APressDuringIt_WorksInTheHang() {
+        val used = listOf(true, false).map { jumps ->
+            val c = TraversalComponent()
+            val b = SlidingBody(Vector3f(0f, 0f, 2.6f), Vector3f())
+            step.update(c, b, input(b, jump = true), dt)
+            repeat(5) { step.update(c, b, input(b), dt) }
+            step.update(c, b, input(b, jump = jumps, drop = !jumps), dt)
+            repeat(30) { if (c.state == TraversalState.GRAB) step.update(c, b, input(b), dt) }
+            c.state
+        }
+        assertEquals(listOf(TraversalState.CLIMB_UP, TraversalState.DROP), used)
+    }
+
+    @Test
+    fun PressMemory_KeepsAPress_UntilItIsTooOld_AndNotTheOneThatLetGo() {
+        val b = SlidingBody(Vector3f(), Vector3f())
+        fun after(state: TraversalState, seconds: Float) = LocomotionComponent().also { walker ->
+            val memory = PressMemory()
+            memory.note(state, input(b, jump = true, drop = true), 0.3f, dt)
+            repeat((seconds / dt).toInt()) { memory.note(state, input(b, drop = true), 0.3f, dt) }
+            memory.handTo(walker)
+        }
+        val soon = after(TraversalState.VAULT, 0.25f)
+        assertTrue(soon.jumpBuffer > 0f && soon.crouchBuffer > 0f)
+        for (none in listOf(after(TraversalState.VAULT, 0.35f), after(TraversalState.BARS, 0f))) {
+            assertEquals(0f to 0f, none.jumpBuffer to none.crouchBuffer)
         }
     }
 
@@ -257,6 +302,7 @@ class TraversalLedgeTest {
             assertEquals(release / dt, events.size.toFloat(), 1.5f, "until the hands leave, at the start of its land window")
             assertEquals(TraversalState.NONE, c.state)
             assertFalse(b.kinematic, "dynamic: gravity takes it")
+            b.position.fma(release - (events.size - 1) * dt, b.velocity)
             val off = clip.at(release)
             assertEquals(hung.y + off.y, b.position.y, 1e-3f, "lets go where the clip's hands leave")
             assertEquals(hung.z + off.z, b.position.z, 1e-3f)
