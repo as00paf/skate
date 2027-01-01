@@ -1,0 +1,140 @@
+{
+ "v": 1,
+ "id": "20261231-214936-landing-f29f",
+ "status": "infra_failed",
+ "exit": 70,
+ "requester": "skate-landing",
+ "lane": "unit",
+ "tasks": [
+  ":compileKotlin",
+  ":compileTestKotlin",
+  ":engine-runtime:compileTestKotlin",
+  ":engine-desktop:compileTestKotlin",
+  ":guards:compileTestKotlin",
+  ":tools:cli:compileTestKotlin",
+  ":tools:mcp:compileTestKotlin",
+  ":test",
+  ":engine-runtime:test",
+  ":guards:test",
+  ":tools:cli:test",
+  ":tools:mcp:test"
+ ],
+ "tests": [],
+ "env": {
+  "GRADLE_OPTS": "-Dorg.gradle.parallel=true"
+ },
+ "attempts": 2,
+ "infra": [
+  "smart_app_control",
+  "smart_app_control"
+ ],
+ "blocked_native_loads": 44,
+ "queued_s": 0.0,
+ "gate_wait_s": 0,
+ "gpu_s": 0,
+ "run_s": 549.0,
+ "head": "bef5f08e7",
+ "tree_changed": false,
+ "totals": {
+  "tests": 834,
+  "failures": 22,
+  "errors": 0,
+  "skipped": 2
+ },
+ "failed": [
+  {
+   "test": "com.pafoid.skate.templates.SkateParkEdgeTest > [2] JOLT",
+   "message": "java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\\Users\\x\\AppData\\Roaming\\Skate\\natives\\joltjni-5eaf295f3504cc2e\\joltjni.dll: An Application Control policy has blocked this file"
+  },
+  {
+   "test": "com.pafoid.skate.templates.SkateParkEdgeTest > [2] JOLT",
+   "message": "java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\\Users\\x\\AppData\\Roaming\\Skate\\natives\\joltjni-5eaf295f3504cc2e\\joltjni.dll: An Application Control policy has blocked this file"
+  },
+  {
+   "test": "com.pafoid.skate.engine.ecs.systems.TraversalGapTest > [4] JOLT, 30",
+   "message": "java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\\Users\\x\\AppData\\Roaming\\Skate\\natives\\joltjni-5eaf295f3504cc2e\\joltjni.dll: An Application Control policy has blocked this file"
+  },
+  {
+   "test": "com.pafoid.skate.engine.ecs.systems.TraversalGapTest > [5] JOLT, 60",
+   "message": "java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\\Users\\x\\AppData\\Roaming\\Skate\\natives\\joltjni-5eaf295f3504cc2e\\joltjni.dll: An Application Control policy has blocked this file"
+  },
+  {
+   "test": "com.pafoid.skate.engine.ecs.systems.TraversalGapTest > [6] JOLT, 144",
+   "message": "java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\\Users\\x\\AppData\\Roaming\\Skate\\natives\\joltjni-5eaf295f3504cc2e\\joltjni.dll: An Application Control policy has blocked this file"
+  },
+  {
+   "test": "com.pafoid.skate.engine.ecs.systems.TraversalGapTest > [4] JOLT, 30",
+   "message": "java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\\Users\\x\\AppData\\Roaming\\Skate\\natives\\joltjni-5eaf295f3504cc2e\\joltjni.dll: An Application Control policy has blocked this file"
+  },
+  {
+   "test": "com.pafoid.skate.engine.ecs.systems.TraversalGapTest > [5] JOLT, 60",
+   "message": "java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\\Users\\x\\AppData\\Roaming\\Skate\\natives\\joltjni-5eaf295f3504cc2e\\joltjni.dll: An Application Control policy has blocked this file"
+  },
+  {
+   "test": "com.pafoid.skate.engine.ecs.systems.TraversalGapTest > [6] JOLT, 144",
+   "message": "java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\\Users\\x\\AppData\\Roaming\\Skate\\natives\\joltjni-5eaf295f3504cc2e\\joltjni.dll: An Application Control policy has blocked this file"
+  },
+  {
+   "test": "com.pafoid.skate.engine.physics3d.CharacterSyncTest > [2] JOLT",
+   "message": "java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\\Users\\x\\AppData\\Roaming\\Skate\\natives\\joltjni-5eaf295f3504cc2e\\joltjni.dll: An Application Control policy has blocked this file"
+  },
+  {
+   "test": "com.pafoid.skate.engine.physics3d.CharacterSyncTest > [2] JOLT",
+   "message": "java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\\Users\\x\\AppData\\Roaming\\Skate\\natives\\joltjni-5eaf295f3504cc2e\\joltjni.dll: An Application Control policy has blocked this file"
+  },
+  {
+   "test": "com.pafoid.skate.engine.physics3d.CharacterSyncTest > [2] JOLT",
+   "message": "java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\\Users\\x\\AppData\\Roaming\\Skate\\natives\\joltjni-5eaf295f3504cc2e\\joltjni.dll: An Application Control policy has blocked this file"
+  },
+  {
+   "test": "com.pafoid.skate.engine.physics3d.CharacterSyncTest > [2] JOLT",
+   "message": "java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\\Users\\x\\AppData\\Roaming\\Skate\\natives\\joltjni-5eaf295f3504cc2e\\joltjni.dll: An Application Control policy has blocked this file"
+  },
+  {
+   "test": "com.pafoid.skate.engine.physics3d.CharacterSyncTest > [2] JOLT",
+   "message": "java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\\Users\\x\\AppData\\Roaming\\Skate\\natives\\joltjni-5eaf295f3504cc2e\\joltjni.dll: An Application Control policy has blocked this file"
+  },
+  {
+   "test": "com.pafoid.skate.engine.physics3d.jolt.JoltCharacterTest > JoltCharacter_UnderOneMetreCeiling_StaysCrouched()",
+   "message": "java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\\Users\\x\\AppData\\Roaming\\Skate\\natives\\joltjni-5eaf295f3504cc2e\\joltjni.dll: An Application Control policy has blocked this file"
+  },
+  {
+   "test": "com.pafoid.skate.engine.physics3d.jolt.JoltCharacterTest > JoltCharacter_InnerBody_IsHitByRaysAsTheOwner()",
+   "message": "java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\\Users\\x\\AppData\\Roaming\\Skate\\natives\\joltjni-5eaf295f3504cc2e\\joltjni.dll: An Application Control policy has blocked this file"
+  },
+  {
+   "test": "com.pafoid.skate.engine.physics3d.jolt.JoltCharacterTest > JoltCharacter_SixtyDegreeSlope_IsSteepGround()",
+   "message": "java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\\Users\\x\\AppData\\Roaming\\Skate\\natives\\joltjni-5eaf295f3504cc2e\\joltjni.dll: An Application Control policy has blocked this file"
+  },
+  {
+   "test": "com.pafoid.skate.engine.physics3d.jolt.JoltCharacterTest > JoltCharacter_WallOfFiftyCentimetres_BlocksIt()",
+   "message": "java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\\Users\\x\\AppData\\Roaming\\Skate\\natives\\joltjni-5eaf295f3504cc2e\\joltjni.dll: An Application Control policy has blocked this file"
+  },
+  {
+   "test": "com.pafoid.skate.engine.physics3d.jolt.JoltCharacterTest > JoltCharacter_OnFlatGround_StaysOnGround()",
+   "message": "java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\\Users\\x\\AppData\\Roaming\\Skate\\natives\\joltjni-5eaf295f3504cc2e\\joltjni.dll: An Application Control policy has blocked this file"
+  },
+  {
+   "test": "com.pafoid.skate.engine.physics3d.jolt.JoltCharacterTest > JoltCharacter_Removed_LeavesNoBodyAndFreesItsObjects()",
+   "message": "java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\\Users\\x\\AppData\\Roaming\\Skate\\natives\\joltjni-5eaf295f3504cc2e\\joltjni.dll: An Application Control policy has blocked this file"
+  },
+  {
+   "test": "com.pafoid.skate.engine.physics3d.jolt.JoltCharacterTest > JoltCharacter_WalkingIntoTenKilogramBox_PushesIt()",
+   "message": "java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\\Users\\x\\AppData\\Roaming\\Skate\\natives\\joltjni-5eaf295f3504cc2e\\joltjni.dll: An Application Control policy has blocked this file"
+  },
+  {
+   "test": "com.pafoid.skate.engine.physics3d.jolt.JoltCharacterTest > JoltCharacter_WalkingThroughTrigger_EntersThenExits()",
+   "message": "java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\\Users\\x\\AppData\\Roaming\\Skate\\natives\\joltjni-5eaf295f3504cc2e\\joltjni.dll: An Application Control policy has blocked this file"
+  },
+  {
+   "test": "com.pafoid.skate.engine.physics3d.jolt.JoltCharacterTest > JoltCharacter_StepOfThirtyCentimetres_IsClimbed()",
+   "message": "java.lang.IllegalStateException: JOLT unavailable: jolt-jni native library could not be loaded: UnsatisfiedLinkError: C:\\Users\\x\\AppData\\Roaming\\Skate\\natives\\joltjni-5eaf295f3504cc2e\\joltjni.dll: An Application Control policy has blocked this file"
+  }
+ ],
+ "compile_errors": [],
+ "gradle_deprecated": false,
+ "lint_findings": [],
+ "lint_count": 0,
+ "note": "build host failure (smart_app_control) on every attempt; Smart App Control blocked 44 native library loads (docs/bugs.md, PHY-42)",
+ "log": "log.txt"
+}
