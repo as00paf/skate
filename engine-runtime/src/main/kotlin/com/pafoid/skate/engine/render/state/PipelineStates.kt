@@ -92,8 +92,8 @@ object PipelineStates {
         cull = CullMode.NONE,
     )
 
-    /** [CLOUDS] over every pixel: the shader compares the scene depth itself. */
-    val CLOUDS_OVER_SCENE = CLOUDS.copy(depth = DepthState.DISABLED)
+    /** The samples [CLOUDS] leaves out: the shader compares their depth itself. */
+    val CLOUDS_OVER_SCENE = CLOUDS.copy(depth = DepthState(write = false, func = CompareFunc.GREATER))
 
     /**
      * Pulled toward the camera, so text on a floor or a wall does not flicker; only the side it is read from. LEQUAL so

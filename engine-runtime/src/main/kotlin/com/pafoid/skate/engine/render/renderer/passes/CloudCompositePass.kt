@@ -33,8 +33,9 @@ import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
 /**
  * Draws the scene's [CloudLayerComponent] over the scene with one full-screen quad, as `scene * transmittance +
  * scattered light`: what [march] marched this frame, or the flat layer when there is no volumetric march. A quad at the
- * far plane, depth-tested, covers the sky only; when the camera sees as far as the clouds, the scene depth is copied
- * and read instead, so they also cover what stands inside or behind them. Nothing without the component.
+ * far plane, depth-tested, covers the sky only; when the camera sees as far as the clouds, a second one reads a copy of
+ * the scene depth and covers what stands inside or behind them. The depth test parts the two per sample, so an edge
+ * against the sky keeps both. Nothing without the component.
  */
 class CloudCompositePass(
     private val shader: () -> Shader?,
@@ -107,15 +108,15 @@ class CloudCompositePass(
     private fun drawLayer(scene: Scene, clouds: CloudLayerComponent, layer: RhiRenderTarget) {
         val program = layerShader() ?: return
         val inScene = useFbo && reaches(clouds)
-        val pipelines = if (inScene) scenePipelines else skyPipelines
-        val pipeline = pipelines.get(program, quad.get().layout) ?: return
-        val depth = if (inScene) copyDepth(device().commandList()) else null
-        draw(program, pipeline) { cmd ->
+        val sky = skyPipelines.get(program, quad.get().layout) ?: return
+        val overScene = if (inScene) scenePipelines.get(program, quad.get().layout) else null
+        val depth = if (overScene != null) copyDepth(device().commandList()) else null
+        draw(program, sky, overScene) { cmd ->
             uniforms.upload(program, scene, clouds, environment(scene), fade = 1f)
             program.uploadInt(LAYER, 0)
             program.uploadInt(LAYER_INFO, 1)
             program.uploadInt(Uniforms.SCENE_DEPTH, 2)
-            program.uploadInt(DEPTH_CLIP, if (depth != null) 1 else 0)
+            program.uploadInt(DEPTH_CLIP, 0)
             cmd.setTexture(0, layer.colorTexture(0))
             cmd.setTexture(1, layer.colorTexture(1))
             cmd.setTexture(2, depth)
@@ -132,7 +133,9 @@ class CloudCompositePass(
     private fun environment(scene: Scene): EnvironmentComponent? =
         scene.getComponent<EnvironmentComponent>()?.takeIf { it.enabled }
 
-    private fun draw(program: Shader, pipeline: RhiPipeline, bind: (RhiCommandList) -> Unit) {
+    private fun draw(
+        program: Shader, sky: RhiPipeline, overScene: RhiPipeline? = null, bind: (RhiCommandList) -> Unit,
+    ) {
         val cmd = device().commandList()
         cmd.beginPass(
             if (useFbo) frameBuffer.sceneTarget else null,
@@ -140,9 +143,14 @@ class CloudCompositePass(
         )
         program.start()
         bind(cmd)
-        cmd.setPipeline(pipeline)
+        cmd.setPipeline(sky)
         cmd.setVertexInput(quad.get())
         cmd.draw(ScreenQuad.VERTICES)
+        if (overScene != null) {
+            program.uploadInt(DEPTH_CLIP, 1)
+            cmd.setPipeline(overScene)
+            cmd.draw(ScreenQuad.VERTICES)
+        }
         program.stop()
         cmd.endPass()
         drew = true

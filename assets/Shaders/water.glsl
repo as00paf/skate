@@ -166,7 +166,9 @@ uniform float uWaveTime;
 uniform sampler2D uSceneColor;
 uniform sampler2D uSceneDepth;
 uniform vec2 uScreenSize;
-uniform vec2 uNearFar;
+// x, y: near and far plane; z, w: where in the pixel the copied depth was sampled, from its centre. One vector: this
+// stage is at the uniform budget (uOceanParams)
+uniform vec4 uSceneCopy;
 uniform int uSsrSteps;        // 0: IBL reflections only (quality Low)
 uniform float uWaterDepth;    // absorption fallback where nothing is below
 uniform vec2 uWaterFlow;      // m/s, world XZ
@@ -192,11 +194,12 @@ uniform bool uHasFoam;
 
 #include "lighting.glsl"
 #include "wind.glsl"
+#include "scene_depth.glsl"
 
 float linearDepth(float d)
 {
     float z = d * 2.0 - 1.0;
-    float n = uNearFar.x, f = uNearFar.y;
+    float n = uSceneCopy.x, f = uSceneCopy.y;
     return 2.0 * n * f / (f + n - z * (f - n));
 }
 
@@ -278,7 +281,7 @@ vec4 screenSpaceReflection(vec3 worldPos, vec3 R)
         float s = (float(i) + jitter) / steps;
         float t = SSR_MAX_DISTANCE * s * s + 0.02;
         vec3 p = origin + dir * t;
-        if (p.z > -uNearFar.x) break;
+        if (p.z > -uSceneCopy.x) break;
         vec2 uv = projectToUv(p);
         if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) break;
         float behind = -p.z - linearDepth(texture(uSceneDepth, uv).r);
@@ -333,7 +336,10 @@ void main()
         return;
     }
     float waterZ = fViewDepth;
-    float rawDepth = texture(uSceneDepth, uv).r;
+    vec3 behind = sceneBehind(uSceneDepth, uSceneCopy.zw);
+    bool beside = behind.xy != vec2(0.0) || behind.z > 1.0;
+    uv += behind.xy / uScreenSize;
+    float rawDepth = behind.z;
     float thickness = rawDepth >= 1.0 ? uWaterDepth : max(linearDepth(rawDepth) - waterZ, 0.0);
 #ifdef OCEAN
     float interior = oceanMaskInterior(fRestXZ);
@@ -341,7 +347,8 @@ void main()
 #endif
     vec2 refractUv = clamp(uv + N.xz * uRefractionStrength * clamp(thickness, 0.0, 1.0), vec2(0.001), vec2(0.999));
     float refractDepth = texture(uSceneDepth, refractUv).r;
-    if (refractDepth < 1.0 && linearDepth(refractDepth) < waterZ) refractUv = uv; // object above the surface: no halo
+    // Object above the surface: no halo. At the edge of one: the depth found beside it stays
+    if (beside || (refractDepth < 1.0 && linearDepth(refractDepth) < waterZ)) refractUv = uv;
     else if (refractDepth < 1.0) thickness = max(linearDepth(refractDepth) - waterZ, 0.0);
 #ifdef OCEAN
     thickness = mix(uWaterDepth, thickness, interior);

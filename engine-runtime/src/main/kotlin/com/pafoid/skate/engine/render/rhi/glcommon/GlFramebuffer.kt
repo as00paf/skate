@@ -1,5 +1,7 @@
 package com.pafoid.skate.engine.render.rhi.glcommon
 
+import org.joml.Vector2f
+
 /**
  * A framebuffer over texture names, or renderbuffer names when [renderbuffers] (multisampled targets): every color
  * attachment and the depth one, a single layer at a time when [layered]. [create] leaves GL_FRAMEBUFFER unbound and
@@ -14,6 +16,9 @@ internal class GlFramebuffer(
         private set
     var attachedLayer = 0
         private set
+
+    /** Of sample 0, which a depth blit keeps, from the pixel's centre. */
+    val depthSample = Vector2f()
     private var colors = IntArray(0)
     private var depth = 0
 
@@ -35,6 +40,10 @@ internal class GlFramebuffer(
             colors.size > 1 -> api.drawBuffers(IntArray(colors.size) { Gl.COLOR_ATTACHMENT0 + it })
         }
         val status = api.checkFramebufferStatus(Gl.FRAMEBUFFER)
+        if (renderbuffers && status == Gl.FRAMEBUFFER_COMPLETE) {
+            val (x, y) = api.samplePosition(0)
+            depthSample.set(x - PIXEL_HALF, y - PIXEL_HALF)
+        }
         api.bindFramebuffer(Gl.FRAMEBUFFER, 0)
         check(status == Gl.FRAMEBUFFER_COMPLETE) { "Framebuffer for $label is not complete. Status: $status" }
     }
@@ -71,3 +80,5 @@ internal class GlFramebuffer(
         }
     }
 }
+
+private const val PIXEL_HALF = 0.5f

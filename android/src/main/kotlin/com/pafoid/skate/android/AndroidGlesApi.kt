@@ -2,6 +2,7 @@ package com.pafoid.skate.android
 
 import android.opengl.GLES20
 import android.opengl.GLES30
+import android.opengl.GLES31
 import com.pafoid.skate.engine.render.rhi.gles.GlesApi
 import java.nio.ByteBuffer
 
@@ -94,6 +95,8 @@ object AndroidGlesApi : GlesApi {
     override fun renderbufferStorageMultisample(
         target: Int, samples: Int, internalFormat: Int, width: Int, height: Int,
     ) = GLES30.glRenderbufferStorageMultisample(target, samples, internalFormat, width, height)
+    override fun samplePosition(index: Int) =
+        FloatArray(2).also { GLES31.glGetMultisamplefv(GLES31.GL_SAMPLE_POSITION, index, it, 0) }
     override fun framebufferRenderbuffer(target: Int, attachment: Int, renderbufferTarget: Int, renderbuffer: Int) =
         GLES20.glFramebufferRenderbuffer(target, attachment, renderbufferTarget, renderbuffer)
     override fun checkFramebufferStatus(target: Int) = GLES20.glCheckFramebufferStatus(target)

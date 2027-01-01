@@ -282,6 +282,9 @@ object EngineDefaults {
         const val TONE = "engine:Shaders/tone.glsl"
         const val SRGB = "engine:Shaders/srgb.glsl"
 
+        /** Include-only: what a fragment has behind it, from a pass's copy of the scene depth. */
+        const val SCENE_DEPTH = "engine:Shaders/scene_depth.glsl"
+
         /** Include-only: the trails pressed into terrain and meshes. */
         const val TRAILS = "engine:Shaders/trails.glsl"
         const val WIND = "engine:Shaders/wind.glsl"
@@ -340,7 +343,7 @@ object EngineDefaults {
         const val VIDEO_NV12 = "engine:Shaders/video_nv12.glsl"
 
         val BASIC = listOf(
-            DEFAULT_3D, TEXTURE_3D, BATCH_2D, SHADOW, SKY_DOME, PARTICLES, FOG, LIGHTING, TONE, SRGB, TRAILS,
+            DEFAULT_3D, TEXTURE_3D, BATCH_2D, SHADOW, SKY_DOME, PARTICLES, FOG, LIGHTING, TONE, SRGB, SCENE_DEPTH, TRAILS,
             WIND, WATER_WAVES, WATER, TERRAIN,
             POST_BLOOM, POST_TONEMAP, POST_GAMMA, POST_FXAA, POST_SSAO,
         )

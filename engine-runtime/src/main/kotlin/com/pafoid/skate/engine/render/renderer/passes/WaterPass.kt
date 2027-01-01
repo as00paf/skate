@@ -15,6 +15,7 @@ import com.pafoid.skate.engine.render.renderer.DebugRenderer
 import com.pafoid.skate.engine.render.rhi.BlitMask
 import com.pafoid.skate.engine.render.rhi.ClearValues
 import com.pafoid.skate.engine.render.rhi.Filter
+import com.pafoid.skate.engine.render.rhi.PIXEL_CENTRE
 import com.pafoid.skate.engine.render.rhi.PixelFormat
 import com.pafoid.skate.engine.render.rhi.RenderTargetDesc
 import com.pafoid.skate.engine.render.rhi.RhiContext
@@ -30,6 +31,7 @@ import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
 import org.joml.Quaternionf
 import org.joml.Vector2f
 import org.joml.Vector3f
+import org.joml.Vector4f
 import kotlin.math.sqrt
 
 /**
@@ -65,6 +67,7 @@ class WaterPass(
     private val cuts = ArrayList<OceanRenderer.Cut>()
     private val cameraPosition = Vector3f()
     private val vec2 = Vector2f()
+    private val sceneCopyInfo = Vector4f()
     private val boxCenter = Vector3f()
     private val boxHalf = Vector3f()
     private val boxRotation = Quaternionf()
@@ -137,7 +140,10 @@ class WaterPass(
         val camera = cameraManager.camera
         sceneFrame.prepare(program)
         program.uploadVec2f(Uniforms.WATER_SCREEN, vec2.set(width.toFloat(), height.toFloat()))
-        program.uploadVec2f(Uniforms.WATER_NEAR_FAR, vec2.set(camera.nearPlane, camera.farPlane))
+        val sample = if (useFbo) frameBuffer.sceneTarget.depthSample else PIXEL_CENTRE
+        program.uploadVec4f(
+            Uniforms.WATER_SCENE_COPY, sceneCopyInfo.set(camera.nearPlane, camera.farPlane, sample.x(), sample.y()),
+        )
         program.uploadInt(Uniforms.WATER_SSR_STEPS, if (useFbo) ssrSteps().coerceIn(0, MAX_SSR_STEPS) else 0)
         program.uploadInt(Uniforms.WATER_SCENE_COLOR, Uniforms.WATER_SCENE_COLOR_UNIT)
         program.uploadInt(Uniforms.WATER_SCENE_DEPTH, Uniforms.WATER_SCENE_DEPTH_UNIT)

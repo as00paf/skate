@@ -178,7 +178,7 @@ object ShaderConst {
         const val WATER_FLOW = "uWaterFlow"
         const val WATER_DEPTH = "uWaterDepth"
         const val WATER_SCREEN = "uScreenSize"
-        const val WATER_NEAR_FAR = "uNearFar"
+        const val WATER_SCENE_COPY = "uSceneCopy"
         const val WATER_SSR_STEPS = "uSsrSteps"
         const val WATER_SCENE_COLOR = "uSceneColor"
         const val WATER_SCENE_DEPTH = "uSceneDepth"

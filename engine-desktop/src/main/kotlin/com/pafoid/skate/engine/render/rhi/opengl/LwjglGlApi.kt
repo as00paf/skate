@@ -142,6 +142,8 @@ internal object LwjglGlApi : GlApi {
     override fun renderbufferStorageMultisample(
         target: Int, samples: Int, internalFormat: Int, width: Int, height: Int,
     ) = GL30.glRenderbufferStorageMultisample(target, samples, internalFormat, width, height)
+    override fun samplePosition(index: Int) =
+        FloatArray(2).also { GL32.glGetMultisamplefv(GL32.GL_SAMPLE_POSITION, index, it) }
     override fun framebufferRenderbuffer(target: Int, attachment: Int, renderbufferTarget: Int, renderbuffer: Int) =
         GL30.glFramebufferRenderbuffer(target, attachment, renderbufferTarget, renderbuffer)
     override fun checkFramebufferStatus(target: Int) = GL30.glCheckFramebufferStatus(target)
