@@ -622,6 +622,30 @@ data class Animator(
         isPlaying = true
     }
 
+    /** The clip [play] shows for [name]; null without one, or when the controller blends several. */
+    internal fun clipFor(name: String): Animation? {
+        val machine = stateMachine ?: return animations.find { it.name.contains(name, ignoreCase = true) }
+        val state = machine.controller.states.find { it.name == name }
+        return (animations + controllerClips).find { it.name == state?.motion }
+    }
+
+    /** Plays [by] from now on where [clip] played, from the same share of it. */
+    internal fun replaceClip(clip: Animation, by: Animation) {
+        fun timed(seconds: Float) = if (clip.duration > 0f) seconds / clip.duration * by.duration else seconds
+        animations.replaceAll { if (it === clip) by else it }
+        controllerClips = controllerClips.map { if (it === clip) by else it }
+        if (currentAnimation === clip) {
+            currentAnimation = by
+            currentTime = timed(currentTime)
+        }
+        if (previousAnimation === clip) {
+            previousAnimation = by
+            previousTime = timed(previousTime)
+        }
+        val skeleton = gameObject?.getComponent<SkeletonComponent>()?.pose?.skeleton ?: return
+        stateMachine?.replaceMotion(by.name, ClipMotion.of(by, skeleton))
+    }
+
     /**
      * With a controller active, [name] is a request instead: its bool parameter is set (and the previous one cleared)
      * so the controller's transitions decide how to get there.

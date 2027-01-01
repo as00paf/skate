@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.ecs.Nesting
+import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
 import com.pafoid.skate.engine.getComponent
@@ -12,11 +13,18 @@ class CharacterAnimationSystem : System() {
     override val runsAfter: List<KClass<out System>> get() = listOf(LocomotionSystem::class)
     override val runsBefore: List<KClass<out System>> get() = listOf(IkSetupSystem::class, AnimationSystem::class)
 
+    private val strides = ClipStrides()
     private val characters = query(CharacterAnimationComponent::class, nesting = Nesting.OUTERMOST)
+
+    override fun init(scene: Scene) {
+        super.init(scene)
+        strides.clear()
+    }
 
     override fun update(dt: Float) {
         characters.forEach { go ->
             val animation = go.getComponent<CharacterAnimationComponent>()?.takeIf { it.enabled } ?: return@forEach
+            strides.fit(go)
             CharacterAnimationDriver.apply(animation, go.getComponent<Animator>())
         }
     }

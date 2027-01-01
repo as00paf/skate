@@ -303,7 +303,7 @@ class FootIkSystemTest {
 
         moving(7.5f)
         leftGround = 0f
-        frames(10)
+        frames(20)
         assertEquals(held, footIk.legStates.map { it.offset })
         assertEquals(0f, footIk.appliedWeight)
         assertNear(animated.getValue("LeftFoot"), positions().getValue("LeftFoot"), 1e-4f, "running plays the clip as authored")
