@@ -191,6 +191,9 @@ data class Animator(
         fading.show(pose, clip, dt, blendTime)
     }
 
+    /** See [PoseFade.movement]. */
+    internal val movement: PoseFade.Movement? get() = fade?.movement
+
     /** The clip is paused and its pose stays. */
     fun holdPose() {
         fade?.hold()

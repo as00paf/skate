@@ -46,8 +46,8 @@ on the ground for about 0.12 s. The clips are fitted when the game starts, for a
 ## Left
 
 His feet now move about twice as fast against his body, so the first and last frames of a fade into the run move more. The
-limits of `ParkourFlowTest` that this put over were raised to what was measured plus at most 5 %. ANI-114 brings wall run,
-vault, slide and steps back down.
+limits of `ParkourFlowTest` that this put over were raised to what was measured plus at most 5 %. [ANI-114](ANI-114.md)
+brought wall run, vault, slide, jump, ledge, ladder and steps back down; the limits below are those of ANI-96.
 
 | Where | Limit before | Measured | Limit now |
 |---|---|---|---|

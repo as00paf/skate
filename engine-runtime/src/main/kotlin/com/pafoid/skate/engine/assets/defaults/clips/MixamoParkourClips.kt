@@ -74,6 +74,8 @@ object MixamoParkourClips {
         /** Fractions of the source clip: cuts a lead-in or tail. */
         val keep: ClosedFloatingPointRange<Float> = 0f..1f,
         val fromApex: Boolean = false,
+        /** For a fast move: takes the corners out of its keys, which at 30 a second show as jerks. */
+        val smooth: Boolean = false,
         val windows: List<SkWarpWindow> = emptyList(),
         /** Weight keys are (fraction of the clip, weight). */
         val curves: Map<String, List<SkWeightKey>> = emptyMap(),
@@ -105,7 +107,7 @@ object MixamoParkourClips {
 
     val SPECS = listOf(
         Spec(
-            "Vault.fbx", "parkour_vault.skanim", state = "VAULT",
+            "Vault.fbx", "parkour_vault.skanim", state = "VAULT", smooth = true,
             windows = listOf(
                 SkWarpWindow(PLANT, 0.12f, 0.3f, vertical = true), SkWarpWindow(LAND, 0.3f, 0.63f, vertical = true),
             ),
@@ -167,12 +169,13 @@ object MixamoParkourClips {
             curves = ON_WALL,
         ),
         Spec(
-            "Sprint To Wall Climb.fbx", "parkour_wall_run_climb.skanim", state = "WALL_RUN",
+            "Sprint To Wall Climb.fbx", "parkour_wall_run_climb.skanim", state = "WALL_RUN", smooth = true,
             windows = listOf(SkWarpWindow(LEDGE, 0.1f, 0.45f, vertical = true), SkWarpWindow(TOP, 0.45f, 0.9f, vertical = true)),
             curves = mapOf(LEFT_HAND to keys(0f to 0f, 0.4f to 0f, 0.48f to 1f, 0.7f to 1f, 0.8f to 0f), RIGHT_HAND to keys(0f to 0f, 0.4f to 0f, 0.48f to 1f, 0.7f to 1f, 0.8f to 0f)),
         ),
         Spec(
             "Running Slide.fbx", "parkour_run_slide.skanim", rootMotion = false, groundFeet = true, duration = 1.4f,
+            smooth = true,
         ),
         Spec("crawl.fbx", "parkour_crawl.skanim", loop = true, rootMotion = false, groundFeet = true),
         Spec("Walking_balanced.fbx", "parkour_balance.skanim", loop = true, rootMotion = false, groundFeet = true),
