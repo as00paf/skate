@@ -44,14 +44,14 @@ internal object WarehouseTextures {
     private fun grain(x: Int, y: Int, period: Int, seed: Int) =
         ValueNoise.fractal(x.toFloat() / SIZE, y.toFloat() / SIZE, period, seed, 4)
 
-    private fun sheet() = image(SIZE) { x, y ->
+    fun sheet() = image(SIZE) { x, y ->
         val streak = ValueNoise.fractal(x.toFloat() / SIZE, y.toFloat() / SIZE * 0.125f, 32, 5, 2)
         val dirt = 0.88f + 0.1f * grain(x, y, 4, 11) + 0.12f * (streak - 0.5f)
         val seam = if (y < 3) 0.6f else 1f
         Vector3f(1f, 0.99f, 0.97f).mul(dirt * seam * (0.72f + 0.28f * rib(x)))
     }
 
-    private fun sheetNormal() = image(SIZE) { x, _ ->
+    fun sheetNormal() = image(SIZE) { x, _ ->
         val slope = rib(Math.floorMod(x + 1, SIZE)) - rib(Math.floorMod(x - 1, SIZE))
         Vector3f(-slope * 3f, 0f, 1f).normalize().mul(0.5f).add(0.5f, 0.5f, 0.5f)
     }
