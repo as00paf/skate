@@ -226,5 +226,6 @@ fun followTarget(target: GameObject): FollowTarget {
         barsHeight = traversal?.let(::barsHeight),
         bodyMiddle = traversal?.let(::bodyMiddle),
         eyes = if (swim == null) eyesOf(target) else null,
+        behindCorner = traversal?.behindCorner == true,
     )
 }

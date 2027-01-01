@@ -11,6 +11,7 @@ import com.pafoid.skate.engine.gameplay.traversal.HeadLookTuning
 import com.pafoid.skate.engine.gameplay.traversal.HoldCarrier
 import com.pafoid.skate.engine.gameplay.traversal.JumpBack
 import com.pafoid.skate.engine.gameplay.traversal.JumpBackTuning
+import com.pafoid.skate.engine.gameplay.traversal.KeptWay
 import com.pafoid.skate.engine.gameplay.traversal.LedgeHold
 import com.pafoid.skate.engine.gameplay.traversal.LedgeRefusal
 import com.pafoid.skate.engine.gameplay.traversal.LedgeTuning
@@ -90,6 +91,13 @@ class TraversalComponent(
     @Transient var plan: VaultPlan? = null
     @Transient var lastRefusal: VaultRefusal? = null
     @Transient var hold: LedgeHold? = null
+
+    /** Since he went round a corner with the stick held; null: the stick goes by the wall he is on. */
+    @Transient internal var keptWay: KeptWay? = null
+
+    /** The last corner he went round on this edge was an outer one: what he hangs on hides him from where he was. */
+    @Transient var behindCorner: Boolean = false
+
     @Transient var path: MovePath? = null
     @Transient var lastLedgeRefusal: LedgeRefusal? = null
     @Transient var lastReading: TraversalResult = TraversalResult.NOTHING
@@ -159,6 +167,8 @@ class TraversalComponent(
         plan = null
         lastRefusal = null
         hold = null
+        keptWay = null
+        behindCorner = false
         path = null
         lastLedgeRefusal = null
         lastReading = TraversalResult.NOTHING

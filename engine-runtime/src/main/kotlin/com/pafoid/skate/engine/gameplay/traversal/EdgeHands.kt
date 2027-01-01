@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.gameplay.traversal
 
 import com.pafoid.skate.engine.animation.MotionWarp
 import com.pafoid.skate.engine.ecs.components.TraversalComponent
+import com.pafoid.skate.engine.gameplay.MotionMath
 import org.joml.Quaternionf
 import org.joml.Vector3f
 
@@ -74,8 +75,8 @@ internal class EdgeHands {
         fun holding(hold: LedgeHold, clip: ClipHands, tuning: LedgeTuning): List<TraversalGoal> {
             val (left, right) = clip.both(0f)
             return listOf(
-                goal(TraversalGoals.LEFT_HAND, hold.leftHand(tuning), left, hold),
-                goal(TraversalGoals.RIGHT_HAND, hold.rightHand(tuning), right, hold),
+                goal(TraversalGoals.LEFT_HAND, hold.leftHand(tuning), left, hold.handNormal(-tuning.handSpread)),
+                goal(TraversalGoals.RIGHT_HAND, hold.rightHand(tuning), right, hold.handNormal(tuning.handSpread)),
             )
         }
 
@@ -88,12 +89,15 @@ internal class EdgeHands {
             val holds = (if (left.place.y <= right.place.y) left else right).place
             return listOf(TraversalGoals.LEFT_HAND to left, TraversalGoals.RIGHT_HAND to right).map { (name, hand) ->
                 val at = hand.place
-                val place = hold.hand(-at.x, tuning).add(0f, at.y - holds.y, 0f).fma(holds.z - at.z, hold.normal)
-                goal(name, place, hand, hold)
+                val normal = hold.handNormal(-at.x)
+                val place = hold.hand(-at.x, tuning).add(0f, at.y - holds.y, 0f).fma(holds.z - at.z, normal)
+                goal(name, place, hand, normal)
             }
         }
 
-        fun goal(name: String, place: Vector3f, hand: ClipHand, hold: LedgeHold) =
-            TraversalGoal(name, place, 1f, Quaternionf().rotateY(hold.yaw).mul(hand.turn))
+        fun goal(name: String, place: Vector3f, hand: ClipHand, normal: Vector3f): TraversalGoal {
+            val yaw = MotionMath.yawOfDirection(Vector3f(normal).negate())
+            return TraversalGoal(name, place, 1f, Quaternionf().rotateY(yaw).mul(hand.turn))
+        }
     }
 }

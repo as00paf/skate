@@ -172,6 +172,29 @@ object ParkourFlowCourses {
         back("ladder-deck", listOf(ladderAhead)) { backOffClimb() },
     )
 
+    private fun block(name: String, left: Float, right: Float, deep: Extent) =
+        block(name, deep, 0f..2f)
+            .copy(min = Vector3f(left, 0f, deep.start), max = Vector3f(right, 2f, deep.endInclusive))
+
+    private fun corner(name: String, boxes: Boxes) = listOf("right" to 1f, "left" to -1f).map { (to, side) ->
+        FlowRun("corner-$name-$to", boxes, 500) {
+            val hung = framesIn(TraversalState.HANG)
+            if (hung == 0) hold(CharacterActions.MOVE_Y, if (z > -4.4f) 1f else 0f)
+            tapOnce(jump, whenever = z < -4.4f)
+            val goes = hung > 60 && framesIn(TraversalState.SHIMMY) < CORNER_FRAMES
+            hold(CharacterActions.MOVE_X, if (goes) side else 0f)
+        }
+    }
+
+    private const val CORNER_FRAMES = 190
+
+    val corners = corner("out", listOf(block("Block", -0.6f, 0.6f, -6.2f..-5f))) + corner(
+        "in", listOf(
+            block("Front", -2f, 2f, -7f..-5f), block("Left", -1.6f, -1f, -5f..-3.7f),
+            block("Right", 1f, 1.6f, -5f..-3.7f),
+        ),
+    )
+
     private fun held(name: String, from: Float, drive: FlowPilot.() -> Unit) = FlowRun(name, emptyList(), 200) {
         drive()
         hold(jump, if (z <= from && now.index > 30) 1f else 0f)

@@ -9,7 +9,8 @@ import org.joml.Vector3f
 
 /**
  * - **Orbit:** pitch is kept within [minPitch]..[maxPitch] (degrees, + looks down). After [autoAlignDelay] s without
- *   look input, while the target moves, the camera swings back behind it.
+ *   look input, while the target moves, the camera swings back behind it. Round an outer corner of a
+ *   ledge it always does.
  * - **Spring arm:** a sphere of [probeRadius] is swept from the pivot to the camera. The arm shortens at once to stay
  *   in front of whatever it hits (never below [minDistance]), then eases back out at [returnSharpness].
  * - **Low ceilings:** where the ceiling is within [duckHeadroom] of the pivot, the camera ducks under it instead of
