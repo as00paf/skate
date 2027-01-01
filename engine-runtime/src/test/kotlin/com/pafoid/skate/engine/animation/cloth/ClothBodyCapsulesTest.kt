@@ -169,7 +169,7 @@ class ClothBodyCapsulesTest {
         val LEGS = listOf("LeftUpLeg", "RightUpLeg")
         val PUSHED = LEGS + "Hips"
         const val PUSH_FROM_BEHIND = 25f
-        const val CROUCH = 2.4f
+        const val CROUCH = 1.6f
         const val CROUCH_FRAMES = 20
         const val OUTSIDE = -0.005f
     }
