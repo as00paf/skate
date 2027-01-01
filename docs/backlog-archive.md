@@ -1128,6 +1128,13 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: found by skate-gamedev in CB-16: a CrashBang! race stands still for 4.4 s on its countdown, 3.4 s of it is ctx.scene.spawn of six riders with different models and textures (Assets/Scripts/Riders.kts). Nothing can load them earlier. Measure first where the time goes (disk, model parse, texture decode, upload) on that project, from packs and from files. Then a runtime call that loads a list of prefabs with all they use in the background (read, parse and decode off the main thread, uploads spread over frames with a budget), tells when it is ready, and keeps them until the scene that asked ends; a spawn of one that is still loading waits for it. Also see whether what is slow can simply be faster (compressed textures, mipmaps or skeletons made at export).
   - Done when: a headless test that a prefab loaded ahead spawns without reading the disk; a GPU run where no frame of the background load takes over 8 ms on the PC; before and after times of the six riders in the DONE line; works in the exported game and on Android (code path; the phone stays alone until the human frees it).
   - Lead, 2027-01-01: REN-162 lands now and changes TextureLoader.kt: textures are made and freed through TextureQualitySettings.createTexture and close. The background load must use them too, or the project's texture quality is lost; merge landing before the final check.
+- [x] **AST-138** `P2` Check two suspicions from AST-133: assets loaded twice, and an old prefab after an edit
+  - Do: read from the code in AST-133, not reproduced. (1) An exported scene probably loads its root objects' assets twice, once by pack path and once by extracted path. (2) A prefab edited between two Plays in the editor probably spawns its old version (PrefabTemplates keeps it). Reproduce each; fix it if it is real, else say so.
+  - Done when: a test for each, failing before the fix, or the reason why it cannot happen; load time and texture memory of an exported scene before and after if (1) is real.
+  - Deps: AST-133
+- [x] **AST-135** `P2` The editor checks every loaded file on its main thread twice a second
+  - Do: follow-up of AST-134 (48c37f4cc), which ended this check in exported games. AssetsManager.pollHotReload still looks at every loaded texture, model and sound on the main thread every 500 ms in the editor, several file system calls per file. Measure it first in the editor's play mode with CrashBang!'s Bluebird and six riders (a scratch copy); if a frame stands out, move the file checks to a worker thread or spread them over frames, the reload itself stays on the main thread.
+  - Done when: before and after frame times in the DONE line, no frame stands out at the 0.5 s beat in the editor; an edited texture still shows within about two seconds (AssetsManagerHotReloadTest).
 
 ## ECS — `ECS` (`skate-ecs`)
 
@@ -2332,6 +2339,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: strips; feet land on the bolts, no pass through the board, speed kept.
   - From GPL-152: the state is THROW_DOWN, mapped in skater.character.json: 0.5 s, the board leaves the hand at 0, lands at 55 %, the feet lock on at 85 %; MountFlight moves the board until the clip's own Mount track does. In first person the cap's brim shows for a moment during the throw: fix here.
   - Deps: ANI-98, GPL-152
+- [x] **ANI-114** `P2` Back into the run after a wall run, a vault and a slide without a jerk
+  - Do: ANI-96 made the run twice as quick in the feet, so the end of a fade into it moves more in one frame: wall run 12.1 cm (7.6 before), vault 12.3 (9.0), slide 6.4 (4.0), and 9.1 to 11.8 cm on steps of 0.30 and 0.35 m (docs/testing/ANI-96.md). Start the run at the phase where his feet are, or let the fade follow the speed of the feet, instead of a longer fade.
+  - Done when: the flow limits of these moves are back at or under the values before ANI-96; strips on Jimbo.
+  - Deps: ANI-96
 
 ## Audio — `AUD` (`skate-audio`)
 
@@ -2502,6 +2513,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: ANI-96: the run is 4 steps of 2.0 m per second, the walk 2.5 of 1.0 m. maxStrideLength in SurfaceAudio.kt is 1.6 m. Play a footstep when a foot lands (the clip's own contact), not by distance, if that is possible for every rig; else set the strides from the fitted clip.
   - Done when: a test that each step of walk and run on Jimbo and James gives one sound within 2 frames of the contact.
   - Deps: ANI-96
+- [x] **AUD-45** `P3` A project can replace the engine's surface sounds, and make its own surface files
+  - Do: from CB-17: the copies in a project's Assets/Sounds/Surfaces are ignored (silent WAVs in Surfaces/snow change nothing in scene Bluebird: the engine's snow is still heard), so a game cannot replace rolling, sliding and landing sounds; it worked around it with a SurfaceZone over each run. Find out why the project's copies lose, fix it. The skate-audio skill names .sksurface files but not how to make one: document it, with the operation that creates it.
+  - Done when: a test with a project copy hears the project's file; skill and docs say how to replace, silence and create a surface.
 
 ## Input — `INP` (`skate-input`)
 
@@ -3305,6 +3319,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: hand in the wall at most 1 cm on Jimbo and James in hang, shimmy, jump back and hops; EdgeClipsTest and JumpBackClipTest on the new offset; strip before and after.
   - Lead, 2027-01-01: also his shins: in the plain hang (braced) they are inside the wall, see picture 1 of docs/testing/GPL-165/strips.jpg. Same cure: the feet on the wall's face, at most 1 cm in.
   - Deps: GPL-165
+- [x] **GPL-166** `P2` Parkour: shimmy round outer and inner corners
+  - Do: docs/design/ANI-92.md (approved 2026-12-31, on agents/gameplay side branch 73491c66a until it lands) task 2. 60 to 120 degrees, the direction is remembered until the stick is let go or turned by more than 60 degrees. Takes station 5.6 out of GPL-162.
+  - Done when: stations 5.5 and 5.6 go round both ways with the stick held still, hands on the edge. Proof as in section 5: planner rules, the course station on Bullet and Jolt, a ParkourFlowCourses run within ANI-90's targets, one strip on Jimbo.
+  - Deps: GPL-165
 
 ## In-game UI — `GUI` (`skate-gameui`)
 
@@ -3929,6 +3947,11 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: a script test sets both, they survive a restart, an engine sound on the Effects bus follows; docs and AI kit; named what skate-gamedev may delete in Assets/Scripts/Music.kts.
   - From CB-17 step 2: also give a script's audio source its pitch (read and set; the runners fake it by fading between two loops).
   - Lead, 2026-12-31: be275ead9 accepted; lands when batch 103 is green.
+- [x] **SCR-96** `P2` Scripts can load prefabs ahead of time (ctx.scene.preload)
+  - Do: ctx.scene.preload(paths) in every language over AST-133, with progress 0..1 and a ready event or callback, so a game can load its riders behind a menu or a loading screen. Docs in docs/scripting-api.md with a loading screen example, and the AI kit.
+  - Done when: tests per language host; the docs example runs; CrashBang! can use it in CB-38's or a follow-up's next install.
+  - Lead, 2027-01-01: AST-133's call is engine.preloads.preload(references): Preload with progress 0..1, isReady, onReady, failures, isCancelled. A scene change cancels what is still loading; what is loaded stays. Sounds, UI images and scripts of a prefab are not preloaded: say so in the docs.
+  - Deps: AST-133
 
 ## Networking & platform — `NET` (`skate-online`)
 
@@ -6828,6 +6851,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: slice 158c of docs/design/REN-158.md (section 6). Every uploadRegion is its own submit and waits for the queue to be idle; six racers would cause 6 to 12 full waits per frame. Put the regions in the frame's command buffer as one group before the pass.
   - Done when: the parity view with two bodies' trails on a tilted snow mesh matches OpenGL on Vulkan, the terrain's trails are unchanged, and the number of queue waits per frame is stated before and after.
   - Deps: REN-158
+- [x] **VK-30** `P2` MSAA in games that use Vulkan
+  - Do: REN-162 (7dc26a545) made the project's MSAA setting work on OpenGL and GL ES: FrameBuffer.sceneTarget is a multisampled target that resolves the first time something reads it. Vulkan reports RhiCaps.maxSamples 0 and keeps one sample. Add multisampled render targets and their colour and depth resolve to the Vulkan backend, report the device's maximum, and drop the words 'Off with the Vulkan backend' from the setting's help (EN, FR) and the docs.
+  - Done when: GraphicsSettingsGpuTest's edge check also passes on Vulkan; water, soft particles and clouds right at 4 samples; no validation messages; parity with OpenGL at 0 samples unchanged; GPU ms at 0, 2, 4 and 8 samples in the DONE line.
+  - Deps: REN-162
 
 ## Android — `AND` (`skate-android`)
 

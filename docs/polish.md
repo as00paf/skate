@@ -18,6 +18,7 @@ The lead adds one line per idea, under its area. A line with an ID keeps its det
 
 - GPL-174: footprints come exactly where the feet land, not every 0.7 m.
 - GPL-175: the hands stay out of the wall in the first quarter second after he grabs an edge. They are up to 16 cm inside it today.
+- Cars cost about 20 times more on the Jolt physics engine than on Bullet: 3.1 ms a step for four cars. It becomes a task if the race (SMP-96) misses 60 fps on Jolt.
 - A character tint can colour more than one material: the red Rushers of the FPS arena keep a few small blue marks today.
 
 ## Assets and scripting
