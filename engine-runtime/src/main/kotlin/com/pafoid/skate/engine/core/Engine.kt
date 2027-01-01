@@ -4,7 +4,10 @@ import com.pafoid.skate.engine.animation.FrustumVisibility
 import com.pafoid.skate.engine.animation.cutscene.CutsceneActions
 import com.pafoid.skate.engine.animation.ik.IkDebugSink
 import com.pafoid.skate.engine.assets.AssetsManager
+import com.pafoid.skate.engine.assets.loading.AssetPreloader
 import com.pafoid.skate.engine.assets.loading.LookLoader
+import com.pafoid.skate.engine.assets.loading.PreloadPlanner
+import com.pafoid.skate.engine.assets.loading.SceneAssetCollector
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.save.GameSaves
 import com.pafoid.skate.engine.assets.save.SaveGameStore
@@ -57,6 +60,7 @@ import com.pafoid.skate.engine.ecs.systems.ParticleSystem
 import com.pafoid.skate.engine.ecs.systems.PhysicsFrameSystem
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.ecs.systems.PrefabFileResolver
+import com.pafoid.skate.engine.ecs.systems.PrefabTemplates
 import com.pafoid.skate.engine.ecs.systems.ProjectileSystem
 import com.pafoid.skate.engine.ecs.systems.RagdollSystem
 import com.pafoid.skate.engine.ecs.systems.ReaderFlyInputSource
@@ -214,6 +218,16 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
 
     /** Models and materials that scripts swap in while the game runs. */
     val looks = LookLoader(assetsManager, jobSystem) { logger.log(it, LogLevel.ERROR) }
+
+    private val prefabTemplates = PrefabTemplates(serializer, assetsManager.paths::localPath)
+
+    /** Prefabs, models, textures, materials and clips loaded while the game runs, before they are needed. */
+    val preloads = AssetPreloader(
+        assetsManager, jobSystem, PreloadPlanner(assetsManager, serializer, prefabTemplates) { type ->
+            PrefabsGenerator(this).referencesOnly().spawn(type)
+        },
+        owner = { sceneManager.currentScene },
+    ) { logger.log(it, LogLevel.ERROR) }
     val audioEngine = AudioEngine(logger, audioDevice)
     private val inputBackend = InputBackends.create()
     val inputProvider = InputProvider(logger, inputBackend)
@@ -550,7 +564,11 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
     }
 
     private fun prefabFiles(kind: String) = PrefabFileResolver(
-        serializer, assetsManager.paths::localPath, { go -> sceneManager.resolveReferences(go) },
+        serializer,
+        assetsManager.paths::localPath,
+        loadAssets = { go -> sceneManager.resolveReferences(go) },
+        templates = prefabTemplates,
+        decodeAssets = { go -> assetsManager.prefetch(SceneAssetCollector.collectFrom(go, assetsManager::readText)) },
     ) { ref, e -> logger.logError("$kind '$ref' could not be loaded", e) }
 
     /**
@@ -824,6 +842,7 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
 
         jobSystem.update()
         looks.update()
+        preloads.update()
         assetsManager.pollHotReload()
         if (!headless) assetsManager.pollShaderChanges()
     }
