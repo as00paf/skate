@@ -1,6 +1,6 @@
 id: SCR-96
 title: Scripts can load prefabs ahead of time (ctx.scene.preload)
-status: doing
+status: done
 priority: P2
 assignee: skate-scripting
 deps: AST-133
