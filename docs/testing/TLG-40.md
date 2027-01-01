@@ -9,8 +9,8 @@
 
 Only the index header is read, not the packed files. Without `--stats`, `skate pack` is unchanged.
 
-1. Generate a sample: `.\gradlew.bat :tools:cli:run --args="sample tetris --dir build\manual-test"`.
-2. Pack it with stats: `.\gradlew.bat :tools:cli:run --args="pack build\manual-test\Tetris --stats"`.
+1. Generate a sample: `.\gradlew.bat :tools:cli:run --args="sample falling-blocks --dir build\manual-test"`.
+2. Pack it with stats: `.\gradlew.bat :tools:cli:run --args="pack build\manual-test\FallingBlocks --stats"`.
    - Expected: `Packed assets into …\Builds\game.bin (N bytes)`, then two lines like
      `pack index: 41 entries, 3.2 KB atlas in a 812.4 KB pack` and
      `atlas decode: cold 25.13 ms, warm median 0.41 ms`. The numbers vary with the project and the machine. The
@@ -22,5 +22,5 @@ Only the index header is read, not the packed files. Without `--stats`, `skate p
 
 Automated: `.\gradlew.bat :tools:cli:test`:
 - `CliArgumentsTest.CliArguments_PackTakesAStatsFlag`;
-- `SkateCliServiceTest.CliService_PackStats_PrintsTheIndexStatsOfAPackedSample`, which packs the Tetris sample,
+- `SkateCliServiceTest.CliService_PackStats_PrintsTheIndexStatsOfAPackedSample`, which packs the Falling Blocks sample,
   checks the entries, sizes and printed text, and runs `skate pack <project> --stats` end to end.

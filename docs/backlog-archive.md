@@ -1110,6 +1110,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Human, 2026-12-31: one of the CrashBang! songs replaces it ('you can use the crashbang song in the engine repo'), after the lead told him that the free plan's terms do not clearly allow others to use it. Which one: a song the game itself does not use, cut into a clean loop. THIRD_PARTY_NOTICES.md says honestly: made by the engine's owner with Google Flow Music (free plan, December 2026), Google claims no ownership; a game that ships should use its own music. This replaces the choice and the 'Not one of the CrashBang! songs' in Do.
   - Lead: the game uses all five, so the engine takes the shortest, /home/alex/crashbang-refs/CB-17/files/crashbang4.mp3 ('Neon Arcade Nights', second take, dies away at the end: cut it into a loop).
   - Lead, 2026-12-31: 43ce1b2c8 accepted (branch assets-ast132); lands right after AST-130. Nobody has listened to the loop's seam yet: the human, once (docs/testing/AST-132.md).
+- [x] **AST-131** `P3` James's shorts show through his hoodie while running
+  - Do: seen in GPL-152's pictures (docs/testing/GPL-152/hands.jpg, bottom row): at the hem of the orange hoodie the black layer under it pokes through as a hole in the run clip, on the side away from the board; also a ragged hem edge at rest. Push the inner layer in or hide it under the hoodie.
+  - Done when: no hole in a strip of idle, walk, run and push from four sides.
+  - Lead, 2026-12-31: a34d5edbd accepted from the pictures; lands when landings reopen (batch 102). Showcase baselines with the skater may need updating.
 
 ## ECS — `ECS` (`skate-ecs`)
 
@@ -2243,6 +2247,27 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - 2026-12-31, from ANI-91: the crouch is not playable until ANI-98 plays it while the stick is back; standing up from the crouch takes 0.2 s in the sample and must be quicker. tools/scripts/skate_clips_overlap.py must pass (0.5 cm) for each new clip.
   - From INP-44 (06d60ae76): how far the stick is pulled back is trickInput.frame.crouch (0..1) in SkateCharacter; today it only sinks the hips by IK (FootIkComponent.deckCrouch, tricks.crouchDepth). The crouch clip takes its place: play it from that value and delete the IK crouch.
   - Deps: ANI-91
+- [x] **ANI-106** `P2` A running foot rises over a low step without a pop
+  - Do: left over from ANI-93: running over single steps of 0.15 to 0.30 m the foot still pops by 19 to 37 cm in one frame in some phases of the stride, because the lift clears the step at once; at 0.35 m one of ten phases pops by 22 cm (a 9 cm lift for one frame). Raise the foot along its swing before it reaches the step (FootLift.stepAhead, RISE_SPEED) instead of at once. ParkourFlowTest covers only 0.35 and 0.45 m: add the low steps.
+  - Done when: ParkourFlowTest runs steps of 0.15, 0.20, 0.25, 0.30, 0.35 and 0.45 m at ten phases each and no pose pop is above its 9 cm limit; shoes stay at most 1 cm in the ground; strip of a 0.20 m step.
+  - Lead, 2026-12-31: 89f695f16 accepted. On Jolt the far edge waits for PHY-112.
+  - Deps: ANI-93
+- [x] **ANI-107** `P2` Hands reach for a moving target in the frame that is drawn
+  - Do: from CB-16: an IK target is read one frame late, so hands trail a moving vehicle by a frame of travel (0.13 to 0.37 m at race speed); CrashBang! works around it by moving the grips one frame ahead (lead(c) in Assets/Scripts/Riders.kts; without it Tools/riders_test.py shows the gap). Solve after the frame's physics and transforms, as FootIkSystem does for the deck since ANI-89. Also: BoneAttachment does not move an entity without a mesh, and an unknown socket name does nothing, silently: move any entity, warn once with the sockets the skeleton has, and list the socket names in the user docs.
+  - Done when: a hand on a target of a body at 20 m/s is within 1 cm in the drawn frame, tested; an empty entity follows its bone; the warning and the docs exist.
+  - From SCR-94: an entity without a mesh did follow its bone in its new test (ScriptBonePositionTest) and on the Parkour runner: check first whether that part of the report still holds on landing; the frame of delay stays.
+  - Lead, 2026-12-31: 6af915e65 accepted, lands when landings reopen.
+- [x] **ANI-99** `P2` Skate push, ride, carve and brake clips, regular and mongo
+  - Do: ANI-91 note, proposed task 2: ship the approved push (the human: 'looks great') with its start from standing, its end and speed match; mongo as the second push; ride stance side-on with small weight shifts, carve lean, foot brake. Regular and goofy.
+  - Done when: strips beside the references; the pushing foot slides under 5 cm on the ground at every speed; no jump in the pose between push, ride and carve; the old scooter stance and push clips are gone.
+  - From INP-44: SkateIntent.pushFoot and PushFoot.isMongo(stance) say which foot pushes: pick the regular or mongo push clip from it.
+  - Lead, 2026-12-31: 1d2fb339b accepted, lands when landings reopen.
+  - Deps: ANI-98
+- [x] **ANI-92** `P2` Missing parkour moves: corners, hops, wall jump, getting down
+  - Do: SMP-94 plan, section 5, with GPL. Missing: shimmy round an outer and inner corner, hop to a ledge above or beside, jump back off a ledge, wall or ladder, climb sideways, get down onto a ledge or ladder from the top, step off the top of a pole and the end of the bars. Say in ANI-90's follow-up which clips exist, which need making, and split into tasks that can land alone.
+  - Done when: each move works on the SMP-94 stations on both backends, with picture strips.
+  - Lead, 2026-12-31: design 73491c66a approved with its recommended answers (jump always leaps off a wall or ladder; crouch to get down; hops to 1.8 m), to be shown to the human. Tasks: stations SMP-97; 1 GPL-165, 2 GPL-166, 3 GPL-167, 4 GPL-168, 5 GPL-169, 6 GPL-170, 7 ANI-110, 8 ANI-111, 9 ANI-112, 10 ANI-113.
+  - Deps: ANI-90
 
 ## Audio — `AUD` (`skate-audio`)
 
@@ -2405,6 +2430,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: from AUD-42: enemies use AttackComponent, not weapons, so their attacks are silent. Play a generated attack sound (melee swing and hit, ranged shot) at the attacker's point through the same path and voice limits as WeaponAudio, with an own set per attack and none to mute. Keep it small: no new system if WeaponAudio can listen to the attack events.
   - Done when: a melee and a ranged enemy attack each start their set at their point in the FPS arena project; voices stay within the weapon budget.
   - Deps: AUD-42
+- [x] **AUD-44** `P2` Music goes on, quieter, while the game is paused, and across scenes
+  - Do: from CB-17: pausing the game stops every sound and a script's play() does nothing until it resumes; music also stops at each scene load and cannot be continued, because a script audio source has no playback position. Sounds marked to play during pause (default for the Music bus: decide in the design, say it in the DONE line) go on, a pause may lower them; a source may live on across a scene load, or be continued at its position. Engine games that rely on silence during pause keep it for effects.
+  - Done when: tests: a source allowed during pause keeps playing and can be started and faded there, the others stop and resume where they were; the same song goes on over a scene load without a gap; script API and Inspector (EN, FR), docs.
+  - Lead, 2026-12-31: 6b5ed58dd accepted. For skate-gamedev after the reinstall: drop Music.kts's pause ducking and hand-made fades, Keep across scenes on the takes that go on, Volume while paused 1 on the title scene.
 
 ## Input — `INP` (`skate-input`)
 
@@ -3161,6 +3190,24 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - From PHY-110: BodyFollower gives how far a point fixed to a body moved and turned: follow(body), then displacement(point, out); follow(null) before the body leaves the world. CharacterBody3D.linearVelocity is relative to groundVelocity.
   - Lead, 2026-12-31: ead66b2e7 accepted. SMP-94 lands after it and changes stations 12.6 and 12.8 (he goes along) and checks 12.5.
   - Deps: PHY-110
+- [x] **GPL-156** `P2` Parkour: an even vault, soft catches, no hitches
+  - Do: docs/design/ANI-90.md task 6 (faults 9, 10).
+  - Done when: the note's targets on both backends.
+  - From ANI-94: the pole's pop went from 15 to 26 cm (IK pulls the hands to the pole while the arms still leave the run; 7 cm before IK), bars and swing pull the body to the bar in one frame, the vault clip plays about three times too fast and a hand lets go at once: bring these down here.
+  - From ANI-95: the vault's left arm turns 43 degrees in one frame (target 40), the hand reaching for the box; it comes from the vault's speed, so check it here.
+  - Lead, 2026-12-31: c39602879 accepted; lands after AST-130 (Jimbo), ceilings to be measured on him.
+  - Lead, 2026-12-31: the merge 0840b89f0 (with GPL-154, on Jimbo) is accepted, lands when landings reopen.
+  - Deps: ANI-94
+- [x] **GPL-154** `P2` Parkour: presses are remembered, climbs can be left early, speed is kept
+  - Do: docs/design/ANI-90.md task 2 (faults 3 and 4). Jump and crouch pressed in the last 0.3 s of a move work; a climb can be left once the feet are on top when the stick is pushed (the human's choice, question 1), speeding up over 0.2 s.
+  - Done when: the note's targets, with a test for each move that ignored presses, on both backends.
+  - Human, 2026-12-31 (question 1): yes, a climb may be left as soon as the feet are on top if the stick is pushed; without the stick the whole clip plays.
+  - Lead, 2026-12-31: 78194dc3d accepted; lands together with GPL-156 after GPL-153 and AST-130.
+  - Deps: ANI-90
+- [x] **GPL-163** `P2` The skater gets stuck in one pose at the edge of the gap in the Skate template
+  - Do: from ANI-99's template film (docs/testing/ANI-99/template.mp4): at the edge of the gap or box (x about 0, z about 11) he stayed in one pose and ignored push and brake. Find out whether it is new and the cause (board hung on the edge, a state that never ends), and get him rolling, or off the board, by himself; the player always has a way on.
+  - Done when: a test rides into that edge at several speeds and angles, and he moves again within 2 s of a push or after the recall button.
+  - Lead, 2026-12-31: b6ca715b9 (side branch agents/gameplay-163, from landing) accepted; lands when landings reopen, after 0840b89f0.
 
 ## In-game UI — `GUI` (`skate-gameui`)
 
@@ -6170,6 +6217,21 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **TLG-202** `P2` train.sh takes a cancelled duplicate CI run for a red batch
   - Do: batch 101, 2026-12-31: pushing the fix started two runs for the same commit in the same second (53037056083 and 53037056177); GitHub cancelled the first ('higher priority waiting request'), train.sh read its jobs as red and stopped landings while the real run was going. Judge by the newest run of the commit that was not cancelled; a cancelled run counts as no verdict while another one of that commit runs or passed.
   - Done when: a test with those two runs gives 'waiting' and then the real run's verdict; a commit whose only run was cancelled is reported as cancelled, not green.
+- [x] **TLG-204** `P1` discord-dm.sh sends pictures
+  - Do: the lead promised the human pictures by Discord while he is away, and the script sends text only. Add files: tools/herdr/discord-dm.sh send <text> [file...], up to 10 files, each within Discord's limit (shrink a large JPEG or PNG to a copy at most 2000 px wide; the original stays). Refuse anything that is not a picture, a short video or a text file, and anything from /home/alex/crashbang-refs, /home/alex/skate-refs or a secrets file. The token is read as today and never printed.
+  - Done when: a test with a fake server checks the request and the refusals; README line; one real message to the human with /mnt/c/workspace/kotlin/crashbang-worktrees/modeler/docs/testing/CB-37/faces/07-character-select.jpg and 08-character-select-faces.jpg, text: 'New faces for Mel and Alex, after your character select picture. Tina and Dave are being made in the same style; tell me if you want something changed.'
+  - Lead, 2026-12-31: 73077bc28 accepted; the two face pictures are with the human.
+- [x] **TLG-203** `P1` Landing checks run the tests that turned batches 101 and 102 red
+  - Do: both batches were red on tests the check of the landing skipped, because it picks tests by the classes that changed: StringTablesTest (a key in two tables), SkateComboBehaviorTest (engine-runtime, skater), ParkourClimbPoseTest (a clip file changed), DesktopDecodersTest (engine-desktop, a bundled asset changed), McpDocsTest (tools/mcp, a generated README), AppearanceTattoosTest (a default model changed) and the scenario jump of MainScene (a jump clip changed). Look at how build.sh check and land.sh choose tests (affected classes, resources) and close these holes with little time: always run the quick guards of generated files and tables in every module; map assets, clips, strings and templates to the tests and scenarios that read them; run the Skate template's scenarios when gameplay, animation or clips change. Measure what it adds: at most about 3 minutes on a typical landing. Bundle TLG-201.
+  - Done when: a replay of these seven failures (a changed file for each) selects the test or scenario that failed; the added time is written down.
+  - Lead, 2026-12-31: df6a1f03c accepted, lands first when landings reopen (its scenario test needs the kicker fix on landing).
+- [x] **TLG-201** `P3` A change to Jimbo triggers the picture tests
+  - Do: add assets/Models/jimbo.glb beside james.glb in GPU_PICTURES (tools/herdr/builder.py).
+  - Done when: the entry is there.
+  - Deps: AST-130
+- [x] **TLG-205** `P1` Landings go on while Windows blocks the Jolt library
+  - Do: since 2026-12-31 21:39 Smart App Control refuses to load joltjni.dll on the build host on every attempt (BUG-022; its reputation service may be down), so every landing whose check runs a Jolt test ends with exit 70: 8 tasks are stuck. Do not touch, work around or test ways around the Windows policy (no copies, renames, re-extraction, signing, other loaders). Change only our own check: when every failed test case of the job failed with 'An Application Control policy has blocked this file' for joltjni.dll, the landing counts as green for the rest, names the skipped Jolt test classes in its log, in land.sh status and in the landing's commit message, and leaves them to CI, which runs them on GitHub before master. Any other failure, a crash, a compile error or a test that did not run stays red or exit 70. Same for build.sh check: its own clear result, not green. train.sh prints which landings of the batch have unproven Jolt tests.
+  - Done when: offline tests with the real reports of jobs 20261231-214936-landing-f29f (only blocks: lands) and a copy with one real failure added (red); README and the integrate-round skill say it in two lines.
 
 ## Quality — `QA` (`skate-qa`)
 

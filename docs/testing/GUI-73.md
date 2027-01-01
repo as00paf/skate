@@ -12,7 +12,7 @@ now goes up: before, up and down fired together and cancelled out. You need a ga
    outline stays where it is.
 3. Press **Start**: in the pause menu the left stick moves the highlight one button up or down per push, and so does
    the D-pad. Close the menu.
-4. Create a new project from the **Tetris** template and press Play. On the title screen, the left stick moves the
+4. Create a new project from the **Falling Blocks** template and press Play. On the title screen, the left stick moves the
    highlight between PLAY, TOUCH CONTROLS and QUIT, and so does the D-pad.
 5. Play until the pieces reach the top. On the game-over screen, the left stick moves the highlight between PLAY AGAIN
    and MAIN MENU.

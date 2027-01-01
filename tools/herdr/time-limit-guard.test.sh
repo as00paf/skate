@@ -36,7 +36,7 @@ refuses build "recorded: timeout 590 compile" 'timeout 590 tools/herdr/build.sh 
 refuses build "recorded: timeout 5 compile to submit without waiting" \
   'tools/herdr/build.sh cancel 20261221-195255-render-2467 2>&1 | tail -2; timeout 5 tools/herdr/build.sh compile --wait-max 1 2>&1 | tail -3'
 refuses build "recorded: after cd, piped, with the long tool timeout" \
-  'cd /mnt/c/workspace/kotlin/skate-worktrees/samples && timeout 590 tools/herdr/build.sh test --module tools:cli --tests "com.pafoid.skate.cli.TetrisMenuTest" 2>&1 | tail -30' "$long"
+  'cd /mnt/c/workspace/kotlin/skate-worktrees/samples && timeout 590 tools/herdr/build.sh test --module tools:cli --tests "com.pafoid.skate.cli.FallingBlocksMenuTest" 2>&1 | tail -30' "$long"
 refuses build "recorded: in the background" \
   'cd /mnt/c/workspace/kotlin/skate-worktrees/cli; timeout 590 tools/herdr/build.sh test --module tools:mcp 2>&1 | tail -5' "$background"
 refuses build "recorded: around build.sh wait" 'timeout 560 tools/herdr/build.sh wait 20261217-212314-cli-84c9 2>&1 | tail -8'

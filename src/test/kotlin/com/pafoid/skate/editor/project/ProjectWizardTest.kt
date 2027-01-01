@@ -28,12 +28,15 @@ class ProjectWizardTest {
     fun ProjectWizard_SettingsMirrorTheChoices() {
         val splash = File(dir, "s.png").apply { writeBytes(byteArrayOf(1)) }
         val wizard = wizard().apply {
-            templateId = "tetris"; targetFps = 60; physicsBackend = PhysicsBackend.JOLT; graphicsBackend = GraphicsBackend.VULKAN
+            templateId = "falling-blocks"; targetFps = 60
+            physicsBackend = PhysicsBackend.JOLT; graphicsBackend = GraphicsBackend.VULKAN
             splashImage = splash; includeAiFiles = true; copyEngineDefaults = false; versionControl = true
         }
 
         assertEquals(
-            NewProjectSettings("tetris", 60, PhysicsBackend.JOLT, GraphicsBackend.VULKAN, true, splash, false, true),
+            NewProjectSettings(
+                "falling-blocks", 60, PhysicsBackend.JOLT, GraphicsBackend.VULKAN, true, splash, false, true,
+            ),
             wizard.settings(),
         )
         assertEquals(TemplateRegistry.DEFAULT_ID, ProjectWizard().templateId)
@@ -86,7 +89,7 @@ class ProjectWizardTest {
 
     @Test
     fun ProjectWizard_StructurePreviewComesFromTheTemplate() {
-        val wizard = wizard().apply { templateId = "tetris" }
+        val wizard = wizard().apply { templateId = "falling-blocks" }
 
         val names = wizard.getProjectStructureItems().map { it.name.trim() }
 

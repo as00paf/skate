@@ -1,94 +1,130 @@
 package com.pafoid.skate.engine.gameplay.ground
 
 import org.joml.Vector3f
+import kotlin.math.abs
+import kotlin.math.max
 
-/** An upright face [distance] metres ahead of the feet, whose top is [height] above them. */
-data class StepAhead(val height: Float, val distance: Float)
-
-/**
- * Raises a walker onto a curb or stair while it closes in on its face, and holds the feet at the top until they are
- * over it. The vertical speed only ever covers the height that is left, so nothing of it remains after the step.
- */
+/** Keeps a walker's feet on a [StepPath] up or down steps, and ends with them at rest on the ground after it. */
 class StepClimb {
 
     var active = false
         private set
 
-    /** Height still to rise (m), as of the last [track]. */
-    var remaining = 0f
-        private set
-
-    /** Metres from where the climb started to the top of the step; 0 without a climb. */
+    /** How much the step it goes up is higher than the ground before it (m); 0 on the way down and without a climb. */
     var height = 0f
         private set
 
-    /** Horizontal metres to the face; negative once the feet are past it. */
-    private var distance = 0f
+    /** Height still to rise to the top of the steps seen, as of the last physics step (m); below 0 on the way down. */
+    val remaining: Float get() = if (active) (path?.end(way) ?: rest) - feet.y else 0f
 
-    private val face = Vector3f()
-    private val direction = Vector3f()
-    private var topY = 0f
+    private var path: StepPath? = null
+    private var way = 1f
+    private var at = 0f
+    private var missed = 0
+    private var rested = 0
+    private val feet = Vector3f()
+    private var rest = 0f
+
+    /** The speed it falls at off a low step (m/s), below 0; NaN on a path and at rest. */
+    private var fall = Float.NaN
+    val falling: Boolean get() = !fall.isNaN()
+
+    /** The vertical speed last asked for, in m/s. */
+    var asked = 0f
+        private set
 
     /**
-     * Follows [feet] moving along [heading]. A [step] starts a climb when the walker is [standing], and
-     * takes over from the last one once the feet are past its face, as on a stair.
+     * The [feet] move along [path] at [speed] from its start: up it, or down with [descending]. False when that is
+     * level with the [ground], and no climb.
      */
-    fun track(feet: Vector3f, heading: Vector3f, standing: Boolean, step: StepAhead?, config: GroundConfig) {
-        val length = GroundMath.horizontalLength(heading.x, heading.z)
-        if (length < MIN_HEADING) {
-            cancel()
-            return
-        }
-        if (active) measure(feet)
-        val next = if (active) distance <= 0f && remaining <= config.groundedDistance else standing
-        if (step != null && next) {
-            active = true
-            direction.set(heading.x / length, 0f, heading.z / length)
-            face.set(direction).mul(step.distance).add(feet)
-            topY = feet.y + step.height
-            height = step.height
-            measure(feet)
-            return
-        }
-        val turnedAway = direction.x * heading.x + direction.z * heading.z <= 0f
-        if (turnedAway || distance < -config.sampleRadius || distance > config.stepProbeDistance) cancel()
+    fun follow(feet: Vector3f, ground: Float, path: StepPath, speed: Float, descending: Boolean): Boolean {
+        val direction = if (descending) -1f else 1f
+        val level = listOf(0f, direction * speed * STEP).all { abs(path.height(it) - ground) <= FLAT }
+        if (level) return false
+        this.feet.set(feet)
+        this.path = path
+        at = 0f
+        missed = 0
+        rested = 0
+        way = direction
+        height = if (descending) 0f else path.rise
+        fall = Float.NaN
+        active = true
+        return true
     }
 
-    /** Vertical speed (m/s) at [speed] along the ground: the top is reached [clearance] before the face. */
-    fun velocity(speed: Float, dt: Float, maxSpeed: Float): Float {
-        if (remaining <= 0f) return 0f
-        val approach = speed * remaining / (distance - clearance(speed)).coerceAtLeast(MIN_RUN)
-        val fastest = remaining / dt.coerceAtLeast(PHYSICS_STEP)
-        return approach.coerceAtLeast(MIN_SPEED).coerceAtMost(minOf(fastest, maxSpeed))
+    /** Off a low step it falls at [speed], as gravity has it, and is still walking. */
+    fun fall(feet: Vector3f, ground: Float, speed: Float) {
+        cancel()
+        this.feet.set(feet)
+        rest = ground
+        fall = speed.coerceAtMost(0f)
+        active = true
     }
 
-    fun cancel() {
-        active = false
-        remaining = 0f
+    /** Stays on the last path while its steps are not seen for a moment: a ray can miss an edge it grazes. */
+    fun coast(feet: Vector3f, ground: Float): Boolean {
+        val last = path ?: return false
+        at += way * GroundMath.horizontalLength(feet.x - this.feet.x, feet.z - this.feet.z)
+        this.feet.set(feet)
+        missed++
+        return missed <= MOST_MISSED && abs(last.height(at) - ground) > StepPath.CLEARANCE + FLAT
+    }
+
+    /**
+     * Without steps left the feet ease onto the [ground] close below them until they are [standing] on it. Elsewhere
+     * they rest for a moment, so nothing of their vertical speed remains.
+     */
+    fun finish(feet: Vector3f, ground: Float?, standing: Boolean) {
+        if (!active) return
+        val near = ground?.takeIf { abs(feet.y - it) <= LANDING }
+        val done = if (near != null) standing && abs(feet.y - near) < SETTLED else asked == 0f || rested >= MOST_MISSED
+        if (done || falling) return cancel()
+        this.feet.set(feet)
+        rest = near?.let { (feet.y + it) / 2f } ?: feet.y
+        rested = if (near == null) rested + 1 else 0
+        path = null
         height = 0f
     }
 
-    private fun measure(feet: Vector3f) {
-        distance = (face.x - feet.x) * direction.x + (face.z - feet.z) * direction.z
-        remaining = topY - feet.y
+    /** Something underfoot knocked the walker up at [speed]: [finish] takes it back to the ground. */
+    fun catchBump(speed: Float) {
+        active = true
+        asked = speed
     }
 
-    companion object {
-        private const val MIN_HEADING = 1e-3f
+    /** Vertical speed (m/s) that keeps the feet on the way at [speed] along it, at most [maxSpeed] off a slope. */
+    fun velocity(speed: Float, dt: Float, maxSpeed: Float): Float {
+        val time = dt.coerceAtLeast(STEP)
+        val target = path?.height(at + way * speed * time) ?: rest
+        if (falling) return max(fall, (rest - feet.y) / time)
+        val fastest = max(maxSpeed, speed * STEEPEST)
+        return ((target - feet.y) / time).coerceIn(-fastest, fastest)
+    }
 
-        /** Metres before the face where a round body would otherwise catch the edge. */
-        private const val CLEARANCE = 0.1f
-        private const val MIN_RUN = 0.01f
-        private const val MIN_SPEED = 1.5f
+    /** The [velocity] to give the body now. */
+    fun ask(speed: Float, dt: Float, maxSpeed: Float): Float = velocity(speed, dt, maxSpeed).also { asked = it }
 
+    fun cancel() {
+        active = false
+        path = null
+        height = 0f
+        asked = 0f
+        rested = 0
+        fall = Float.NaN
+    }
+
+    private companion object {
         /** A frame can be shorter than the physics step its velocity is held for. */
-        private const val PHYSICS_STEP = 1f / 60f
+        const val STEP = 1f / 60f
+        const val FLAT = 0.002f
+        const val LANDING = 0.05f
+        const val SETTLED = 0.004f
 
-        /** Metres before a face of [height] where a climb at [speed] starts, to be up in time at [maxRise] m/s. */
-        fun runUp(height: Float, speed: Float, maxRise: Float): Float =
-            clearance(speed) + speed * (height / maxRise.coerceAtLeast(MIN_SPEED) + PHYSICS_STEP)
+        /** Physics steps; a slow frame holds two. */
+        const val MOST_MISSED = 2
 
-        /** A body answers a speed a physics step late, and the last of the rise takes one more. */
-        private fun clearance(speed: Float): Float = CLEARANCE + 2f * speed * PHYSICS_STEP
+        /** Rise over run of the steepest stair followed at any speed. */
+        const val STEEPEST = 1.2f
     }
 }

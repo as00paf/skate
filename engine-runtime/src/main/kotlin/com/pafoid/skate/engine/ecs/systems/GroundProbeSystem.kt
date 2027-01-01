@@ -14,7 +14,7 @@ import org.joml.Vector3f
 
 /**
  * On a native character, standing and ground normal come from its `groundState` and `groundNormal`; the probe still
- * gives the distance, the tag and the step ahead ([StepWalker]).
+ * gives the distance, the tag and the steps around it ([StepWalker]).
  */
 class GroundProbeSystem(private val queries: GroundQueries) : System() {
     override val phase = SystemPhase.FIXED_UPDATE
@@ -30,6 +30,7 @@ class GroundProbeSystem(private val queries: GroundQueries) : System() {
             val rider = go.getComponent<MountRiderComponent>()?.takeIf { it.enabled && it.mounted }
             val feet = probe(state, body, rider, fixedDt)
             if (rider == null && state.stepUp) steps.track(go, state, body, feet) else state.climb.cancel()
+            (body as? CharacterBody3D)?.rawCharacter?.guided = state.climb.active
         }
     }
 
