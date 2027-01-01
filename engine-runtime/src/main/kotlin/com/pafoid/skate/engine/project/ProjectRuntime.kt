@@ -16,14 +16,11 @@ import com.pafoid.skate.engine.assets.terrain.TerrainAssets
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.ecs.Scene
-import com.pafoid.skate.engine.ecs.components.Animator
-import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.random.resolveSeed
 import com.pafoid.skate.engine.ecs.systems.InputSystem
 import com.pafoid.skate.engine.ecs.systems.SceneSource
 import com.pafoid.skate.engine.ecs.systems.ScriptingSystem
 import com.pafoid.skate.engine.gameplay.replay.ReplayOptions
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.net.NetConfig
 import com.pafoid.skate.engine.net.NetSettings
 import com.pafoid.skate.engine.net.online.OnlineConfig
@@ -130,19 +127,7 @@ class ProjectRuntime(
         return true
     }
 
-    private fun loadPackedScene(path: String): Scene? {
-        val assets = engine.assetsManager
-        val scene = assets.resolve<Scene>(path) ?: return null
-        scene.children.forEach { gameObject ->
-            gameObject.getComponent<RenderComponent>()?.resolveModelFromByteArray(assets)
-            gameObject.getComponent<Animator>()?.let { animator ->
-                val resolved = animator.animations.mapNotNull { assets.resolveAnimation(it.path, it.name) }
-                animator.animations.clear()
-                animator.animations.addAll(resolved)
-            }
-        }
-        return scene
-    }
+    private fun loadPackedScene(path: String): Scene? = engine.assetsManager.resolve<Scene>(path)
 
     /** On project close. */
     fun reset() {

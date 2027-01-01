@@ -76,6 +76,15 @@ class PackedSceneTexturesTest {
     }
 
     @Test
+    fun ARootObject_LoadsItsModelAndTexturesOnce() {
+        val render = RenderComponent(model = `3dModel`(MODEL), materialPath = MATERIAL)
+        open(Scene("Start").apply { addChild(GameObject("Turntable").addComponent(render)) })
+
+        assertEquals(1, engine.assetsManager.get3dModels().count { it.path.endsWith("table.obj") })
+        assertEquals(1, engine.assetsManager.getTextures().count { it.filePath.orEmpty().endsWith("rock.png") })
+    }
+
+    @Test
     fun Restart_KeepsTheSkyTexture() {
         open(Scene("Start").apply { addComponent(EnvironmentComponent(skyTexture = Texture(filePath = SKY))) })
         assertNotNull(sky()?.rhi)

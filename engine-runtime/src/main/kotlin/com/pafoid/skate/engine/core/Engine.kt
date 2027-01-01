@@ -614,7 +614,7 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
             prefabs = prefabFiles("Broken prefab")::instantiate,
             warn = { logger.log(it, LogLevel.WARN, outputToConsole = true) },
             debris = debrisSystem,
-            models = assetsManager::resolveModel,
+            models = { assetsManager.tryLoadModel(it).getOrNull() },
         ).also(::addSaveParticipant)
         val animationVisibility = FrustumVisibility { cameraManager.camera.projection to cameraManager.camera.view }
         val clothGravity = org.joml.Vector3f()

@@ -5,14 +5,12 @@ import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.assets.loading.LookRequests
-import com.pafoid.skate.engine.platform.memory.NativeMemory
 import com.pafoid.skate.engine.render.data.RenderMode
 import com.pafoid.skate.engine.render.material.MaterialAsset
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import java.io.File
 import java.io.FileNotFoundException
-import java.nio.charset.StandardCharsets
 
 @Serializable
 data class RenderComponent(
@@ -86,36 +84,4 @@ data class RenderComponent(
             it.adopt(assetsManager.getTexture(it.filePath.orEmpty()))
         }
     }
-
-    fun resolveModelFromByteArray(
-        assetsManager: AssetsManager,
-    ) {
-        model?.path?.let { path ->
-            model = assetsManager.resolveModel(path)
-            resolveMaterialAsset(
-                { p ->
-                    assetsManager.assetsResolver.resolveData(p)?.let { data ->
-                        try { StandardCharsets.UTF_8.decode(data).toString() } finally { NativeMemory.free(data) }
-                    }
-                },
-                { reference -> assetsManager.resolveTexture(assetsManager.paths.resolveReference(reference)) },
-            )
-            material?.baseColorTexture?.let {
-                it.texId = assetsManager.resolveTexture(it.filePath.orEmpty())?.texId ?: -1
-            }
-            material?.normalMap?.let {
-                it.texId = assetsManager.resolveTexture(it.filePath.orEmpty())?.texId ?: -1
-            }
-            material?.metallicRoughnessTexture?.let {
-                it.texId = assetsManager.resolveTexture(it.filePath.orEmpty())?.texId ?: -1
-            }
-            material?.aoTexture?.let {
-                it.texId = assetsManager.resolveTexture(it.filePath.orEmpty())?.texId ?: -1
-            }
-            material?.emissiveTexture?.let {
-                it.texId = assetsManager.resolveTexture(it.filePath.orEmpty())?.texId ?: -1
-            }
-        }
-    }
-
 }
