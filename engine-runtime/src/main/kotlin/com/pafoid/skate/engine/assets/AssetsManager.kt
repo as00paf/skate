@@ -163,19 +163,22 @@ class AssetsManager(
 
     /**
      * Call every frame from the main thread; checks files at most once per [intervalMs]. Reloads in place (same object,
-     * new GPU payload). Returns the keys whose reload was started.
+     * new GPU payload). Returns the keys whose reload was started. An exported game does not watch: its loaded files are
+     * copies it took out of its pack.
      */
     fun pollHotReload(intervalMs: Long = 500, nowNanos: Long = System.nanoTime()): List<String> {
         if (nowNanos - lastPollNanos < intervalMs * 1_000_000) return emptyList()
         lastPollNanos = nowNanos
-        if (!referenceOnly) syncWatches()
+        if (!referenceOnly && !exported) syncWatches()
         FractureAssets.poll()
         FoliageAssets.poll(paths)
         NavAssets.poll(paths)
         AiProfiles.poll(paths)
         if (ProjectSurfaces.sync(paths)) ProjectSurfaces.failures.forEach { logger.log("Surface ${it.path}: ${it.reason}", LogLevel.WARN) }
-        return reloader.poll()
+        return if (exported) emptyList() else reloader.poll()
     }
+
+    private val exported: Boolean get() = paths.pack?.initialized == true
 
     private fun syncWatches() {
         val live = HashSet<String>()
@@ -568,7 +571,7 @@ class AssetsManager(
 
     /** Call once per frame on the GL thread; file checks run at most every 500 ms. An exported game does not watch. */
     fun pollShaderChanges() {
-        if (paths.pack?.initialized == true) return
+        if (exported) return
         if (watchedShaderVersion != shaders.dependencyVersion || watchedFailedVersion != failedVersion) {
             val ids = shaders.dependencies() + failedMaterialShaders.values.flatten()
             shaderReloader.retain(ids)
