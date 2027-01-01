@@ -48,7 +48,7 @@ the UI actions, so the input domain's `DefaultActions` are unchanged.
 
 Add **FIRST_PERSON_CAMERA** to a camera object for an eye view of `targetName`: `eyeHeight` above its origin,
 `forwardOffset` ahead of it (so the head mesh does not block the view), tilted down by `pitch` degrees and eased at
-`followSharpness`. When the target dies the camera drops to `deathEyeHeight` and leans by `deathRoll` degrees in
+`followSharpness`. It stays ahead of the target's eyes when he leans forward or outruns the easing. When the target dies the camera drops to `deathEyeHeight` and leans by `deathRoll` degrees in
 `deathFallSeconds`, and stops looking.
 
 While it looks, a first-person camera also shows what its target's weapon does (`WeaponHolderComponent`):

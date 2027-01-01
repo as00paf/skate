@@ -187,7 +187,7 @@ class MixamoParkourClipsTest {
     @Test
     fun EachTraversalState_FindsItsOwnClipByName() {
         val onThePole = setOf(TraversalState.POLE.name, TraversalComponent.POLE_SLIDE)
-        val states = TraversalComponent.DEFAULT_ANIMATIONS - onThePole
+        val states = TraversalComponent.DEFAULT_ANIMATIONS - onThePole - TraversalState.JUMP_BACK.name
         assertEquals(states.keys, MixamoParkourClips.STATE_CLIPS.keys)
         val names = MixamoParkourClips.SPECS.map(MixamoParkourClips::clipName) + ParkourClips.SPECS.map { it.file.substringBeforeLast('.') } +
             listOf("walking", "idle_0", "running", "jump", "falling idle")
@@ -263,9 +263,10 @@ class MixamoParkourClipsTest {
 
     private companion object {
         val FLIPS = listOf("kickflip", "heelflip", "shove_it", "fs_shove_it", "shove_it_360", "fs_shove_it_360")
+        val STEPS = listOf("throw_down", "step_off").flatMap { listOf(it, "${it}_walk", "${it}_run") }
         val SKATE_CLIPS = (listOf(
             "ride", "carve_toe", "carve_heel", "push", "push_start", "push_mongo", "push_mongo_start", "brake_in",
             "brake", "brake_out", "crouch", "ollie_pop", "land", "air",
-        ) + FLIPS + FLIPS.map { "late_$it" }).map { "engine:Animations/Skate/skate_$it.skanim" }
+        ) + FLIPS + FLIPS.map { "late_$it" } + STEPS).map { "engine:Animations/Skate/skate_$it.skanim" }
     }
 }

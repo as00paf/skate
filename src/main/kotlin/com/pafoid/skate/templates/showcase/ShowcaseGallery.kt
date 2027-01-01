@@ -45,6 +45,7 @@ object ShowcaseGallery {
         Spot("stairs.walking", 0f, 0f, Vector3f(-0.2f, 1.5f, -3.8f)),
         Spot("root.applied", -4.4f, FRONT_Z),
         Spot("warp", -2.2f, FRONT_Z),
+        Spot("jump_back", COLUMN, BLENDING_Z),
     ) +
         row(STATES_Z, COLUMN, "vault", "grab", "hang", "shimmy", "climb_up") +
         row(SWIM_Z, STAGGERED, "swim_tread", "swim_surface", "swim_under", "swim_under_idle", "swim_dive_in") +

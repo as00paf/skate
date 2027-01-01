@@ -10,8 +10,8 @@ import kotlin.math.sqrt
 
 /**
  * Fades one character's single clip in from the pose on screen, even in the middle of another fade. Only the new clip
- * plays: how far each bone stands off it, and how fast it moves against it, fades to nothing, so the last frame is
- * the clip's own.
+ * plays: how far each bone stands off it, and how fast it moves against it, fades to nothing. A pose with a limb
+ * that swings fast, as a runner's legs do, gets up to [LONGEST] times as long.
  *
  * It sees the pose before IK, which would otherwise be applied twice. Nothing is allocated after construction.
  */
@@ -28,6 +28,11 @@ class PoseFade(val boneCount: Int) {
     private var clip: Any? = null
     private var starting = false
     private var phase = Phase.NONE
+
+    /** Seconds since the fade started. */
+    private var time = 0f
+
+    /** Seconds of the fade. */
     private var length = 0f
 
     /** Nine values per bone: move, turn (axis times radians, in the parent's frame) and scale. */
@@ -71,29 +76,52 @@ class PoseFade(val boneCount: Int) {
         phase = Phase.NONE
     }
 
+    /**
+     * The body turned by [yaw] radians about +Y from one frame to the next: what was shown, and what is left of it,
+     * stays where it is on screen. [root] carries the whole pose.
+     */
+    fun bodyTurned(root: RootBone, yaw: Float) {
+        val bone = root.index
+        if (bone !in 0 until boneCount) return
+        val back = root.turnedBy(-yaw)
+        shown[bone].mulLocal(back)
+        before[bone].mulLocal(back)
+        val turn = back.getNormalizedRotation(Quaternionf())
+        for (kept in listOf(off, speed)) {
+            for (at in listOf(bone * STRIDE, bone * STRIDE + TURN)) {
+                vector.set(kept[at], kept[at + 1], kept[at + 2]).rotate(turn)
+                kept[at] = vector.x
+                kept[at + 1] = vector.y
+                kept[at + 2] = vector.z
+            }
+        }
+    }
+
     /** [pose] holds [clip]'s bones and gets those to show; [dt] and [left] (of the fade) are seconds. */
     fun show(pose: Array<Matrix4f>, clip: Any, dt: Float, left: Float) {
         val cut = starting || clip !== this.clip
         when {
-            left <= 0f -> {
-                phase = Phase.NONE
-                if (cut) known = 0
-            }
+            left <= 0f && cut -> forget()
             starting && known > 0 -> begin(pose, dt, left)
             cut -> forget()
-            phase == Phase.FIRST && dt > 0f -> {
-                measureSpeed(pose, dt)
-                phase = Phase.FADING
+            phase != Phase.NONE -> {
+                time += dt
+                if (phase == Phase.FIRST && dt > 0f) {
+                    measureSpeed(pose, dt)
+                    phase = Phase.FADING
+                }
+                if (time >= length) phase = Phase.NONE
             }
         }
         starting = false
         this.clip = clip
-        if (phase != Phase.NONE) addOffset(pose, length - left)
+        if (phase != Phase.NONE) addOffset(pose)
         remember(pose, dt)
     }
 
     /** The first frame carries the shown movement on; how fast the new clip moves is known only from its second. */
     private fun begin(pose: Array<Matrix4f>, dt: Float, left: Float) {
+        time = 0f
         length = left
         phase = Phase.FIRST
         speed.fill(0f)
@@ -114,6 +142,7 @@ class PoseFade(val boneCount: Int) {
     }
 
     private fun measureSpeed(pose: Array<Matrix4f>, dt: Float) {
+        var longest = 1f
         for (bone in 0 until boneCount) {
             readOffset(bone, pose[bone], dt)
             val o = bone * STRIDE
@@ -126,7 +155,9 @@ class PoseFade(val boneCount: Int) {
             speed[o + TURN] = vector.x
             speed[o + TURN + 1] = vector.y
             speed[o + TURN + 2] = vector.z
+            longest = maxOf(longest, longer(near.length(), vector.length(), length))
         }
+        length *= longest
     }
 
     /** Into [now] the shown bone moved on by [dt], into [goal] the clip's, into [spin] the turn between them. */
@@ -145,22 +176,21 @@ class PoseFade(val boneCount: Int) {
         now.turn.mul(last.turn.set(goal.turn).conjugate(), spin)
     }
 
-    private fun addOffset(pose: Array<Matrix4f>, time: Float) {
+    private fun addOffset(pose: Array<Matrix4f>) {
         val stay = fadeOut((time / length).coerceIn(0f, 1f))
-        val carried = minOf(length, CARRY_SECONDS)
+        val carried = minOf(length, maxOf(CARRY_SECONDS, length / LONGEST))
         val go = carried * slowDown((time / carried).coerceIn(0f, 1f))
+        fun at(i: Int) = off[i] * stay + speed[i] * go
         for (bone in 0 until boneCount) {
             val o = bone * STRIDE
             goal.read(pose[bone])
-            vector.set(at(o + TURN, stay, go), at(o + TURN + 1, stay, go), at(o + TURN + 2, stay, go))
+            vector.set(at(o + TURN), at(o + TURN + 1), at(o + TURN + 2))
             goal.turn.premul(rotationOf(vector, spin))
-            goal.move.add(at(o, stay, go), at(o + 1, stay, go), at(o + 2, stay, go))
+            goal.move.add(at(o), at(o + 1), at(o + 2))
             goal.scale.add(off[o + SCALE] * stay, off[o + SCALE + 1] * stay, off[o + SCALE + 2] * stay)
             pose[bone].translationRotateScale(goal.move, goal.turn, goal.scale)
         }
     }
-
-    private fun at(i: Int, stay: Float, go: Float) = off[i] * stay + speed[i] * go
 
     private fun remember(pose: Array<Matrix4f>, dt: Float) {
         if (dt > 0f || known == 0) {
@@ -187,6 +217,11 @@ class PoseFade(val boneCount: Int) {
         /** Radians per second. */
         const val MAX_TURN_SPEED = 30f
 
+        const val LONGEST = 1.8f
+
+        /** Radians per second squared a bone may turn with before its fade gets longer. */
+        const val GENTLE = 160f
+
         const val TWO_PI = (2.0 * Math.PI).toFloat()
         const val TINY = 1e-6f
 
@@ -195,6 +230,12 @@ class PoseFade(val boneCount: Int) {
 
         /** 0 to 0, starting at speed 1 and ending without speed. */
         fun slowDown(t: Float) = t * (1f - t) * (1f - t)
+
+        /** How much longer than [length] to fade [turn] radians at [speed] so that the bone stays [GENTLE]. */
+        fun longer(turn: Float, speed: Float, length: Float): Float {
+            val gentle = (2f * speed + sqrt(4f * speed * speed + 6f * GENTLE * turn)) / GENTLE
+            return (gentle / length).coerceIn(1f, LONGEST)
+        }
 
         fun limit(v: Vector3f, most: Float): Vector3f = if (v.length() > most) v.normalize(most) else v
 

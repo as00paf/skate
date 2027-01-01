@@ -20,6 +20,7 @@ class SkateAnimationParametersTest {
         val names = SkateCharacter.standalone(SkateControllerConfig()).animationParameters.map { it.name }
         val written = listOf(
             "speed", "verticalSpeed", "airTime", "landImpact", "manualBalance", "turn", "carve", "backward", "spinLead",
+            "footSpeed",
         )
         assertEquals(written, names)
         assertTrue(SkateStateComponent.ANIMATION_PARAMETERS.all { it.type == ParameterType.FLOAT })

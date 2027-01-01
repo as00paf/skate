@@ -19,6 +19,8 @@ import org.joml.Vector3f
 class LocomotionComponent(
     @Range(min = 0.0) var walkSpeed: Float = 2.5f,
     @Range(min = 0.0) var runSpeed: Float = 8f,
+    /** The walk and run clip get steps that fit these speeds, so that a planted foot does not slide. */
+    var fitStride: Boolean = true,
     @Range(min = 0.0) var acceleration: Float = 32f,
     /** Ground braking when the stick is released or eased (m/s²): lower slides further. */
     @Range(min = 0.0) var deceleration: Float = 28f,

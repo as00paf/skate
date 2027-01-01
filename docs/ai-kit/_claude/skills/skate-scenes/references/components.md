@@ -650,6 +650,7 @@ default shown.
 |-------|------|---------|-------------|
 | `walkSpeed` | Float | `2.5` | Walking speed in m/s. |
 | `runSpeed` | Float | `8` | Running speed in m/s, with sprint held or the stick pushed past the run threshold. |
+| `fitStride` | Boolean | `true` | Makes the steps of the walk and run clips quicker and longer, so that a planted foot stays where it is at Walk Speed and Run Speed. Turn it off to play the clips as they were made. |
 | `acceleration` | Float | `32` | How fast the character reaches its walk or run speed, in m/s per second. |
 | `deceleration` | Float | `28` | How fast the character brakes on the ground when the stick is released or eased, in m/s per second. Lower values slide further. |
 | `rotationSpeed` | Float | `10` | How fast the character turns toward where it moves (higher turns faster). |
@@ -901,10 +902,11 @@ default shown.
 | `ledge` | Boolean | `true` | Grab ledges with a jump near them, hang, shimmy sideways, climb up (jump or push toward the wall) and drop (crouch or pull away). |
 | `ledgeTuning` | LedgeTuning |  | How ledge moves move the body: grab and climb durations, hang depth, shimmy speed, stick threshold and the body checked. |
 | `airGrab` | Boolean | `true` | In the air (a jump or a fall), a ledge at hand height ahead is caught without pressing jump. |
-| `regrabDelay` | Float | `0.5` | Seconds after a move ends (a drop or a let-go) before a ledge can be caught in the air again. |
+| `regrabDelay` | Float | `0.5` | Seconds after the character lets go of something before they can catch the same thing again in the air. Anything else can be caught at once. |
 | `pressMemory` | Float | `0.3` | A jump or crouch pressed this many seconds before a move ends (a vault, a climb) works as it ends. |
 | `stepUp` | Boolean | `true` | Walking into a knee-high step steps up onto it (between Step Up Min Height and the sensor's step height). |
 | `wallRun` | Boolean | `true` | A jump at a ledge while running (Wall Run Speed or faster) runs up the wall onto its top instead of grabbing it. |
+| `jumpBack` | JumpBackTuning |  | Jump off a ledge (with the stick away from it), a climbing wall or a ladder (whatever the stick does): away from it, turning round in the air, onto whatever is behind. |
 | `sideWallRun` | SideWallRunTuning |  | In the air beside a wall near parallel to the run, the character runs along it. Jump kicks off, crouch drops. On with Wall Run. |
 | `climb` | Boolean | `true` | Climb walls and ladders that have a Climbable component: jump at them (or walk into a ladder). Stick toward it climbs up, away climbs down, crouch lets go. |
 | `climbTuning` | ClimbTuning |  | How step-ups, wall runs and climbing move the body: heights, speeds, reach, the gap to the wall and how far a clip may bend. |

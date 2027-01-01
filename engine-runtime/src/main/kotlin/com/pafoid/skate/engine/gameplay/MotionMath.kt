@@ -7,6 +7,7 @@ import org.joml.Vector3f
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.min
 import kotlin.math.sin
 
@@ -29,6 +30,8 @@ object MotionMath {
     }
 
     /** 0 = +Z. */
+    fun flatLength(v: Vector3f): Float = hypot(v.x, v.z)
+
     fun yawOfDirection(direction: Vector3f): Float = atan2(direction.x, direction.z)
 
     fun directionOfYaw(yaw: Float, dest: Vector3f = Vector3f()): Vector3f =

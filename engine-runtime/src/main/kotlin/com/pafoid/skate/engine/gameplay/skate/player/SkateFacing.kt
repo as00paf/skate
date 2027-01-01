@@ -19,6 +19,7 @@ class SkateFacing {
         private set
 
     fun update(s: SkateStateComponent, input: CharacterInput, mounted: Boolean, dt: Float) {
+        if (s.stepOff.active) return
         val airborne = s.state == SkateState.AIR
         val goal = if (mounted) cos(turnedAway(s, input)) else 1f
         backward = toward(backward, (1f - goal) / 2f, if (airborne) AIR_SECONDS else GROUND_SECONDS, dt)

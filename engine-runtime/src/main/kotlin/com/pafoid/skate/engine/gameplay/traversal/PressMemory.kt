@@ -48,7 +48,7 @@ class PressMemory {
     private companion object {
         val HOLDS = setOf(
             TraversalState.HANG, TraversalState.SHIMMY, TraversalState.POLE, TraversalState.BARS, TraversalState.SWING,
-            TraversalState.WALL_RUN_SIDE,
+            TraversalState.WALL_RUN_SIDE, TraversalState.WALL_CLIMB, TraversalState.LADDER,
         )
     }
 }

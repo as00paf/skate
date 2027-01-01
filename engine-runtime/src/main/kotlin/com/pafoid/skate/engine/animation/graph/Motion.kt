@@ -33,7 +33,7 @@ interface Motion {
     /** Clip seconds; blend trees have none. */
     val warpWindows: List<WarpWindow> get() = emptyList()
 
-    /** Blend trees have none. */
+    /** A blend tree has those that all its clips have at the same time. */
     val marks: List<ClipMark> get() = emptyList()
 }
 
@@ -141,6 +141,9 @@ class ClipMotion(
     }
 }
 
+private fun sharedMarks(motions: List<Motion>): List<ClipMark> =
+    motions.map { it.marks }.reduce { shared, marks -> shared.filter { it in marks } }
+
 /** The adjacent pair of children around [parameter] is blended. */
 class BlendTree1D(
     val parameter: String,
@@ -154,6 +157,7 @@ class BlendTree1D(
     internal fun select(value: Float): Triple<Int, Int, Float> = BlendWeights.select1D(thresholds, value)
 
     private val thresholds = this.children.map { it.first }
+    override val marks: List<ClipMark> = sharedMarks(this.children.map { it.second })
     private val scratch = ScratchPose()
 
     override fun duration(params: AnimParameters): Float {
@@ -231,6 +235,7 @@ class BlendTree2D(
     }
 
     private val motions = children.map { it.third }
+    override val marks: List<ClipMark> = sharedMarks(motions)
 
     override val ikCurveChains: Set<String> by lazy { motions.flatMapTo(HashSet()) { it.ikCurveChains } }
 

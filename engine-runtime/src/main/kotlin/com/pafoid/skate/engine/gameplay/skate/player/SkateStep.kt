@@ -219,11 +219,11 @@ class SkateStep {
                 val hop = HOP_FROM + (HOP_TO - HOP_FROM) * s.throwProgress
                 CharacterMotion(
                     state.name,
-                    horizontalVelocity = MotionMath.directionOfYaw(heading).mul(s.throwSpeed),
+                    horizontalVelocity = MotionMath.directionOfYaw(heading).mul(s.throwSpeed + s.throwStep),
                     targetYaw = heading,
                     yawRate = THROW_YAW_RATE,
                     animation = throwClip,
-                    animationTime = if (throwClip == STAND_IN_CLIP) hop else Float.NaN,
+                    animationTime = if (throwClip == STAND_IN_CLIP) hop else s.throwClipTime,
                 )
             }
             SkateState.BAIL -> rolling(MotionMath.approach(speed, 0f, s.bail.drag * dt), input.yaw)
@@ -343,8 +343,8 @@ class SkateStep {
         const val THROW_YAW_RATE = 12f
 
         /**
-         * Until there is a throw-down clip: the leap of the jump clip, in seconds, without the crouch before it, which
-         * would bend the head into a first-person view.
+         * For a skater without a throw-down clip: the leap of the jump clip, in seconds, without the crouch before it,
+         * which would bend the head into a first-person view.
          */
         const val STAND_IN_CLIP = "jump"
         const val HOP_FROM = 0.74f

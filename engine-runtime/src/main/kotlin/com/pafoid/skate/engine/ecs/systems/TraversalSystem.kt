@@ -44,7 +44,10 @@ import com.pafoid.skate.engine.gameplay.traversal.TraversalPose
 import com.pafoid.skate.engine.gameplay.traversal.TraversalState
 import com.pafoid.skate.engine.gameplay.traversal.TraversalStep
 import com.pafoid.skate.engine.gameplay.traversal.VaultPlanner
+import com.pafoid.skate.engine.gameplay.traversal.fliesOn
+import com.pafoid.skate.engine.gameplay.traversal.holdPushing
 import com.pafoid.skate.engine.gameplay.traversal.poleCycle
+import com.pafoid.skate.engine.gameplay.traversal.turnedAfter
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
@@ -108,6 +111,7 @@ class TraversalSystem(
             if (c.clipSource == null) c.clipSource = animatorClips(go)
             sense(c, go, moved.feet, traversal, Probe(queries, mask, rigid))
             val held = c.state
+            val jump = c.jump
             val lean = abs(c.barHold?.angle ?: 0f)
             val swim = go.getComponent<SwimComponent>()?.takeIf { it.active }
             val event = when {
@@ -118,6 +122,7 @@ class TraversalSystem(
             }
             drawReading(c, moved.feet, debugLines)
             if (c.active) show(go, c, dt)
+            if (jump != null && c.jump == null) go.getComponent<Animator>()?.bodyTurned(c.turnedAfter(jump))
             val ik = go.getComponent<IkSetup>()
             val footOffset = if (rigid is RigidBody3D) ground.footOffset else 0f
             val limbs = limbsOf(go, c, footOffset)
@@ -131,6 +136,7 @@ class TraversalSystem(
                     val falls = held in LETS_GO && !traversal.grounded
                     val onTop = held in ONTO_IT && !falls
                     goesOn(it, c.exit?.takeIf { onTop } ?: moved.velocity, falls)
+                    if (jump != null) it.fliesOn(moved.velocity, jump)
                     c.presses.handTo(it)
                 }
             }
@@ -139,7 +145,7 @@ class TraversalSystem(
     }
 
     private fun lookGoal(c: TraversalComponent, ik: IkSetup, feet: Vector3f, forward: Vector3f) {
-        if (c.headLook.enabled) {
+        if (c.headLook.enabled && c.state != TraversalState.JUMP_BACK) {
             ik.setGoal(TraversalGoals.LOOK, TraversalLook.target(feet, forward, c))
         } else {
             ik.clearGoal(TraversalGoals.LOOK)
@@ -150,9 +156,10 @@ class TraversalSystem(
         val clip = step.shownClip(c)
         val behind = dt + DEFAULT_FIXED_TIME_STEP
         characterAnimationOf(go).request(CharacterMotion(
-            c.poseName, animation = c.animationOf(c.poseName),
+            c.poseName, animation = step.shownName(c),
             animationTime = clip?.let { TraversalPose.clipTime(c, it) } ?: Float.NaN,
             bodyMoves = clip?.let { TraversalPose.bodyMoves(c, it, behind) } ?: RootAxes.NONE,
+            blendTime = if (c.state == TraversalState.JUMP_BACK) PUSH_FADE else Float.NaN,
         ))
     }
 
@@ -197,6 +204,10 @@ class TraversalSystem(
             val weight = VaultPlanner.handWeight(plan, c.time)
             ik.setGoal(TraversalGoals.LEFT_HAND, plan.leftHand, weight = weight)
             ik.setGoal(TraversalGoals.RIGHT_HAND, plan.rightHand, weight = weight)
+        }
+        if (c.state == TraversalState.JUMP_BACK) {
+            c.holdPushing(ik)
+            return
         }
         val hold = c.hold
         if (hold != null) {
@@ -321,10 +332,14 @@ class TraversalSystem(
         private val LETS_GO = setOf(
             TraversalState.DROP, TraversalState.POLE, TraversalState.BARS, TraversalState.SWING,
             TraversalState.WALL_CLIMB, TraversalState.LADDER, TraversalState.WALL_RUN_SIDE,
+            TraversalState.JUMP_BACK,
         )
 
         /** He stands on what he climbed, which may move: his speed on it is what counts. */
         private val ONTO_IT = setOf(TraversalState.CLIMB_UP, TraversalState.STEP_UP, TraversalState.WALL_RUN)
+
+        /** Seconds: over before the hands let go, or the arms of the old pose pull them off the edge. */
+        private const val PUSH_FADE = 0.12f
 
         /** From the catch of a bar until the hands are on it. */
         private const val HANDS_UP_SECONDS = 0.15f

@@ -57,8 +57,9 @@ class PoseFadeTest {
         val grab = Clip(-1f, 0f, -0.5f)
         val shown = play(run, 10) + play(jump, 1, FADE) + play(grab, 5, FADE) + play(run, 30, FADE)
         assertSteady(shown)
-        val end = shown.size - 30 + 11
-        assertEquals(0f, shown[end].angleTo(run.at(12 * DT)), 1e-3f, "the last frame of the fade is the clip's own")
+        val end = shown.size - 30 + 22
+        val own = run.at(23 * DT)
+        assertEquals(0f, shown[end].angleTo(own), 1e-3f, "the last frame of the longest fade is the clip's own")
         assertEquals(0f, shown[end].m30(), 1e-5f)
     }
 
@@ -77,7 +78,35 @@ class PoseFadeTest {
         assertEquals(0f, play(low, 1, FADE).single().angleTo(paused), 1e-3f)
     }
 
+    @Test
+    fun Fade_ThroughAHalfTurnOfTheBody_DoesNotShowIt() {
+        val parent = Matrix4f().translation(0.1f, 0.2f, 0.3f).rotateX(-HALF_TURN / 2f).scale(SMALL)
+        val root = RootBone(0, "Hips", Matrix4f(), parent)
+        val old = Clip(0.2f, 1f, 0.3f)
+        val new = Clip(-0.3f, 2f, 0f)
+        fun onScreen(body: Float) = Matrix4f().rotateY(body).mul(parent).mul(pose[0]).scale(1f / SMALL)
+        fun inHips(turn: Float, at: Matrix4f) = Matrix4f(parent).invert().rotateY(turn).mul(at).scale(SMALL)
+
+        val shown = List(40) { i ->
+            val switched = i >= 10
+            val body = if (i >= 12) HALF_TURN else 0f
+            if (i == 10) {
+                left = FADE
+                fade.start()
+            }
+            if (i == 12) fade.bodyTurned(root, HALF_TURN)
+            left = maxOf(0f, left - DT)
+            pose[0].set(inHips(HALF_TURN - body, if (switched) new.at((i - 10) * DT) else old.at(i * DT)))
+            fade.show(pose, if (switched) new else old, DT, left)
+            onScreen(body)
+        }
+        assertSteady(shown)
+        assertEquals(0f, shown.last().angleTo(Matrix4f().rotateY(HALF_TURN).mul(new.at(29 * DT))), 1e-3f)
+    }
+
     private companion object {
+        const val SMALL = 0.01f
+        const val HALF_TURN = Math.PI.toFloat()
         const val DT = 1f / 60f
         const val FADE = 0.2f
     }

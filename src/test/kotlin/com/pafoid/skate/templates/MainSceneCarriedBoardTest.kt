@@ -102,6 +102,11 @@ class MainSceneCarriedBoardTest {
         assertTrue(rider.carried)
     }
 
+    private fun palmOnBoard(side: CarrySide): Vector3f =
+        Matrix4f(board.requireComponent<Transform>().worldMatrix).invert()
+            .mul(skater.requireComponent<Transform>().worldMatrix)
+            .transformPosition(CarryArm.palm(pose.skeleton, pose.globalTransforms, side).orFail().position)
+
     private class SkinVertex(val rest: Vector3f, val joints: List<Pair<Int, Float>>)
 
     private val pose get() = skater.requireComponent<SkeletonComponent>().pose
@@ -153,9 +158,7 @@ class MainSceneCarriedBoardTest {
             val nose = skater.requireComponent<Transform>().worldMatrix.invert(Matrix4f())
                 .transformDirection(at.transformDirection(Vector3f(0f, 0f, 1f)))
             assertTrue(nose.z > 0.85f, "along the body, nose ahead: $nose")
-            val palm = CarryArm.palm(pose.skeleton, pose.globalTransforms, side).orFail().position
-            val held = Matrix4f(at).invert().mul(skater.requireComponent<Transform>().worldMatrix)
-                .transformPosition(palm)
+            val held = palmOnBoard(side)
             assertTrue(abs(held.z) < 0.02f && abs(held.y - DECK_BOTTOM) < 0.02f, "palm under the middle: $held")
             assertTrue(throughTheDeck() < 0.01f, "${throughTheDeck()} m through the deck, frame $it")
         }
@@ -174,13 +177,13 @@ class MainSceneCarriedBoardTest {
         input.sprintPressed = false
         input.mountPressed = true
         val path = ArrayList<Vector3f>()
-        repeat(29) {
+        val side = if (stance == PreferredStance.REGULAR) CarrySide.LEFT else CarrySide.RIGHT
+        repeat(THROW_FRAMES) {
             step()
             path += toRider(board.worldPosition)
+            val palm = palmOnBoard(side)
+            assertTrue(it >= HELD_FRAMES || abs(palm.z) < 0.02f && abs(palm.y - DECK_BOTTOM) < 0.02f, "in the hand")
             assertEquals(SkateState.THROW_DOWN, skate.state)
-            val head = pose.skeleton.getBoneByName("Head").orFail().index
-            val ahead = pose.globalTransforms[head].getTranslation(Vector3f()).z
-            if (speed == 0f) assertTrue(ahead < 0.2f, "the head $ahead m ahead, in the first-person view")
         }
         assertTrue(path.zipWithNext().all { (a, b) -> a.distance(b) < 0.14f }, "no jump: $path")
         assertTrue(path.maxOf { it.z } > 0.5f, "lands ahead: $path")
@@ -239,14 +242,43 @@ class MainSceneCarriedBoardTest {
         input.mountPressed = true
         step()
         assertTrue(rider.mounted)
-        repeat(40) { step() }
+        repeat(60) { step() }
         input.mountPressed = true
         step()
         assertFalse(rider.mounted, "once on the board it does")
     }
 
+    @ParameterizedTest
+    @CsvSource("REGULAR, 0", "GOOFY, 0", "REGULAR, 4", "GOOFY, 4")
+    fun SteppingOff_TheFeetGoRoundTheDeck_AndTheSpeedIsKept(stance: PreferredStance, speed: Float) {
+        call(stance)
+        input.mountPressed = true
+        repeat(80) { step() }
+        body.linearVelocity = Vector3f(0f, 0f, speed)
+        repeat(20) { step() }
+        val before = body.linearVelocity.length()
+        input.mountPressed = true
+        repeat(33) {
+            step()
+            assertFalse(rider.mounted)
+            val toBoard = Matrix4f(board.requireComponent<Transform>().worldMatrix).invert()
+                .mul(skater.requireComponent<Transform>().worldMatrix)
+            for (foot in listOf("LeftFoot", "RightFoot")) {
+                val ankle = toBoard.transformPosition(boneAt(foot))
+                val over = abs(ankle.x) < SkateboardShape.HALF_WIDTH && abs(ankle.z) < SkateboardShape.KICK_START
+                assertTrue(!over || ankle.y > DECK_TOP + 0.05f, "$foot through the deck: $ankle")
+            }
+        }
+        val aside = toRider(board.worldPosition).x * if (stance == PreferredStance.REGULAR) 1f else -1f
+        assertTrue(aside > 0.3f, "on the ground at the toe side: $aside")
+        assertEquals(0f, body.getWorldPosition().y, 0.03f)
+        assertTrue(before < 0.5f || body.linearVelocity.length() > before * 0.9f)
+    }
+
     private companion object {
         const val DT = 1f / 60f
+        const val THROW_FRAMES = 54
+        const val HELD_FRAMES = 14
         const val BOARD_ORIGIN_HEIGHT = 0.05f
         const val DECK_TOP = SkateboardShape.DECK_TOP - BOARD_ORIGIN_HEIGHT
         const val DECK_BOTTOM = SkateboardShape.DECK_BOTTOM - BOARD_ORIGIN_HEIGHT

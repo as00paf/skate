@@ -8,9 +8,12 @@ import com.pafoid.skate.engine.gameplay.traversal.ClimbTuning
 import com.pafoid.skate.engine.gameplay.traversal.ClipMove
 import com.pafoid.skate.engine.gameplay.traversal.HeadLookTuning
 import com.pafoid.skate.engine.gameplay.traversal.HoldCarrier
+import com.pafoid.skate.engine.gameplay.traversal.JumpBack
+import com.pafoid.skate.engine.gameplay.traversal.JumpBackTuning
 import com.pafoid.skate.engine.gameplay.traversal.LedgeHold
 import com.pafoid.skate.engine.gameplay.traversal.LedgeRefusal
 import com.pafoid.skate.engine.gameplay.traversal.LedgeTuning
+import com.pafoid.skate.engine.gameplay.traversal.LeftHold
 import com.pafoid.skate.engine.gameplay.traversal.MoveClip
 import com.pafoid.skate.engine.gameplay.traversal.MoveClipSource
 import com.pafoid.skate.engine.gameplay.traversal.MovePath
@@ -49,12 +52,13 @@ class TraversalComponent(
     var ledgeTuning: LedgeTuning = LedgeTuning(),
     /** In the air (a jump, a fall), a ledge at hand height ahead is caught without a press. */
     var airGrab: Boolean = true,
-    /** Seconds after a move ends (a drop, a let-go) before a ledge can be caught in the air again. */
+    /** Seconds after he lets go of something before he can catch the same thing again; anything else at once. */
     @Range(min = 0.0, max = 5.0) var regrabDelay: Float = 0.5f,
     /** Seconds: a jump or crouch pressed this long before a move ends works when it ends. */
     @Range(min = 0.0, max = 2.0) var pressMemory: Float = 0.3f,
     var stepUp: Boolean = true,
     var wallRun: Boolean = true,
+    var jumpBack: JumpBackTuning = JumpBackTuning(),
     /** In the air beside a wall, on with [wallRun]. */
     var sideWallRun: SideWallRunTuning = SideWallRunTuning(),
     var climb: Boolean = true,
@@ -98,6 +102,15 @@ class TraversalComponent(
 
     @Transient var clipSource: MoveClipSource? = null
     @Transient var regrabIn: Float = 0f
+
+    /** What he let go of last; null: unknown, and then nothing is caught under [regrabIn]. */
+    @Transient internal var left: LeftHold? = null
+
+    @Transient var jump: JumpBack? = null
+
+    /** World, unit: the stick as he jumped back, when it pointed at the wall. It steers nothing until it is moved. */
+    @Transient var heldStick: Vector3f? = null
+
     /** A body found far from where the move last put the feet was teleported, which ends the move. */
     @Transient var placedFeet: Vector3f? = null
 
@@ -129,6 +142,9 @@ class TraversalComponent(
 
     val poseName: String get() = pose.ifEmpty { state.name }
 
+    /** The clip's stand-in, for an Animator without it. */
+    fun standInFor(key: String): String? = STAND_INS[key]?.let(::animationOf)
+
     fun animationOf(key: String): String? = animations[key] ?: DEFAULT_ANIMATIONS[key]
 
     val active: Boolean get() = state != TraversalState.NONE
@@ -152,6 +168,9 @@ class TraversalComponent(
         lastClimbRefusal = null
         refusal = null
         regrabIn = 0f
+        left = null
+        jump = null
+        heldStick = null
         placedFeet = null
         approach = null
         grips = emptyList()
@@ -178,6 +197,7 @@ class TraversalComponent(
             TraversalState.WALL_RUN.name to "wall_run_climb",
             TraversalState.WALL_RUN_SIDE.name to "wall_run_right",
             WALL_RUN_SIDE_LEFT to "wall_run_left",
+            TraversalState.JUMP_BACK.name to "jump_back",
             TraversalState.BARS.name to "monkey_bars",
             TraversalState.POLE.name to "ladder",
             POLE_SLIDE to "ladder",
@@ -187,6 +207,8 @@ class TraversalComponent(
         const val WALL_CLIMB_DOWN = "WALL_CLIMB_DOWN"
         const val POLE_SLIDE = "POLE_SLIDE"
         const val WALL_RUN_SIDE_LEFT = "WALL_RUN_SIDE_LEFT"
+
+        private val STAND_INS = mapOf(TraversalState.JUMP_BACK.name to TraversalState.DROP.name)
 
         /** No engine clip yet. */
         val UNCLIPPED: Set<String> = setOf(TraversalState.SWING.name)

@@ -7,6 +7,9 @@ import com.pafoid.skate.engine.animation.RootDelta
 import com.pafoid.skate.engine.animation.RootMotion
 import com.pafoid.skate.engine.animation.RootMotionSettings
 import com.pafoid.skate.engine.assets.data.models.animations.BoneMirrorUtil
+import com.pafoid.skate.engine.gameplay.MotionMath
+import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
 
@@ -27,8 +30,9 @@ class AnimationStateMachine(
 ) {
     private val additive = layer?.blend == LayerBlend.ADDITIVE
     private val offStates: Set<String> = layer?.offStates.orEmpty()
-    private val motions: Map<String, Motion> =
-        if (asset.states.any { it.motion.isEmpty() } && "" !in motions) motions + ("" to RestMotion()) else motions
+    private val motions: MutableMap<String, Motion> = HashMap(motions).also { all ->
+        if (asset.states.any { it.motion.isEmpty() }) all.putIfAbsent("", RestMotion())
+    }
     private val states = asset.states.associateBy { it.name }
     val pose = Pose(boneCount)
     private val fromPose = Pose(boneCount)
@@ -86,12 +90,41 @@ class AnimationStateMachine(
 
     private var currentTurned = false
     private var nextTurned = false
+    private var currentFollowed = false
+    private var nextFollowed = false
+
+    /** Radians the body turned since the last [update]. */
+    private var bodyTurn = 0f
+
+    /**
+     * The body is drawn turned by [yaw] more radians in the coming [update]. When it turns half round while [turned],
+     * the clips stop doing so in the same frame, and nothing moves on screen.
+     */
+    fun bodyTurned(yaw: Float) {
+        bodyTurn = MotionMath.wrapAngle(bodyTurn + yaw)
+    }
 
     /** [leadState] plays half a turn round, with left and right swapped: see [TurnAroundDef]. */
     val turned: Boolean get() = isTurned(leadState)
 
     private fun isTurned(state: String): Boolean =
         turnAround != null && if (state == nextState) nextTurned else currentTurned
+
+    /** As [isTurned], until the body has turned. */
+    private fun isBackward(state: String): Boolean =
+        isTurned(state) != if (state == nextState) nextFollowed else currentFollowed
+
+    private fun followBody() {
+        val turn = bodyTurn
+        bodyTurn = 0f
+        if (!turned || abs(turn) < HALF_TURN) return
+        currentFollowed = !currentFollowed
+        if (nextState != null) nextFollowed = !nextFollowed
+        if (fadeFromFrozen) {
+            turnAround?.turn(frozen, -turn)
+            frozenMount.turn(-turn)
+        }
+    }
 
     /** The next state during a fade, else the current one. */
     val leadState: String get() = nextState ?: currentState
@@ -145,7 +178,7 @@ class AnimationStateMachine(
     private fun mountIn(state: String, time: Float, out: MountPose): Float {
         if (!motionOf(state).mountPose(parameters, time, out)) return 0f
         if (isMirrored(states.getValue(state))) out.mirror()
-        if (isTurned(state)) out.halfTurn()
+        if (isBackward(state)) out.turn(PI.toFloat())
         return 1f
     }
 
@@ -156,6 +189,12 @@ class AnimationStateMachine(
         val ns = nextState ?: return from
         val t = if (fadeDuration <= 0f) 1f else (fadeElapsed / fadeDuration).coerceIn(0f, 1f)
         return from + ((if (ns in names) 1f else 0f) - from) * t
+    }
+
+    /** The states that play motion [name] go on with [motion] from the same share of it. Blend trees keep theirs. */
+    internal fun replaceMotion(name: String, motion: Motion) {
+        if (name in motions) motions[name] = motion
+        layers.forEach { it.replaceMotion(name, motion) }
     }
 
     fun motionOf(state: String): Motion = motions.getValue(states.getValue(state).motion)
@@ -221,6 +260,7 @@ class AnimationStateMachine(
     fun reset() {
         currentState = asset.defaultState
         currentTurned = false
+        currentFollowed = false
         normalizedTime = 0f
         nextState = null
         nextTime = 0f
@@ -263,6 +303,7 @@ class AnimationStateMachine(
         }
 
         findTransition()?.let { startTransition(it) }
+        followBody()
         for (layer in layers) {
             layer.update(dt)
             firedEvents += layer.firedEvents
@@ -289,7 +330,7 @@ class AnimationStateMachine(
             rootPart.translation.x = -rootPart.translation.x
             rootPart.yaw = -rootPart.yaw
         }
-        if (isTurned(state)) rootPart.translation.mul(-1f, 1f, -1f)
+        if (isBackward(state)) rootPart.translation.mul(-1f, 1f, -1f)
         return rootPart
     }
 
@@ -341,6 +382,7 @@ class AnimationStateMachine(
             frozenIk = null
         }
         nextTurned = asset.turnAround?.turns(tr.to, turned, parameters) ?: false
+        nextFollowed = false
         nextState = tr.to
         nextTime = 0f
         fadeElapsed = 0f
@@ -351,6 +393,7 @@ class AnimationStateMachine(
     private fun completeTransition() {
         currentState = nextState ?: return
         currentTurned = nextTurned
+        currentFollowed = nextFollowed
         normalizedTime = nextTime
         nextState = null
         fadeFromFrozen = false
@@ -407,11 +450,14 @@ class AnimationStateMachine(
         motion.evaluate(parameters, time, out)
         if (isMirrored(def)) mirror?.apply(out)
         val turn = turnAround ?: return
-        if (isTurned(def.name)) turn.halfTurn(out)
+        if (isBackward(def.name)) turn.turn(out, PI.toFloat())
         asset.turnAround?.let { turn.look(out, it.look(def.name, isTurned(def.name), parameters)) }
     }
 
     private companion object {
+        /** Radians a body turns in one frame; less is steering. */
+        const val HALF_TURN = 2.6f
+
         val PINNED = RootMotionSettings(enabled = true, vertical = true, yaw = false)
     }
 }

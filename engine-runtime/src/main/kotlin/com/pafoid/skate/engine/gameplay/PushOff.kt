@@ -13,7 +13,7 @@ data class PushOffTuning(
     @field:Range(min = 0.0) var clipStart: Float = 0.72f,
     /** The push-off shows for this long before the falling pose. */
     @field:Range(min = 0.0) var time: Float = 0.35f,
-    @field:Range(min = 0.0) var blend: Float = 0.1f,
+    @field:Range(min = 0.0) var blend: Float = 0.15f,
 )
 
 /** The pose of a jump from the press until he falls. */

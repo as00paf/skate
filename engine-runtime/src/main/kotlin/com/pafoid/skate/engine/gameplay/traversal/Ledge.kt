@@ -182,28 +182,29 @@ object LedgePlanner {
 
     class Grab(val hold: LedgeHold?, val path: MovePath?, val refusal: LedgeRefusal?)
 
-    /** Probes the edge both ways for its ends and checks the hanging body touches nothing but the ledge. */
+    /**
+     * Probes the edge both ways for its ends and checks the hanging body touches nothing but the ledge. He hangs with
+     * his feet over [floor], a height.
+     */
+    @Suppress("LongParameterList")
     fun grab(
         feet: Vector3f, reading: TraversalResult, tuning: LedgeTuning,
-        queries: ScenePhysicsQueries, layerMask: Int, exclude: IPhysicsBody3D? = null,
+        queries: ScenePhysicsQueries, layerMask: Int, exclude: IPhysicsBody3D? = null, floor: Float = feet.y,
     ): Grab {
         val normal = Vector3f(reading.wallNormal).setComponent(1, 0f)
         if (normal.lengthSquared() < 1e-8f) return Grab(null, null, LedgeRefusal.BLOCKED)
         normal.normalize()
-        val facing = Vector3f(normal).negate()
-        val right = rightOf(facing)
-        val edge = Vector3f(reading.edge)
-        val toRight = edgeLength(edge, normal, right, queries, layerMask, exclude)
-        val toLeft = edgeLength(edge, normal, Vector3f(right).negate(), queries, layerMask, exclude)
-        val height = edge.y - feet.y
-        val drop = minOf(tuning.hangDrop, height - tuning.minFootClearance).coerceAtLeast(0f)
-        val hold = LedgeHold(edge, normal, right, -toLeft, toRight, drop, reading.gameObject)
+        val hold = holdOn(reading, normal, tuning, floor, Probe(queries, layerMask, exclude))
         val range = hold.offsetRange(tuning)
-        if (range.start > range.endInclusive) return Grab(null, null, LedgeRefusal.EDGE_TOO_SHORT)
-        hold.offset = 0f.coerceIn(range.start, range.endInclusive)
+        val fits = range.start <= range.endInclusive
+        if (fits) hold.offset = 0f.coerceIn(range.start, range.endInclusive)
         val hang = hold.feet(tuning)
-        if (bodyBlocked(hang, hold.yaw, tuning, reading.gameObject, queries, layerMask, exclude)) return Grab(null, null, LedgeRefusal.BLOCKED)
-        return Grab(hold, arc(feet, hang, tuning.grabDurationSec), null)
+        return when {
+            !fits -> Grab(null, null, LedgeRefusal.EDGE_TOO_SHORT)
+            bodyBlocked(hang, hold.yaw, tuning, reading.gameObject, queries, layerMask, exclude) ->
+                Grab(null, null, LedgeRefusal.BLOCKED)
+            else -> Grab(hold, arc(feet, hang, tuning.grabDurationSec), null)
+        }
     }
 
     /** Up to [MAX_EDGE]: the top stays at the edge's height and the wall is still there. */
@@ -353,4 +354,18 @@ object LedgePlanner {
     private const val OFF_THE_WALL = 0.15f
     private const val PATH_POINTS = 24
     private const val HALF_PI = (PI / 2).toFloat()
+}
+
+private fun holdOn(
+    reading: TraversalResult, normal: Vector3f, tuning: LedgeTuning, floor: Float, probe: Probe,
+): LedgeHold {
+    val facing = Vector3f(normal).negate()
+    val right = LedgePlanner.rightOf(facing)
+    val edge = Vector3f(reading.edge)
+    val toRight = LedgePlanner.edgeLength(edge, normal, right, probe.queries, probe.layerMask, probe.exclude)
+    val left = Vector3f(right).negate()
+    val toLeft = LedgePlanner.edgeLength(edge, normal, left, probe.queries, probe.layerMask, probe.exclude)
+    val height = edge.y - floor
+    val drop = minOf(tuning.hangDrop, height - tuning.minFootClearance).coerceAtLeast(0f)
+    return LedgeHold(edge, normal, right, -toLeft, toRight, drop, reading.gameObject)
 }

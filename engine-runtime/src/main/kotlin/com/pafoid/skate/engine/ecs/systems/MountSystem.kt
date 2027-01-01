@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.events.MountRecalled
 import com.pafoid.skate.engine.gameplay.MotionMath
 import com.pafoid.skate.engine.gameplay.MountMath
 import com.pafoid.skate.engine.gameplay.MountRequest
+import com.pafoid.skate.engine.gameplay.ThrowTiming
 import com.pafoid.skate.engine.getComponent
 import org.joml.Quaternionf
 import org.joml.Vector3f
@@ -98,7 +99,7 @@ class MountSystem(
         val handling = rider.handling
         rider.flight.throwDown(
             mount.getWorldPosition(), mount.getRotation(), character.getWorldPosition(), yaw,
-            handling.throwSeconds, handling.throwAhead,
+            rider.throwTiming ?: ThrowTiming(handling.throwSeconds), handling.throwAhead,
         )
         rider.carried = false
     }
@@ -126,7 +127,10 @@ class MountSystem(
 
         val state = MountMath.mountBodyState(rider.mounted || rider.carried)
         if (mount.collisionMask != state.collisionMask) mount.collisionMask = state.collisionMask
-        mount.rawBody?.let { if (it.isKinematic != state.kinematic) it.isKinematic = state.kinematic }
+        mount.rawBody?.takeIf { it.isKinematic != state.kinematic }?.let {
+            it.isKinematic = state.kinematic
+            if (!state.kinematic) rollOn(mount, character)
+        }
         if (!rider.mounted) rider.tilt.level()
         if (rider.carried) {
             val position = Vector3f()
@@ -144,6 +148,11 @@ class MountSystem(
         rider.flight.underFeet(pose.position, pose.rotation, feet, yaw)
         MountCarry.place(mount, pose.position, pose.rotation)
     }
+}
+
+/** Without its rider, at the speed of the ride. */
+private fun rollOn(mount: RigidBody3D, character: RigidBody3D) {
+    mount.linearVelocity = Vector3f(character.linearVelocity).setComponent(1, 0f)
 }
 
 internal fun findMountObject(scene: GameObject, name: String, self: GameObject): GameObject? =

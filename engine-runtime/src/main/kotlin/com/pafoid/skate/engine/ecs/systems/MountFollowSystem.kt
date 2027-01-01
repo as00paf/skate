@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.animation.graph.MountPose
+import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Nesting
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
@@ -10,6 +11,7 @@ import com.pafoid.skate.engine.gameplay.MountMath
 import com.pafoid.skate.engine.getComponent
 import org.joml.Quaternionf
 import org.joml.Vector3f
+import com.pafoid.skate.engine.gameplay.MountPose as PlacedMount
 
 /**
  * Runs after physics has written the rider's interpolated pose for this frame, so the drawn board never trails the
@@ -30,6 +32,7 @@ class MountFollowSystem : System() {
     private val clipPosition = Vector3f()
     private val clipRotation = Quaternionf()
     private val level = Vector3f()
+    private val hand = PlacedMount(Vector3f(), Quaternionf())
 
     override fun update(dt: Float) {
         riders.forEach { go ->
@@ -46,12 +49,13 @@ class MountFollowSystem : System() {
                 position.set(pose.position)
                 rotation.set(pose.rotation)
                 lean(mountRider, go.worldPosition, yaw)
-                mountRider.flight.underFeet(position, rotation, go.worldPosition, yaw)
                 val byClip = go.getComponent<Animator>()?.mountPose(clip) ?: 0f
                 rotation.transform(clip.position, clipPosition).add(position)
                 rotation.mul(clip.rotation, clipRotation)
+                mountRider.flight.underFeet(position, rotation, go.worldPosition, yaw)
                 flick(mountRider.mountSpin, mountRider.mountFlickOffset, mountRider.mountFlickRotation)
                 if (byClip > 0f) towardClip(byClip)
+                inFlight(go, mountRider, yaw)
             }
             mount.setWorldPose(position, rotation)
         }
@@ -61,6 +65,16 @@ class MountFollowSystem : System() {
         position.lerp(clipPosition, share)
         if (share < 1f) MountPose.sameBoard(clipRotation, rotation, clipRotation)
         rotation.slerp(clipRotation, share)
+    }
+
+    /** A mount that is thrown stays in the palm until the clip lets go of it, and comes down from right there. */
+    private fun inFlight(go: GameObject, rider: MountRiderComponent, yaw: Float) {
+        val shown = PlacedMount(position, rotation)
+        if (!rider.flight.held) return rider.flight.settle(shown, yaw)
+        MountCarry.handPose(go, rider, hand.position, hand.rotation)
+        rider.flight.slip(hand, shown, yaw)
+        position.set(hand.position)
+        rotation.set(hand.rotation)
     }
 
     private fun lean(rider: MountRiderComponent, feet: Vector3f, yaw: Float) {

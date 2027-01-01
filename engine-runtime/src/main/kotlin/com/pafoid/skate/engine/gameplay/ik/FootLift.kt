@@ -45,6 +45,9 @@ internal class FootLift {
     /** m/s of [height]. */
     private var speed = 0f
 
+    /** m/s² that [speed] needs to clear the ground ahead in time; NaN when the foot is high enough already. */
+    private var haste = Float.NaN
+
     val active: Boolean get() = strength > 0f && (height > 0f || abs(pitch) > 0f)
 
     fun reset() {
@@ -70,7 +73,9 @@ internal class FootLift {
         val least = ground.deepest(ankle, pitch).coerceAtLeast(0f)
         watch(ankle, setting, dt)
         val sinking = -setting.rise(AHEAD_SECONDS / LOOKS)
-        val goal = maxOf(least, ground.deepest(ankle, pitch, sinking), needAhead(setting))
+        val sinks = ground.deepest(ankle, pitch, sinking).takeIf { height > 0f || it > SETTLING } ?: 0f
+        val goal = maxOf(least, sinks, needAhead(setting))
+        if (sinks > height) haste = faster(haste, gentle(sinks - height, speed, AHEAD_SECONDS / LOOKS))
         when {
             dt.isInfinite() -> height = least
             dt > 0f -> move(goal, least, dt)
@@ -106,10 +111,12 @@ internal class FootLift {
     /** Towards [goal] so that it stops there, but never under [least]. */
     private fun move(goal: Float, least: Float, dt: Float) {
         val gap = goal - height
-        val change = ACCELERATION * dt
-        val braking = sqrt(2f * ACCELERATION * abs(gap) + change * change / 4f) - change / 2f
+        val most = if (gap > 0f) ACCELERATION else SINKING
+        val change = most * dt
+        val braking = sqrt(2f * most * abs(gap) + change * change / 4f) - change / 2f
         val wanted = minOf(braking, abs(gap) / dt, MAX_SPEED).withSign(gap)
-        speed += (wanted - speed).coerceIn(-change, change)
+        val faster = (wanted - speed).coerceIn(-change, change)
+        speed += if (haste.isNaN()) faster else minOf(faster, maxOf(haste * dt, -change))
         val moved = height + speed * dt
         if (moved < least) speed = ((least - height) / dt).coerceIn(-MAX_SPEED, MAX_SPEED)
         height = maxOf(moved, least)
@@ -143,11 +150,17 @@ internal class FootLift {
         return if (toesFree <= heelFree) (-angle).coerceIn(toesFree, heelFree) else atan(together)
     }
 
-    /** What a moving foot has to be raised by to clear the ground it is about to cross; 0 on one slope. */
+    /** What a moving foot has to be raised by to clear the ground it is about to cross. */
     private fun needAhead(setting: LiftSetting): Float {
+        haste = Float.NaN
         if (!ground.found) return 0f
         var most = 0f
-        for (i in 1..LOOKS) most = maxOf(most, needIn(AHEAD_SECONDS * i / LOOKS, setting))
+        for (i in 1..LOOKS) {
+            val seconds = AHEAD_SECONDS * i / LOOKS
+            val need = needIn(seconds, setting)
+            if (need > height) haste = faster(haste, gentle(need - height, speed, seconds))
+            most = maxOf(most, need)
+        }
         return most
     }
 
@@ -159,26 +172,38 @@ internal class FootLift {
         val swings = FootPlacement.landingPoint(ground.tip, velocity, seconds, reached, config.swingSpeed, ahead)
         val hit = if (swings) ground.under(ahead, setting) else null
         val step = hit?.let(ground::aboveTip) ?: 0f
-        if (hit == null || (height <= 0f && step < LOWEST_STEP)) return 0f
-        val sole = maxOf(ground.lowest + velocity.y * seconds, minOf(ground.lowest, setting.origin.y))
-        return hit.point.y - sole - setting.rise(seconds)
+        if (hit == null) return 0f
+        val sole = maxOf(ground.lowest + velocity.y * seconds / 2f, minOf(ground.lowest, setting.origin.y))
+        val need = hit.point.y - sole - setting.rise(seconds)
+        return if (height <= 0f && maxOf(step, need) < LOWEST_STEP) 0f else need
     }
 
     private companion object {
         const val PITCH_ROUNDS = 3
-        const val TINY = 1e-3f
+        const val TINY = 2e-3f
+
+        /** Metres a body sinks as it comes to rest: no reason to start to raise a foot. */
+        const val SETTLING = 5e-3f
 
         /** m/s, from the animated foot. */
         const val MAX_SPEED = 4f
 
         /** m/s². */
-        const val ACCELERATION = 120f
+        const val ACCELERATION = 80f
+
+        /** m/s² on the way down: the next step may already be near. */
+        const val SINKING = 50f
 
         /** Long enough to rise a stair with [ACCELERATION], looked at in [LOOKS] places. */
-        const val AHEAD_SECONDS = 0.1f
-        const val LOOKS = 4
+        const val AHEAD_SECONDS = 0.2f
+        const val LOOKS = 8
         const val PITCH_SECONDS = 0.04f
         const val SHORTEST = 0.01f
+
+        /** The acceleration that the gentlest way over [gap] in [seconds] starts with, from [speed] to rest. */
+        fun gentle(gap: Float, speed: Float, seconds: Float) = (6f * gap / seconds - 4f * speed) / seconds
+
+        fun faster(haste: Float, other: Float) = if (haste.isNaN()) other else maxOf(haste, other)
     }
 }
 

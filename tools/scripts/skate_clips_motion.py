@@ -66,8 +66,16 @@ class Move:
         """How high the game's jump has the rider."""
         return 0.
 
+    def hover(self, t):
+        """How high the board has the rider over the ground."""
+        return rig.RIDE_HEIGHT
+
     def ground(self, t):
         """How far the ground has gone back."""
+        return 0.
+
+    def aside(self, t):
+        """How far the ground has gone to the heel side."""
         return 0.
 
     def board(self, t):
@@ -81,7 +89,7 @@ class Move:
         turned = rig.turn(heading, pitch, roll)
         if space == "ground":
             flat = lambda px, pz: np.zeros(len(px))
-            return self.shoes[side].ankle(turned, toes, x, y - self.ground(t), z, flat), turned, toes, heading
+            return self.shoes[side].ankle(turned, toes, x + self.aside(t), y - self.ground(t), z, flat), turned, toes, heading
         ankle = self.shoes[side].ankle(turned, toes, x, y, z, self.deck)
         yaw = np.degrees(np.arctan2(-board.turned[0, 2], board.turned[2, 2]))
         return board.world(ankle), board.turned @ turned, toes, heading + yaw
@@ -149,7 +157,7 @@ def bake(move, skeleton, start=0., end=None, name=None, loop=None, marks=None):
     for t in times:
         body = rig.Body(skeleton)
         board = move.pose(body, start + t)
-        drop = move.root(start + t) + rig.RIDE_HEIGHT
+        drop = move.root(start + t) + move.hover(start + t)
         tracks = body.tracks(drop)
         centre = board.centre() - (0, drop, 0) - REST
         tracks["Mount"] = (centre, rig.quat(board.turned))

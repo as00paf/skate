@@ -7,6 +7,11 @@ import com.pafoid.skate.engine.utils.CameraMotion
 import org.joml.Quaternionf
 import org.joml.Vector3f
 
+private const val EYE_CLEARANCE = 0.1f
+
+/** About the radius of a character's body: the camera stays on this side of a wall he stands against. */
+private const val MAX_AHEAD = 0.45f
+
 object FirstPersonCameraRig {
 
     fun eye(camera: FirstPersonCameraComponent, target: FollowTarget, dest: Vector3f = Vector3f(), yaw: Float = target.yaw): Vector3f {
@@ -74,6 +79,7 @@ object FirstPersonCameraRig {
             val delta = Math.toDegrees(MotionMath.wrapAngle(Math.toRadians((yaw - s.yaw).toDouble()).toFloat()).toDouble()).toFloat()
             s.yaw += if (looking && steering) delta else delta * t
         }
+        if (!target.dead) aheadOfHead(s.position, target, heading)
         FirstPersonEffects.recoil(camera, looking, dt)
         out.translation.set(s.position)
         val pitch = if (looking) s.aimPitch else camera.pitch
@@ -83,6 +89,15 @@ object FirstPersonCameraRig {
         } else {
             out.setOrientation(tilted(pitch, s.yaw, roll))
         }
+    }
+
+    /** The easing and a body that leans forward both put the camera inside his head. */
+    private fun aheadOfHead(position: Vector3f, target: FollowTarget, heading: Float) {
+        val eyes = target.eyes ?: return
+        val forward = MotionMath.directionOfYaw(heading)
+        val wanted = (eyes.dot(forward) + EYE_CLEARANCE).coerceAtMost(MAX_AHEAD)
+        val ahead = position.sub(target.position, Vector3f()).dot(forward)
+        if (ahead < wanted) position.fma(wanted - ahead, forward)
     }
 
     /** A camera's orientation is world to view, so the roll about the view axis comes first. */

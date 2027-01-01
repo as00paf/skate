@@ -1,10 +1,12 @@
 package com.pafoid.skate.templates
 
+import com.pafoid.skate.engine.ecs.components.ClimbKind
 import com.pafoid.skate.engine.gameplay.CharacterActions
 import com.pafoid.skate.engine.gameplay.traversal.TraversalState
 import org.joml.Vector3f
 
 private typealias Boxes = List<ParkourTemplate.CourseBox>
+private typealias Extent = ClosedFloatingPointRange<Float>
 
 object ParkourFlowCourses {
     private fun at(z: Float, stationZ: Float, vararg names: String): Boxes =
@@ -124,6 +126,51 @@ object ParkourFlowCourses {
             tapOnce(jump, whenever = this.z < z + 2f)
         }
     }
+
+    private fun block(name: String, deep: Extent, high: Extent, climb: ClimbKind? = null) =
+        ParkourTemplate.COURSE.first { it.name == ParkourTemplate.LADDER_PLATFORM }.copy(
+            name = name,
+            min = Vector3f(-2f, high.start, deep.start),
+            max = Vector3f(2f, high.endInclusive, deep.endInclusive),
+            climb = climb,
+        )
+
+    private fun back(name: String, boxes: Boxes, drive: FlowPilot.() -> Unit) = FlowRun("back-$name", boxes, 420) {
+        val held = framesIn(TraversalState.HANG) + framesIn(TraversalState.WALL_CLIMB) + framesIn(TraversalState.LADDER)
+        if (held == 0) {
+            walk()
+            tapOnce(jump, whenever = z < -4.4f)
+        } else {
+            drive()
+        }
+    }
+
+    private fun FlowPilot.backOffLedge() {
+        val hung = framesIn(TraversalState.HANG)
+        hold(CharacterActions.MOVE_Y, if (hung > 30 && framesIn(TraversalState.CLIMB_UP) < 40) -1f else 0f)
+        tapOnce(jump, "off", framesIn(TraversalState.DROP) > 4)
+    }
+
+    private fun FlowPilot.backOffClimb() {
+        val gone = framesIn(TraversalState.JUMP_BACK) > 0
+        val landsSoon = framesIn(TraversalState.JUMP_BACK) > 40
+        if (!gone) walk() else if (now.move == TraversalState.HANG || landsSoon) hold(CharacterActions.MOVE_Y, 0f)
+        tapOnce(jump, "off", framesIn(TraversalState.WALL_CLIMB) + framesIn(TraversalState.LADDER) > 90)
+    }
+
+    private val ledgeAhead = block("Ledge", -7f..-5f, 0f..2.2f)
+    private val wallAhead = block("Wall", -7f..-5f, 0f..6f, ClimbKind.WALL)
+    private val ladderAhead = block("Ladder", -5.1f..-5f, 0f..6f, ClimbKind.LADDER)
+
+    val backs = listOf(
+        back("ledge-ledge", listOf(ledgeAhead, block("Behind", -3f..-0.5f, 2.1f..2.4f))) { backOffLedge() },
+        back("ledge-deck", listOf(ledgeAhead, block("Deck", -2f..3f, -0.2f..0.01f))) { backOffLedge() },
+        back("ledge-land", listOf(ledgeAhead, block("Deck", -3.2f..1f, -0.2f..0.8f))) { backOffLedge() },
+        back("wall-ledge", listOf(wallAhead, block("Behind", -3f..-0.5f, 2.9f..3.2f))) { backOffClimb() },
+        back("wall-deck", listOf(wallAhead)) { backOffClimb() },
+        back("ladder-ledge", listOf(ladderAhead, block("Behind", -3f..-0.5f, 2.9f..3.2f))) { backOffClimb() },
+        back("ladder-deck", listOf(ladderAhead)) { backOffClimb() },
+    )
 
     private fun held(name: String, from: Float, drive: FlowPilot.() -> Unit) = FlowRun(name, emptyList(), 200) {
         drive()

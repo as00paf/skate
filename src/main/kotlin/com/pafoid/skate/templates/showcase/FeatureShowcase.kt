@@ -172,6 +172,7 @@ import com.pafoid.skate.engine.gameplay.skate.items.SkateItems
 import com.pafoid.skate.engine.gameplay.skate.net.SKATER_PREDICTION_MODEL_ID
 import com.pafoid.skate.engine.gameplay.skate.prefabs.Skater
 import com.pafoid.skate.engine.gameplay.skills.SkillSet
+import com.pafoid.skate.engine.gameplay.traversal.TraversalState
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionKind
@@ -710,6 +711,10 @@ object FeatureShowcase {
     val LADDER_PLATFORM_CENTER: Vector3f get() = Vector3f(1.9f, 1.3f, COURSE_FACE_Z + 0.6f)
     val LADDER_PLATFORM_HALF: Vector3f get() = Vector3f(0.7f, 1.3f, 0.5f)
     val PARKOUR_STATE_ROW = listOf("VAULT", "GRAB", "HANG", "SHIMMY", "CLIMB_UP")
+    val PARKOUR_STATE_CLIPS: Map<String, String> =
+        MixamoParkourClips.SPECS.filter { it.state in PARKOUR_STATE_ROW }
+            .associate { checkNotNull(it.state) to MixamoParkourClips.reference(it) } +
+            (TraversalState.JUMP_BACK.name to MixamoParkourClips.JUMP_BACK)
     const val BLEND_CONTROLLER = "ShowcaseBlend.controller.json"
     const val BLEND_PARAMETER = "speed"
     const val BLEND_STATE = "locomotion"
@@ -2135,7 +2140,8 @@ object FeatureShowcase {
 
         private fun walker() {
             val clips = listOf(EngineDefaults.Animations.IDLE_0, EngineDefaults.Animations.RUNNING, EngineDefaults.Animations.JUMP, EngineDefaults.Animations.FALLING_IDLE) +
-                MixamoParkourClips.SPECS.filter { it.state != null }.map(MixamoParkourClips::reference)
+                MixamoParkourClips.SPECS.filter { it.state != null }.map(MixamoParkourClips::reference) +
+                MixamoParkourClips.JUMP_BACK
             add(prefabs.spawnAnimatedCharacter(WALKER, at("animation", WALKER_X, 0.05f, WALKER_Z), EngineDefaults.Animations.WALKING, clips).apply {
                 addComponent(CharacterBody3D(radius = WALKER_RADIUS, height = WALKER_HEIGHT - 2f * WALKER_RADIUS, mass = WALKER_MASS))
                 addComponent(InputStateComponent(source = InputSource.NONE))
@@ -2212,11 +2218,11 @@ object FeatureShowcase {
         }
 
         private fun parkourStateExample() {
-            MixamoParkourClips.SPECS.filter { it.state in PARKOUR_STATE_ROW }.forEach { spec ->
-                val spot = ShowcaseGallery.at(checkNotNull(spec.state).lowercase())
-                add(prefabs.spawnAnimatedCharacter(PARKOUR_STATE_PREFIX + spec.state, spot, EngineDefaults.Animations.IDLE_0).apply {
+            PARKOUR_STATE_CLIPS.forEach { (state, clip) ->
+                val spot = ShowcaseGallery.at(state.lowercase())
+                add(prefabs.spawnAnimatedCharacter(PARKOUR_STATE_PREFIX + state, spot, EngineDefaults.Animations.IDLE_0).apply {
                     getComponent<Animator>()?.let { animator ->
-                        animator.playOnly(Animation(MixamoParkourClips.clipName(spec), emptyList(), 0f, MixamoParkourClips.reference(spec)))
+                        animator.playOnly(Animation(clipName(clip), emptyList(), 0f, clip))
                         animator.rootMotion = RootMotionSettings(enabled = true, vertical = true)
                     }
                 })
