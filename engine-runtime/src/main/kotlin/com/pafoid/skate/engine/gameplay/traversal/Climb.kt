@@ -67,9 +67,6 @@ class ClimbHold(val kind: ClimbKind, val normal: Vector3f, feet: Vector3f, val o
     var pole: PoleMotion? = null
         internal set
 
-    /** Where the body is: [feet], once it is there. */
-    internal val placed: Vector3f get() = pole?.placed(feet) ?: Vector3f(feet)
-
     /** Into the wall. */
     val yaw: Float get() = MotionMath.yawOfDirection(Vector3f(normal).negate())
     val right: Vector3f get() = LedgePlanner.rightOf(Vector3f(normal).negate())
@@ -87,6 +84,10 @@ class ClipMove(
 ) {
     /** Radians, 0 = +Z. */
     var yaw: Float = path.first().yaw
+        internal set
+
+    /** Seconds from when his feet are on the top, so he may run on; never for a move that does not end on one. */
+    var free: Float = Float.POSITIVE_INFINITY
         internal set
 
     fun at(time: Float): Vector3f = MotionWarp.sample(path, time).position
@@ -124,9 +125,10 @@ object ClimbPlanner {
         }
         val path = clip.warped(feet, yaw, mapOf(MoveClips.TOP to target), tuning.limits)
         if (!reaches(path, clip, MoveClips.TOP, target)) return Plan(null, ClimbRefusal.WARP)
-        val exit = Vector3f(dir).mul(speed.coerceAtLeast(0f))
         val onTop = pinAfterWindows(path, clip, target.y)
-        return Plan(ClipMove(onTop, clip.duration, exit, obstacle = reading.gameObject), null)
+        val free = freeFrom(clip, onTop, onTop, tuning.stepInset)
+        val exit = Vector3f(dir).mul(speed.coerceAtLeast(0f))
+        return Plan(ClipMove(onTop, clip.duration, exit, obstacle = reading.gameObject).also { it.free = free }, null)
     }
 
     /**
@@ -149,8 +151,14 @@ object ClimbPlanner {
             ?: return Plan(null, ClimbRefusal.WARP)
         val hips = crouchedOntoTop(clip, feet, stand, yaw, tuning.limits)
         val onTop = pinAfterWindows(path, clip, stand.y)
-        return Plan(ClipMove(onTop, clip.duration, Vector3f(), hips = hips), null)
+        val free = freeFrom(clip, onTop, hips ?: onTop, body.climbInset)
+        return Plan(ClipMove(onTop, clip.duration, Vector3f(), hips = hips).also { it.free = free }, null)
     }
+
+    private fun freeFrom(clip: MoveClip, body: List<WarpPoint>, hips: List<WarpPoint>, inset: Float): Float =
+        EarlyExit.from(body, inset) { time ->
+            MotionWarp.sample(hips, time).position.y + (clip.feet?.lift(time) ?: 0f) - body.last().position.y
+        }
 
     /** Null when the clip does not bend that far. [lift]: the lower foot over the hips' path at the end of "top". */
     @Suppress("LongParameterList")
@@ -212,8 +220,8 @@ object ClimbPlanner {
         return ClimbHold(climbable.kind, normal, at, hit.gameObject)
     }
 
-    /** [hold] in front of the middle of its pole, coming from [from]. */
-    fun ontoPole(hold: ClimbHold, from: Vector3f, tuning: ClimbTuning, probe: Probe): ClimbHold {
+    /** [hold] in front of the middle of its pole. */
+    fun ontoPole(hold: ClimbHold, tuning: ClimbTuning, probe: Probe): ClimbHold {
         val face = Vector3f(hold.feet).fma(-tuning.wallGap, hold.normal).add(0f, tuning.climbProbeHeight, 0f)
         fun surface(outside: Vector3f, inside: Vector3f) =
             probe.ray(outside, inside)?.takeIf { it.gameObject === hold.obstacle }?.point
@@ -229,7 +237,7 @@ object ClimbPlanner {
         }
         val feet = axis.fma(depth + tuning.wallGap, hold.normal).setComponent(1, hold.feet.y)
         return ClimbHold(hold.kind, hold.normal, feet, hold.obstacle)
-            .also { it.pole = PoleMotion(PoleSection(depth, halfWidth), Vector3f(from)) }
+            .also { it.pole = PoleMotion(PoleSection(depth, halfWidth)) }
     }
 
     fun wallAt(
@@ -313,7 +321,8 @@ object ClimbPlanner {
         return path.map { p -> if (p.time > end) WarpPoint(p.time, Vector3f(p.position.x, y, p.position.z), p.yaw) else p }
     }
 
-    private fun climbableOf(go: GameObject?): ClimbableComponent? = go?.getComponent<ClimbableComponent>()?.takeIf { it.enabled }
+    internal fun climbableOf(go: GameObject?): ClimbableComponent? =
+        go?.getComponent<ClimbableComponent>()?.takeIf { it.enabled }
 
     const val DROP_RELEASE = 0.3f
 

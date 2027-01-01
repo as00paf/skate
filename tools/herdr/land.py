@@ -69,6 +69,7 @@ exit: 0 landed, 1 not landed: a conflict, undone work or a red check (your commi
       70 the build host or land.sh failed (not your code), 75 still running"""
 
 EXIT_OK, EXIT_RED, EXIT_USAGE, EXIT_STOPPED, EXIT_DOWN, EXIT_INFRA, EXIT_RUNNING = 0, 1, 2, 3, 69, 70, 75
+EXIT_JOLT = builder.EXIT_JOLT  # of build.sh: only tests that met Windows' block of joltjni.dll failed (TLG-205)
 BRANCH, MASTER = "landing", "master"
 REF = f"refs/heads/{BRANCH}"
 SELF_ENV = "SKATE_LAND_TOOLS"  # set once landing's own copy of the tools runs
@@ -496,6 +497,7 @@ class Landing:
     """The landings [runs] that share a check; the first one's process does the work and answers for all of them."""
     def __init__(self, repo: Repo, runs: list[dict], lock: int):
         self.repo, self.runs, self.lock = repo, runs, lock
+        self.untested: list[str] = []  # the Jolt test classes that the last build could not run (TLG-205)
 
     def say(self, text: str) -> None:
         """Adds [text] to the log of each run, which its agent reads."""
@@ -536,6 +538,8 @@ class Landing:
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
         job = ""
         for line in proc.stdout:
+            if line.startswith("Jolt untested: "):
+                self.untested = line.split(": ", 1)[1].strip().split(", ")
             if line.startswith("DONE line:"):
                 continue  # for an agent's own check
             self.say("  " + line.rstrip("\n"))
@@ -547,6 +551,7 @@ class Landing:
 
     def build(self, *args: str) -> int:
         self.say(f"== build.sh {' '.join(args)}")
+        self.untested = []
         began = time.monotonic()
         code, job = self.client(*args)
         while code == EXIT_RUNNING and job:
@@ -565,6 +570,25 @@ class Landing:
         if code != EXIT_OK:
             raise Refused(code if code in (EXIT_DOWN, EXIT_INFRA) else EXIT_INFRA,
                           f"{what} could not run (build.sh exit {code}): not your code; land the same commit again later")
+
+    def checked(self, code: int) -> list[str]:
+        """Refuses a check that is not green; the Jolt test classes that Windows kept from running, which CI runs."""
+        if code == EXIT_JOLT and self.untested:
+            self.say(f"Windows blocked joltjni.dll; everything else is green. Left to CI: {', '.join(self.untested)}")
+            return self.untested
+        self.passed("the check", code)
+        return []
+
+    def with_untested(self, commit: str, classes: list[str]) -> str:
+        """[commit] with trailers that name the Jolt test [classes] its check could not run, and the commits it is for."""
+        if not classes or any(r["sha"] == commit for r in self.runs):  # master's own commit, which CI tested
+            return commit
+        git = self.repo.git
+        trailers = [f"Jolt-Untested: {c}" for c in classes] + [f"Jolt-Untested-In: {r['sha']}" for r in self.runs]
+        text = git("interpret-trailers", "--no-divider", *(a for t in trailers for a in ("--trailer", t)),
+                   stdin=git("log", "-1", "--format=%B", commit).strip() + "\n")
+        parents = git("rev-parse", f"{commit}^@").split()
+        return git("commit-tree", f"{commit}^{{tree}}", *(a for p in parents for a in ("-p", p)), "-F", "-", stdin=text).strip()
 
     def merge(self, ours: str, theirs: str, message: str, undo: str = "") -> tuple[str, set[str], list[str]]:
         """(the merge commit, the generated docs to regenerate, the conflicted paths). No worktree or branch changes.
@@ -776,21 +800,22 @@ class Landing:
             self.say(f"{len(changed)} path(s) changed, {len(tests)} affected test class(es)" + (f"; {more} more test file(s) left to CI" if more else ""))
             command = ("land", *(a for t in tests for a in ("--tests", t)))
             if again:
-                self.must_pass("the check", *command)
+                untested = self.checked(self.build(*command))
                 break
             began = time.time()
             code = self.build(*command)
-            keep_times(repo, began)
+            if code != EXIT_JOLT:  # a test that Windows blocked took no time
+                keep_times(repo, began)
             fresh = self.with_rewritten(merged, GENERATED) if code == EXIT_RED else merged
             if fresh == merged:
-                self.passed("the check", code)
+                untested = self.checked(code)
                 break
             merged = fresh
         if any(p.startswith(ONLINE) and CODE.search(p) for p in changed):
             self.must_pass("the online service's compile", "compile", "--module", "services:online")
         if (repo.worktree / "android").is_dir() and any(ANDROID_READS.search(p) for p in changed):
             self.must_pass("the android compile", "android", "compile")
-        return merged
+        return self.with_untested(merged, untested)
 
 
 def waiting(repo: Repo, lead: dict) -> list[dict]:
@@ -952,15 +977,18 @@ def clear_old(repo: Repo) -> None:
 
 def landed(repo: Repo, tip: str = REF, since: str = "") -> list[dict]:
     """The landings on [tip] and not on [since] (default: master, local or origin's), oldest first. "reverted": the
-    commit that took one off again, or empty."""
+    commit that took one off again, or empty. "untested": the Jolt test classes its check could not run (TLG-205)."""
     known = [f"^{r}" for r in ([since] if since else (f"refs/heads/{MASTER}", f"refs/remotes/origin/{MASTER}")) if repo.commit(r)]
     fields = ["%H", "%ct", "%b", *(f"%(trailers:key={k},valueonly,separator=%x20)" for k in
-                                   ("Landed-From", "Landed-Commit", "Landed-Task", "Reverted-Landing"))]
+                                   ("Landed-From", "Landed-Commit", "Landed-Task", "Reverted-Landing", "Jolt-Untested", "Jolt-Untested-In"))]
     out = repo.git("log", "--reverse", "--topo-order", "-z", "--format=" + "%x1f".join(fields), tip, *known)
     steps = set(repo.git("ls-tree", "--name-only", tip, "docs/testing/").split())
     found: dict[str, dict] = {}
+    blocked: dict[str, set[str]] = {}
     for entry in filter(None, out.split("\0")):
-        commit, at, body, branch, sha, tasks, undone = entry.split("\x1f")
+        commit, at, body, branch, sha, tasks, undone, classes, commits = entry.split("\x1f")
+        for s in commits.split():
+            blocked.setdefault(s, set()).update(classes.split())
         if undone.strip() in found:
             found[undone.strip()]["reverted"] = commit
         if sha.strip():
@@ -968,7 +996,13 @@ def landed(repo: Repo, tip: str = REF, since: str = "") -> list[dict]:
             found[commit] = {"commit": commit, "at": int(at), "branch": branch.strip(), "sha": sha.strip(), "tasks": ids,
                              "subjects": [s[2:] for s in body.splitlines() if s.startswith("- ")],
                              "testing": [p for p in (f"docs/testing/{t}.md" for t in ids) if p in steps], "reverted": ""}
+    for work in found.values():
+        work["untested"] = sorted(blocked.get(work["sha"], ()))
     return list(found.values())
+
+
+def untested(work: dict) -> str:
+    return f"; Jolt tests left to CI: {', '.join(c.rsplit('.', 1)[-1] for c in work['untested'])}" if work["untested"] else ""
 
 
 def status(repo: Repo, as_json: bool) -> int:
@@ -993,7 +1027,7 @@ def status(repo: Repo, as_json: bool) -> int:
     print(f"{len(works)} landing(s) not on {MASTER}:" if works else f"nothing on {BRANCH} that is not on {MASTER}")
     for w in works:
         print(f"  {w['commit'][:9]} {clock(w['at'])} {', '.join(w['tasks']) or 'no task ID'} from {w['branch']} ({w['sha'][:9]})"
-              + (f", reverted by {w['reverted'][:9]}" if w["reverted"] else ""))
+              + (f", reverted by {w['reverted'][:9]}" if w["reverted"] else "") + untested(w))
     return EXIT_OK
 
 

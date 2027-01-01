@@ -188,7 +188,7 @@ class AnimatorInspectorTest {
             Animation(File(firstArg<String>()).nameWithoutExtension, emptyList(), 1f, firstArg())
         }
         EditorViews.session = session
-        val animator = Animator(animations = listOf("idle_0", "walking", "running", "jump", "falling idle", "skate riding")
+        val animator = Animator(animations = listOf("idle_0", "walking", "running", "jump", "falling idle")
             .map { Animation(it, emptyList(), 1f, "$it.fbx") }.toMutableList())
         GameObject("Humanoid").addComponent(SkeletonComponent(SkeletonPose(skeleton))).addComponent(animator)
         val picked = AnimatorControllerCatalog().options(null).single { it == HUMANOID_CONTROLLER }

@@ -277,6 +277,7 @@ MAX_ATTEMPTS = 2
 EXIT_OK, EXIT_FAILED, EXIT_USAGE, EXIT_DOWN, EXIT_INFRA, EXIT_RUNNING = 0, 1, 2, 69, 70, 75
 STATUS_EXIT = {"passed": EXIT_OK, "reused": EXIT_OK, "failed": EXIT_FAILED, "timed_out": EXIT_FAILED, "cancelled": EXIT_FAILED,
                "refused": EXIT_USAGE, "infra_failed": EXIT_INFRA}
+EXIT_JOLT = 71  # what the client returns for an infra_failed job that jolt_blocked() explains (TLG-205)
 
 # A detekt finding as its console reports print it: `<file>.kt:<line>:<col>: <message> [<RuleId>]`, or the older
 # `<RuleId> - ... at <file>.kt:<line>:<col>`. Kotlin's own `e:`/`w:` lines are not findings.
@@ -286,6 +287,7 @@ LINT_FINDINGS_MAX = 40
 # Not at a line start: a failed build's log glues it to the end of the "Run with --scan" line.
 GRADLE_DEPRECATED = "Deprecated Gradle features were used"
 SMART_APP_CONTROL = re.compile(r"An Application Control policy has blocked this file")
+JOLT_BLOCK = re.compile(r"joltjni\.dll: An Application Control policy has blocked this file")
 COMPILER_CRASH = "compiler_crash"
 # A task that failed on a compiler crash, as Gradle's summary gives it (code that does not compile: "Compilation error").
 INTERNAL_COMPILER_ERROR = re.compile(r"Execution failed for task '(:[^']+)'\.\s*\n> [^\n]*\n\s+> Internal compiler error")
@@ -1118,7 +1120,9 @@ def format_check(res: dict) -> str:
     if res.get("tree_changed"):
         lines.append("WARNING: the working tree changed during the run; this result describes neither tree exactly: run "
                      "the check again (only what the change reaches runs)")
-    if res["status"] == "infra_failed":
+    if res.get("jolt_blocked"):
+        lines += jolt_lines(res)
+    elif res["status"] == "infra_failed":
         lines.append("This is the build host, not your code: report BLOCKED <task>: build host failure (job id above).")
     elif res["status"] == "failed" and check["parts"]:
         lines.append("Fix them all, then run the same check again: it runs the parts that failed, and those that passed "
@@ -1731,6 +1735,39 @@ def classify(log: str) -> str | None:
         if pattern.search(log) and (name != COMPILER_CRASH or crashed_modules(log)):
             return name
     return None
+
+
+def jolt_blocked(res: dict, log: str) -> list[str]:
+    """TLG-205: the test classes that failed only because Windows blocked joltjni.dll, when nothing else went wrong in a
+    check or a landing's job; else empty. Every failed test of every attempt must carry the block as its own message, and
+    the log must account for them all: a task that did not run or failed in another way, or a count that differs, is no
+    block. It runs in the client, so it needs no new builder."""
+    if res["status"] != "infra_failed" or set(res["infra"]) != {"smart_app_control"} or res["lane"] != "unit" or \
+            not (res.get("check") or res["requester"] == "skate-landing") or res["tree_changed"] or res["compile_errors"]:
+        return []
+    listed = res["failed"] + (res.get("guard_failures") or [])
+    if not listed or not all(JOLT_BLOCK.search(f["message"]) for f in listed):
+        return []
+    attempts = re.split(r"^=== attempt ", log.replace("\r", ""), flags=re.M)[1:]
+    if len(attempts) != res["attempts"]:
+        return []
+    names: set[str] = set()
+    for text in attempts:
+        ended = check_task_failures(text)
+        if ended is None or not ended[1] or not set(res["tasks"]) <= ended[0]:
+            return []
+        if not all(task.rsplit(":", 1)[-1] == "test" and why.startswith("There were failing tests")
+                   for task, why in ended[1].items()):
+            return []
+        cases = re.findall(r"^(?!> Task )(\S.*?) > .* FAILED\n(.*)", text, re.M)
+        counted = sum(map(int, re.findall(r"^\d+ tests? completed, (\d+) failed", text, re.M)))
+        if len(cases) != counted or not all(JOLT_BLOCK.search(message) for _, message in cases):
+            return []
+        names |= {cls for cls, _ in cases}
+    if counted != res["totals"]["failures"] + res["totals"]["errors"]:
+        return []
+    full = {f["test"].split(" > ")[0] for f in listed}
+    return sorted(full | (names - {c.rsplit(".", 1)[-1] for c in full}))
 
 
 def crashed_modules(log: str) -> list[str]:
@@ -2996,6 +3033,13 @@ def deprecated_lines(res: dict) -> list[str]:
             "green. Look for the cause in the build files you changed"] if res.get("gradle_deprecated") else []
 
 
+def jolt_lines(res: dict) -> list[str]:
+    """land.py reads the first line."""
+    return [f"Jolt untested: {', '.join(res['jolt_blocked'])}",
+            "JOLT BLOCKED, not green: Windows blocked joltjni.dll (docs/bugs.md, BUG-022) in every failed test; nothing else "
+            "failed. A landing leaves these classes to CI. Name them as untested in your DONE line."]
+
+
 def format_result(res: dict) -> str:
     if res.get("check"):
         return format_check(res)
@@ -3065,7 +3109,9 @@ def format_result(res: dict) -> str:
     lines += deprecated_lines(res)
     if res.get("tree_changed"):
         lines.append("WARNING: the working tree changed during the run; this result describes neither tree exactly")
-    if res["status"] == "infra_failed":
+    if res.get("jolt_blocked"):
+        lines += jolt_lines(res)
+    elif res["status"] == "infra_failed":
         lines.append("This is the build host, not your code: report BLOCKED <task>: build host failure (job id above).")
     lines.append(f"log: {res['log']}")
     return "\n".join(lines)
@@ -3148,8 +3194,10 @@ def wait_for(root: Path, job_id: str, wait_max: float, out=print) -> int:
         if phase == "done":
             res = read_json(root / "jobs" / job_id / "result.json")
             if res:
-                out(format_result(res))
-                return res["exit"]
+                log = root / "jobs" / job_id / "log.txt"
+                blocked = jolt_blocked(res, log.read_text(encoding="utf-8", errors="replace")) if log.exists() else []
+                out(format_result({**res, "jolt_blocked": blocked}))
+                return EXIT_JOLT if blocked else res["exit"]
         elif phase == "unknown":
             out(f"unknown job {job_id}")
             return EXIT_USAGE
@@ -4641,7 +4689,8 @@ USAGE = """usage: tools/herdr/build.sh <verb> [options]
 options: --wait-max SECONDS (default 540; exit 75 = still running, call wait ID)
 test environment (test, gpu, full): --rhi vulkan|gl (SKATE_RHI), --ci (CI=true)
   --profile (test, gpu): JFR recording of every test JVM into <worktree>/build/jfr/<job id>/; implies --rerun
-exit: 0 passed (or "reused": Gradle was up to date and no test ran), 1 failed (your code, or no test ran), 2 refused, 69 builder down, 70 build host failure, 75 still running"""
+exit: 0 passed (or "reused": Gradle was up to date and no test ran), 1 failed (your code, or no test ran), 2 refused, 69 builder down, 70 build host failure, 71 (check, landing) every failed test met
+      Windows' block of joltjni.dll and nothing else failed: not green, those tests are left to CI, 75 still running"""
 
 
 def client(argv: list[str], out=print) -> int:

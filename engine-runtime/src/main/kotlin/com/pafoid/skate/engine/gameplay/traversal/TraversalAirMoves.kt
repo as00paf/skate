@@ -48,7 +48,6 @@ internal fun TraversalStep.startOverhead(c: TraversalComponent, body: TraversalB
     c.time = 0f
     body.kinematic = true
     body.face(hold.yaw)
-    body.place(hold.feet(c.overheadTuning.handReach), Vector3f())
     return TraversalEvent.STARTED
 }
 
@@ -64,9 +63,12 @@ internal fun TraversalStep.onBars(
     val next = Vector3f(hold.hands).fma(t.barsSpeed * dt, if (moving) stick.normalize() else stick)
     val bar = if (moving) OverheadPlanner.barsAt(next, probeOf(input)) else null
     return when {
-        input.dropPressed || input.jumpPressed -> finish(c, body, hold.feet(t.handReach), Vector3f())
+        input.dropPressed || input.jumpPressed -> {
+            val pace = if (moving) t.barsSpeed else 0f
+            finish(c, body, c.placedFeet, Vector3f(hold.along).mul(pace))
+        }
         bar == null -> {
-            rest(c, body, hold.feet(t.handReach))
+            moveTo(c, body, hold.feet(t.handReach), dt)
             TraversalEvent.MOVING
         }
         else -> {
@@ -87,8 +89,8 @@ internal fun TraversalStep.swinging(
     val hold = c.barHold ?: return finish(c, body, null, null)
     val t = c.overheadTuning
     return when {
-        input.jumpPressed -> finish(c, body, hold.feet(t.handReach), OverheadPlanner.release(hold, t))
-        input.dropPressed -> finish(c, body, hold.feet(t.handReach), hold.swingVelocity(t.handReach))
+        input.jumpPressed -> finish(c, body, c.placedFeet, OverheadPlanner.release(hold, t))
+        input.dropPressed -> finish(c, body, c.placedFeet, hold.swingVelocity(t.handReach))
         else -> {
             OverheadPlanner.swing(hold, input.move.dot(hold.along), t, dt)
             c.time += dt

@@ -69,6 +69,13 @@ data class CharacterBody3D(
     @Transient
     var crouching: Boolean = false
 
+    /**
+     * While set, steps leave it where it was last placed: something else moves it (a move, a cutscene), and
+     * [linearVelocity] only says how fast. Physics moves it on from there once cleared.
+     */
+    @Transient
+    var held: Boolean = false
+
     @Transient
     var isCrouched: Boolean = false
         internal set

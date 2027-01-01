@@ -897,6 +897,9 @@ internal object LuaContextWrapper {
 
         override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
             "masterVolume" -> num(g.masterVolume.toDouble())
+            "musicVolume" -> num(g.musicVolume.toDouble())
+            "effectsVolume" -> num(g.effectsVolume.toDouble())
+            "uiVolume" -> num(g.uiVolume.toDouble())
             "frameRate" -> LuaValue.valueOf(g.frameRate)
             "frameRates" -> list(g.frameRates.map { LuaValue.valueOf(it) })
             "fullscreen" -> bool(g.fullscreen)
@@ -908,6 +911,9 @@ internal object LuaContextWrapper {
         override fun set(key: LuaValue, value: LuaValue) {
             when (key.tojstring()) {
                 "masterVolume" -> g.masterVolume = value.checkdouble().toFloat()
+                "musicVolume" -> g.musicVolume = value.checkdouble().toFloat()
+                "effectsVolume" -> g.effectsVolume = value.checkdouble().toFloat()
+                "uiVolume" -> g.uiVolume = value.checkdouble().toFloat()
                 "frameRate" -> g.frameRate = value.checkjstring()
                 "fullscreen" -> g.fullscreen = value.checkboolean()
                 "paused" -> g.paused = value.checkboolean()

@@ -121,10 +121,10 @@ private fun runGame(automation: GameAutomation?) {
 
     GameStartup.useScenePath(engine.foliageSystem, project)
     val gameModule = GameModuleStartup.register(project.name, GameModuleStartup.reader(binFile, header, headerSize), engine.serializer, engine.logger)
+    engine.audioEngine.applyConfig(project.gameplaySettings.audio.toConfig())
     engine.gameLocale.attach(settings)
     if (projectRuntime.openPacked(project, binFile, header, headerSize)) {
         gameModule?.startPlay(engine)
-        engine.audioEngine.applyConfig(project.gameplaySettings.audio.toConfig())
         applyGameGraphicsSettings(settings.settings, project)
         engine.runtimePlaying = true
         val savesDir = automation?.config?.savesDir

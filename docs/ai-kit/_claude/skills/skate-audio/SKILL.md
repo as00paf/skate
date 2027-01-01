@@ -28,7 +28,7 @@ or `UI`. Bus volumes are project settings; the pause menu's Volume row changes t
 - `audio.addComponent --entity <path> --sound Assets/Sounds/x.ogg [--bus SFX]` adds a source (or retargets the
   one the entity has). `audio.editComponent --fields '{...}'` changes the rest:
   - `is3D` (positional, attenuated and panned; off for music and UI), `loops`, `volume` (0..1, before the bus),
-    `playOnAwake` (plays when the scene starts; turn it off for sounds a script triggers).
+    `pitch` (0.1 to 4, also the speed), `playOnAwake` (plays when the scene starts; turn it off for sounds a script triggers).
   - 3D: `attenuationModel` (`INVERSE_CLAMPED` default, `NONE` keeps the volume), `minDistance` (full volume within),
     `maxDistance` (stops getting quieter beyond), `rolloff`, `dopplerFactor` (0 turns Doppler off).
   - `clips`: a list of sounds; when not empty a random one plays each time, never the same twice in a row. Use it for
@@ -42,7 +42,9 @@ or `UI`. Bus volumes are project settings; the pause menu's Volume row changes t
 
 ## Playing sounds from scripts
 
-A source is a `ScriptAudioSource` with `play()`, `stop()`, `pause()`, `isPlaying`, `volume` and `loops`.
+A source is a `ScriptAudioSource` with `play()`, `stop()`, `pause()`, `fadeTo(target, seconds)`,
+`isPlaying`, `volume`, `loops`, `position` (seconds into the sound) and `pitch` (speed and pitch, 1 = as the file, 0.1 to
+4: raise it with speed for a motor or a sliding runner).
 Lua and TypeScript get it with `getComponent("AudioSource")` and use the same names.
 
 ```kotlin
@@ -57,6 +59,31 @@ The engine already plays some sounds with no script: footsteps on animation even
 (skate-animation), landing and surface contact sounds, splashes and swimming, breaking props. Do not add a second
 sound for those.
 
+## Music across a pause and a scene load
+
+- While the game is paused, sources on the Music and UI buses go on and the others stop, then resume where they were.
+  Music plays at half its volume meanwhile. The source's `whenPaused` (`AUTO`, `HOLD`, `PLAY`) and `pausedVolume` (0 to
+  1, 1 = not lowered) change that.
+- A paused game runs no `onUpdate`, but event handlers run (`game.pause_requested`, button clicks), and a source that
+  goes on can be started, stopped and faded (`fadeTo`) from them.
+- `keepAcrossScenes` on a source lets its sound go on when another scene loads or the scene restarts. In the new scene,
+  the source with `keepAcrossScenes` and the same sound takes it over when it plays (`playOnAwake` or `play()`), with its
+  own volume, and nothing is heard of the load. If none does in the first half second, the sound fades out.
+- Before `play()`, `position` tells whether a song is there to take over: above 0, go on at full volume; 0, fade in.
+- To go on with a song later instead, store its `position` in `ctx.saves.data` and set it before `play()`. This is quick
+  for OGG files; other streamed files are read up to there first.
+
+```kotlin
+onCreate { ctx ->
+    val song = ctx.entity.getComponent(ScriptAudioSource::class) ?: return@onCreate
+    if (song.position == 0f) {
+        song.volume = 0f
+        song.fadeTo(0.8f, 1f)
+    }
+    song.play()
+}
+```
+
 ## Buses and the mix
 
 `audio.editBuses --audio '{...}'` takes the project's whole audio block (as in the `.skateproject` file) and writes
@@ -64,6 +91,10 @@ the project at once. Fields: `masterVolume`, `musicVolume` (0.8 default), `sfxVo
 flags, `*LowPass` (1 = open, lower = duller), `musicReverbSend`, `sfxReverbSend`, `uiReverbSend`, and
 `underwaterEnabled` (muffle every bus but UI under water). Read the block first (`gameplaySettings.audio` in the `.skateproject`
 file) and send it back changed; missing fields take their defaults.
+
+These are the project's mix. The player's own volumes are `ctx.game.musicVolume`, `effectsVolume` and `uiVolume` in a
+script (0 to 1, on top of the mix, saved for the next run), for the game's options menu. `effectsVolume` also lowers the
+sounds the engine plays itself, so never multiply source volumes by an option of your own.
 
 Mixing rules of thumb: music on `MUSIC` and 2D, menu clicks on `UI` and 2D, everything in the world on `SFX` and 3D.
 Keep the master at 1 and balance with source volumes and the other buses.

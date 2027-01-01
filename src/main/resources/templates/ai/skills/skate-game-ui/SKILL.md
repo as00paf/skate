@@ -91,7 +91,7 @@ button's entity; the arrows move the focus between buttons. Build the menu from 
 its `UIButtonComponent` `labelKey` to a string key, and react by name. Tick `UIElementComponent` `initialFocus` on the
 menu's first button: it takes the focus each time the menu shows, so `ui.confirm` alone works. `ctx.game` changes the
 stock Pause Menu's saved settings: `masterVolume` (0 to 1), `frameRate` (text, one of `frameRates`), `fullscreen` (only
-an exported game switches) and `setLanguage("fr")` (false for a bad code); `quit()` closes the game or stops Play.
+an exported game switches), the volumes `musicVolume`, `effectsVolume` and `uiVolume` (0 to 1, saved too, no row there) and `setLanguage("fr")` (false for a bad code); `quit()` closes the game or stops Play.
 
 ```kotlin
 // MainMenu scene: one script on the canvas.

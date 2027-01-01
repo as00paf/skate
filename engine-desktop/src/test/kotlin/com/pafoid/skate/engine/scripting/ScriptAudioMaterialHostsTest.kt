@@ -51,6 +51,7 @@ class ScriptAudioMaterialHostsTest {
         assertEquals(listOf("read true true true", "set true true"), said)
         assertEquals(1f, audio.volume, "clamped to 1")
         assertTrue(audio.loops)
+        assertEquals(AudioComponent.MAX_PITCH, audio.pitch, "clamped, and NaN ignored")
         assertTrue(audio.playRequested, "play() came last")
         assertFalse(audio.stopRequested || audio.pauseRequested)
     }
@@ -71,6 +72,8 @@ class ScriptAudioMaterialHostsTest {
                 ctx.log.info("read " + (s.volume == 0.5f) + " " + !s.loops + " " + s.isPlaying)
                 s.volume = 3f
                 s.loops = true
+                s.pitch = 9f
+                s.pitch = Float.NaN
                 ctx.log.info("set " + (s.volume == 1f) + " " + s.loops)
                 s.pause()
                 s.stop()
@@ -79,6 +82,48 @@ class ScriptAudioMaterialHostsTest {
             """.trimIndent(),
         ),
     )
+
+    private fun checkFade(said: List<String>) {
+        assertEquals(listOf("at true"), said)
+        audio.stepFade(1f)
+        assertEquals(0.25f, audio.volume, 1e-5f, "half of a fade to 0 in 2 s")
+        assertEquals(12f, audio.playbackPosition)
+        assertEquals(1.5f, audio.pitch)
+    }
+
+    @Test
+    fun Lua_FadesAndMovesTheAudioSource() = checkFade(
+        run(
+            LuaScriptHost(), "radio.lua",
+            """
+            function onCreate(ctx)
+              local s = ctx.entity.getComponent("AudioSource")
+              s.position = 12
+              s.fadeTo(0, 2)
+              s.pitch = s.pitch * 1.5
+              ctx.log.info("at " .. tostring(s.position == 12))
+            end
+            """.trimIndent(),
+        ),
+    )
+
+    @Test
+    fun TypeScript_FadesAndMovesTheAudioSource() = typeScript { host ->
+        checkFade(
+            run(
+                host, "radio.ts",
+                """
+                export function onCreate(ctx: any) {
+                  const s = ctx.entity.getComponent("AudioSource");
+                  s.position = 12;
+                  s.fadeTo(0, 2);
+                  s.pitch *= 1.5;
+                  ctx.log.info("at " + (s.position === 12));
+                }
+                """.trimIndent(),
+            ),
+        )
+    }
 
     @Test
     fun Kotlin_ReadsAndSetsTheMaterial() = checkMaterial(

@@ -117,9 +117,9 @@ class RootMotionTest {
     }
 
     @Test
-    fun Pin_AtAPlaceInTheWorld_PutsTheHipsOverIt_WhereverTheBodyIs() {
+    fun Pin_OffTheBody_PutsTheHipsThere_WhicheverWayTheBodyFaces() {
         val world = Matrix4f().translation(3f, 1f, -2f).rotateY(PI.toFloat())
-        val axes = RootAxes(up = true, forward = true, place = Vector3f(3f, 1.4f, -2.5f)).drawnAt(world)
+        val axes = RootAxes(up = true, forward = true, off = Vector3f(0f, 0.4f, -0.5f)).drawnAt(world)
         val local = RootMotion.pin(track(walk()).local(hips, 0.5f, Matrix4f()), hips, axes)
         val seen = world.transformPosition(local.getTranslation(Vector3f()))
         assertEquals(1.4f + hips.restModel.m31(), seen.y, 1e-4f)

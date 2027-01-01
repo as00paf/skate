@@ -27,7 +27,29 @@ class CharacterSync(report: (String) -> Unit = {}, private val world: () -> IPhy
         val currRot = Quaternionf()
         val synced = WorldPose()
         val watch = TransformWatch(go)
+        private val heldAt = Vector3f()
+        private val heldVelocity = Vector3f()
+        private var holds = false
         private var initialized = false
+
+        fun hold() {
+            val h = handle ?: return
+            holds = component.held
+            if (!holds) return
+            h.getPosition(heldAt)
+            heldVelocity.set(h.linearVelocity)
+            h.linearVelocity = Vector3f()
+            h.gravityScale = 0f
+        }
+
+        fun release() {
+            val h = handle ?: return
+            if (!holds) return
+            holds = false
+            h.setPose(heldAt, h.getRotation(Quaternionf()), clearMotion = false)
+            h.linearVelocity = heldVelocity
+            h.gravityScale = component.gravityScale
+        }
 
         fun restart() {
             watch.record()
@@ -110,6 +132,7 @@ class CharacterSync(report: (String) -> Unit = {}, private val world: () -> IPhy
                 handle.linearVelocity = handle.linearVelocity.fma(fixedDt / handle.mass, force)
                 force.zero()
             }
+            state.hold()
             (handle as? RigidBodyCharacter)?.beforeStep(fixedDt)
         }
     }
@@ -118,6 +141,7 @@ class CharacterSync(report: (String) -> Unit = {}, private val world: () -> IPhy
     fun afterStep() {
         for (state in states.values) {
             val handle = state.handle ?: continue
+            state.release()
             (handle as? RigidBodyCharacter)?.update()
             state.push()
             val component = state.component

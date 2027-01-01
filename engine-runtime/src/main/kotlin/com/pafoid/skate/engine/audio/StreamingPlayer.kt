@@ -25,17 +25,19 @@ interface StreamSink {
  *
  * With a [loopRegion] a looping stream plays from the start once, then repeats the region; when it is not
  * looping the region is ignored and the stream plays to its end.
+ *
+ * [reserveBuffers] more are queued, one per [update], so the sound goes on while no update comes (a scene load).
  */
 class StreamingPlayer(
     private val decoder: PcmStreamDecoder,
     private val sink: StreamSink,
     var looping: Boolean = false,
-    bufferCount: Int = 4,
+    private val bufferCount: Int = 4,
     chunkSamples: Int = 32768,
     private val loopRegion: LoopFrames? = null,
 ) : AutoCloseable {
     private val chunk = ShortArray(chunkSamples - chunkSamples % decoder.channels)
-    private val bufferIds = sink.createBuffers(bufferCount)
+    private var bufferIds = sink.createBuffers(bufferCount)
     private var endOfStream = false
     private var closed = false
 
@@ -46,6 +48,8 @@ class StreamingPlayer(
     private val queuedStarts = ArrayDeque<Long>(bufferCount)
 
     var paused = false
+
+    var reserveBuffers = 0
 
     val isFinished: Boolean get() = endOfStream && sink.queuedCount() == 0
 
@@ -59,7 +63,8 @@ class StreamingPlayer(
 
     /** Starts playing [fromFrame] frames into the file (a replay resuming a voice mid-way); a looping stream wraps. */
     fun start(fromFrame: Long = 0L) {
-        if (fromFrame > 0) skip(fromFrame)
+        val pastLoop = looping && loopRegion != null && fromFrame >= loopRegion.end
+        if (fromFrame > 0 && !pastLoop && decoder.seek(fromFrame)) position = fromFrame else skip(fromFrame)
         val first = if (pendingFirst) 1 else 0
         pendingFirst = false
         for (i in first until bufferIds.size) fill(bufferIds[i])
@@ -73,7 +78,15 @@ class StreamingPlayer(
             queuedStarts.removeFirstOrNull()
             fill(it)
         }
+        growReserve()
         if (!paused && sink.queuedCount() > 0 && sink.isStopped()) sink.play()
+    }
+
+    private fun growReserve() {
+        if (endOfStream || bufferIds.size >= bufferCount + reserveBuffers) return
+        val added = sink.createBuffers(1)
+        bufferIds += added
+        fill(added[0])
     }
 
     private fun fill(bufferId: Int) {
@@ -221,6 +234,11 @@ class StbVorbisDecoder(path: String) : PcmStreamDecoder {
 
     override fun rewind() {
         STBVorbis.stb_vorbis_seek_start(handle)
+    }
+
+    override fun seek(frame: Long): Boolean {
+        if (frame >= STBVorbis.stb_vorbis_stream_length_in_samples(handle)) return false
+        return STBVorbis.stb_vorbis_seek(handle, frame.toInt())
     }
 
     override fun close() {

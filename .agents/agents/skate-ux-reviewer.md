@@ -83,6 +83,7 @@ tools/herdr/build.sh wait <id> | status [<id>] | log <id>
 | 2 | refused (a flag, a bad path) | fix the command; never fall back to gradlew |
 | 69 | builder not running | end with `BLOCKED <window>: builder down` |
 | 70 | build host failure | end with `BLOCKED <window>: build host failure (<job id>)` |
+| 71 | `check`: every failed test met Windows' block of `joltjni.dll` and nothing else failed | **not green, not your code**; name the Jolt classes as untested in the `DONE` line and go on; `land.sh` leaves them to CI |
 | 75 | still running | `build.sh wait <id>` |
 
 ## herdr protocol

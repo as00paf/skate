@@ -304,7 +304,7 @@ class AnimationAudioScriptOpsTest {
 
     @Test
     fun SetController_EngineHumanoid_LoadsTheEngineClipsItLists() {
-        val onFoot = listOf("idle_0", "walking", "running", "jump", "falling idle", "skate riding")
+        val onFoot = listOf("idle_0", "walking", "running", "jump", "falling idle")
         val animator = Animator(onFoot.map { Animation(it, emptyList(), 1f, "$it.fbx") }.toMutableList())
         entity("Humanoid") {
             addComponent(SkeletonComponent(SkeletonPose(Skeleton(Bone(0, "root", Matrix4f()), 1))))

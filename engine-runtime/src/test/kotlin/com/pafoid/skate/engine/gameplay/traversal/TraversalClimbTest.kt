@@ -177,9 +177,9 @@ class TraversalClimbTest {
         val b = startClimb(c)
         assertEquals(TraversalState.WALL_CLIMB, c.state)
         assertTrue(b.kinematic)
-        assertEquals(1f - c.climbTuning.wallGap, b.position.z, 1e-4f, "off the wall face")
         assertEquals(0f, b.yaw, 1e-4f, "facing the wall")
         play(c, b, 60, move = north)
+        assertEquals(1f - c.climbTuning.wallGap, b.position.z, 1e-4f, "off the wall face")
         assertEquals(MoveClips.WALL_UP.at(1f).y, b.position.y, 0.02f, "a second of the up clip")
         assertEquals("wall_up", c.animationOf(c.poseName))
         val y = b.position.y
@@ -225,7 +225,7 @@ class TraversalClimbTest {
         assertTrue(climbedUp, "climbs up from the top of the wall")
         assertEquals(TraversalEvent.FINISHED, events.last())
         assertEquals(4f, b.position.y, 1e-4f, "stands on the top")
-        assertEquals(1f + c.ledgeTuning.climbInset, b.position.z, 1e-3f)
+        assertTrue(b.position.z in 1.05f..1f + c.ledgeTuning.climbInset, "past the edge: ${b.position.z}")
     }
 
     @Test
@@ -288,6 +288,36 @@ class TraversalClimbTest {
         val events = play(c, b, 200, move = south)
         assertEquals(TraversalEvent.FINISHED, events.last())
         assertEquals(0f, b.position.y, 1e-4f)
+    }
+
+    @Test
+    fun `a ladder walked into at its very edge is climbed in front of its middle`() {
+        ladder()
+        for (side in listOf(-0.29f, 0.29f)) {
+            val c = TraversalComponent()
+            val b = SlidingBody(Vector3f(side, 0f, 0.5f), Vector3f())
+            assertEquals(TraversalEvent.STARTED, step.update(c, b, input(b, move = north), dt))
+            val events = play(c, b, 600, move = north)
+            assertEquals(0f, b.position.x, 0.06f, "from $side")
+            assertEquals(TraversalEvent.FINISHED, events.last(), "from $side: state ${c.state}")
+            assertEquals(2.5f, b.position.y, 1e-4f, "from $side")
+        }
+    }
+
+    @Test
+    fun `a climb found past the edge of its face, seen slanted, goes onto the face`() {
+        climbWall()
+        val tuning = TraversalComponent().climbTuning
+        val slanted = Vector3f(-0.14f, 0f, -1f).normalize()
+        fun from(x: Float): ClimbHold {
+            val found = ClimbHold(ClimbKind.WALL, slanted, Vector3f(x, 0f, 0.7f), null)
+            return ontoFace(found, tuning, Probe(world))
+        }
+        val moved = from(-1.53f)
+        assertEquals(-1.5f + tuning.handSpread, moved.feet.x, 0.07f)
+        assertEquals(1f - tuning.wallGap, moved.feet.z, 1e-3f)
+        assertTrue(moved.normal.distance(south) < 1e-4f, "square to the wall: ${moved.normal}")
+        assertEquals(0.4f, from(0.4f).feet.x, 1e-6f, "in the middle of a wall it stays")
     }
 
     @Test

@@ -4,7 +4,11 @@ import kotlinx.serialization.Contextual
 import kotlinx.serialization.Serializable
 import org.joml.Vector3f
 
-/** Put it on a child of the character. [offset] is metres, [rotationDeg] Euler XYZ. */
+/**
+ * Put it on a direct child of the character, with or without a mesh. [socket] is a name of the character's skeleton
+ * config: `head`, `eyes`, `neck`, `torso`, `hips`, `leftHand` or `rightHand` unless it has its own.
+ * [offset] is metres, [rotationDeg] Euler XYZ.
+ */
 @Serializable
 data class BoneAttachment(
     var socket: String = "",

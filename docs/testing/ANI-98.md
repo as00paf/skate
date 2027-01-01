@@ -29,8 +29,7 @@ in Play.
 
 ## Not there yet
 
-- Without the sample clips he turns side-on to crouch and back to the nose for the old ollie: the new ride and ollie come
-  with ANI-99 and ANI-100.
+- Without the sample clips the ollie is the old one until ANI-100.
 - A project made before this has its own copy of the controller, without the crouch and the goofy mirror: take
   `skater.controller.json` from a new project.
 

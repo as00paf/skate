@@ -111,10 +111,18 @@ class MountSystem(
         character.angularVelocity = Vector3f()
     }
 
+    /** The mount carries its rider over the ground: a body that grips would hang on an edge it rolls off. */
+    private fun slideOff(rider: MountRiderComponent, character: RigidBody3D) {
+        val body = character.rawBody ?: return
+        val friction = if (rider.mounted) 0f else character.friction
+        if (body.friction != friction) body.friction = friction
+    }
+
     private fun syncMount(go: GameObject, rider: MountRiderComponent, mount: RigidBody3D, character: RigidBody3D) {
         mount.collisionLayer = MountMath.MOUNT_LAYER
         val characterMask = MountMath.characterMask(character.collisionMask)
         if (character.collisionMask != characterMask) character.collisionMask = characterMask
+        slideOff(rider, character)
 
         val state = MountMath.mountBodyState(rider.mounted || rider.carried)
         if (mount.collisionMask != state.collisionMask) mount.collisionMask = state.collisionMask
