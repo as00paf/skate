@@ -66,6 +66,11 @@ class SoundSource(
         if (!isClosed) api.sourceInt(sourceId, Al.LOOPING, if (loop) Al.TRUE else Al.FALSE)
     }
 
+    /** Jumps to [frame] of a static buffer, or starts there at the next [play]. */
+    fun setSampleOffset(frame: Int) {
+        if (!isClosed) api.sourceInt(sourceId, Al.SAMPLE_OFFSET, frame)
+    }
+
     fun setRelative(relative: Boolean) {
         if (!isClosed) api.sourceInt(sourceId, Al.SOURCE_RELATIVE, if (relative) Al.TRUE else Al.FALSE)
     }

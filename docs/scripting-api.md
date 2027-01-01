@@ -488,6 +488,9 @@ These work the same in Kotlin Script, Lua and TypeScript.
 - **Audio source (SCR-77):** `getComponent<ScriptAudioSource>()` / `getComponent("AudioSource")` on an entity with an
   Audio Source. `volume` (clamped to 0..1) and `loops` read and write, `isPlaying` reads. `play()` starts the sound or
   resumes a paused one, `pause()` and `stop()` do what they say; they apply at the next audio update.
+  `position` is how many seconds into the sound it is: set it to jump, or before `play()` to start there.
+  `fadeTo(target, seconds)` moves the volume by itself, so a fade needs no `onUpdate`. See
+  [Music across a pause and a scene load](#music-across-a-pause-and-a-scene-load).
 - **Material (SCR-77):** `getComponent<ScriptMaterial>()` / `getComponent("Material")` on an entity whose Render
   component has its own material (null when it draws the model's materials). `color` is an RGBA `{ x, y, z, w }` and
   `emissive` an RGB `{ x, y, z }`. In Lua and TypeScript a field write such as `color.w = 0.5` stores it, and a colour
@@ -751,6 +754,31 @@ function onUpdate(ctx, dt)
   end
   if ctx.input.wasActionPressed("quit") then ctx.game.quit() end
 end
+```
+
+## Music across a pause and a scene load
+
+- While the game is paused, sources on the Music and UI buses go on and the others stop, then resume where they were.
+  Music plays at half its volume meanwhile. The source's `whenPaused` (`AUTO`, `HOLD`, `PLAY`) and `pausedVolume` (0 to
+  1, 1 = not lowered) change that.
+- A paused game runs no `onUpdate`, but event handlers run (`game.pause_requested`, button clicks), and a source that
+  goes on can be started, stopped and faded (`fadeTo`) from them.
+- `keepAcrossScenes` on a source lets its sound go on when another scene loads or the scene restarts. In the new scene,
+  the source with `keepAcrossScenes` and the same sound takes it over when it plays (`playOnAwake` or `play()`), with its
+  own volume, and nothing is heard of the load. If none does in the first half second, the sound fades out.
+- Before `play()`, `position` tells whether a song is there to take over: above 0, go on at full volume; 0, fade in.
+- To go on with a song later instead, store its `position` in `ctx.saves.data` and set it before `play()`. This is quick
+  for OGG files; other streamed files are read up to there first.
+
+```kotlin
+onCreate { ctx ->
+    val song = ctx.entity.getComponent(ScriptAudioSource::class) ?: return@onCreate
+    if (song.position == 0f) {
+        song.volume = 0f
+        song.fadeTo(0.8f, 1f)
+    }
+    song.play()
+}
 ```
 
 ## Player settings: volume, frame rate, display (SCR-69)
@@ -1495,10 +1523,12 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 
 | Member | Signature | Description |
 |--------|-----------|-------------|
+| `fadeTo` | `fun fadeTo(target: Float, seconds: Float): Unit` | Moves volume evenly to target (0 to 1) in seconds; setting volume ends it. |
 | `isPlaying` | `val isPlaying: Boolean` | True while the clip plays (false when stopped or paused). |
 | `loops` | `var loops: Boolean` | True to restart the clip when it ends. |
 | `pause` | `fun pause(): Unit` | Pauses playback; play() resumes it. |
 | `play` | `fun play(): Unit` | Plays the clip from the start, or resumes it when paused. |
+| `position` | `var position: Float` | Seconds into the clip; set it to jump, or before play() to start there. |
 | `stop` | `fun stop(): Unit` | Stops playback and rewinds to the start. |
 | `volume` | `var volume: Float` | Playback volume, clamped to [0, 1]. |
 

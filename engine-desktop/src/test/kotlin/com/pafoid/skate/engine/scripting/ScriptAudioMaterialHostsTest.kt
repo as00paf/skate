@@ -80,6 +80,45 @@ class ScriptAudioMaterialHostsTest {
         ),
     )
 
+    private fun checkFade(said: List<String>) {
+        assertEquals(listOf("at true"), said)
+        audio.stepFade(1f)
+        assertEquals(0.25f, audio.volume, 1e-5f, "half of a fade to 0 in 2 s")
+        assertEquals(12f, audio.playbackPosition)
+    }
+
+    @Test
+    fun Lua_FadesAndMovesTheAudioSource() = checkFade(
+        run(
+            LuaScriptHost(), "radio.lua",
+            """
+            function onCreate(ctx)
+              local s = ctx.entity.getComponent("AudioSource")
+              s.position = 12
+              s.fadeTo(0, 2)
+              ctx.log.info("at " .. tostring(s.position == 12))
+            end
+            """.trimIndent(),
+        ),
+    )
+
+    @Test
+    fun TypeScript_FadesAndMovesTheAudioSource() = typeScript { host ->
+        checkFade(
+            run(
+                host, "radio.ts",
+                """
+                export function onCreate(ctx: any) {
+                  const s = ctx.entity.getComponent("AudioSource");
+                  s.position = 12;
+                  s.fadeTo(0, 2);
+                  ctx.log.info("at " + (s.position === 12));
+                }
+                """.trimIndent(),
+            ),
+        )
+    }
+
     @Test
     fun Kotlin_ReadsAndSetsTheMaterial() = checkMaterial(
         run(

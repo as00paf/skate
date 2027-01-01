@@ -26,7 +26,7 @@ The runtime pause is the pause menu's freeze while the scene stays in Play. It i
 |---|---|
 | `InputSystem` (reads actions; does not feed `InputStateComponent`) | `PhysicsSystem` (no fixed steps, no time accumulated, no catch-up on resume) and `PhysicsFrameSystem` |
 | `UiInputSystem`, UI layout, `PauseMenuSystem` | `AnimationSystem`, `RagdollSystem`, `ParticleSystem` |
-| `AudioSystem` (holds playing voices, resumes only those) | |
+| `AudioSystem` (holds playing voices, resumes only those; Music and UI sources go on, or as `AudioComponent.whenPaused` says, and can be started and faded; `playOnAwake` waits) | |
 | `CameraManager`, `TransformSystem` (derived state) | `CameraControlSystem` (free-fly and focus glide), `MountFollowSystem` |
 | `FollowCameraSystem`, `CameraCycleSystem` (ECS-21: apply camera settings edited while paused; otherwise hold still and never switch) | |
 | `ScriptingSystem`: event handlers and the scene/restart/quit they ask only (SCR-49: a script's pause screen resumes on `game.pause_requested` or a click); `onUpdate`, `onFixedUpdate`, and script time stay frozen | |
@@ -42,5 +42,5 @@ bind pose, in the frames held for loading.
 - Default is frozen. Opt in with `override val runsWhilePaused get() = true` only for input, UI, audio bookkeeping,
   or state derived from other components (transforms, cameras).
 - A pause-aware system that also drives gameplay must check `scene.isPaused` itself (as `InputSystem` does).
-- Systems holding per-scene resources must release them in `init` when the scene changes (as `AudioSystem` does),
-  because a scene switch also clears the pause.
+- Systems holding per-scene resources must release them in `init` when the scene changes (as `AudioSystem` does,
+  except sounds with `keepAcrossScenes`), because a scene switch also clears the pause.

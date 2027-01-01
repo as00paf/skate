@@ -11,6 +11,7 @@ import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.audio.AudioEngine
 import com.pafoid.skate.engine.audio.BusId
 import com.pafoid.skate.engine.audio.FakeAudioBackend
+import com.pafoid.skate.engine.audio.PausePlayback
 import com.pafoid.skate.engine.audio.SpatialAudio
 import com.pafoid.skate.engine.audio.WaterAudioConfig
 import com.pafoid.skate.engine.audio.snapshot
@@ -168,6 +169,7 @@ class AudioSystemShowcaseTest {
         copyBundledMusic()
         val scene = loadShowcaseFromDisk()
         val emitter = scene.named("[Audio] Emitter3D").requireComponent<AudioComponent>()
+        emitter.whenPaused = PausePlayback.HOLD
         val system = system(scene)
         scene.isRunning = true
         frame(system, scene)
@@ -207,6 +209,7 @@ class AudioSystemShowcaseTest {
     fun Showcase_Audio_SceneSwitchWhilePausedReleasesHeldVoices() {
         copyBundledMusic()
         val scene = loadShowcaseFromDisk()
+        scene.named("[Audio] Emitter3D").requireComponent<AudioComponent>().keepAcrossScenes = false
         val system = system(scene)
         scene.isRunning = true
         frame(system, scene)
