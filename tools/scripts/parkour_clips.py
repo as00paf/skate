@@ -1,6 +1,6 @@
 """Builds our own parkour clips, .skanim files from the keys below, and pictures of them. He holds a given edge.
 
-Usage: (needs numpy, parkour_clips_rig.py, skate_clips_rig.py, skate_clips_motion.py, skate_clips_skin.py;
+Usage: (needs numpy, parkour_clips_rig.py, parkour_clips_hops.py, skate_clips_rig.py, skate_clips_motion.py, skate_clips_skin.py;
 Blender 5.2 and parkour_clips_pictures.py for pictures)
 
     blender --background --factory-startup --python-exit-code 1 --python tools/scripts/parkour_clips.py -- [names]
@@ -18,6 +18,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True
 import numpy as np
 
+import parkour_clips_hops as hops
 import parkour_clips_rig as climb
 import skate_clips_motion as motion
 import skate_clips_rig as rig
@@ -33,9 +34,9 @@ class JumpBack(climb.Climb):
     drives, the hips lead half a turn and the hands come up in front, ready to catch. In the air he is thrown as the game
     throws him: 4 m/s away and 3.5 m/s up."""
     name, duration = "parkour_jump_back", .8
-    COILED, RIGHT_OFF, LEFT_OFF, OFF, READY = .085, .11, .14, .2, .56
+    COILED, RIGHT_OFF, LEFT_OFF, OFF, READY = .085, 6 / motion.FPS, 8 / motion.FPS, .2, .56
     marks = {"push": COILED, "off": OFF, "ready": READY}
-    held = {"RightHand": RIGHT_OFF, "LeftHand": LEFT_OFF, "RightFoot": .13, "LeftFoot": OFF}
+    held = {"RightHand": [(0, RIGHT_OFF)], "LeftHand": [(0, LEFT_OFF)], "RightFoot": [(0, .13)], "LeftFoot": [(0, OFF)]}
 
     def __init__(self, edge, shoes):
         super().__init__(edge, shoes)
@@ -78,7 +79,8 @@ class JumpBack(climb.Climb):
         self.elbows = {"Left": Curve([(0, .55, -1, -.35)]), "Right": Curve([(0, .55, -1, -.35)])}
 
 
-MOVES = {"jump_back": JumpBack}
+MOVES = {"jump_back": JumpBack, "hop_up": hops.HopUp, "hop_beside_right": hops.HopBeside,
+         "hop_beside_left": lambda *a: hops.Mirrored(hops.HopBeside(*a), "parkour_hop_beside_left")}
 
 
 def worlds(move, skeleton, t):
@@ -102,15 +104,15 @@ def check(move, skeleton, skin):
         t = i / 120
         world, body = worlds(move, skeleton, t)
         for side in rig.SIDES:
-            if t <= move.held[side + "Hand"]:
-                off[side] = max(off.get(side, 0), np.linalg.norm(world[side + "Hand"][:3, 3] - edge.hand(side)))
+            if move.holds(side + "Hand", t):
+                off[side] = max(off.get(side, 0), np.linalg.norm(world[side + "Hand"][:3, 3] - move.grip(side, t)))
         if body.short > .001:
-            lacking = ", ".join(f"{n} {v * 100:.1f} cm" for n, v in move.missing.items() if v > .001 and t <= move.held.get(n, -1))
+            lacking = ", ".join(f"{n} {v * 100:.1f} cm" for n, v in move.missing.items() if v > .001 and move.holds(n, t))
             print(f"{move.name} {t:.3f} s: too short: {lacking}")
         for who, parts in skin.items():
             for p in parts:
                 v = p.pose(world)
-                into = np.minimum(v[:, 2] - edge.wall, edge.middle[1] - v[:, 1]).max()
+                into = max(np.minimum(v[:, 2] - edge.wall, np.minimum(top - v[:, 1], v[:, 1] - low)).max() for low, top in move.solids())
                 key = who + (" hands" if "hand" in p.name else "")
                 if into > deep.get(key, (0,))[0]:
                     deep[key] = (into, p.name, round(t, 3))
@@ -123,8 +125,10 @@ def bake(move, skeleton):
     clip = motion.bake(move, skeleton)
     clip["tracks"] = [t for t in clip["tracks"] if t["bone"] != "Mount"]
     for side in rig.SIDES:
-        let_go = move.held[side + "Hand"]
-        keys = [(0., 1.), (let_go, 1.), (let_go + .05, 0.)]
+        held = move.held[side + "Hand"]
+        keys = [(0., 1.), (held[0][1], 1.), (held[0][1] + .05, 0.)]
+        if len(held) > 1:
+            keys += [(held[1][0] - .05, 0.), (held[1][0], 1.), (move.duration, 1.)]
         clip["ikCurves"].append({"chain": side + " hand", "smooth": True, "keys": [{"time": round(t, 5), "weight": w} for t, w in keys]})
     return clip
 

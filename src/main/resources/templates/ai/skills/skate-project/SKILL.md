@@ -86,7 +86,8 @@ add it with `skate op project.addScene . --scene Level2`, or delete it.
 
 A scene is saved to the file it was opened from, in any folder. When two open scenes have the same name, `--scene` takes
 the file instead: `--scene Extra/Race.scene` (`scene.list` shows each scene's `file`). `scene.create` and `scene.rename`
-never replace an existing file; `scene.saveAs` does only with `--overwrite`.
+never replace an existing file; `scene.saveAs` does only with `--overwrite`. `scene.duplicateAsTest` opens its copy
+`<name>_Test`, so the next lines of the same batch can edit it with `"scene": "<name>_Test"`.
 
 ## Moving and importing assets
 

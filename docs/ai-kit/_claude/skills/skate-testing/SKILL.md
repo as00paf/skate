@@ -157,8 +157,10 @@ Rules:
   - `skate op project.setRandomSeed . --seed 12345` (skate-project) saves the seed in the project, for every later
     command. `project.play` always plays the saved seed.
 - The other project settings (bindings, collision layers, physics rate, mixer, look) work the same way: a run uses them
-  as they are in the session when it starts, saved or not. Graphics settings (quality, shadows, MSAA) reach a capture
-  only when set in the same session; those saved earlier are ignored.
+  as they are in the session when it starts, saved or not.
+- Graphics settings (quality, shadows, textures, LOD) are the exception: captures, recordings, replay videos and
+  scenario `images` always draw at medium quality, so a changed setting breaks no baseline. To see the project's own
+  quality, pass `--quality project` (`"quality": "project"` in `images`).
 - Keep `--dt` the same between runs you compare; physics results change with the step.
 - A test that passes only sometimes is a failing test: run it several times before you call it fixed.
 - `ctx.leaderboards` never calls the live service in a run: a fresh local board answers, or a fake you run (`/v1`

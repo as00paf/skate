@@ -15,11 +15,16 @@ import com.pafoid.skate.engine.ui.GameSettingsStore
 import com.pafoid.skate.engine.ui.gameSettingsFileIn
 import java.io.File
 
-class RunProject(private val engine: Engine, project: Project) : AutoCloseable {
+class RunProject(
+    private val engine: Engine,
+    project: Project,
+    private val quality: CaptureQuality = CaptureQuality.MEDIUM,
+) : AutoCloseable {
     private val projects = ProjectManager(engine)
 
     private val file = project.getProjectFile()
     private val scenes = project.scenesPath
+    private val graphics = quality.graphics(project)
 
     var project: Project = project
         private set
@@ -29,6 +34,7 @@ class RunProject(private val engine: Engine, project: Project) : AutoCloseable {
     private val settingsKeptAcrossRuns: GameSettingsStore
 
     init {
+        graphics.applyToEngine()
         if (!projects.openProjectFile(file, projects.prepareProject(project))) {
             throw OpFailure(projects.lastError ?: "Could not open ${file.path} to run it")
         }
@@ -56,10 +62,12 @@ class RunProject(private val engine: Engine, project: Project) : AutoCloseable {
         current.restore(manager, engine.serializer, open)
     }
 
-    fun canPlay(project: Project) = project.getProjectFile() == file && project.scenesPath == scenes
+    fun canPlay(project: Project, quality: CaptureQuality = this.quality) =
+        project.getProjectFile() == file && project.scenesPath == scenes && quality.graphics(project) == graphics
 
     fun use(project: Project) {
         this.project = project
+        graphics.applyToEngine()
         projects.useSettings(project)
         savesDir?.let { engine.openGameSaves(project.name, it) }
         applyRunSettings(project)
