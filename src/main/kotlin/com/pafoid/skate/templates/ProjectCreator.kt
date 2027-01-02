@@ -10,11 +10,13 @@ import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.serialization.Serializer
+import com.pafoid.skate.engine.assets.strings.StringTables
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.random.newSeed
 import com.pafoid.skate.engine.input.ProjectActionSet
 import com.pafoid.skate.engine.project.Project
+import com.pafoid.skate.engine.ui.DEFAULT_GAME_LOCALE
 import com.pafoid.skate.engine.ui.GameSettingsStore
 import com.pafoid.skate.engine.ui.gameSettingsFileIn
 import org.joml.Vector2i
@@ -72,7 +74,9 @@ class ProjectCreator(
         val projectDir = File(parent, projectName).absoluteFile.normalize().also { it.mkdirs() }
 
         val assetsDir = ProjectLayout.create(projectDir)
-        File(assetsDir, ProjectLayout.STRINGS_FILE).writeText("project.name=$projectName\n")
+        listOf(ProjectLayout.STRINGS_FILE, Instructions.FR_STRINGS_FILE).forEach {
+            File(assetsDir, it).writeText("project.name=$projectName\n")
+        }
         copier.copyEngineDefaults(projectDir, copyAll = settings.copyEngineDefaults).onFailure { e ->
             throw ProjectCreationException(
                 "Could not copy the engine assets into ${projectDir.path} (run from the engine folder): ${e.message}", e,
@@ -120,6 +124,8 @@ class ProjectCreator(
                 targetFps = settings.targetFps,
                 splashPath = settings.splashImage?.let { splashTarget(ctx.projectDir, it) }?.takeIf { it.isFile }?.path.orEmpty(),
                 randomSeed = newSeed(),
+                supportedLanguages = languagesOf(ctx.assetsDir),
+                startupLanguage = "",
             )
             template.configure(project)
             ensureInputActions(ctx.projectDir, project)
@@ -132,6 +138,13 @@ class ProjectCreator(
 
     fun create(name: String, parent: File, settings: NewProjectSettings, prefabs: PrefabsGenerator): Result<Project> =
         prepare(name, parent, settings).mapCatching { dir -> finish(dir, name, settings, prefabs).getOrThrow() }
+
+    private fun languagesOf(assetsDir: File): List<String> {
+        val table = File(ProjectLayout.STRINGS_FILE).nameWithoutExtension
+        val translations = assetsDir.list().orEmpty().map { it.removeSuffix(".properties") }
+            .filter { it.startsWith("${table}_") && StringTables.isLocalized(it) }
+        return listOf(DEFAULT_GAME_LOCALE) + translations.map { it.substringAfterLast('_') }.sorted()
+    }
 
     private fun writeInstructions(projectDir: File, assetsDir: File, instructions: TemplateInstructions) {
         instructions.writeScript(assetsDir)

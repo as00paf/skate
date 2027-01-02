@@ -1,4 +1,4 @@
-package com.pafoid.skate.engine.audio
+package com.pafoid.skate.engine.gameplay.gait
 
 import com.pafoid.skate.engine.animation.ik.IkPass
 import com.pafoid.skate.engine.animation.ik.IkSolvers
@@ -39,12 +39,20 @@ internal class FootContacts private constructor(val skeleton: Skeleton, private 
         return feet.map { it.lands(travel) }.any { it }
     }
 
+    /** The feet that came down with the last [update], where [pose] has them in the [world]. */
+    fun landed(pose: Array<Matrix4f>, world: Matrix4f): List<Footfall> =
+        feet.withIndex().filter { it.value.down }.map { (i, foot) -> foot.fall(i == LEFT, parents, pose, world) }
+
     private class Foot(private val sole: Sole, private val leg: Float) {
         private val points = List(sole.count) { SolePoint() }
         private val before = Vector3f()
         private val step = Vector3f()
         private var height = 0f
         private var falls = false
+
+        /** It came down just now. */
+        var down = false
+            private set
 
         /** On its way past the body. */
         private var swings = false
@@ -70,6 +78,13 @@ internal class FootContacts private constructor(val skeleton: Skeleton, private 
             swings = false
             lifted = false
             turned = 0f
+            down = false
+        }
+
+        fun fall(left: Boolean, parents: IntArray, pose: Array<Matrix4f>, world: Matrix4f): Footfall {
+            val now = List(sole.count) { SolePoint() }
+            sole.place(parents, pose, world, now)
+            return Footfall(left, now.first().at, now.last().at)
         }
 
         fun lands(travel: Vector3fc): Boolean {
@@ -83,12 +98,16 @@ internal class FootContacts private constructor(val skeleton: Skeleton, private 
             if (swings && !low) lifted = true
             val lands = lifted && (low || !swings && !falls && height < leg * FLOATING)
             if (lands) lifted = false
+            down = lands
             return lands
         }
     }
 
     companion object {
         private val WORLD = Matrix4f()
+
+        /** As in [LegIk.humanoid]. */
+        private const val LEFT = 0
 
         /** A pose older than this is no sight of a step. */
         private const val SEEN_SECONDS = 0.05f

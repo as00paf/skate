@@ -39,7 +39,7 @@ object TargetFpsChoices {
 class SetProjectLanguagesCommand(private val project: Project, private val languages: List<String>, private val startup: String) : Command {
     init {
         require(languages.isNotEmpty()) { "at least one language is required" }
-        require(startup in languages) { "the startup language must be one of $languages" }
+        require(startup.isEmpty() || startup in languages) { "the startup language must be one of $languages" }
     }
 
     private val beforeLanguages = project.supportedLanguages

@@ -12,9 +12,13 @@ import io.mockk.mockk
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTimeoutPreemptively
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
+import java.time.Duration
+import java.util.concurrent.CountDownLatch
 
 class ProjectManagerImportCacheSweepTest {
     private val dir: File = kotlin.io.path.createTempDirectory("skate-cache-sweep").toFile()
@@ -55,5 +59,31 @@ class ProjectManagerImportCacheSweepTest {
         val sweep = checkNotNull(projects.importCacheSweep) { "the open started no sweep" }
         runBlocking { sweep.join() }
         assertTrue(cache.sizeOnDisk <= 320, "at most 80 % of the 400-byte budget, was ${cache.sizeOnDisk}")
+    }
+
+    @Test
+    fun CloseProject_WithTheSweepStillQueued_DoesNotWait_AndTheSweepDoesNothing() {
+        assertTrue(projects.createProject("Busy", dir).isSuccess)
+        val projectDir = File(dir, "Busy")
+        val cache = ImportCache.shared(projectDir)
+        cache.write(ImportCache.Kind.TEXTURE, "%064x".format(1), ByteArray(100))
+        val free = CountDownLatch(1)
+        repeat(maxOf(IO_THREADS, Runtime.getRuntime().availableProcessors())) { jobs.runIO { free.await() } }
+        projects.importCacheBudget = { 0 }
+        val sweep = projects.sweepImportCache(projectDir)
+
+        try {
+            assertTimeoutPreemptively(Duration.ofSeconds(10)) { projects.closeProject() }
+            assertFalse(sweep.isCompleted, "the sweep was queued the whole time")
+        } finally {
+            free.countDown()
+        }
+        runBlocking { sweep.join() }
+
+        assertEquals(100, cache.sizeOnDisk)
+    }
+
+    private companion object {
+        const val IO_THREADS = 64
     }
 }

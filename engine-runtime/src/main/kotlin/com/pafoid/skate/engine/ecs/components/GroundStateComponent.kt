@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.ecs.components
 
+import com.pafoid.skate.engine.gameplay.gait.CharacterFeet
 import com.pafoid.skate.engine.gameplay.ground.GrindEdge
 import com.pafoid.skate.engine.gameplay.ground.GroundConfig
 import com.pafoid.skate.engine.gameplay.ground.GroundInfo
@@ -42,6 +43,9 @@ class GroundStateComponent(
 
     @Transient
     val climb = StepClimb()
+
+    @Transient
+    val feet = CharacterFeet()
 
     @Transient
     var wasGrounded = false
@@ -96,6 +100,7 @@ class GroundStateComponent(
         groundSurface = null
         landingIn = Float.NaN
         climb.cancel()
+        feet.lift()
         atEdge = false
         pastEdge = false
         jumping = false

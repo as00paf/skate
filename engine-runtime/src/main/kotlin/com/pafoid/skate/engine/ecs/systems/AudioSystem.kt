@@ -59,10 +59,8 @@ import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.DestructibleComponent
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.GroundStateComponent
-import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.ecs.components.ReverbZone
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
-import com.pafoid.skate.engine.ecs.components.SwimComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
 import com.pafoid.skate.engine.ecs.components.WaterComponent
@@ -77,7 +75,6 @@ import com.pafoid.skate.engine.events.SurfaceLanded
 import com.pafoid.skate.engine.events.SwimSurfaced
 import com.pafoid.skate.engine.events.WaterEntered
 import com.pafoid.skate.engine.gameplay.CharacterBodies
-import com.pafoid.skate.engine.gameplay.swim.SwimState
 import com.pafoid.skate.engine.gameplay.weapons.WeaponLibrary
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.terrain.surface.SurfaceBlend
@@ -221,12 +218,7 @@ class AudioSystem(
     private val activeZones = ArrayList<SurfaceZoneVolume>()
     private val zoneResult = SurfaceZoneResult()
 
-    private class Walker {
-        val cadence = FootstepCadence()
-        val feet = CharacterFeet()
-    }
-
-    private val walkers = mutableMapOf<Int, Walker>()
+    private val walkers = mutableMapOf<Int, FootstepCadence>()
     private val seenCharacters = mutableSetOf<Int>()
 
     /** One tyre and one skid loop per vehicle, on the load-weighted surfaces of its grounded wheels ([TyreAudio]). */
@@ -1248,7 +1240,7 @@ class AudioSystem(
             val hit = pendingSurfaceHits.poll() ?: break
             if (started >= config.maxOneShotsPerFrame) continue
             val owner = hit.character?.let(::groundOwner)
-            if (owner != null) walkers.getOrPut(owner.uId) { Walker() }.cadence.marker()
+            if (owner != null) walkers.getOrPut(owner.uId) { FootstepCadence() }.marker()
             val position = owner?.worldPosition ?: hit.position
             val surfaceId = owner?.getComponent<GroundStateComponent>()?.groundSurface ?: hit.surface
             val ground = surfaceFor(surfaceId, position.x, position.z)
@@ -1302,16 +1294,15 @@ class AudioSystem(
             val ground = go.getComponent<GroundStateComponent>()?.takeIf { it.enabled } ?: return@forEach
             val body = CharacterBodies.of(go)?.takeIf { CharacterBodies.inWorld(it) } ?: return@forEach
             seenCharacters += go.uId
-            val walker = walkers.getOrPut(go.uId) { Walker() }
-            val cadence = walker.cadence
+            val cadence = walkers.getOrPut(go.uId) { FootstepCadence() }
             val v = CharacterBodies.velocity(body)
             val footing = when {
-                !canStep(go) -> FootstepCadence.Footing.OFF_FEET
+                !go.isOnItsFeet() -> FootstepCadence.Footing.OFF_FEET
                 ground.isGrounded -> FootstepCadence.Footing.STANDING
                 else -> FootstepCadence.Footing.AIRBORNE
             }
             val standing = footing == FootstepCadence.Footing.STANDING
-            val footDown = if (standing) walker.feet.update(go, v, frameDt, clock) else null
+            val footDown = if (standing) ground.feet.landed?.isNotEmpty() else null
             val kind = cadence.update(frameDt, footing, v, config, footDown) ?: return@forEach
             val volume = if (kind == SurfaceSoundKind.LAND) {
                 cadence.impactSpeed
@@ -1322,14 +1313,6 @@ class AudioSystem(
         }
         walkers.keys.retainAll(seenCharacters)
         seenCharacters.clear()
-    }
-
-    /** Riding a board or vehicle, or swimming: the feet are not on the ground. */
-    private fun canStep(go: GameObject): Boolean {
-        val mounted = go.getComponent<MountRiderComponent>()?.takeIf { it.enabled }?.mounted == true
-        val swim = go.getComponent<SwimComponent>()?.takeIf { it.enabled }
-        val swimming = swim != null && swim.state != SwimState.NONE
-        return !mounted && !swimming
     }
 
     /** The marker's object or its nearest ancestor with a ground probe. */

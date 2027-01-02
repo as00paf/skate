@@ -57,7 +57,7 @@ internal object RacingHud {
             }
         }
         val three = RacingLabel("racing.count", 200f, listOf("3"), RACING_YELLOW)
-        val count = racingText("CountText", three, 0.5f, 0f, 330f)
+        val count = racingText("CountText", three, 0.5f, 0f, 0f)
         count.requireComponent<UIElementComponent>().visible = false
         count.requireComponent<UITextComponent>().outlineWidth = 8f
         return listOf(

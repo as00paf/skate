@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.audio
 
+import com.pafoid.skate.engine.gameplay.gait.StrideLength
 import org.joml.Vector3fc
 import kotlin.math.max
 import kotlin.math.sqrt
@@ -100,8 +101,7 @@ class FootstepCadence {
         const val FIRST_STEP_PHASE = 0.5f
 
         fun strideLength(speed: Float, config: SurfaceAudioConfig): Float =
-            config.minStrideLength + (config.maxStrideLength - config.minStrideLength) *
-                SurfaceSounds.speedLevel(speed, config.fullFootstepSpeed)
+            StrideLength.at(speed, config.minStrideLength, config.maxStrideLength, config.fullFootstepSpeed)
 
         /** Footstep loudness at [speed] m/s: [SurfaceAudioConfig.minFootstepGain] at rest, 1 at full speed. */
         fun footstepGain(speed: Float, config: SurfaceAudioConfig): Float =

@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.gameplay.trails
 
 import com.pafoid.skate.engine.ecs.components.TrailWriterComponent
+import com.pafoid.skate.engine.gameplay.gait.StrideLength
 import com.pafoid.skate.engine.terrain.surface.TrailStampKind
 import org.joml.Matrix4f
 import org.joml.Vector3f
@@ -126,18 +127,19 @@ class TrailWritersTest {
     }
 
     @Test
-    fun `walking without footstep markers plants alternating feet every stride`() {
+    fun `without legs to see, walking plants alternating feet every stride`() {
         val c = TrailWriterComponent(feet = true)
         walk(c, speed = 1.4f, seconds = 5f)
         val prints = c.pending.toList()
-        assertTrue(prints.size in 9..10, "one print per ${c.strideLength} m over 7 m: ${prints.size}")
+        val stride = StrideLength.at(1.4f)
+        assertEquals((7f / stride).toInt(), prints.size, "one print per $stride m over 7 m")
         assertTrue(prints.all { it.kind == TrailStampKind.FOOT && it.radius == c.footRadius })
         prints.forEachIndexed { i, p ->
             val x = (p.ax + p.bx) / 2f
             assertEquals(if (i % 2 == 0) c.footSpacing else -c.footSpacing, x, 1e-4f, "left (+X facing +Z) then right")
             assertEquals(c.footLength - 2f * c.footRadius, p.bz - p.az, 1e-4f, "heel to toe along the walk")
         }
-        prints.zipWithNext().forEach { (a, b) -> assertEquals(c.strideLength, b.az - a.az, 0.03f) }
+        prints.zipWithNext().forEach { (a, b) -> assertEquals(stride, b.az - a.az, 0.03f) }
     }
 
     @Test

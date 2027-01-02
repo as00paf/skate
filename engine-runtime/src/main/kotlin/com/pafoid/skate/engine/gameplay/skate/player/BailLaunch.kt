@@ -20,6 +20,7 @@ internal fun BailCause.falls(speed: Float, impact: Float, tuning: BailTuning): B
 /** What the board does in a bail on the [way] he goes; [side] as in [Bail.side]. */
 internal class BailLaunch(
     private val cause: BailCause, private val way: Vector3f, private val speed: Float, private val side: Float,
+    private val rollsAtMost: Float,
 ) {
     /** Away from him: past him, out to his heel side, or back out when it stops across his way. */
     fun board(boardYaw: Float, goofy: Boolean): MountLaunch {
@@ -27,15 +28,17 @@ internal class BailLaunch(
         fun go(along: Float, out: Float, up: Float = 0f) =
             Vector3f(way).mul(along).add(heels.x * out, up, heels.z * out)
 
+        fun launch(velocity: Vector3f, spin: Vector3f) = MountLaunch(velocity, spin, rollsAtMost)
+
         fun roll(spin: Float, turn: Float) = Vector3f(way).mul(spin).add(0f, turn, 0f)
         return when {
-            cause == BailCause.FELL_BACK -> MountLaunch(go(speed + 2.2f, 0.9f), roll(0f, 1.5f))
-            cause == BailCause.FELL_FORWARD -> MountLaunch(go(speed * 0.3f - 1f, 1.2f), roll(0f, -1.5f))
+            cause == BailCause.FELL_BACK -> launch(go(speed + 2.2f, 0.9f), roll(0f, 1.5f))
+            cause == BailCause.FELL_FORWARD -> launch(go(speed * 0.3f - 1f, 1.2f), roll(0f, -1.5f))
             abs(side) > HALF ->
-                MountLaunch(go((speed * 0.35f - 1.7f).coerceAtMost(-1f), 0f, 0.3f), roll(0f, 2.5f * sign(side)))
-            cause == BailCause.LANDED_HARD -> MountLaunch(go(speed + 1.5f, 1.5f, 1.2f), roll(5f, 2f))
-            cause == BailCause.TRICK_MISSED -> MountLaunch(go(speed, 1.6f, 0.8f), roll(-4f, 1.5f))
-            else -> MountLaunch(go(speed, 1.5f), roll(0f, 1f))
+                launch(go((speed * 0.35f - 1.7f).coerceAtMost(-1f), 0f, 0.3f), roll(0f, 2.5f * sign(side)))
+            cause == BailCause.LANDED_HARD -> launch(go(speed + 1.5f, 1.5f, 1.2f), roll(5f, 2f))
+            cause == BailCause.TRICK_MISSED -> launch(go(speed, 1.6f, 0.8f), roll(-4f, 1.5f))
+            else -> launch(go(speed, 1.5f), roll(0f, 1f))
         }
     }
 

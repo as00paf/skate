@@ -67,7 +67,7 @@ class VaultPlan(
 
 /**
  * The part of a clip that fits a vault of [duration] seconds with the hands down at [plantTime]: never faster than
- * [MAX_PACE], so a short vault leaves out the clip's first and last frames.
+ * [RUN_UP_PACE] before and [MAX_PACE] after, so a short vault leaves out the clip's first and last frames.
  */
 class VaultPose private constructor(
     private val plantTime: Float,
@@ -96,7 +96,7 @@ class VaultPose private constructor(
             val land = clip.window(VaultPlanner.LAND)
             if (push == null || land == null) return null
             val pose = VaultPose(plan.plantTime, plan.duration, push.end)
-            pose.start = maxOf(push.start, push.end - MAX_PACE * plan.plantTime)
+            pose.start = maxOf(push.start, push.end - RUN_UP_PACE * plan.plantTime)
             pose.end = minOf(land.end, push.end + MAX_PACE * (plan.duration - plan.plantTime))
             pose.hips = plan.path.map { p ->
                 WarpPoint(p.time, Vector3f(0f, pose.height(clip, plan, top, p.time) - p.position.y, 0f))
@@ -105,6 +105,9 @@ class VaultPose private constructor(
         }
 
         const val MAX_PACE = 2.2f
+
+        /** Faster, and the arms jump as the vault takes over from the run. */
+        const val RUN_UP_PACE = 1.4f
 
         /** Metres in the shipped clip as the hands push off, from the height of the hips at rest. */
         private const val HIPS_OVER_TOP = 0.6f - 0.97f

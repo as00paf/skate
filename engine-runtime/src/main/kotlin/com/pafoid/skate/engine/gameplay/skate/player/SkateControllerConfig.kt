@@ -292,6 +292,8 @@ data class BailTuning(
     @Range(min = 0.0) var sidewaysFallSpeed: Float = 3.5f,
     /** m/s down from which he falls whenever a landing goes wrong. */
     @Range(min = 0.0) var fallImpact: Float = 6f,
+    /** Metres within which the board he lost stops on the flat. */
+    @Range(min = 0.1) var boardRollsAtMost: Float = 6f,
 )
 
 /** The components own the tuning; the character config is only the preset they start from. */

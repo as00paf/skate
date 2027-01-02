@@ -6,8 +6,9 @@ import kotlinx.serialization.Transient
 import org.joml.Vector3f
 
 /**
- * Lengths in metres; strengths are the share (0..1) of each surface's sink depth. Feet print on each `footstep`
- * animation marker, or every [strideLength] walked when the clips have none, and not while riding a mount.
+ * Lengths in metres; strengths are the share (0..1) of each surface's sink depth. Feet print where they come
+ * down, or on each `footstep` animation marker, and not while riding a mount. Feet that are not seen to walk (no
+ * GroundStateComponent, no legs, off screen) print by the distance walked.
  */
 @Suppress("LongParameterList")
 @Serializable
@@ -29,7 +30,6 @@ class TrailWriterComponent(
     @Range(min = 0.02) var footLength: Float = 0.26f,
     @Range(min = 0.0) var footSpacing: Float = 0.11f,
     @Range(min = 0.0, max = 1.0) var footStrength: Float = 1f,
-    @Range(min = 0.1) var strideLength: Float = 0.7f,
     /** Seconds after a footstep marker during which automatic prints wait (the markers plant the feet). */
     @Range(min = 0.0) var markerTimeout: Float = 1f,
     /** Slowest walk (m/s) that leaves automatic prints. */
@@ -50,6 +50,9 @@ class TrailWriterComponent(
     @Transient var strideTravel = 0f
     @Transient var nextLeft = true
     @Transient var lastMarkerTime = Float.NEGATIVE_INFINITY
+
+    /** Footstep markers plant the feet now. */
+    @Transient internal var hearsMarkers = false
 
     @Transient internal var lastTeleportTime = Float.NEGATIVE_INFINITY
 
@@ -78,6 +81,7 @@ class TrailWriterComponent(
         endLines()
         nextLeft = true
         lastMarkerTime = Float.NEGATIVE_INFINITY
+        hearsMarkers = false
         lastTeleportTime = Float.NEGATIVE_INFINITY
     }
 }

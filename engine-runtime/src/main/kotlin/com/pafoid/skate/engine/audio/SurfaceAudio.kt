@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.audio
 
+import com.pafoid.skate.engine.gameplay.gait.StrideLength
 import com.pafoid.skate.engine.terrain.surface.SurfaceType
 import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
 
@@ -76,10 +77,10 @@ data class SurfaceAudioConfig(
      * Metres between the steps of a character whose legs are not seen to walk (a first-person body, one off screen), at
      * a crawl and at [fullFootstepSpeed]: about 1 m at a walk and 2 m at a run, as in the fitted walk and run clips.
      */
-    val minStrideLength: Float = 0.55f,
-    val maxStrideLength: Float = 2f,
+    val minStrideLength: Float = StrideLength.CRAWL,
+    val maxStrideLength: Float = StrideLength.RUN,
     /** Character speed (m/s) at which footsteps are loudest and the stride longest. */
-    val fullFootstepSpeed: Float = 8f,
+    val fullFootstepSpeed: Float = StrideLength.RUN_SPEED,
     /** Below this speed (m/s) a standing character makes no steps of its own. */
     val minFootstepSpeed: Float = 0.5f,
     /** Footstep gain at a crawl; 1 at [fullFootstepSpeed]. */
