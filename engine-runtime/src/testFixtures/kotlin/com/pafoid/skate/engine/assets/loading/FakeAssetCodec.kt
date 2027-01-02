@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.assets.loading
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
+import com.pafoid.skate.engine.assets.decode.DecodedImage
 import com.pafoid.skate.engine.assets.loaders.DecodedModel
 import com.pafoid.skate.engine.assets.loaders.TextureData
 import com.pafoid.skate.testing.orFail
@@ -20,7 +21,7 @@ class FakeAssetCodec(private val fail: Set<String> = emptySet()) : AssetCodec {
 
     override fun decodeTexture(path: String): TextureData {
         record("decodeTexture", path); check(path)
-        return TextureData(1, 1, ByteBuffer.allocateDirect(4), false, path)
+        return TextureData(DecodedImage(1, 1, 4, ByteBuffer.allocateDirect(4)), false, path)
     }
     override fun uploadTexture(data: TextureData) = Texture(1, 1, 1, 4, false, data.filePath).also { record("uploadTexture", data.filePath.orFail()) }
     override fun discardTexture(data: TextureData) = record("discardTexture", data.filePath.orFail())

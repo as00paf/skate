@@ -10,14 +10,13 @@ import com.pafoid.skate.engine.render.rhi.glcommon.GlEnums
 import com.pafoid.skate.engine.render.rhi.glcommon.GlSampler
 import org.lwjgl.opengl.EXTTextureCompressionS3TC.GL_COMPRESSED_RGBA_S3TC_DXT5_EXT
 import org.lwjgl.opengl.EXTTextureSRGB.GL_COMPRESSED_SRGB_ALPHA_S3TC_DXT5_EXT
-import org.lwjgl.system.MemoryUtil
 import java.lang.ref.Reference
 import java.nio.ByteBuffer
 
 /**
  * Every call binds with raw GL, then invalidates the device's binding cache so the cache never skips a later bind. With
- * [blockCompression] a COMPRESSED texture stores CPU-encoded BC3 blocks. The maximum level is set because a chain
- * shorter than the full one is otherwise mipmap-incomplete and samples black.
+ * [blockCompression] a COMPRESSED texture stores BC3 blocks, encoded before they get here. The maximum
+ * level is set because a chain shorter than the full one is otherwise mipmap-incomplete and samples black.
  */
 internal class GlTexture(
     device: OpenGlDevice,
@@ -27,8 +26,6 @@ internal class GlTexture(
 ) : RhiTexture {
     override val isBlockCompressed: Boolean = blockCompression && desc.format.isCompressed && desc.type == TextureType.TEXTURE_2D
 
-    /** Kept to build the compressed mip chain. */
-    private var level0: ByteArray? = null
     private val api = device.api
     private val bindings = device.bindings
     val id: Int = api.genTexture()
@@ -65,9 +62,9 @@ internal class GlTexture(
     override fun upload(level: Int, layer: Int, data: ByteBuffer?) {
         require(level in 0 until desc.mipLevels) { "Level $level outside 0..${desc.mipLevels - 1}" }
         require(layer in 0 until desc.layers) { "Layer $layer outside 0..${desc.layers - 1}" }
+        require(!isBlockCompressed) { "A block compressed texture takes uploadBlocks: $desc" }
         val w = maxOf(1, desc.width shr level)
         val h = maxOf(1, desc.height shr level)
-        if (isBlockCompressed) return uploadCompressed(level, w, h, data)
         val (internal, format, type) = GlFormats.texture(desc.format)
         withBound {
             when (desc.type) {
@@ -118,31 +115,21 @@ internal class GlTexture(
         Reference.reachabilityFence(data)
     }
 
-    private fun uploadCompressed(level: Int, w: Int, h: Int, data: ByteBuffer?) {
-        val rgba = ByteArray(w * h * 4).also { data?.duplicate()?.get(it) }
-        if (level == 0) level0 = rgba
-        val blocks = BlockCompression.encode(rgba, w, h)
-        val buffer = MemoryUtil.memAlloc(blocks.size)
-        try {
-            buffer.put(blocks).flip()
-            val internal = if (desc.format.isSrgb) GL_COMPRESSED_SRGB_ALPHA_S3TC_DXT5_EXT else GL_COMPRESSED_RGBA_S3TC_DXT5_EXT
-            withBound { api.compressedTexImage2D(Gl.TEXTURE_2D, level, internal, w, h, buffer) }
-        } finally {
-            MemoryUtil.memFree(buffer)
-        }
+    override fun uploadBlocks(level: Int, data: ByteBuffer) {
+        if (!isBlockCompressed) return super.uploadBlocks(level, data)
+        require(level in 0 until desc.mipLevels) { "Level $level outside 0..${desc.mipLevels - 1}" }
+        val w = maxOf(1, desc.width shr level)
+        val h = maxOf(1, desc.height shr level)
+        val expected = BlockCompression.size(w, h)
+        require(data.remaining() == expected) { "Level $level needs $expected bytes, got ${data.remaining()}" }
+        val internal = if (desc.format.isSrgb) GL_COMPRESSED_SRGB_ALPHA_S3TC_DXT5_EXT else GL_COMPRESSED_RGBA_S3TC_DXT5_EXT
+        withBound { api.compressedTexImage2D(Gl.TEXTURE_2D, level, internal, w, h, data) }
+        Reference.reachabilityFence(data)
     }
 
     override fun generateMips() {
-        if (!isBlockCompressed) return withBound { api.generateMipmap(target) }
-        var rgba = level0 ?: return
-        var w = desc.width
-        var h = desc.height
-        for (level in 1 until desc.mipLevels) {
-            rgba = BlockCompression.downsample(rgba, w, h, desc.format.isSrgb)
-            w = maxOf(1, w / 2)
-            h = maxOf(1, h / 2)
-            uploadCompressed(level, w, h, ByteBuffer.wrap(rgba))
-        }
+        require(!isBlockCompressed) { "No mips are built of blocks, upload every level: $desc" }
+        withBound { api.generateMipmap(target) }
     }
 
     override fun setSampler(sampler: SamplerDesc) {

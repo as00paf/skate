@@ -104,11 +104,18 @@ class TextureFormatsGpuTest {
 
     private fun maxDiff(a: ByteArray, b: ByteArray) = a.indices.maxOf { abs((a[it].toInt() and 0xFF) - (b[it].toInt() and 0xFF)) }
 
+    private fun direct(bytes: ByteArray) = ByteBuffer.allocateDirect(bytes.size).put(bytes).flip()
+
     private fun draw(device: RhiDevice, format: PixelFormat): Result {
         val texture = device.createTexture(TextureDesc(TextureType.TEXTURE_2D, format, N, N, mipLevels = TextureDesc.fullMipChain(N, N),
             sampler = SamplerDesc(Filter.NEAREST, Filter.NEAREST, Wrap.CLAMP_TO_EDGE)))
-        texture.upload(0, 0, ByteBuffer.allocateDirect(source.size).put(source).flip())
-        texture.generateMips()
+        if (texture.isBlockCompressed) {
+            BlockCompression.encodeLevels(source, N, N, texture.desc.mipLevels, format.isSrgb)
+                .forEachIndexed { level, blocks -> texture.uploadBlocks(level, direct(blocks)) }
+        } else {
+            texture.upload(0, 0, direct(source))
+            texture.generateMips()
+        }
         val target = device.createRenderTarget(RenderTargetDesc(N, N, depth = null))
         val shader = ShaderLoader(device = { device }).loadShader(EngineDefaults.Shaders.POST_GAMMA)
         val loader = VAOLoader { device }

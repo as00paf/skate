@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.assets.loaders
 
+import com.pafoid.skate.engine.assets.decode.DecodedImage
 import com.pafoid.skate.engine.assets.decode.FakeImageDecoder
 import com.pafoid.skate.engine.assets.loading.AssetUpload
 import com.pafoid.skate.engine.assets.meta.TextureCompression
@@ -56,7 +57,7 @@ class TextureLoaderRhiTest {
     fun UploadInSteps_SendsEveryRowOnce_ThenBuildsTheMips() {
         val pixels = ByteBuffer.allocateDirect(1024 * 1100 * 4)
         val images = FakeImageDecoder()
-        val data = TextureData(1024, 1100, pixels, false, png)
+        val data = TextureData(DecodedImage(1024, 1100, 4, pixels), false, png)
         val upload = AssetUpload { with(TextureLoader({ images }) { device }) { uploadInSteps(data) } }
 
         var steps = 1
@@ -70,7 +71,10 @@ class TextureLoaderRhiTest {
         assertSame(pixels, images.freed.single())
     }
 
-    private fun sliced(rows: Int) = TextureData(1024, 1100, ByteBuffer.allocateDirect(1024 * rows * 4), false, png)
+    private fun sliced(rows: Int): TextureData {
+        val image = DecodedImage(1024, 1100, 4, ByteBuffer.allocateDirect(1024 * rows * 4))
+        return TextureData(image, false, png)
+    }
 
     @Test
     fun UploadInSteps_FollowsTheTextureQuality_LikeAWholeUpload() {

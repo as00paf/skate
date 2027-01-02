@@ -2,8 +2,13 @@ package com.pafoid.skate.engine.assets.loaders
 
 import com.pafoid.skate.engine.assets.cooked.Ktx2
 import com.pafoid.skate.engine.assets.cooked.TextureCooker
+import com.pafoid.skate.engine.assets.decode.FakeImageDecoder
 import com.pafoid.skate.engine.assets.loading.AssetUpload
+import com.pafoid.skate.engine.assets.meta.AssetId
+import com.pafoid.skate.engine.assets.meta.AssetMeta
+import com.pafoid.skate.engine.assets.meta.TextureCompression
 import com.pafoid.skate.engine.assets.meta.TextureImportSettings
+import com.pafoid.skate.engine.render.rhi.BlockCompression
 import com.pafoid.skate.engine.render.rhi.BlockFormat
 import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
 import com.pafoid.skate.engine.render.rhi.Filter
@@ -175,5 +180,50 @@ class TextureLoaderBlocksTest {
         loader.replace(texture, loader.decodeFromFile(path, forUpload = true))
         assertTrue(device.textures.first().inner.closed)
         assertSame(device.textures.last(), texture.rhi)
+    }
+
+    /** A 16x8 image with the COMPRESSED setting, decoded by [images]. */
+    private fun compressedImage(
+        images: FakeImageDecoder,
+        device: BlockFormatRhiDevice,
+    ): Pair<TextureLoader, TextureData> {
+        val file = File(dir, "paint.png").apply { writeBytes(byteArrayOf(1)) }
+        val settings = TextureImportSettings(srgb = true, compression = TextureCompression.COMPRESSED)
+        AssetMeta.write(file, settings.applyTo(AssetMeta(guid = AssetId.generate(), importer = "texture")))
+        val loader = TextureLoader({ images }) { device }
+        return loader to loader.decodeFromFile(file.path, forUpload = true)
+    }
+
+    @Test
+    fun CompressedTexture_IsEncodedByTheDecode_AndItsUploadOnlySendsTheBlocks() {
+        val images = FakeImageDecoder(16, 8)
+        val device = BlockFormatRhiDevice(blockCompression = true)
+        val (loader, data) = compressedImage(images, device)
+        val levels = BlockCompression.encodeLevels(ByteArray(16 * 8 * 4) { 7 }, 16, 8, 5, srgb = true)
+        assertEquals(levels.map { it.toList() }, data.blocks?.levels?.map { it.toList() })
+        assertEquals(1, images.freed.size, "the pixels are freed once encoded")
+
+        AssetUpload { with(loader) { uploadInSteps(data) } }.finish()
+        loader.upload(data)
+
+        assertEquals(2, device.textures.size)
+        for (rhi in device.textures) {
+            assertEquals(PixelFormat.COMPRESSED_SRGBA, rhi.desc.format)
+            assertEquals(levels.mapIndexed { i, l -> i to l.size }, rhi.blockUploads)
+            assertTrue(rhi.inner.uploads.isEmpty() && rhi.inner.regions.isEmpty(), "no pixels for the device to encode")
+            assertFalse(rhi.inner.mipsGenerated)
+        }
+        assertEquals(1, images.freed.size)
+    }
+
+    @Test
+    fun CompressedTexture_OnADeviceWithoutBlockCompression_IsUploadedUncompressed() {
+        val device = BlockFormatRhiDevice()
+        val (loader, data) = compressedImage(FakeImageDecoder(16, 8), device)
+        loader.upload(data)
+        val rhi = device.textures.single()
+        assertEquals(PixelFormat.SRGBA8, rhi.desc.format)
+        assertEquals(listOf(0 to 0), rhi.inner.uploads)
+        assertTrue(rhi.inner.mipsGenerated)
     }
 }
