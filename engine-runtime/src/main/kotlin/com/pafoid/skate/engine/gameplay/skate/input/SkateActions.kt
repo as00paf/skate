@@ -32,11 +32,15 @@ object SkateActions {
     /** Forward +1: nose manual, nosegrind; back -1. */
     const val LEAN = "skate.lean"
 
+    /** Hold the board with that hand in the air. */
+    const val GRAB_LEFT = "skate.grabLeft"
+    const val GRAB_RIGHT = "skate.grabRight"
+
     const val CATEGORY = "Skate"
 
     private val sticks = setOf(TRICK_X, TRICK_Y, FRONT_X, FRONT_Y, STEER, LEAN)
 
-    val ids: List<String> = listOf(PUSH, PUSH_LEFT, BRAKE, MANUAL, OLLIE, FLIP) + sticks
+    val ids: List<String> = listOf(PUSH, PUSH_LEFT, BRAKE, MANUAL, OLLIE, FLIP, GRAB_LEFT, GRAB_RIGHT) + sticks
 
     /** Actions already defined that way are left alone; the player's own bindings are kept across schemes. */
     fun register(map: ActionMap, scheme: ControlScheme = SkateControls.scheme): ActionMap {

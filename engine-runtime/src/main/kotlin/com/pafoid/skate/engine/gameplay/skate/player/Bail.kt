@@ -18,6 +18,9 @@ enum class BailCause {
 
     /** The board was not under his feet yet. */
     TRICK_MISSED,
+
+    /** To the board, in a grab. */
+    HELD_ON,
     FELL_BACK,
     FELL_FORWARD,
 

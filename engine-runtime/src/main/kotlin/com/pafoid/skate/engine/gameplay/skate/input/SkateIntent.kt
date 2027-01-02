@@ -33,6 +33,11 @@ data class SkateIntent(
     val trick: TrickType? = null,
     /** Only in the air. */
     val airTrick: TrickType? = null,
+    /** A hand that holds, or wants to hold, the board. */
+    val grabLeft: Boolean = false,
+    val grabRight: Boolean = false,
+    /** Where on the board: the trick stick, 1 toward the nose, -1 toward the tail. */
+    val grabAim: Float = 0f,
     /** x steer (+ right), y lean (+ forward). */
     val move: Vector2f = Vector2f(),
 ) {
@@ -83,6 +88,9 @@ data class SkateIntent(
                 popStrength = tricks.popStrength,
                 trick = tricks.trick,
                 airTrick = tricks.airTrick,
+                grabLeft = actions.isDown(SkateActions.GRAB_LEFT),
+                grabRight = actions.isDown(SkateActions.GRAB_RIGHT),
+                grabAim = actions.value(SkateActions.TRICK_Y),
                 move = Vector2f(move),
             )
         }

@@ -779,6 +779,7 @@ default shown.
 | `manual` | ManualTuning |  | Speed to start a manual and how the balance drifts and is corrected. |
 | `bail` | BailTuning |  | Time on the ground after a fall and the drag while falling. |
 | `tricks` | TrickTuning |  | Air time of each board trick, body spins and named grinds. |
+| `grab` | GrabTuning |  | Points of a grab in the air and how the hand gets to the board. |
 | `preferredStance` | PreferredStance | `REGULAR` | Foot forward on the board; decides which way a spin is frontside, and the hand that carries the board: left when regular, right when goofy. |
 | `spotCamera` | SpotCameraTuning |  | The camera that films this skater from the nearest spot of each park zone. |
 | `lookPreview` | LookPreviewTuning |  | The shot of the skater and the board behind the pause menu's Customize screen. |

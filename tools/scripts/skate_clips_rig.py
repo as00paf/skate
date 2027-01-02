@@ -14,6 +14,13 @@ DECK_TOP, LENGTH, KICK_RISE = .096, .81, .035
 TRUCK_Z, WHEEL_X, DECK_BOTTOM = .23, .08, .084
 RIDE_HEIGHT, BOARD_CENTRE = .1, .05
 SIDES = {"Left": 1, "Right": -1}
+# From the wrist to the underside of an edge in hooked fingers: along the hand, and out of the palm.
+HOOKED = .122, .020
+# Degrees per joint: fingers under the edge of a deck, and all round the edge of a board that hangs in the hand.
+UNDER = {"Index": (-10, 60, 60), "Middle": (-10, 80, 0), "Ring": (-10, 60, 30), "Pinky": (-10, 40, 30)}
+ROUND = {"Index": (15, 85, 55), "Middle": (15, 85, 55), "Ring": (15, 85, 55), "Pinky": (15, 10, 10)}
+# Degrees.
+CLAVICLE = 18.
 UP = np.array([0., 1., 0.])
 
 
@@ -74,6 +81,12 @@ def between(a, b, t):
     return matrix((np.sin((1 - t) * o) * p + np.sin(t * o) * q) / np.sin(o))
 
 
+def turned_to(a, b):
+    """The shortest turn that brings the way a onto the way b."""
+    a, b = unit(a), unit(b)
+    return matrix([*np.cross(a, b), 1 + np.dot(a, b)])
+
+
 class Skeleton:
     """The rest pose of a glTF skin with Mixamo names."""
 
@@ -103,6 +116,7 @@ class Body:
 
     def __init__(self, skeleton):
         self.s, self.turns, self.places, self.short = skeleton, {}, {}, 0.
+        self.short_arm = self.twist = 0.
 
     def put(self, bone, turned, place=None):
         up = self.s.parent[bone]
@@ -142,12 +156,56 @@ class Body:
             self.put(side + bone, np.stack([along * m, -hinge, np.cross(along * m, -hinge)], 1))
         self.hand(side, self.turns[side + "ForeArm"] @ rot("z", -m * wrist[0]) @ rot("y", -m * wrist[1]), curl)
 
-    def hand(self, side, hand, curl, hook=0.):
-        """hook: how much the fingers close round the edge of a board in the palm, 0 to 1, as the engine closes them."""
+    def reach(self, side, edge, grip, elbow, share, curl, beside=0.):
+        """The fingers close under the edge of a board: `edge` is a point of its underside, `grip` the palm's frame as in
+        `palm`, `elbow` the way it points. `share` is how much of that, from the pose of the arm, 0 to 1, and `beside` how
+        far the hand still is from the edge. Remembers how far the wrist was out of reach."""
+        m, chest, names = SIDES[side], self.turns["Spine2"], [side + n for n in ("Shoulder", "Arm", "ForeArm", "Hand")]
+        loose = [self.turns[n] for n in names]
+        along, out, own = self.own_palm(side)
+        hand = grip @ own.T
+        wrist = edge - hand @ (along * HOOKED[0] + out * (HOOKED[1] + beside))
+        self.put(names[0], chest)
+        rest = self.s.at(names[1]) - self.s.at(names[0])
+        clavicle, way = chest @ rest, wrist - self.places[names[0]]
+        bend = np.degrees(np.arccos(np.clip(np.dot(unit(clavicle), unit(way)), -1, 1)))
+        toward = turned_to(clavicle, way)
+        self.put(names[0], between(np.eye(3), toward, min(1., CLAVICLE / max(bend, 1e-3))) @ chest)
+        self.put(names[1], chest)
+        start, a, b = self.places[names[1]], *(np.linalg.norm(self.s.at(q) - self.s.at(p)) for p, q in zip(names[1:], names[2:]))
+        way = wrist - start
+        far = np.linalg.norm(way)
+        self.short_arm = max(self.short_arm, (far - (a + b) * .995) * (share > .99))
+        d, way = min(far, (a + b) * .995), unit(way)
+        bent = unit(elbow - way * np.dot(elbow, way))
+        x = (a * a - b * b + d * d) / (2 * d)
+        joint = way * x + bent * np.sqrt(max(a * a - x * x, 0))
+        u, f = unit(joint), unit(way * d - joint)
+        hinge = unit(np.cross(u, f)) * m
+        arm, fore = (np.stack([v * m, -hinge, np.cross(v * m, -hinge)], 1) for v in (u, f))
+        flat = turned_to(hand[:, 0], fore[:, 0]) @ hand
+        twist = np.degrees(np.arctan2(np.dot(np.cross(fore[:, 1], flat[:, 1]), fore[:, 0]), np.dot(fore[:, 1], flat[:, 1])))
+        self.twist = max(self.twist, abs(twist) * (share > .99))
+        held = [self.turns[names[0]], arm @ rot("x", twist * .2), fore @ rot("x", twist * .65), hand]
+        for name, was, now in zip(names, loose, held):
+            self.put(name, between(was, now, share))
+        self.hand(side, self.turns[names[3]], curl, share, UNDER)
+
+    def own_palm(self, side):
+        """Along the fingers, out of the palm, and the palm's frame, all in the hand's own space."""
+        at, m = (lambda bone: self.s.at(side + "Hand" + bone)), SIDES[side]
+        along = unit(at("Middle1") - at(""))
+        across = at("Index1") - at("Pinky1")
+        across = unit(across - along * np.dot(across, along))
+        return along, np.cross(across, along) * -m, np.stack([np.cross(across, along), across, along], 1)
+
+    def hand(self, side, hand, curl, hook=0., bends=ROUND):
+        """hook: how much the fingers close round the edge of a board in the palm, 0 to 1, as `bends` has it;
+        ROUND is how the engine closes them."""
         m = SIDES[side]
         self.put(side + "Hand", hand)
         for finger in ("Index", "Middle", "Ring", "Pinky"):
-            for i, bend in enumerate(np.cumsum((15, 10, 10) if finger == "Pinky" else (15, 85, 55))):
+            for i, bend in enumerate(np.cumsum(bends[finger])):
                 loose = curl * ((i + 1) * .8 + (finger != "Index") * .3)
                 self.put(f"{side}Hand{finger}{i + 1}", hand @ rot("z", -m * (loose + (bend - loose) * hook)))
         for i in (1, 2, 3):
@@ -155,15 +213,10 @@ class Body:
 
     def palm(self, side):
         """Where the palm is, and its frame: thumb side +Y, fingers +Z, as the engine's PalmGrip."""
-        at, m = (lambda bone: self.s.at(side + "Hand" + bone)), SIDES[side]
-        along = at("Middle1") - at("")
-        length, along = np.linalg.norm(along), unit(along)
-        across = at("Index1") - at("Pinky1")
-        across = unit(across - along * np.dot(across, along))
-        out = np.cross(across, along) * -m
+        along, out, own = self.own_palm(side)
+        length = np.linalg.norm(self.s.at(side + "HandMiddle1") - self.s.at(side + "Hand"))
         hand = self.turns[side + "Hand"]
-        place = self.places[side + "Hand"] + hand @ (along * length * .72 + out * length * .26)
-        return place, hand @ np.stack([np.cross(across, along), across, along], 1)
+        return self.places[side + "Hand"] + hand @ (along * length * .72 + out * length * .26), hand @ own
 
     def tracks(self, drop):
         """{bone: (move, [x, y, z, w])} in the engine's clip space: on top of the bone's bind pose."""

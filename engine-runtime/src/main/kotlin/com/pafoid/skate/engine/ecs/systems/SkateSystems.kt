@@ -79,7 +79,8 @@ class SkateIntentSystem(
 /**
  * Writes the skater's `MotionIntent` (applied by [CharacterMotionSystem], completed by [MountSystem]; [LocomotionSystem]
  * then leaves the skater alone) and its animation request. Also bails and resets skaters for the [RespawnSystem].
- * Each landed air trick publishes [TrickCompleted] (score 0) on [events], so a game can build its own HUD.
+ * Each landed air trick publishes [TrickCompleted] (score 0) on [events], each grab one with its points, so a game can
+ * build its own HUD.
  */
 class SkateStateSystem(
     private val cameraManager: CameraManager,
@@ -108,6 +109,7 @@ class SkateStateSystem(
             val motion = skater.advance(input(), dt)
             comeAlong(skater, body)
             publishLanded(skater, landedBefore, events)
+            publishGrabs(skater, events)
             CharacterInputs.intentOf(go).set(motion)
             characterAnimationOf(go).let { animation ->
                 animation.request(motion)
@@ -142,5 +144,9 @@ class SkateStateSystem(
             if (skater.landedTricks <= landedBefore) return
             skater.lastLanded?.let { events?.publish(TrickCompleted(it.trick.nameKey, 0, 1f)) }
         }
+
+        /** One [TrickCompleted] with its points for each grab landed in this step. */
+        fun publishGrabs(skater: SkateCharacter, events: EventSystem?) =
+            skater.comboState.landedGrabs.forEach { events?.publish(TrickCompleted(it.type.nameKey, it.points, 1f)) }
     }
 }

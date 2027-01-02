@@ -26,10 +26,12 @@ data class TurnAroundDef(
     val turning: List<String> = emptyList(),
     /** States that keep the feet as the state before them had them, and only turn [bone]. */
     val keeping: List<String> = emptyList(),
+    /** As [keeping], but [bone] stays as the clip has it: a hand holds on to what the feet stand on. */
+    val holding: List<String> = emptyList(),
 ) {
     internal fun turns(state: String, before: Boolean, parameters: AnimParameters): Boolean = when (state) {
         in turning -> parameters.getFloat(parameter) >= HALF
-        in keeping -> before
+        in keeping, in holding -> before
         else -> false
     }
 

@@ -1,13 +1,13 @@
-"""Says where James's shoes and shins go through the board in a clip that carries the board as the track `Mount`.
+"""Says where James's shoes, shins and, with --hands, his hands go through the board in a clip that carries the board as the track `Mount`.
 
 It reads the finished .skanim, so it measures what the engine plays: the skin's own triangles against the board's mesh
-(deck, trucks and wheels), at every step. A depth is how far a point of the board is inside the shoe or shin. It exits
+(deck, trucks and wheels), at every step. A depth is how far a point of the board is inside the shoe, shin or hand. It exits
 with 1 when one is over the limit. Fix the keys, not the limit.
 
 Usage: (needs numpy, skate_clips_rig.py, skate_clips_skin.py, assets/Models/james.glb and skateboard.obj)
 
     uv run --no-project --with numpy python tools/scripts/skate_clips_overlap.py CLIP.skanim...
-        [--rate 120] [--limit 0.5] [--from T] [--to T] [--all]
+        [--rate 120] [--limit 0.5] [--from T] [--to T] [--all] [--hands]
 """
 import argparse
 import concurrent.futures
@@ -24,7 +24,7 @@ import skate_clips_skin as skins
 
 MODELS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "Models")
 SPACING, COARSE = .003, .006
-WATCHED = ("foot", "shin")
+WATCHED = ("foot", "shin", "hand")
 
 
 class Clip:
@@ -162,12 +162,14 @@ def clip_of(path):
     return Clip(path)
 
 
-def look(path, t):
+def look(path, t, hands=False):
     """Every overlap at a time: the limb, how deep in centimetres, where on the board."""
     skeleton, limbs, (points, on, few) = stage()
     clip = clip_of(path)
     world, (turned, place), out = clip.world(skeleton, t), clip.board(t), []
     for limb in limbs:
+        if "hand" in limb.name and not hands:
+            continue
         hit = limb.deepest(world, turned, place, points, few)
         if hit:
             x, y, z = points[hit[1]] * 100
@@ -183,6 +185,7 @@ def main():
     args.add_argument("--from", dest="start", type=float, default=0.)
     args.add_argument("--to", dest="end", type=float)
     args.add_argument("--all", action="store_true", help="every step with an overlap, not only those over the limit")
+    args.add_argument("--hands", action="store_true", help="the hands too, in a clip where they hold the board")
     a = args.parse_args()
     bad = False
     with concurrent.futures.ProcessPoolExecutor(max_workers=6) as pool:
@@ -190,7 +193,7 @@ def main():
             length, worst, over = Clip(path).duration, {}, 0
             end = min(a.end or length, length)
             times = np.append(np.arange(a.start, end - 1e-6, 1 / a.rate), end)
-            for t, hits in zip(times, pool.map(look, [path] * len(times), times, chunksize=4)):
+            for t, hits in zip(times, pool.map(look, [path] * len(times), times, [a.hands] * len(times), chunksize=4)):
                 for name, depth, _ in hits:
                     if depth > worst.get(name, (0,))[0]:
                         worst[name] = depth, t

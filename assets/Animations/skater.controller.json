@@ -222,6 +222,48 @@
       "mirrorBy": "goofy"
     },
     {
+      "name": "grab_melon",
+      "motion": "skate_grab_melon",
+      "loop": false,
+      "mirrorBy": "goofy"
+    },
+    {
+      "name": "grab_indy",
+      "motion": "skate_grab_indy",
+      "loop": false,
+      "mirrorBy": "goofy"
+    },
+    {
+      "name": "grab_double",
+      "motion": "skate_grab_double",
+      "loop": false,
+      "mirrorBy": "goofy"
+    },
+    {
+      "name": "grab_nose",
+      "motion": "skate_grab_nose",
+      "loop": false,
+      "mirrorBy": "goofy"
+    },
+    {
+      "name": "grab_tail",
+      "motion": "skate_grab_tail",
+      "loop": false,
+      "mirrorBy": "goofy"
+    },
+    {
+      "name": "grab_rocket",
+      "motion": "skate_grab_rocket",
+      "loop": false,
+      "mirrorBy": "goofy"
+    },
+    {
+      "name": "grab_let_go",
+      "motion": "skate_air",
+      "loop": true,
+      "mirrorBy": "goofy"
+    },
+    {
       "name": "grind",
       "motion": "skate_grind",
       "loop": true,
@@ -534,6 +576,83 @@
       "duration": 0.02
     },
     {
+      "from": "grab_melon",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "ride",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.15
+    },
+    {
+      "from": "grab_indy",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "ride",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.15
+    },
+    {
+      "from": "grab_double",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "ride",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.15
+    },
+    {
+      "from": "grab_nose",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "ride",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.15
+    },
+    {
+      "from": "grab_tail",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "ride",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.15
+    },
+    {
+      "from": "grab_rocket",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "ride",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.15
+    },
+    {
+      "from": "grab_let_go",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "ride",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.15
+    },
+    {
       "from": "ollie",
       "to": "land",
       "conditions": [
@@ -699,6 +818,83 @@
       "duration": 0.02
     },
     {
+      "from": "grab_melon",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "ride_idle",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.15
+    },
+    {
+      "from": "grab_indy",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "ride_idle",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.15
+    },
+    {
+      "from": "grab_double",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "ride_idle",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.15
+    },
+    {
+      "from": "grab_nose",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "ride_idle",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.15
+    },
+    {
+      "from": "grab_tail",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "ride_idle",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.15
+    },
+    {
+      "from": "grab_rocket",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "ride_idle",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.15
+    },
+    {
+      "from": "grab_let_go",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "ride_idle",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.15
+    },
+    {
       "from": "ollie",
       "to": "land",
       "conditions": [
@@ -864,6 +1060,83 @@
       "duration": 0.02
     },
     {
+      "from": "grab_melon",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "push",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.15
+    },
+    {
+      "from": "grab_indy",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "push",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.15
+    },
+    {
+      "from": "grab_double",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "push",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.15
+    },
+    {
+      "from": "grab_nose",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "push",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.15
+    },
+    {
+      "from": "grab_tail",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "push",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.15
+    },
+    {
+      "from": "grab_rocket",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "push",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.15
+    },
+    {
+      "from": "grab_let_go",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "push",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.15
+    },
+    {
       "from": "ollie",
       "to": "land",
       "conditions": [
@@ -1029,6 +1302,83 @@
       "duration": 0.02
     },
     {
+      "from": "grab_melon",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "push_mongo",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.15
+    },
+    {
+      "from": "grab_indy",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "push_mongo",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.15
+    },
+    {
+      "from": "grab_double",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "push_mongo",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.15
+    },
+    {
+      "from": "grab_nose",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "push_mongo",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.15
+    },
+    {
+      "from": "grab_tail",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "push_mongo",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.15
+    },
+    {
+      "from": "grab_rocket",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "push_mongo",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.15
+    },
+    {
+      "from": "grab_let_go",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "push_mongo",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.15
+    },
+    {
       "from": "ollie",
       "to": "land",
       "conditions": [
@@ -1192,6 +1542,83 @@
         }
       ],
       "duration": 0.02
+    },
+    {
+      "from": "grab_melon",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "brake",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.15
+    },
+    {
+      "from": "grab_indy",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "brake",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.15
+    },
+    {
+      "from": "grab_double",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "brake",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.15
+    },
+    {
+      "from": "grab_nose",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "brake",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.15
+    },
+    {
+      "from": "grab_tail",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "brake",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.15
+    },
+    {
+      "from": "grab_rocket",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "brake",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.15
+    },
+    {
+      "from": "grab_let_go",
+      "to": "land",
+      "conditions": [
+        {
+          "parameter": "brake",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.15
     },
     {
       "from": "land",
@@ -2126,6 +2553,83 @@
     },
     {
       "from": null,
+      "to": "grab_melon",
+      "conditions": [
+        {
+          "parameter": "grab_melon",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.16
+    },
+    {
+      "from": null,
+      "to": "grab_indy",
+      "conditions": [
+        {
+          "parameter": "grab_indy",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.16
+    },
+    {
+      "from": null,
+      "to": "grab_double",
+      "conditions": [
+        {
+          "parameter": "grab_double",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.16
+    },
+    {
+      "from": null,
+      "to": "grab_nose",
+      "conditions": [
+        {
+          "parameter": "grab_nose",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.16
+    },
+    {
+      "from": null,
+      "to": "grab_tail",
+      "conditions": [
+        {
+          "parameter": "grab_tail",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.16
+    },
+    {
+      "from": null,
+      "to": "grab_rocket",
+      "conditions": [
+        {
+          "parameter": "grab_rocket",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.16
+    },
+    {
+      "from": null,
+      "to": "grab_let_go",
+      "conditions": [
+        {
+          "parameter": "grab_let_go",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.15
+    },
+    {
+      "from": null,
       "to": "throw_down",
       "conditions": [
         {
@@ -2604,6 +3108,12 @@
     "engine:Animations/Skate/skate_bail_fall.skanim",
     "engine:Animations/Skate/skate_get_up_front.skanim",
     "engine:Animations/Skate/skate_get_up_back.skanim",
+    "engine:Animations/Skate/skate_grab_melon.skanim",
+    "engine:Animations/Skate/skate_grab_indy.skanim",
+    "engine:Animations/Skate/skate_grab_double.skanim",
+    "engine:Animations/Skate/skate_grab_nose.skanim",
+    "engine:Animations/Skate/skate_grab_tail.skanim",
+    "engine:Animations/Skate/skate_grab_rocket.skanim",
     "engine:Animations/Skate/skate_grind.skanim",
     "engine:Animations/Skate/skate_five_o.skanim",
     "engine:Animations/Skate/skate_nosegrind.skanim",
@@ -3173,7 +3683,16 @@
       "boardslide_back",
       "manual",
       "nose_manual",
-      "bail_fall"
+      "bail_fall",
+      "grab_let_go"
+    ],
+    "holding": [
+      "grab_melon",
+      "grab_indy",
+      "grab_double",
+      "grab_nose",
+      "grab_tail",
+      "grab_rocket"
     ]
   }
 }
