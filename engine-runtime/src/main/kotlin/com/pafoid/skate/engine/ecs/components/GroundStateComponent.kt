@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.ecs.components
 
+import com.pafoid.skate.engine.gameplay.ground.GrindEdge
 import com.pafoid.skate.engine.gameplay.ground.GroundConfig
 import com.pafoid.skate.engine.gameplay.ground.GroundInfo
 import com.pafoid.skate.engine.gameplay.ground.StepClimb
@@ -26,6 +27,10 @@ class GroundStateComponent(
 
     @Transient
     var groundTag: String? = null
+
+    /** What a mounted rider can grind under his feet; null over anything else. */
+    @Transient
+    var grindEdge: GrindEdge? = null
 
     /** The surface id of the mesh underfoot; null for terrain (read at the point) or nothing underfoot. */
     @Transient
@@ -87,6 +92,7 @@ class GroundStateComponent(
     override fun reset() {
         ground = GroundInfo()
         groundTag = null
+        grindEdge = null
         groundSurface = null
         landingIn = Float.NaN
         climb.cancel()

@@ -49,7 +49,7 @@ class SkateComboBehaviorTest {
         step()
         assertEquals("AIR", step(jump = true).state)
         air(20)
-        assertEquals("GRIND", step(rail = true, vertical = -0.5f, stick = Vector2f(0f, -0.8f)).state)
+        assertEquals("FIVE_O", step(rail = true, vertical = -0.5f, stick = Vector2f(0f, -0.8f)).state)
         assertEquals(ComboMove.Grind(GrindType.FIVE_O), b.balanceMove)
         step(rail = true)
         assertEquals("AIR", step(rail = true, jump = true).state)
@@ -69,7 +69,7 @@ class SkateComboBehaviorTest {
         air(20)
         val across = (PI / 2).toFloat()
         val m = step(rail = true, vertical = -0.5f, velocityYaw = across)
-        assertEquals("GRIND", m.state)
+        assertEquals("BOARDSLIDE_BACK", m.state)
         assertEquals(ComboMove.Grind(GrindType.BOARDSLIDE), b.balanceMove)
         val slide = step(rail = true, velocityYaw = across)
         val travel = MotionMath.directionOfYaw(across)
@@ -108,7 +108,7 @@ class SkateComboBehaviorTest {
     @Test
     fun aNoseManual_StartsWithTheStickForward_IsBalancedWithItBack_AndDoesNotBrake() {
         step()
-        assertEquals("MANUAL", step(manual = true, stick = Vector2f(0f, 0.8f)).state)
+        assertEquals("NOSE_MANUAL", step(manual = true, stick = Vector2f(0f, 0.8f)).state)
         assertEquals(ComboMove.Manual(ManualType.NOSE_MANUAL), b.balanceMove)
         repeat(300) {
             val back = if (b.manualAngle > 0f) -1f else 1f

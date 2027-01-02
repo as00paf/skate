@@ -2,6 +2,7 @@ package com.pafoid.skate.templates
 
 import com.pafoid.skate.engine.animation.ik.IkPass
 import com.pafoid.skate.engine.animation.ik.IkSolvers
+import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.CameraComponent
@@ -37,13 +38,17 @@ import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
 
-class SkateClipStage(stance: PreferredStance, slopeDegrees: Float) : AutoCloseable {
+class SkateClipStage(
+    stance: PreferredStance,
+    slopeDegrees: Float,
+    obstacles: (PrefabsGenerator) -> List<GameObject> = { emptyList() },
+) : AutoCloseable {
     private val dir = kotlin.io.path.createTempDirectory("skateclips").toFile()
     private val debug = mockk<DebugRenderer>(relaxed = true)
     private val world = NativeLibraryLoader().loadNativeLibrary().let { BulletPhysics3D(debug) }
     private val physics = PhysicsSystem(debug, physics3d = world)
-    private val scene = DiskSceneRig(dir, RepoSkaterAssets().manager())
-        .load(running = listOf(GameObjectManager(), TransformSystem(), physics))
+    private val rig = DiskSceneRig(dir, RepoSkaterAssets().manager())
+    private val scene = rig.load(running = listOf(GameObjectManager(), TransformSystem(), physics))
     private val skater = scene.children.single { it.name == "Skater" }
     private val probe = GroundProbeSystem(physics.groundQueries).also { it.init(scene) }
     private val cameras = mockk<CameraManager>(relaxed = true).also { every { it.camera } returns CameraComponent() }
@@ -66,6 +71,10 @@ class SkateClipStage(stance: PreferredStance, slopeDegrees: Float) : AutoCloseab
 
     init {
         skate.preferredStance = stance
+        for (obstacle in obstacles(PrefabsGenerator(rig.engine, loadAssets = false))) {
+            obstacle.requireComponent<Transform>().translation.add(PLANE)
+            scene.addChild(obstacle)
+        }
         scene.start()
         scene.isRunning = true
         checkNotNull(animator.stateMachine) { "the skater has no controller" }
@@ -94,6 +103,15 @@ class SkateClipStage(stance: PreferredStance, slopeDegrees: Float) : AutoCloseab
         afterwards.forEach { it.update(DT) }
     }
 
+    fun drop(place: Vector3f, velocity: Vector3f, yawDegrees: Float) {
+        val raw = body.rawBody.orFail()
+        raw.setLocation(Vector3f(PLANE).add(place))
+        body.setRotation(Quaternionf().rotateY(Math.toRadians(yawDegrees.toDouble()).toFloat()))
+        body.linearVelocity = velocity
+    }
+
+    fun onBoard(point: Vector3f): Vector3f = board.transformPosition(Vector3f(point).sub(0f, WHEELS, 0f)).sub(PLANE)
+
     fun held(): List<Int> =
         skater.requireComponent<FootIkComponent>().legStates.withIndex()
             .filter { it.value.stride.held }.map { it.index }
@@ -113,6 +131,7 @@ class SkateClipStage(stance: PreferredStance, slopeDegrees: Float) : AutoCloseab
     companion object {
         const val DT = 1f / 60f
         const val SPEED = 3f
+        private const val WHEELS = 0.05f
         private val PLANE = Vector3f(0f, 200f, 300f)
     }
 }

@@ -107,6 +107,10 @@ class MountRiderComponent(
     @Transient
     var sinkDepth: Float = 0f
 
+    /** Going off a rail: for now what is left of it under the mount does not carry it. */
+    @Transient
+    var letsGo: Boolean = false
+
     /** How the ridden mount follows the slope under it. */
     @Transient
     val surface = SurfaceRide()
@@ -143,6 +147,7 @@ class MountRiderComponent(
         mountFlickOffset.zero()
         mountFlickRotation.identity()
         sinkDepth = 0f
+        letsGo = false
         surface.release()
         tilt.level()
         lean.identity()

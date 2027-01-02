@@ -9,19 +9,21 @@ import kotlin.math.exp
 /** Which clip shows how the skater rolls, and how fast it plays. */
 internal object SkateRideLook {
     /**
-     * In fakie the other foot goes in front. The mongo push and the foot brake have their own request, for a skater
-     * whose `animations` name them.
+     * In fakie the other foot goes in front. The mongo push, the foot brake, the nose manual and each grind but the
+     * 50-50 have their own request, for a skater whose `animations` name them.
      */
     fun of(s: SkateStateComponent, motion: CharacterMotion, speed: Float, mounted: Boolean): CharacterMotion {
         if (!mounted) return motion
-        val letGo = !s.pushHeld && s.stroke.mongo
-        val mongo = s.state == SkateState.PUSH && (s.mongoAsked ?: letGo)
-        val own = when {
-            mongo -> MONGO
-            s.state == SkateState.RIDE && s.brakeHeld -> BRAKE
-            else -> null
-        }?.let { name -> s.animations[name]?.let { motion.copy(state = name, animation = it) } }
+        val own = request(s)?.let { name -> s.animations[name]?.let { motion.copy(state = name, animation = it) } }
         return (own ?: motion).copy(otherRates = pushRates(s, speed))
+    }
+
+    private fun request(s: SkateStateComponent): String? = when (s.state) {
+        SkateState.PUSH -> MONGO.takeIf { s.mongoAsked ?: (!s.pushHeld && s.stroke.mongo) }
+        SkateState.RIDE -> BRAKE.takeIf { s.brakeHeld }
+        SkateState.MANUAL -> s.manualType.name
+        SkateState.GRIND -> if (s.slidesBackFirst) BACK_FIRST else s.grindType.name
+        else -> null
     }
 
     /** Also of the push that starts from standing, a state of the controller named like the push with [START] added. */
@@ -47,6 +49,7 @@ internal object SkateRideLook {
 
     private const val MONGO = "PUSH_MONGO"
     private const val BRAKE = "BRAKE"
+    private const val BACK_FIRST = "BOARDSLIDE_BACK"
 
     /** m/s the push clips are made for. */
     private const val CLIP_SPEED = 3.75f

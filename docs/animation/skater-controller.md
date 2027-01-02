@@ -29,8 +29,8 @@ policy), `GroundStateComponent` (`GroundProbeSystem`), `LocomotionComponent` (on
 | AIR after a shove-it from the ground (keys `SHOVE_IT`, `FRONTSIDE_SHOVE_IT`, `THREE_SIXTY_SHOVE_IT`, `FRONTSIDE_THREE_SIXTY_SHOVE_IT`) | `shove_it`, `fs_shove_it`, `shove_it_360`, `fs_shove_it_360`, then `land` | clips `skate_<state>` |
 | AIR with a trick asked for in the air (the same key with `LATE_` in front, e.g. `LATE_KICKFLIP`) | `late_kickflip`, `late_heelflip`, `late_shove_it`, …, then `land` | clips `skate_late_kickflip`, … |
 | AIR with a trick that has no clip (key `TRICK`) | `ollie`, then `land` | clip `ollie`; code turns the board |
-| GRIND | `grind` | procedural slot `grind` |
-| MANUAL | `manual` | procedural slot `manual` |
+| GRIND, by the kind of grind (keys `GRIND`, `FIVE_O`, `NOSEGRIND`, `BOARDSLIDE`, `BOARDSLIDE_BACK`) | `grind`, `five_o`, `nosegrind`, `boardslide`, `boardslide_back` | clips `skate_<state>` |
+| MANUAL (keys `MANUAL`, `NOSE_MANUAL`) | `manual`, `nose_manual` | each a blend of three clips by `manualBalance`: `skate_manual_flat`, `skate_manual`, `skate_manual_steep` |
 | BAIL | `bail` | clip `falling idle` |
 | CROUCH: the trick stick is pulled back while riding | `skate_crouch` | blend `crouching` by `speed`: `skate_crouch`, `skate_crouch_low`; does nothing without a `crouch` mark |
 | THROW_DOWN: he gets on with the board in the hand | `throw_down` | blend `throwing_down` by `footSpeed`: `skate_throw_down`, `skate_throw_down_walk`, `skate_throw_down_run` |
@@ -97,6 +97,19 @@ The controller's `turnAround` turns him without other clips:
 - `keeping`: these keep the feet as the state before them had them, until the next push. A state in neither list never turns.
 
 The mongo push is the one with the foot in front *as he rolls*, so in fakie the two push buttons change places.
+
+### Grinds and manuals (ANI-102)
+
+The clips hold the board as the track `Mount`: tipped on two wheels in a manual, lying on the rail in a grind. The game brings
+him over the middle of the rail, lets him sink until the trucks (or, in a boardslide, the deck) touch it, and turns the board
+along the rail or square across it. So a clip only has to have the board at the right height above his feet: in a grind the
+bottom of the trucks on the rail, in a boardslide the bottom of the deck.
+
+A boardslide has two clips: `BOARDSLIDE` when his chest faces the way he goes, and `BOARDSLIDE_BACK` when his back does. A key
+without a clip in `animations` plays the one of `GRIND` or `MANUAL`.
+
+On a ledge wider than the board he keeps the way he came. Off the end of a boardslide the board turns straight by itself before
+he lands; when he pops off it, turning is up to the player.
 
 ### Getting on and off (ANI-104)
 
@@ -204,7 +217,7 @@ What decides each state:
 | RIDE | rolling at or above `ride.idleSpeed` without pushing |
 | AIR | jump on the ground (`air.ollieImpulse`), or rolling off an edge for longer than `air.coyoteTime` |
 | `land` | the controller's own state, after touching down from AIR |
-| GRIND | `GRINDABLE`-tagged surface underfoot at `grind.minEntrySpeed` or faster, from RIDE or from AIR while falling. The ground probe reports the tag in `GroundStateComponent.groundTag` with a short sphere sweep, so thin rails count. |
+| GRIND | `GRINDABLE`-tagged surface underfoot at `grind.minEntrySpeed` or faster, from RIDE or from AIR while falling. The ground probe reports the tag in `GroundStateComponent.groundTag` with a short sphere sweep, so thin rails count. He locks on when he is about to touch it. |
 | MANUAL | crouch held (Left Ctrl / LB) while riding at `manual.minSpeed` or faster |
 | BAIL | landing at `air.bailImpactSpeed` or faster, landing more than `air.landingToleranceDeg` sideways, losing the manual balance, or grinding too slowly |
 | THROW_DOWN | getting on with the board in the hand. The marks of the clip time it (see below). The speed is kept, standing or running |
@@ -216,10 +229,10 @@ What decides each state:
 
 The `poses` entries are keyed `HumanoidPoseDef` lists baked on the character's own rig by `HumanoidPoseBuilder`. The builder measures the body frame and leg length, aims the spine, head and arms, and places the legs with two-bone IK. Distances are in leg lengths and angles in degrees, relative to the travel direction.
 
-**A clip on the Animator whose name equals a slot name replaces that slot.** A clip's name is its file name without the extension. To use a real grind:
+**A clip on the Animator whose name equals a slot name replaces that slot.** A clip's name is its file name without the extension. For example the ollie:
 
-1. Save the clip as `grind.fbx` (any Mixamo-rigged FBX) under `assets/Animations/` and add it to `EngineDefaults.Animations` (constant and `ALL`) and `Skater.DEFAULT_ANIMATIONS`.
-2. Nothing else to change. The procedural `grind` is no longer built. You can delete its `poses` entry.
+1. Save the clip as `ollie.fbx` (any Mixamo-rigged FBX) under `assets/Animations/` and add it to `EngineDefaults.Animations` (constant and `ALL`) and `Skater.DEFAULT_ANIMATIONS`.
+2. Nothing else to change. The procedural `ollie` is no longer built. You can delete its `poses` entry.
 
 Alternatively, keep the file name and point the state's `motion` at it.
 
@@ -239,8 +252,6 @@ These are Mixamo search terms (search "skateboard"). The exact titles vary, so p
 
 | Slot | Look for | Notes |
 |---|---|---|
-| `grind` | Skateboard Grind (50-50) | looping |
-| `manual` | Skateboard Manual | looping balance |
 | `bail` | Skateboard Fall / Falling Back Death | one-shot |
 
 Download them for the same character (`james`) with skin off, at 30 fps.
