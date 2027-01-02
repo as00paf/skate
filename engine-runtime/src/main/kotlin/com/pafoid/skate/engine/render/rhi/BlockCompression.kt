@@ -17,6 +17,21 @@ object BlockCompression {
 
     private fun blocks(n: Int) = (n + 3) / 4
 
+    /** The image and its mips, [levels] in all, each in rows as [encode] gives them. Slow: for workers. */
+    fun encodeLevels(rgba: ByteArray, width: Int, height: Int, levels: Int, srgb: Boolean): List<ByteArray> {
+        var image = rgba
+        var w = width
+        var h = height
+        return List(levels) { level ->
+            if (level > 0) {
+                image = downsample(image, w, h, srgb)
+                w = maxOf(1, w / 2)
+                h = maxOf(1, h / 2)
+            }
+            encode(image, w, h)
+        }
+    }
+
     /** Rows in upload order. */
     fun encode(rgba: ByteArray, width: Int, height: Int): ByteArray {
         require(rgba.size >= width * height * 4) { "Need ${width * height * 4} RGBA bytes, got ${rgba.size}" }

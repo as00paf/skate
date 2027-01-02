@@ -3,13 +3,16 @@ package com.pafoid.skate.engine.assets.loaders
 import com.pafoid.skate.engine.assets.cooked.Ktx2
 import com.pafoid.skate.engine.assets.cooked.TextureCooker
 import com.pafoid.skate.engine.assets.data.Texture
+import com.pafoid.skate.engine.assets.decode.DecodedImage
 import com.pafoid.skate.engine.assets.decode.ImageDecoder
 import com.pafoid.skate.engine.assets.decode.PlatformDecoders
 import com.pafoid.skate.engine.assets.meta.TextureCompression
 import com.pafoid.skate.engine.assets.meta.TextureImportSettings
 import com.pafoid.skate.engine.platform.memory.NativeMemory
+import com.pafoid.skate.engine.render.rhi.BlockCompression
 import com.pafoid.skate.engine.render.rhi.BlockFormat
 import com.pafoid.skate.engine.render.rhi.PixelFormat
+import com.pafoid.skate.engine.render.rhi.RhiCaps
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.rhi.RhiDevice
 import com.pafoid.skate.engine.render.rhi.RhiTexture
@@ -19,19 +22,25 @@ import com.pafoid.skate.engine.render.texture.TextureQualitySettings
 import java.io.File
 import java.nio.ByteBuffer
 
+/** Every level of an image, in blocks the device of [desc] stores as they are. */
+class TextureBlocks(val desc: TextureDesc, val levels: List<ByteArray>)
+
 /**
  * Owned by the [ImageDecoder]; hand to [TextureLoader.upload] or [TextureLoader.discard]. [settings] are read with the pixels so the upload needs no file access.
- * With [blocks] (a cooked image the device takes as it is) [pixels] is empty and the levels are uploaded instead.
+ * With [blocks] (cooked, or encoded while decoding for the COMPRESSED setting) [pixels] is empty and the levels are
+ * uploaded instead. [upload][TextureLoader.upload] never encodes: pixels are stored uncompressed.
  */
 class TextureData(
-    val width: Int,
-    val height: Int,
-    val pixels: ByteBuffer,
+    image: DecodedImage,
     val flip: Boolean,
     val filePath: String?,
     val settings: TextureImportSettings = TextureImportSettings(),
-    val blocks: Ktx2.Image? = null,
-)
+    val blocks: TextureBlocks? = null,
+) {
+    val width: Int = image.width
+    val height: Int = image.height
+    val pixels: ByteBuffer = image.pixels
+}
 
 class TextureLoader(
     private val images: () -> ImageDecoder = { PlatformDecoders.image },
@@ -41,14 +50,35 @@ class TextureLoader(
 
     /**
      * Thread-safe: touches no GL state. [forUpload]: the data goes to [upload] only, so on a device with
-     * [com.pafoid.skate.engine.render.rhi.RhiCaps.blockFormats] the cooked levels are kept as they are; CPU readers of
-     * [TextureData.pixels] leave it false and always get RGBA8.
+     * [RhiCaps.blockFormats] the cooked levels are kept as they are, and on one with [RhiCaps.blockCompression] a
+     * COMPRESSED texture is encoded here; CPU readers of [TextureData.pixels] leave it false and always get RGBA8.
      */
     fun decodeFromFile(filePath: String, flipOnLoad: Boolean = false, forUpload: Boolean = false): TextureData {
         if (forUpload && !flipOnLoad) cookedBlocks(filePath)?.let { return it }
-        cookedFile(filePath)?.let { return decodeCooked(it.readBytes(), flipOnLoad, filePath, TextureImportSettings.forPath(filePath)) }
+        val pixels = decodePixels(filePath, flipOnLoad)
+        return if (forUpload) compressed(pixels) else pixels
+    }
+
+    private fun decodePixels(filePath: String, flipOnLoad: Boolean): TextureData {
+        val settings = TextureImportSettings.forPath(filePath)
+        cookedFile(filePath)?.let { return decodeCooked(it.readBytes(), flipOnLoad, filePath, settings) }
         val image = images().decodeFile(filePath, flipOnLoad) ?: throw IllegalStateException("Could not decode texture $filePath")
-        return TextureData(image.width, image.height, image.pixels, flipOnLoad, filePath, TextureImportSettings.forPath(filePath))
+        return TextureData(image, flipOnLoad, filePath, settings)
+    }
+
+    /** [data] in blocks when its settings ask for them and the device stores them; its pixels are then freed. */
+    private fun compressed(data: TextureData): TextureData {
+        val wanted = data.settings.compression == TextureCompression.COMPRESSED
+        if (!wanted || caps()?.blockCompression != true) return data
+        val desc = desc(data.width, data.height, data.settings)
+        val levels = try {
+            val rgba = ByteArray(data.width * data.height * RGBA_BYTES).also { data.pixels.duplicate().get(it) }
+            BlockCompression.encodeLevels(rgba, data.width, data.height, desc.mipLevels, data.settings.srgb)
+        } finally {
+            discard(data)
+        }
+        val blocks = TextureBlocks(desc, levels)
+        return TextureData(noPixels(data.width, data.height), data.flip, data.filePath, data.settings, blocks)
     }
 
     /** Thread-safe: touches no GL state. [forUpload] as in [decodeFromFile]. */
@@ -60,7 +90,7 @@ class TextureLoader(
         }
         val image = images().decode(buffer, flipOnLoad)
             ?: throw IllegalStateException("Could not decode texture data: ${images().failureReason()}")
-        return TextureData(image.width, image.height, image.pixels, flipOnLoad, filePath)
+        return TextureData(image, flipOnLoad, filePath)
     }
 
     /** The `.ktx2` itself, or the image's cooked companion when the image is missing. A present image wins: full quality. */
@@ -72,7 +102,9 @@ class TextureLoader(
     }
 
     /** What [RhiTexture.uploadBlocks][com.pafoid.skate.engine.render.rhi.RhiTexture.uploadBlocks] takes; empty on desktop or with no device yet. */
-    fun blockFormats(): Set<BlockFormat> = (if (ownDevice == null) RhiContext.caps else ownDevice.invoke().caps)?.blockFormats.orEmpty()
+    fun blockFormats(): Set<BlockFormat> = caps()?.blockFormats.orEmpty()
+
+    private fun caps(): RhiCaps? = if (ownDevice == null) RhiContext.caps else ownDevice.invoke().caps
 
     /**
      * On a device with block formats the cooked file wins over the image (no decode, a fraction of the memory): the
@@ -99,14 +131,17 @@ class TextureLoader(
         val block = blockFormat(image.vkFormat)
         if (block !in formats) return null
         val used = (settings ?: TextureImportSettings()).copy(srgb = image.srgb, mipmaps = image.levels.size > 1)
-        return TextureData(image.width, image.height, EMPTY, false, filePath, used, image)
+        val blocks = TextureBlocks(blockDesc(image, used), image.levels)
+        return TextureData(noPixels(image.width, image.height), false, filePath, used, blocks)
     }
+
+    private fun noPixels(width: Int, height: Int) = DecodedImage(width, height, RGBA_BYTES, EMPTY)
 
     /** Desktop GPUs lack ASTC and ETC2: level 0 is decoded to RGBA8 and mips are generated on upload. */
     private fun decodeCooked(bytes: ByteArray, flip: Boolean, filePath: String?, settings: TextureImportSettings?): TextureData {
         val (decoded, pixels) = TextureCooker.decodeToNative(bytes, flip)
         val used = settings ?: TextureImportSettings(srgb = decoded.srgb, mipmaps = decoded.levels > 1)
-        return TextureData(decoded.width, decoded.height, pixels, flip, filePath, used)
+        return TextureData(DecodedImage(decoded.width, decoded.height, RGBA_BYTES, pixels), flip, filePath, used)
     }
 
     private fun isKtx2(buffer: ByteBuffer): Boolean {
@@ -122,14 +157,13 @@ class TextureLoader(
         return texture
     }
 
-    /** [upload] in steps: a slice of the image, its mips or one cooked level each. */
+    /** [upload] in steps: a slice of the image, its mips or one level of blocks each. */
     suspend fun SequenceScope<Unit>.uploadInSteps(data: TextureData): Texture {
-        val desc = desc(data.width, data.height, data.settings)
         val rows = SLICE_BYTES / (data.width * RGBA_BYTES)
         val blocks = data.blocks
-        if (blocks == null && (desc.format.isCompressed || rows >= data.height)) return upload(data)
-        val made = if (blocks == null) desc else blockDesc(blocks, data.settings)
-        val rhi = TextureQualitySettings.createTexture(device(), made)
+        if (blocks == null && rows >= data.height) return upload(data)
+        val desc = blocks?.desc ?: pixelDesc(data.width, data.height, data.settings)
+        val rhi = TextureQualitySettings.createTexture(device(), desc)
         try {
             if (blocks == null) uploadSlices(rhi, data.pixels, maxOf(1, rows)) else uploadLevels(rhi, blocks)
         } catch (e: Throwable) {
@@ -155,10 +189,10 @@ class TextureLoader(
         if (rhi.desc.mipLevels > 1) rhi.generateMips()
     }
 
-    private suspend fun SequenceScope<Unit>.uploadLevels(rhi: RhiTexture, image: Ktx2.Image) {
-        image.levels.indices.forEach { level ->
+    private suspend fun SequenceScope<Unit>.uploadLevels(rhi: RhiTexture, blocks: TextureBlocks) {
+        blocks.levels.forEachIndexed { level, bytes ->
             if (level > 0) yield(Unit)
-            uploadLevel(rhi, image, level)
+            uploadLevel(rhi, level, bytes)
         }
     }
 
@@ -188,15 +222,15 @@ class TextureLoader(
 
     private fun uploadToGPU(texture: Texture, data: TextureData) {
         val blocks = data.blocks
-        if (blocks == null) uploadToGPU(texture, data.pixels, data.settings) else uploadBlocks(texture, blocks, data.settings)
+        if (blocks == null) uploadToGPU(texture, data.pixels, data.settings) else uploadBlocks(texture, blocks)
     }
 
-    /** GL thread only. Every cooked level as it is; the device builds no mips. */
-    private fun uploadBlocks(texture: Texture, image: Ktx2.Image, settings: TextureImportSettings) {
+    /** GL thread only. Every level as it is; the device builds no mips. */
+    private fun uploadBlocks(texture: Texture, blocks: TextureBlocks) {
         texture.rhi?.let(TextureQualitySettings::close)
-        val rhi = TextureQualitySettings.createTexture(device(), blockDesc(image, settings))
+        val rhi = TextureQualitySettings.createTexture(device(), blocks.desc)
         try {
-            image.levels.indices.forEach { uploadLevel(rhi, image, it) }
+            blocks.levels.forEachIndexed { level, bytes -> uploadLevel(rhi, level, bytes) }
         } catch (e: Throwable) {
             TextureQualitySettings.close(rhi)
             throw e
@@ -205,8 +239,7 @@ class TextureLoader(
         texture.texId = rhi.nativeHandle.toInt()
     }
 
-    private fun uploadLevel(rhi: RhiTexture, image: Ktx2.Image, level: Int) {
-        val bytes = image.levels[level]
+    private fun uploadLevel(rhi: RhiTexture, level: Int, bytes: ByteArray) {
         val buffer = NativeMemory.alloc(bytes.size).put(bytes).flip()
         try {
             rhi.uploadBlocks(level, buffer)
@@ -218,7 +251,7 @@ class TextureLoader(
     private fun uploadToGPU(texture: Texture, pixels: ByteBuffer, settings: TextureImportSettings) { // GL thread only
         try {
             texture.rhi?.let(TextureQualitySettings::close)
-            val rhi = TextureQualitySettings.createTexture(device(), desc(texture.width, texture.height, settings))
+            val rhi = TextureQualitySettings.createTexture(device(), pixelDesc(texture.width, texture.height, settings))
             rhi.upload(0, 0, pixels)
             if (rhi.desc.mipLevels > 1) rhi.generateMips()
             texture.rhi = rhi
@@ -227,6 +260,9 @@ class TextureLoader(
             images().free(pixels)
         }
     }
+
+    private fun pixelDesc(width: Int, height: Int, settings: TextureImportSettings): TextureDesc =
+        desc(width, height, settings.copy(compression = TextureCompression.NONE))
 
     companion object {
         private const val RGBA_BYTES = 4

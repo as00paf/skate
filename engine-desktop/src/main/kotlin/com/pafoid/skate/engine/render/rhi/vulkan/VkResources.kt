@@ -350,13 +350,11 @@ internal class VkRhiTexture(
 ) : RhiTexture {
     private val core = factory.core
 
-    /** A COMPRESSED 2D texture on a device with BC formats: BC3 blocks encoded on the CPU, mips built there. */
+    /** A COMPRESSED 2D texture on a device with BC formats: BC3 blocks, encoded before they get here. */
     override val isBlockCompressed: Boolean =
         core.textureCompressionBC && desc.format.isCompressed && desc.type == TextureType.TEXTURE_2D && !attachment
     val format = VkTranslate.imageFormat(desc.format, isBlockCompressed)
 
-    /** Level 0 as uploaded (RGBA8), kept to build the compressed mip chain in [generateMips]. */
-    private var level0: ByteArray? = null
     val isDepth = desc.format.isDepth
     val aspect = if (isDepth) VK_IMAGE_ASPECT_DEPTH_BIT else VK_IMAGE_ASPECT_COLOR_BIT
     val sampledLayout = restingLayout(isDepth, samples)
@@ -444,11 +442,12 @@ internal class VkRhiTexture(
 
     override fun upload(level: Int, layer: Int, data: ByteBuffer?) {
         require(level in 0 until desc.mipLevels && layer in 0 until desc.layers) { "Level $level / layer $layer outside $desc" }
+        require(!isBlockCompressed) { "A block compressed texture takes uploadBlocks: $desc" }
         if (data == null) return
         val w = maxOf(1, desc.width shr level)
         val h = maxOf(1, desc.height shr level)
-        val bytes = if (isBlockCompressed) compressedBytes(level, w, h, data) else imageBytes(data)
-        val expected = if (isBlockCompressed) BlockCompression.size(w, h) else levelBytes(level)
+        val bytes = imageBytes(data)
+        val expected = levelBytes(level)
         require(bytes.remaining() >= expected) { "Upload of level $level needs $expected bytes, got ${bytes.remaining()}" }
         copyToImage(level, layer, w, h, bytes)
         Reference.reachabilityFence(bytes)
@@ -473,11 +472,15 @@ internal class VkRhiTexture(
         return texels * VkTranslate.imageTexelSize(desc.format)
     }
 
-    private fun compressedBytes(level: Int, w: Int, h: Int, data: ByteBuffer): ByteBuffer {
-        val rgba = ByteArray(w * h * 4).also { data.duplicate().get(it) }
-        if (level == 0) level0 = rgba
-        val blocks = BlockCompression.encode(rgba, w, h)
-        return ByteBuffer.allocateDirect(blocks.size).put(blocks).flip()
+    override fun uploadBlocks(level: Int, data: ByteBuffer) {
+        if (!isBlockCompressed) return super.uploadBlocks(level, data)
+        require(level in 0 until desc.mipLevels) { "Level $level outside $desc" }
+        val w = maxOf(1, desc.width shr level)
+        val h = maxOf(1, desc.height shr level)
+        val expected = BlockCompression.size(w, h)
+        require(data.remaining() == expected) { "Level $level needs $expected bytes, got ${data.remaining()}" }
+        copyToImage(level, 0, w, h, data)
+        Reference.reachabilityFence(data)
     }
 
     private fun copyToImage(level: Int, layer: Int, w: Int, h: Int, bytes: ByteBuffer, x: Int = 0, y: Int = 0) {
@@ -501,10 +504,9 @@ internal class VkRhiTexture(
         }
     }
 
-    /** Block-compressed images cannot be blitted, so their chain is downsampled and encoded on the CPU. */
     override fun generateMips() {
         if (desc.mipLevels <= 1) return
-        if (isBlockCompressed) return generateCompressedMips()
+        require(!isBlockCompressed) { "No mips are built of blocks, upload every level: $desc" }
         require(!isDepth) { "No mip generation for depth textures" }
         factory.uploads.settle(this)
         val filter = factory.blitFilter(format)
@@ -527,19 +529,6 @@ internal class VkRhiTexture(
                 transition(cmd, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, sampledLayout, 0, desc.mipLevels - 1)
                 transition(cmd, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, sampledLayout, desc.mipLevels - 1, 1)
             }
-        }
-    }
-
-    private fun generateCompressedMips() {
-        var rgba = level0 ?: return
-        var w = desc.width
-        var h = desc.height
-        for (level in 1 until desc.mipLevels) {
-            rgba = BlockCompression.downsample(rgba, w, h, desc.format.isSrgb)
-            w = maxOf(1, w / 2)
-            h = maxOf(1, h / 2)
-            val blocks = BlockCompression.encode(rgba, w, h)
-            copyToImage(level, 0, w, h, ByteBuffer.allocateDirect(blocks.size).put(blocks).flip())
         }
     }
 
