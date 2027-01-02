@@ -380,6 +380,20 @@ class ImportCacheTest {
     }
 
     @Test
+    fun Sweep_OfADeletedProject_DoesNotBringItBack() {
+        val cache = cache()
+        val file = source()
+        cache.load(file)
+        cache.key(kind, ImportCache.Source(file, mapOf("scale" to "2")))
+        assertTrue(project.deleteRecursively())
+
+        cache.sweep()
+        cache.write(kind, "d".repeat(64), ByteArray(1))
+
+        assertFalse(project.exists())
+    }
+
+    @Test
     fun Sweep_DeletesOldTempFiles() {
         now = ImportCache.ORPHAN_AGE_MS * 2
         val dir = File(project, ImportCache.DIR).apply { mkdirs() }

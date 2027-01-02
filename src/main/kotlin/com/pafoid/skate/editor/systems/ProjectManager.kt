@@ -43,6 +43,7 @@ import com.pafoid.skate.engine.utils.Atlas
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.ProjectCreator
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import java.io.File
@@ -316,6 +317,8 @@ class ProjectManager(
             logger.logEditor("Error while saving open scenes during close: ${e.message}", LogLevel.WARN)
         }
         sceneManager.flushSaves()
+        importCacheSweep?.let { sweep -> runBlocking { sweep.join() } }
+        importCacheSweep = null
 
         sceneManager.closeAllScenes()
         engine.systemManager.resetSystemCaches()

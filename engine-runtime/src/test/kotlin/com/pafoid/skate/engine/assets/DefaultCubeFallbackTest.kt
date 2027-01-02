@@ -8,13 +8,16 @@ import com.pafoid.skate.engine.core.LoggerService
 import io.mockk.mockk
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.api.io.TempDir
 import java.io.File
-import java.nio.file.Files
 
 class DefaultCubeFallbackTest {
+    @TempDir
+    lateinit var dir: File
+
     private fun manager(engineRoot: File): AssetsManager {
         val paths = AssetPaths().apply {
-            projectRoot = Files.createTempDirectory("project").toFile()
+            projectRoot = File(dir, "project").apply { mkdirs() }
             engineDefaults = EngineDefaultResolver(engineRoot) { projectRoot }
         }
         return AssetsManager(Serializer(paths), mockk<LoggerService>(relaxed = true))
@@ -22,7 +25,7 @@ class DefaultCubeFallbackTest {
 
     @Test
     fun DefaultCube_LoadFailureThrowsInsteadOfRecursing() {
-        val assets = manager(Files.createTempDirectory("no-engine").toFile())
+        val assets = manager(File(dir, "no-engine").apply { mkdirs() })
         assertThrows<RuntimeException> { assets.loadModel(EngineDefaults.Models.CUBE) }
         assertThrows<RuntimeException> { assets.loadModel("engine:Models/missing.obj") }
     }
