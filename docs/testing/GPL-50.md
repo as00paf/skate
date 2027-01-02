@@ -4,7 +4,7 @@ Wheels, feet and bails now press trails into deformable ground (REN-44 §4; REN-
 
 - **Wheels:** the board's four wheels draw two lines (front and back wheels share a track) wherever they touch sand or
   snow. A jump breaks the lines; a board on its deck draws none.
-- **Footprints:** walking on sand or snow leaves alternating left and right prints, one about every 0.7 m. A clip
+- **Footprints:** walking on sand or snow leaves a print where each foot comes down (GPL-174). A clip
   with `footstep` markers plants a print on each marker instead (`footstep_l` / `footstep_r` pick the foot). There are
   no prints while riding.
 - **Bail craters:** a bail on sand or snow presses a body-sized dent along the fall. A faster bail digs deeper.
@@ -59,4 +59,3 @@ the bank.
 
 - Projects created before this task keep their MainScene (no patches, no Trail Writer on the board or skater). Add
   the component, and a terrain with a Sand or Snow layer, to try it there.
-- The Skater's clips may have no `footstep` markers; the automatic strides print the feet then.

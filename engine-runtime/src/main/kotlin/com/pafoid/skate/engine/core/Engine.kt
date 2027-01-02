@@ -43,6 +43,7 @@ import com.pafoid.skate.engine.ecs.systems.FlickRestoreSystem
 import com.pafoid.skate.engine.ecs.systems.FlickSystem
 import com.pafoid.skate.engine.ecs.systems.FoliageSystem
 import com.pafoid.skate.engine.ecs.systems.FollowCameraSystem
+import com.pafoid.skate.engine.ecs.systems.FootContactSystem
 import com.pafoid.skate.engine.ecs.systems.FootIkSystem
 import com.pafoid.skate.engine.ecs.systems.GameObjectManager
 import com.pafoid.skate.engine.ecs.systems.GroundProbeSystem
@@ -694,6 +695,7 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
             FootIkSystem(physicsSystem.groundQueries).also {
                 it.debugSink = DebugDrawSettings.sink(IkDebugSink { from, to, color -> debugRenderer?.addLine3D(from, to, color) })
             },
+            FootContactSystem(),
             ClothSystem(animationVisibility, gravity = { physicsSystem.gravity(clothGravity) }),
             RagdollSystem(),
             destructionDust,

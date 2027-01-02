@@ -1,6 +1,9 @@
 package com.pafoid.skate.engine.gameplay.trails
 
 import com.pafoid.skate.engine.ecs.components.TrailWriterComponent
+import com.pafoid.skate.engine.gameplay.MotionMath
+import com.pafoid.skate.engine.gameplay.gait.Footfall
+import com.pafoid.skate.engine.gameplay.gait.StrideLength
 import com.pafoid.skate.engine.terrain.surface.TrailStampKind
 import org.joml.Matrix4f
 import org.joml.Vector3f
@@ -26,10 +29,20 @@ fun interface TrailGround {
     fun under(x: Float, y: Float, z: Float, reach: Float): TrailStampSink?
 }
 
+/** One foot, its [middle] on the ground, pointing along [way]. */
+private fun TrailWriterComponent.press(middle: Vector3f, way: Vector3f) {
+    val half = (footLength / 2f - footRadius).coerceAtLeast(0f)
+    pending += TrailStampRequest(
+        middle.x - way.x * half, middle.z - way.z * half, middle.x + way.x * half, middle.z + way.z * half, middle.y,
+        footRadius, footStrength, TrailStampKind.FOOT,
+    )
+}
+
 /**
  * Each fixed step turns wheel contacts, foot plants and bail impacts into queued stamps, then [flush] presses them.
- * A wheel draws from where it touched last step, so a rolling wheel leaves one continuous line. A character whose
- * clips have no `footstep` markers plants a foot every [TrailWriterComponent.strideLength] metres instead.
+ * A wheel draws from where it touched last step, so a rolling wheel leaves one continuous line. A foot prints where it
+ * comes down, or on the clips' `footstep` markers. Only a character whose legs are not seen to walk prints every
+ * [StrideLength].
  */
 object TrailWriters {
 
@@ -56,8 +69,18 @@ object TrailWriters {
         }
     }
 
+    /** Where the foot is drawn. Waits, as [stride], while footstep markers arrive. */
+    fun footfall(c: TrailWriterComponent, foot: Footfall, facing: Vector3f) {
+        if (c.hearsMarkers) return
+        val along = Vector3f(foot.toe).sub(foot.heel)
+        val middle = Vector3f(foot.heel).lerp(foot.toe, 0.5f).setComponent(1, minOf(foot.heel.y, foot.toe.y))
+        c.press(middle, horizontal(if (MotionMath.flatLength(along) > NO_TOES) along else facing))
+        c.nextLeft = !foot.left
+    }
+
     /** Waits while footstep markers arrived within [TrailWriterComponent.markerTimeout]: they plant instead. */
     fun stride(c: TrailWriterComponent, feet: Vector3f, forward: Vector3f, grounded: Boolean, dt: Float, now: Float) {
+        c.hearsMarkers = now - c.lastMarkerTime < c.markerTimeout
         val last = c.lastFeet
         c.lastFeet = Vector3f(feet)
         if (last == null || !grounded) {
@@ -65,9 +88,9 @@ object TrailWriters {
             return
         }
         val moved = Vector3f(feet.x - last.x, 0f, feet.z - last.z).length()
-        if (dt <= 0f || moved / dt < c.minFootSpeed || now - c.lastMarkerTime < c.markerTimeout) return
+        if (dt <= 0f || moved / dt < c.minFootSpeed || c.hearsMarkers) return
         c.strideTravel += moved
-        val stride = c.strideLength.coerceAtLeast(MIN_STRIDE)
+        val stride = StrideLength.at(moved / dt)
         if (c.strideTravel < stride) return
         c.strideTravel -= stride
         plant(c, feet, forward, c.nextLeft)
@@ -76,6 +99,7 @@ object TrailWriters {
 
     fun footstep(c: TrailWriterComponent, marker: String, feet: Vector3f, forward: Vector3f, now: Float) {
         c.lastMarkerTime = now
+        c.hearsMarkers = true
         val left = sideOf(marker) ?: c.nextLeft
         plant(c, feet, forward, left)
         c.nextLeft = !left
@@ -94,10 +118,7 @@ object TrailWriters {
     fun plant(c: TrailWriterComponent, feet: Vector3f, forward: Vector3f, left: Boolean) {
         val f = horizontal(forward)
         val side = if (left) 1f else -1f
-        val cx = feet.x + f.z * c.footSpacing * side
-        val cz = feet.z - f.x * c.footSpacing * side
-        val half = (c.footLength / 2f - c.footRadius).coerceAtLeast(0f)
-        c.pending += TrailStampRequest(cx - f.x * half, cz - f.z * half, cx + f.x * half, cz + f.z * half, feet.y, c.footRadius, c.footStrength, TrailStampKind.FOOT)
+        c.press(Vector3f(f.z, 0f, -f.x).mul(c.footSpacing * side).add(feet), f)
     }
 
     /** A bail at [speed] m/s presses `speed / bodyFullSpeed` of the body strength, at least [MIN_CRATER_SHARE] of it. */
@@ -146,7 +167,9 @@ object TrailWriters {
     const val MIN_UPRIGHT = 0.5f
     /** A bail standing still. */
     const val MIN_CRATER_SHARE = 0.4f
-    private const val MIN_STRIDE = 0.1f
+
+    /** Metres from heel to toe. */
+    private const val NO_TOES = 0.02f
 
     /** Metres: farther than a wheel goes in a step, so a respawn, which starts a new line. */
     private const val MAX_GAP = 4f

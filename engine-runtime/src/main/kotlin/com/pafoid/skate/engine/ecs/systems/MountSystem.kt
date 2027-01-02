@@ -17,6 +17,7 @@ import com.pafoid.skate.engine.gameplay.ThrowTiming
 import com.pafoid.skate.engine.getComponent
 import org.joml.Quaternionf
 import org.joml.Vector3f
+import kotlin.math.exp
 import kotlin.reflect.KClass
 
 /**
@@ -57,6 +58,7 @@ class MountSystem(
             if (request == MountRequest.MOUNT) getOn(rider, mount, character)
             letGo(rider)
             syncMount(go, rider, mount, character)
+            if (!rider.mounted && !rider.carried) slowDown(mount, rider.slowing * dt)
         }
     }
 
@@ -131,6 +133,7 @@ class MountSystem(
         mount.rawBody?.takeIf { it.isKinematic != state.kinematic }?.let {
             it.isKinematic = state.kinematic
             if (!state.kinematic) release(mount, character, rider.launch)
+            rider.slowing = rider.launch?.slowing?.takeIf { !state.kinematic } ?: 0f
             rider.launch = null
         }
         if (!rider.mounted) rider.tilt.level()
@@ -164,6 +167,17 @@ private fun release(mount: RigidBody3D, character: RigidBody3D, launch: MountLau
     mount.linearVelocity = launch.velocity
     mount.angularVelocity = launch.spin
 }
+
+/** Only over the ground, so that it still falls and rolls down a slope. */
+private fun slowDown(mount: RigidBody3D, share: Float) {
+    val velocity = mount.linearVelocity
+    if (share <= 0f || MotionMath.flatLength(velocity) < ROLLS) return
+    val keeps = exp(-share)
+    mount.linearVelocity = Vector3f(velocity).mul(keeps, 1f, keeps)
+}
+
+/** m/s; slower, its friction stops it. */
+private const val ROLLS = 0.05f
 
 /** Without its rider, at the speed of the ride. */
 private fun rollOn(mount: RigidBody3D, character: RigidBody3D) {

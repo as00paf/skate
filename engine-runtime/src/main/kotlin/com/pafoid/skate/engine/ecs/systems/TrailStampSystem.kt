@@ -89,9 +89,10 @@ class TrailStampSystem(
         if (c.wheels) TrailWriters.wheels(c, m, ground) else c.lastWheels = emptyArray()
         val mounted = go.getComponent<MountRiderComponent>()?.takeIf { it.enabled }?.mounted == true
         if (c.feet && !mounted) {
-            val standing = go.getComponent<GroundStateComponent>()?.isGrounded ?: true
+            val state = go.getComponent<GroundStateComponent>()
+            val byDistance = (state?.isGrounded ?: true) && state?.feet?.landed == null
             val heading = rotation.transform(forward.set(0f, 0f, 1f))
-            TrailWriters.stride(c, feet.set(position), heading, standing, fixedDt, time)
+            TrailWriters.stride(c, feet.set(position), heading, byDistance, fixedDt, time)
         } else {
             c.lastFeet = null
         }

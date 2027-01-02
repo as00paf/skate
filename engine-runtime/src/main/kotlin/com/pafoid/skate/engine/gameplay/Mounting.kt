@@ -8,8 +8,20 @@ enum class MountRequest { NONE, MOUNT, DISMOUNT }
 /** Carried (kinematic, collides with nothing) while ridden, a free body otherwise. */
 data class MountBodyState(val kinematic: Boolean, val collisionMask: Int)
 
-/** What a mount does when it gets rid of its rider: [velocity] in m/s and [spin] in rad/s, in world space. */
-class MountLaunch(val velocity: Vector3f, val spin: Vector3f = Vector3f())
+/**
+ * What a mount does when it gets rid of its rider: [velocity] in m/s and [spin] in rad/s, in world space. On the flat
+ * it stops within [rollsAtMost] metres.
+ */
+class MountLaunch(
+    val velocity: Vector3f, val spin: Vector3f = Vector3f(), val rollsAtMost: Float = Float.POSITIVE_INFINITY,
+) {
+    /** Share of its speed that it loses per second. */
+    val slowing: Float get() = MotionMath.flatLength(velocity) / rollsAtMost.coerceAtLeast(MIN_ROLL)
+
+    private companion object {
+        const val MIN_ROLL = 0.1f
+    }
+}
 
 data class CameraPreset(val distance: Float, val height: Float)
 
