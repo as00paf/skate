@@ -28,6 +28,7 @@ class RigidBodyCharacter private constructor(
         private set
 
     private val ground = CapsuleGround(world, owner, desc)
+    private val slope = SlopeHold(world, owner, desc)
     override val groundState: CharacterGround get() = ground.state
 
     private val tmp = Vector3f()
@@ -95,12 +96,18 @@ class RigidBodyCharacter private constructor(
     }
 
     /**
-     * Before a step of [dt] seconds: adds the motion of the ground to the capsule's, which [update] takes off again.
+     * Before a step of [dt] seconds: holds it where it stands still, and adds the motion of the ground to the
+     * capsule's, which [update] takes off again.
      * A kinematic body already stands where the step ends, so the capsule is raised with it for the solver, or the
      * overlap would throw it up.
      */
     fun beforeStep(dt: Float) {
         squeeze.start(getPosition(tmp), capsule.linearVelocity, dt)
+        if (groundState.standing) {
+            val velocity = capsule.linearVelocity
+            val gravity = world.getGravity().mul(capsule.gravityScale)
+            if (slope.hold(getPosition(tmp), velocity, ground.normal, gravity, dt)) capsule.linearVelocity = velocity
+        }
         carried = carry.active && carry.beforeStep(getPosition(tmp), dt)
         if (!carried) return
         raised = if (carry.body?.isKinematic == true) carry.velocity.y() * dt else 0f

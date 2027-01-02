@@ -129,7 +129,7 @@ class TraversalSystem(
             val footOffset = if (rigid is RigidBody3D) ground.footOffset else 0f
             val limbs = limbsOf(go, c, footOffset)
             if (c.active && ik != null) handGoals(c, ik, mask, rigid, limbs, dt)
-            if (ik != null) poleGoals(go, c, footOffset, ik)
+            if (ik != null) holdGoals(go, c, footOffset, ik)
             if (event == TraversalEvent.FINISHED) {
                 TraversalGoals.ALL.forEach { ik?.clearGoal(it) }
                 if (lean > 0f) characterAnimationOf(go).nextBlend = UPRIGHT_SECONDS + lean * LEAN_SECONDS
@@ -164,9 +164,10 @@ class TraversalSystem(
             blendTime = when {
                 c.state == TraversalState.HOP -> EDGE_PUSH_FADE
                 c.state != TraversalState.JUMP_BACK -> Float.NaN
-                c.hold != null -> EDGE_PUSH_FADE
+                c.hold != null -> if (c.jump?.insteadOfDrop == true) 0f else EDGE_PUSH_FADE
                 else -> PUSH_FADE
             },
+            eitherFoot = c.state in RUN_INTO,
         ))
         if (c.bodyTurned != 0f) go.getComponent<Animator>()?.bodyTurned(c.bodyTurned)
         c.bodyTurned = 0f
@@ -248,7 +249,9 @@ class TraversalSystem(
         }
     }
 
-    private fun poleGoals(go: GameObject, c: TraversalComponent, footOffset: Float, ik: IkSetup) {
+    /** The hands on the edge he grabs, or the limbs round the pole he holds. */
+    private fun holdGoals(go: GameObject, c: TraversalComponent, footOffset: Float, ik: IkSetup) {
+        if (c.state == TraversalState.GRAB) return setGrabGoals(go, c, ik)
         val hold = c.climbHold
         val pole = hold?.pole
         val skeleton = go.getComponent<SkeletonComponent>()?.pose?.skeleton
@@ -350,6 +353,9 @@ class TraversalSystem(
             TraversalState.WALL_CLIMB, TraversalState.LADDER, TraversalState.WALL_RUN_SIDE,
             TraversalState.JUMP_BACK,
         )
+
+        /** Moves from a step of his walk or run, which lead with either foot. */
+        private val RUN_INTO = setOf(TraversalState.VAULT, TraversalState.WALL_RUN, TraversalState.STEP_UP)
 
         /** He stands on what he climbed, which may move: his speed on it is what counts. */
         private val ONTO_IT = setOf(TraversalState.CLIMB_UP, TraversalState.STEP_UP, TraversalState.WALL_RUN)

@@ -1,9 +1,7 @@
 package com.pafoid.skate.engine.scripting.host
 
 import com.pafoid.skate.engine.assets.pack.PackInput
-import java.io.ByteArrayInputStream
 import java.io.File
-import java.util.jar.JarInputStream
 
 /**
  * Compiles a project's `.kts` scripts at export into [PrecompiledScripts] pack entries: one jar per distinct
@@ -56,16 +54,13 @@ class KotlinScriptCooker(private val cacheDir: File) {
             is ScriptLoadResult.Failure -> null.also { errors += result.errors }
             is ScriptLoadResult.Success -> {
                 val jar = File(cacheDir, compiledJarName(script.text)).takeIf { it.isFile }?.readBytes()
-                val compiled = jar?.let(::mainClass)?.let { it to jar }
+                val compiled = jar?.let(CompiledScriptJar::mainClassOf)?.let { it to jar }
                 if (compiled == null) {
                     errors += ScriptError(script.path, null, null, "Compiled script jar missing from ${cacheDir.path}")
                 }
                 compiled
             }
         }
-
-    private fun mainClass(jar: ByteArray): String? =
-        JarInputStream(ByteArrayInputStream(jar)).use { it.manifest?.mainAttributes?.getValue("Main-Class") }
 }
 
 private const val ARTIFACT_TYPE = "UNKNOWN"

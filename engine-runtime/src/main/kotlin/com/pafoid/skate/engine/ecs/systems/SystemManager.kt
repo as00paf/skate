@@ -52,6 +52,7 @@ class SystemManager {
         loadedScene?.isPaused = false
         loadedScene = scene
         paused = false
+        accumulator = 0f
         systems.forEach {
             call(it, SystemStage.INIT) { it.init(scene) }
         }
@@ -60,7 +61,10 @@ class SystemManager {
     fun update(dt: Float) {
         sortSystemsIfNeeded()
         val running = loadedScene?.isRunning == true
-        if (running && !sceneWasRunning) random.restart()
+        if (running && !sceneWasRunning) {
+            random.restart()
+            accumulator = 0f
+        }
         sceneWasRunning = running
         syncReplay()
         updating = true

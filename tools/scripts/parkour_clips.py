@@ -38,6 +38,7 @@ class JumpBack(climb.Climb):
     drives, the hips lead half a turn and the hands come up in front, ready to catch. In the air he is thrown as the game
     throws him: 4 m/s away and 3.5 m/s up."""
     name, duration = "parkour_jump_back", .8
+    own = hang.Hang.own
     COILED, RIGHT_OFF, LEFT_OFF, OFF, READY = .085, 6 / motion.FPS, 8 / motion.FPS, .2, .56
     marks = {"push": COILED, "off": OFF, "ready": READY}
     held = {"RightHand": [(0, RIGHT_OFF)], "LeftHand": [(0, LEFT_OFF)], "RightFoot": [(0, .13)], "LeftFoot": [(0, OFF)]}

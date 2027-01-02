@@ -75,15 +75,32 @@ class LazyScriptHost(
 ) : ScriptHost {
     private val host = lazy(create)
 
-    override fun load(source: ScriptSource): ScriptLoadResult = host.value.load(source)
+    @Volatile
+    private var closed = false
 
-    override fun reload(source: ScriptSource): ScriptLoadResult = host.value.reload(source)
+    override fun load(source: ScriptSource): ScriptLoadResult = open()?.load(source) ?: closedHostFailure(source)
+
+    override fun reload(source: ScriptSource): ScriptLoadResult = open()?.reload(source) ?: closedHostFailure(source)
+
+    /** Null once closed: a load still queued then must not build a host nobody closes. */
+    private fun open(): ScriptHost? {
+        if (closed) return null
+        val opened = host.value
+        if (closed) opened.close()
+        return opened
+    }
 
     override val completionProvider: CompletionProvider? get() = host.value.completionProvider
 
     override fun close() {
+        closed = true
         if (host.isInitialized()) host.value.close()
     }
+}
+
+internal fun closedHostFailure(source: ScriptSource): ScriptLoadResult {
+    val message = "The project was closed before the script loaded"
+    return ScriptLoadResult.Failure(listOf(ScriptError(source.path, null, null, message)))
 }
 
 class ScriptHostRegistry {

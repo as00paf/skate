@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.ecs.components
 
 import com.pafoid.skate.engine.gameplay.traversal.Approach
 import com.pafoid.skate.engine.gameplay.traversal.BarHold
+import com.pafoid.skate.engine.gameplay.traversal.CaughtHang
 import com.pafoid.skate.engine.gameplay.traversal.ClimbHold
 import com.pafoid.skate.engine.gameplay.traversal.ClimbRefusal
 import com.pafoid.skate.engine.gameplay.traversal.ClimbTuning
@@ -152,6 +153,9 @@ class TraversalComponent(
 
     @Transient internal val edgeHands = EdgeHands()
 
+    /** While he grabs an edge: the hang he goes into. */
+    @Transient internal var catches: CaughtHang? = null
+
     /** How fast he left the last move, seen from the object it was played on; null when it was broken off. */
     @Transient var exit: Vector3f? = null
 
@@ -213,6 +217,7 @@ class TraversalComponent(
         approach = null
         grips = emptyList()
         edgeHands.clear()
+        catches = null
         exit = null
         presses.clear()
         clipCache.clear()

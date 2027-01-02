@@ -984,11 +984,10 @@ class BulletPhysics3D(
         testBody = null
         testSelf = null
 
-        overlapsPrev.forEach { key ->
-            if (!overlapsNow.contains(key)) overlapObjects.remove(key)?.let { queue(PENDING_TRIGGER_EXIT, it.first, it.second) }
+        overlapsPrev.missingIn(overlapsNow).forEach { key ->
+            overlapObjects.remove(key)?.let { queue(PENDING_TRIGGER_EXIT, it.first, it.second) }
         }
-        collisionsPrev.forEach { key ->
-            if (collisionsNow.contains(key)) return@forEach
+        collisionsPrev.missingIn(collisionsNow).forEach { key ->
             collisionObjects.remove(key)?.let { queue(PENDING_COLLISION_END, it.first, it.second) }
         }
 

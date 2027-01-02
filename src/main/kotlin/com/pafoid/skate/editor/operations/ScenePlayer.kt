@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 import com.pafoid.skate.engine.ecs.systems.InputSystem
+import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.ecs.systems.ScriptingSystem
 import com.pafoid.skate.engine.input.InputTimeline
 import com.pafoid.skate.engine.input.InputTimelineException
@@ -85,6 +86,7 @@ class EnginePlayWorld(val engine: Engine, loaded: Scene) : PlayWorld {
         installRestart()
         engine.runtimePlaying = true
         copy.isRunning = true
+        engine.systemManager.getSystem<PhysicsSystem>()?.prepareForPlay()
         startScripts()
     }
 

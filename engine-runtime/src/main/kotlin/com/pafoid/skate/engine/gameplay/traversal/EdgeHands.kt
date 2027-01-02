@@ -6,22 +6,28 @@ import com.pafoid.skate.engine.gameplay.MotionMath
 import org.joml.Quaternionf
 import org.joml.Vector3f
 
-/** The hands on an edge. As a hang goes over to a shimmy or back they reach for their new places, and do not jump. */
+/**
+ * The hands on an edge. They reach for it as he grabs it, and for their new places as a hang goes over to a shimmy or
+ * back, and do not jump.
+ */
 internal class EdgeHands {
     private val last = HashMap<String, Vector3f>()
     private val behind = HashMap<String, Vector3f>()
     private var pose = ""
     private var seconds = 0f
     private var turned = 0f
+    private val grab = EdgeReach()
+    private var caught = false
 
     /** [goals] with the hands where the braced [clip] has them, if he shows one; else both stay on the edge. */
     fun place(
         c: TraversalComponent, hold: LedgeHold, clip: MoveClip?, goals: List<TraversalGoal>, dt: Float,
     ): List<TraversalGoal> {
         if (c.state != TraversalState.HANG && c.state != TraversalState.SHIMMY) {
-            clear()
+            if (c.state != TraversalState.GRAB) clear()
             return goals
         }
+        grab.clear()
         val own = clip?.takeIf { c.pose in BRACED }
         val clipHands = own?.hands
         val (onEdge, rest) = goals.partition { it.name in HANDS }
@@ -30,6 +36,8 @@ internal class EdgeHands {
             c.state == TraversalState.HANG -> holding(hold, clipHands, c.ledgeTuning)
             else -> walking(hold, clipHands, TraversalPose.clipTime(c, own), c.ledgeTuning)
         }
+        caught = caught && c.state == TraversalState.HANG && c.time < SETTLED_SECONDS
+        if (caught) hands.forEach { it.position.y += over(c.time) }
         return reach(c.poseName, hands, dt) + rest
     }
 
@@ -55,6 +63,35 @@ internal class EdgeHands {
         }
     }
 
+    /**
+     * While he grabs the edge of [hold] in [duration] seconds: the hands on their way there, from where they are [drawn]
+     * on the body at [feet]. Empty in the first frame.
+     */
+    fun grabbing(
+        c: TraversalComponent, hold: LedgeHold, duration: Float, feet: Vector3f, drawn: Map<String, DrawnHand>,
+    ): List<TraversalGoal> {
+        if (!grab.follow(feet, drawn, c.time)) return emptyList()
+        val tuning = c.ledgeTuning
+        val hang = c.catches?.takeIf { it.turnsHands }?.clip?.hands
+        val onEdge = if (hang != null) {
+            holding(hold, hang, tuning)
+        } else {
+            listOf(
+                TraversalGoal(TraversalGoals.LEFT_HAND, hold.leftHand(tuning), 1f),
+                TraversalGoal(TraversalGoals.RIGHT_HAND, hold.rightHand(tuning), 1f),
+            )
+        }
+        pose = c.poseName
+        seconds = REACH_SECONDS
+        behind.clear()
+        turned = if (hang != null) FADED_SECONDS else 0f
+        caught = true
+        return onEdge.map { goal ->
+            goal.position.y += over(0f)
+            grab.toward(goal, hold.normal, c.time, duration).also { last[it.name] = Vector3f(it.position) }
+        }
+    }
+
     /** From [places], by goal name, to where the hands were last. */
     fun off(places: Map<String, Vector3f>): Map<String, Vector3f> =
         places.mapNotNull { (name, at) -> last[name]?.let { name to Vector3f(it).sub(at) } }.toMap()
@@ -64,11 +101,20 @@ internal class EdgeHands {
         behind.clear()
         pose = ""
         turned = 0f
+        grab.clear()
+        caught = false
     }
 
     private companion object {
         const val REACH_SECONDS = 0.15f
         const val FADED_SECONDS = 0.3f
+
+        /** Metres over its place a hand comes to rest on, and seconds after the catch: the fingers open only then. */
+        const val OVER = 0.015f
+        const val OPEN_SECONDS = 0.2f
+        const val SETTLED_SECONDS = 0.35f
+
+        fun over(time: Float) = OVER * (1f - MotionWarp.progress(OPEN_SECONDS, SETTLED_SECONDS, time))
         val ZERO = Vector3f()
         val HANDS = setOf(TraversalGoals.LEFT_HAND, TraversalGoals.RIGHT_HAND)
         val BRACED = setOf(

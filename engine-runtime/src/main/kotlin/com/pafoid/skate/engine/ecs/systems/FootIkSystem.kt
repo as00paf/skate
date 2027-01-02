@@ -82,7 +82,7 @@ class FootIkSystem(private val queries: GroundQueries) : System() {
         val grounded = go.getComponent<GroundStateComponent>()?.ground?.standing ?: true
         val mounted = go.getComponent<MountRiderComponent>()?.takeIf { it.enabled }?.mounted == true
         val traversal = go.getComponent<TraversalComponent>()
-        val stands = grounded && traversal?.state != TraversalState.GET_DOWN
+        val stands = grounded && traversal?.state !in LEAVES_THE_GROUND
         val on = ik.enabled && (!ik.onlyGrounded || stands) && !(ik.notWhileMounted && mounted) && !ik.suspended
         ik.appliedWeight = if (on) ik.weight.coerceIn(0f, 1f) * FootPlacement.speedFactor(ik.speed, ik.activeBelowSpeed, ik.speedFade) else 0f
         ik.frozen = ik.speed > ik.activeBelowSpeed
@@ -235,6 +235,9 @@ class FootIkSystem(private val queries: GroundQueries) : System() {
         }
     }
 }
+
+/** Moves that start on the ground and take his feet off it by themselves. */
+private val LEAVES_THE_GROUND = setOf(TraversalState.GET_DOWN, TraversalState.STEP_UP)
 
 /** An inspected clip and a ragdoll show their own pose, which IK leaves alone. */
 internal fun keepsItsPose(go: GameObject, animator: Animator): Boolean {

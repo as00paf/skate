@@ -93,7 +93,7 @@ class IkSetupBinder {
 
     /**
      * [targets] gives an object's world matrix by name. [stateWeight] (state weight times clip curve) multiplies after
-     * this chain's own ramp.
+     * this chain's own ramp, except for a goal that is [IkGoal.atOnce].
      */
     fun update(
         setup: IkSetup,
@@ -133,8 +133,9 @@ class IkSetupBinder {
                 b.chain?.target?.set(position)
             }
             val wanted = if (setup.enabled && def.enabled && found && b.hasTarget) def.weight * (goal?.weight ?: 1f) else 0f
-            b.weight = ramp(b.weight, wanted.coerceIn(0f, 1f), dt, def.rampSeconds)
-            val applied = b.weight * stateWeight(def.name).coerceIn(0f, 1f)
+            val atOnce = goal?.atOnce == true
+            b.weight = ramp(b.weight, wanted.coerceIn(0f, 1f), dt, if (atOnce) 0f else def.rampSeconds)
+            val applied = if (atOnce) b.weight else b.weight * stateWeight(def.name).coerceIn(0f, 1f)
             b.limb?.weight = applied
             b.look?.weight = applied
             b.hips?.weight = applied

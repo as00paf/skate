@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.ecs.components
 
 import com.pafoid.skate.engine.animation.AnimationLodSettings
 import com.pafoid.skate.engine.animation.ClipMark
+import com.pafoid.skate.engine.animation.Knee
 import com.pafoid.skate.engine.animation.MotionWarp
 import com.pafoid.skate.engine.animation.PoseFade
 import com.pafoid.skate.engine.animation.RootAxes
@@ -34,6 +35,7 @@ import com.pafoid.skate.engine.animation.ik.IkRig
 import com.pafoid.skate.engine.animation.procedural.HumanoidPoseBuilder
 import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
+import com.pafoid.skate.engine.assets.data.models.animations.BoneMirrorUtil
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
@@ -120,6 +122,13 @@ data class Animator(
     @Transient
     var bodyMoves: RootAxes = RootAxes.NONE
 
+    /** [currentAnimation] is shown with left and right swapped, until the next clip. Without a controller only. */
+    @Transient
+    internal var mirrored: Boolean = false
+
+    @Transient
+    private var mirror: PoseMirror? = null
+
     @Transient
     private var previousHeld: Boolean = false
 
@@ -178,6 +187,10 @@ data class Animator(
     fun poseCurrent(skeleton: Skeleton) {
         val clip = currentAnimation ?: return
         clip.update(currentTime, skeleton)
+        if (mirrored) {
+            val swaps = mirror?.takeIf { it.isOf(skeleton) } ?: PoseMirror(skeleton).also { mirror = it }
+            swaps.applyToBones()
+        }
         val root = if (bodyMoves.any || turnToCome != 0f) rootBone(skeleton) else null
         val bone = root?.let { skeleton.bones.getOrNull(it.index) } ?: return
         RootMotion.pin(bone.localTransform, root, bodyMoves)
@@ -189,6 +202,11 @@ data class Animator(
         val clip = currentAnimation ?: return
         val fading = fade?.takeIf { it.boneCount == pose.size } ?: PoseFade(pose.size).also { fade = it }
         fading.show(pose, clip, dt, blendTime)
+    }
+
+    /** He steps into [currentAnimation]: no knee bends backward in its fade. Before the fade is first shown. */
+    internal fun keepKnees(skeleton: Skeleton) {
+        fade?.knees = Knee.of(skeleton)
     }
 
     /** See [PoseFade.movement]. */
@@ -405,7 +423,7 @@ data class Animator(
     fun ikWeight(chain: String): Float {
         inspectorClip?.let { return it.ikWeight(chain, inspectorTime) ?: 1f }
         stateMachine?.let { return it.ikWeight(chain) }
-        val own = currentAnimation?.ikWeight(chain, currentTime) ?: 1f
+        val own = currentAnimation?.ikWeight(chainInClip(chain), currentTime) ?: 1f
         if (!started || blendTime <= 0f || blendDuration <= 0f) return own
         val from = fadedIkWeights[chain] ?: 1f
         return own + (from - own) * (blendTime / blendDuration).coerceIn(0f, 1f)
@@ -415,8 +433,10 @@ data class Animator(
     @Transient
     private val fadedIkWeights = HashMap<String, Float>()
 
+    private fun chainInClip(chain: String) = if (mirrored) BoneMirrorUtil.getMirroredBoneName(chain) else chain
+
     private fun keepIkWeights() {
-        currentAnimation?.ikWeights?.keys?.forEach { fadedIkWeights.putIfAbsent(it, 1f) }
+        currentAnimation?.ikWeights?.keys?.forEach { fadedIkWeights.putIfAbsent(chainInClip(it), 1f) }
         fadedIkWeights.entries.forEach { it.setValue(ikWeight(it.key)) }
     }
 
@@ -664,6 +684,8 @@ data class Animator(
         previousTime = currentTime
         previousHeld = !clipTime.isNaN()
         bodyMoves = RootAxes.NONE
+        mirrored = false
+        fade?.knees = emptyList()
         clipTime = Float.NaN
         blendTime = blend
         blendDuration = blend

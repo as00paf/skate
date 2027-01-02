@@ -31,7 +31,6 @@ import kotlin.script.experimental.jvm.jvm
 import kotlin.script.experimental.jvm.loadDependencies
 import kotlin.script.experimental.jvm.updateClasspath
 import kotlin.script.experimental.jvmhost.BasicJvmScriptingHost
-import kotlin.script.experimental.jvmhost.CompiledScriptJarsCache
 import kotlin.script.experimental.jvmhost.JvmScriptCompiler
 
 /**
@@ -41,7 +40,7 @@ import kotlin.script.experimental.jvmhost.JvmScriptCompiler
  * Scripts compile against the project's game [module] when there is one; its key is part of every cache key.
  */
 class KotlinScriptHost(
-    private val cacheDir: () -> File? = { null },
+    cacheDir: () -> File? = { null },
     sharedCacheDir: File? = SharedScriptCache.configuredDir(),
     private val module: () -> ScriptModule? = { null },
 ) : ScriptHost {
@@ -62,10 +61,10 @@ class KotlinScriptHost(
     @Volatile
     private var compilingModuleKey: String? = null
 
-    private val jarsCache = CompiledScriptJarsCache { script, _ ->
-        val folder = checkNotNull(cacheDir()) { "no script cache directory" }.apply { mkdirs() }
-        File(folder, compiledJarName(script.text, compilingModuleKey))
-    }
+    private val projectCache = ProjectScriptCache(cacheDir)
+
+    @Volatile
+    private var closed = false
 
     private val sharedCache: SharedScriptCache? = sharedCacheDir?.let {
         SharedScriptCache.create(it, (listOf(SkateScript::class.java.name) + DEFAULT_IMPORTS + COMPILER_OPTIONS).joinToString(";"))
@@ -73,13 +72,11 @@ class KotlinScriptHost(
 
     private val diskCache = object : CompiledJvmScriptsCache {
         override fun get(script: SourceCode, scriptCompilationConfiguration: ScriptCompilationConfiguration): CompiledScript? {
-            val project = cacheDir()
-            if (project != null) jarsCache.get(script, scriptCompilationConfiguration)?.let { diskCacheHits++; return it }
+            val name = compiledJarName(script.text, compilingModuleKey)
+            projectCache.read(name, scriptCompilationConfiguration)?.let { diskCacheHits++; return it }
             val text = cacheText(script.text, compilingModuleKey)
-            val shared = sharedCache?.get(text) ?: return null
-            if (project != null && !copyIntoProjectCache(sharedCache.jarFor(text), File(project, compiledJarName(script.text, compilingModuleKey)))) {
-                return null
-            }
+            val shared = sharedCache?.get(text, scriptCompilationConfiguration) ?: return null
+            if (!projectCache.copyFrom(sharedCache.jarFor(text), name)) return null
             sharedCacheHits++
             return shared
         }
@@ -89,17 +86,9 @@ class KotlinScriptHost(
             script: SourceCode,
             scriptCompilationConfiguration: ScriptCompilationConfiguration,
         ) {
-            if (cacheDir() != null) jarsCache.store(compiledScript, script, scriptCompilationConfiguration)
+            projectCache.store(compiledJarName(script.text, compilingModuleKey), compiledScript)
             sharedCache?.store(cacheText(script.text, compilingModuleKey), compiledScript)
         }
-    }
-
-    private fun copyIntoProjectCache(from: File, to: File): Boolean = try {
-        to.parentFile.mkdirs()
-        from.copyTo(to, overwrite = true)
-        true
-    } catch (_: Exception) {
-        false
     }
 
     private val host = BasicJvmScriptingHost(
@@ -145,6 +134,7 @@ class KotlinScriptHost(
     }
 
     private fun compileLocked(source: ScriptSource, key: String, module: ScriptModule?): ScriptLoadResult {
+        if (closed) return closedHostFailure(source)
         return try {
             compilations++
             compilingModuleKey = module?.key
@@ -205,7 +195,12 @@ class KotlinScriptHost(
         }.ifEmpty { listOf(ScriptError(path, null, null, "Script compilation failed")) }
     }
 
-    override fun close() = memoryCache.clear()
+    /** A compile in progress ends without touching the cache folder; later ones fail. */
+    override fun close() {
+        closed = true
+        projectCache.close()
+        memoryCache.clear()
+    }
 
     private companion object {
         val DEFAULT_IMPORTS = listOf("com.pafoid.skate.engine.scripting.api.*", "org.joml.Vector3f", "org.joml.Vector4f")

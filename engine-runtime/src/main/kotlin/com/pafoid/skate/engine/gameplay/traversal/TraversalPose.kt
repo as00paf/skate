@@ -137,6 +137,7 @@ private fun sideRunTime(c: TraversalComponent, clip: MoveClip): Float {
 
 /** From the body to the clip's hips. */
 private fun climbingHips(c: TraversalComponent, behind: Float): Vector3f? {
+    if (c.state == TraversalState.GRAB) return c.hipsOntoEdge()
     val (hips, body) = when (c.state) {
         TraversalState.CLIMB_UP -> c.path?.hips to c.path?.at(c.time)
         TraversalState.WALL_RUN -> c.move?.hips to c.move?.at(c.time)

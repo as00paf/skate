@@ -61,6 +61,7 @@ object BigIslandTemplate : ProjectTemplate {
     const val CAMERA = "Camera"
     const val OCEAN = "Ocean"
     const val SEA_LEVEL = 0f
+    const val RANDOM_SEED = 110_866L
     const val FAR_PLANE = 4000f
 
     const val TERRAIN_SIZE = 4096f
@@ -85,6 +86,9 @@ object BigIslandTemplate : ProjectTemplate {
     const val CRATE_SIZE = 1f
     const val CRATES_PER_BIOME = 16
     const val BEACH_HEIGHT = 2.5f
+    const val ROUND_TREES = "roundTrees"
+    const val PINES = "pines"
+    const val TREE_LINE = PLATEAU_HEIGHT - 1f
 
     const val CONTROLLER = "IslandController"
     const val SCRIPT_FILE = "bigisland.kts"
@@ -173,11 +177,12 @@ object BigIslandTemplate : ProjectTemplate {
         listOf(island(prefabs, File(ctx.assetsDir, "Scripts/$SCRIPT_FILE").absolutePath))
 
     override fun configure(project: Project) {
+        project.randomSeed = RANDOM_SEED
         project.description = "Large-world sample: a 4 km streamed island with a skatepark plateau"
     }
 
-    fun startView() = focusTargetLookingAt("start", Vector3f(PLATEAU_X, PLATEAU_HEIGHT + 28f, PLATEAU_Z + 110f),
-        Vector3f(PLATEAU_X, PLATEAU_HEIGHT, PLATEAU_Z))
+    fun startView() = focusTargetLookingAt("start", Vector3f(PLATEAU_X + 8f, PLATEAU_HEIGHT + 5f, PLATEAU_Z + 44f),
+        Vector3f(PLATEAU_X + 0.4f, PLATEAU_HEIGHT + CRATE_SIZE / 2f, PLATEAU_Z + 24.4f))
 
     fun crate(): GameObject = GameObject(CRATE).addComponent(Transform()).also { root ->
         root.addChild(GameObject("Box").addComponent(Transform(Vector3f(0f, CRATE_SIZE / 2f, 0f), Vector3f(CRATE_SIZE / 2f)))
@@ -189,6 +194,16 @@ object BigIslandTemplate : ProjectTemplate {
         id = "$CRATE_RULE$biome", prefab = CRATE_PREFAB, densityPer100m2 = 0.05f,
         minHeight = PLATEAU_HEIGHT - 0.3f, maxHeight = PLATEAU_HEIGHT + 0.3f, maxSlope = 0.5f, minSpacing = 4f,
         avoidStamps = false, maxEntities = CRATES_PER_BIOME,
+    )
+
+    private fun treeRule(id: String, type: String, density: Float) = ScatterRule(
+        id = id, foliageType = type, densityPer100m2 = density, minHeight = BEACH_HEIGHT + 0.5f, maxHeight = TREE_LINE,
+        maxSlope = 25f, minSpacing = 6f, scaleMin = 1.5f, scaleMax = 2.8f, avoidStamps = false,
+    )
+
+    fun trees(biome: Int, round: Float, pines: Float) = listOf(
+        treeRule("$ROUND_TREES$biome", EngineDefaults.Foliage.TREE_ROUND, round),
+        treeRule("$PINES$biome", EngineDefaults.Foliage.TREE_PINE, pines),
     )
 
     fun recipe() = TerrainRecipe(listOf(
@@ -213,18 +228,19 @@ object BigIslandTemplate : ProjectTemplate {
             minSpacing = 8f, scaleMin = 0.3f, scaleMax = 0.9f, maxSlope = 30f, minHeight = BEACH_HEIGHT, collider = true, alignToNormal = 0.6f)
         return mutableListOf(
             Biome("Meadow", listOf(0.3f, 0.8f, 0.2f), listOf(LayerRule(BiomePresets.GRASS, maxSlope = 34f, blendSlope = 8f), cliffs(34f), beach),
-                scatter = listOf(rocks)),
+                scatter = listOf(rocks) + trees(0, round = 0.2f, pines = 0.1f)),
             Biome("Dry scrub", listOf(0.8f, 0.7f, 0.3f), listOf(
                 LayerRule(BiomePresets.GRASS, maxSlope = 32f, blendSlope = 8f),
                 LayerRule(BiomePresets.SAND, maxSlope = 32f, blendSlope = 8f, weight = 0.6f),
                 cliffs(32f), beach,
-            ), scatter = listOf(rocks)),
+            ), scatter = listOf(rocks) + trees(1, round = 0.1f, pines = 0.05f)),
             Biome("Highland", listOf(0.55f, 0.55f, 0.6f), listOf(
                 LayerRule(BiomePresets.GRASS, maxSlope = 30f, blendSlope = 8f, maxHeight = 120f, blendHeight = 25f),
                 LayerRule(BiomePresets.ROCK, minHeight = 120f, blendHeight = 25f),
                 cliffs(30f),
                 LayerRule(BiomePresets.SNOW, minHeight = 150f, blendHeight = 10f, maxSlope = 35f, blendSlope = 8f, weight = 2f),
-            ), scatter = listOf(rocks.copy(id = "boulders", densityPer100m2 = 0.2f, scaleMin = 0.8f, scaleMax = 2f, maxSlope = 45f, alignToNormal = 0.8f))),
+            ), scatter = listOf(rocks.copy(id = "boulders", densityPer100m2 = 0.2f, scaleMin = 0.8f, scaleMax = 2f, maxSlope = 45f, alignToNormal = 0.8f)) +
+                trees(2, round = 0.05f, pines = 0.25f)),
         )
     }
 

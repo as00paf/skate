@@ -20,8 +20,9 @@ data class RhiCaps(
     val maxAnisotropy: Float,
     val timerQueries: Boolean,
     /**
-     * Whether COMPRESSED textures are stored block compressed (BC3, RGBA and sRGB, encoded on the CPU); otherwise
-     * uncompressed. Blocks cooked offline are [blockFormats].
+     * Whether COMPRESSED textures are stored block compressed (BC3, RGBA and sRGB) and take the blocks of
+     * [BlockCompression] through [RhiTexture.uploadBlocks]; otherwise uncompressed. Blocks cooked offline are
+     * [blockFormats].
      */
     val blockCompression: Boolean = false,
     /** Block formats [RhiTexture.uploadBlocks] takes as they are, cooked offline; empty on desktop. */
@@ -217,8 +218,8 @@ interface RhiTexture : RhiResource {
     val sampler: SamplerDesc
 
     /**
-     * A COMPRESSED format on a device with [RhiCaps.blockCompression]; uploads still take RGBA8. False for
-     * [TextureDesc.blocks] textures, which take cooked blocks through [uploadBlocks].
+     * A COMPRESSED format on a device with [RhiCaps.blockCompression]: it takes only [uploadBlocks]. False for
+     * [TextureDesc.blocks] textures, which take cooked blocks the same way.
      */
     val isBlockCompressed: Boolean get() = false
 
@@ -231,8 +232,9 @@ interface RhiTexture : RhiResource {
     fun generateMips()
 
     /**
-     * One level of a texture created with [TextureDesc.blocks]: the blocks in rows from the top, as cooked. Its devices
-     * list that format in [RhiCaps.blockFormats]; they build no mips, so every level is uploaded.
+     * One level of a texture created with [TextureDesc.blocks], the blocks in rows from the top as cooked, or of an
+     * [isBlockCompressed] one, as [BlockCompression] encodes them. The device encodes nothing and builds no mips, so
+     * every level is uploaded.
      */
     fun uploadBlocks(level: Int, data: ByteBuffer) {
         val blocks = requireNotNull(desc.blocks) { "Not a block texture: $desc" }

@@ -28,7 +28,8 @@ class CharacterAnimationSystem : System() {
             val animator = go.getComponent<Animator>()
             val played = animator?.currentAnimation
             CharacterAnimationDriver.apply(animation, animator)
-            if (animator != null && animator.currentAnimation !== played) strides.stepIn(go, animator)
+            if (animator == null || animator.currentAnimation === played) return@forEach
+            if (animation.eitherFoot) strides.lead(go, animator) else strides.stepIn(go, animator)
         }
     }
 }
