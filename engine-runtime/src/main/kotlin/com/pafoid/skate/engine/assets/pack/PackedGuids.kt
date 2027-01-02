@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.assets.pack
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.meta.AssetId
 import com.pafoid.skate.engine.assets.project.AssetPaths
+import com.pafoid.skate.engine.physics3d.CookedCollisionMeshReader
 import com.pafoid.skate.engine.physics3d.ModelCollisionMeshSource
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
@@ -34,6 +35,9 @@ object PackedGuids {
 
     fun collisionMeshSource(paths: AssetPaths): ModelCollisionMeshSource {
         val table by lazy { read(paths) }
-        return ModelCollisionMeshSource(resolve = { resolve(table, it) }, localPath = paths::localPath)
+        return ModelCollisionMeshSource(resolve = { resolve(table, it) }, localPath = paths::localPath) { path ->
+            paths.packedModel(path)?.let { CookedCollisionMeshReader.read(it, path) }
+                ?: ModelCollisionMeshSource.readModel(path)
+        }
     }
 }

@@ -75,6 +75,43 @@ class PrecompiledScriptsTest {
     }
 
     @Test
+    fun ScriptsOfOneSource_ShareTheirClasses_UnlessTheyHoldStaticState() {
+        val counter = """
+            object Count { var starts = 0 }
+            onCreate { ctx -> Count.starts++; ctx.log.info("starts " + Count.starts) }
+        """.trimIndent()
+
+        val (spinners, spinnerLogs) = runTwo(spinner)
+        assertEquals(1, spinners.precompiledLoads)
+        assertEquals(2, spinnerLogs.count { it.endsWith("turns 1") }, "each script has its own variables: $spinnerLogs")
+
+        val (counters, counterLogs) = runTwo(counter)
+        assertEquals(2, counters.precompiledLoads)
+        assertEquals(2, counterLogs.count { it.endsWith("starts 1") }, "each script has its own object: $counterLogs")
+    }
+
+    /** One update of two entities with the script [text]. */
+    private fun runTwo(text: String): Pair<PrecompiledKotlinScriptHost, List<String>> {
+        val host = PrecompiledKotlinScriptHost(pack(cook("Assets/Scripts/Two.kts" to text))::get, fallback = Refusing())
+        val scene = Scene()
+        val scripts = List(2) { i ->
+            ScriptComponent("Assets/Scripts/Two.kts").also {
+                scene.addChild(GameObject("Two $i").addComponent(Transform()).addComponent(it))
+            }
+        }
+        val logs = mutableListOf<String>()
+        val runtime = ScriptRuntime(
+            ScriptHostRegistry().apply { register(host) },
+            sceneRoot = { scene },
+            onError = { error(it.toString()) },
+            logSink = { _, m -> logs += m },
+            readSource = { text },
+        )
+        runtime.update(scripts, 0.5f)
+        return host to logs
+    }
+
+    @Test
     fun SourceNotCooked_GoesToTheFallback_OrFailsWithoutOne() {
         val entries = pack(cook("Assets/Scripts/Spinner.kts" to spinner))
         val edited = ScriptSource("Assets/Scripts/Spinner.kts", "$spinner\n// edited after export")

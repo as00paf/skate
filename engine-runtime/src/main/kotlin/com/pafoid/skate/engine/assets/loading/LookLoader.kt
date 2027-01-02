@@ -165,7 +165,7 @@ private class LookFiles(private val assets: AssetsManager) {
 
     private fun localFile(path: String): String {
         val file = File(assets.paths.localPath(path)).absoluteFile
-        if (path.isBlank() || !file.isFile) throw FileNotFoundException(path)
+        if (path.isBlank() || !assets.paths.isThere(file.path)) throw FileNotFoundException(path)
         return file.path
     }
 

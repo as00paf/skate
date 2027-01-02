@@ -27,6 +27,9 @@ class AssetsResolver(
     /** Null results are not kept. Chunk streaming looks the same paths up often. */
     private val found = ConcurrentHashMap<String, AssetInfo>()
 
+    @Volatile
+    private var folders: Map<String, List<String>>? = null
+
     fun read(info: AssetInfo): ByteArray =
         PackBuilder.unpack(source.read(info.position.toLong() + headerOffset, info.size), info.compressed)
 
@@ -44,7 +47,14 @@ class AssetsResolver(
         this.source = source
         this.headerOffset = headerOffset
         found.clear()
+        folders = null
         initialized = true
+    }
+
+    /** The packed paths in the same folder as [path], its own included when it is packed. */
+    fun folderOf(path: String): List<String> {
+        val all = folders ?: assetsAtlas.values.flatten().map { it.path }.groupBy(::folder).also { folders = it }
+        return all[folder(path)].orEmpty()
     }
 
     /** Null before [initialize] too. */
@@ -110,6 +120,8 @@ class AssetsResolver(
     }
 
     private companion object {
+        fun folder(path: String): String = path.replace('\\', '/').substringBeforeLast('/', "")
+
         /** Forward slashes, no `.`/`..` segments, drive letter in lower case. */
         fun normalize(path: String): String {
             val unified = path.replace('\\', '/')
