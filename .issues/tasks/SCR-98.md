@@ -1,6 +1,6 @@
 id: SCR-98
 title: A script that swaps a model already loaded shows it in the same frame
-status: doing
+status: done
 priority: P3
 assignee: skate-scripting
 deps: 
