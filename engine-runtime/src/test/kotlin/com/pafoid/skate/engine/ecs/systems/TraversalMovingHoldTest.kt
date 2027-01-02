@@ -85,6 +85,11 @@ class TraversalMovingHoldTest {
             Vector3f(-2f, 0.02f, 1f), Vector3f(2f, 5f, 2f), ClimbKind.WALL, Vector3f(0f, 0f, 0.5f),
             setOf(TraversalState.WALL_CLIMB), { Keys(if (it in 0..60) NORTH else Vector3f(), drop = it == 80) },
         ),
+        WALL_SIDE(
+            Vector3f(-2f, 0.02f, 1f), Vector3f(2f, 5f, 2f), ClimbKind.WALL, Vector3f(0f, 0f, 0.5f),
+            setOf(TraversalState.WALL_CLIMB),
+            { Keys(if (it in 0..60) NORTH else if (it < 120) Vector3f(1f, 0f, 0f) else Vector3f(), drop = it == 130) },
+        ),
         LADDER(
             Vector3f(-0.4f, 0.02f, 1f), Vector3f(0.4f, 5f, 1.1f), ClimbKind.LADDER, Vector3f(0f, 0f, 0.5f),
             setOf(TraversalState.LADDER), { Keys(if (it in 0..60) NORTH else Vector3f(), drop = it == 80) },

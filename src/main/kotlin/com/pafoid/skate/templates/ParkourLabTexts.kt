@@ -190,8 +190,9 @@ internal object ParkourLabTexts {
         "expect.gets_down" to TemplateText(
             "crouch at the edge: gets down and hangs", "accroupi au bord : descend et s'accroche",
         ),
-        "expect.climbs_straight" to TemplateText(
-            "for now: climbs only straight up", "pour l'instant : grimpe seulement tout droit",
+        "expect.climbs_aside" to TemplateText(
+            "right or left held: climbs along it, then onto it",
+            "droite ou gauche tenu : grimpe de côté, puis dessus",
         ),
         "expect.holds_roof" to TemplateText("climbs, holds on under the roof", "grimpe, s'arrête sous le toit"),
         "expect.climbs_ladder_down" to TemplateText(

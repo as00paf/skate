@@ -35,7 +35,7 @@ object TraversalPose {
                 val off = underBar(c, clip, lean)
                 if (off == null) ALL.copy(lean = lean) else SIDE.copy(lean = lean, off = off)
             }
-            else -> bodyMoves(c.state).copy(lean = c.climbHold?.lean ?: 0f)
+            else -> ownMoves(c).copy(lean = c.climbHold?.lean ?: 0f)
         }
     }
 
@@ -52,10 +52,11 @@ object TraversalPose {
         return Vector3f(0f, reach - at.y, -at.z).rotateX(lean).rotateY(bar.yaw)
     }
 
-    private fun bodyMoves(state: TraversalState): RootAxes = when (state) {
+    private fun ownMoves(c: TraversalComponent): RootAxes = when (c.state) {
         TraversalState.VAULT, TraversalState.GRAB, TraversalState.CLIMB_UP, TraversalState.DROP,
-        TraversalState.STEP_UP, TraversalState.WALL_RUN, TraversalState.WALL_CLIMB,
+        TraversalState.STEP_UP, TraversalState.WALL_RUN,
         -> PATH
+        TraversalState.WALL_CLIMB -> if (c.climbsAside) SIDE else PATH
         TraversalState.LADDER -> CLIMB
         TraversalState.SHIMMY -> SIDE
         else -> RootAxes.NONE

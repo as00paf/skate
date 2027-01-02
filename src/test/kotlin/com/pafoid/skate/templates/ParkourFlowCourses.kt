@@ -294,6 +294,29 @@ object ParkourFlowCourses {
 
     val slopedTops = listOf(0f, 10f, 20f, -20f).map(::slopedTop)
 
+    private const val ASIDE_RIGHT = 60
+    private const val ASIDE_LEFT = 240
+    private const val ASIDE_SLANT = 560
+    private const val ASIDE_UP = 660
+
+    private fun aside(name: String, lean: Float) = FlowRun(
+        "aside-$name", listOf(block("Wall", -7f..-5f, 0f..4f, ClimbKind.WALL)), 1000,
+        tilts = mapOf("Wall" to FlowTilt(-lean, Vector3f(0f, 0f, -5f))),
+    ) {
+        val held = framesIn(TraversalState.WALL_CLIMB)
+        val done = framesIn(TraversalState.CLIMB_UP) > 0
+        tapOnce(jump, whenever = z < -4.4f)
+        val up = held !in ASIDE_RIGHT until ASIDE_SLANT
+        hold(CharacterActions.MOVE_Y, if (up && !done) 1f else 0f)
+        hold(CharacterActions.MOVE_X, when (held) {
+            in ASIDE_RIGHT until ASIDE_LEFT, in ASIDE_SLANT until ASIDE_UP -> 1f
+            in ASIDE_LEFT until ASIDE_SLANT -> -1f
+            else -> 0f
+        })
+    }
+
+    val asides = listOf(aside("upright", 0f), aside("leaning", 10f))
+
     private fun held(name: String, from: Float, drive: FlowPilot.() -> Unit) = FlowRun(name, emptyList(), 200) {
         drive()
         hold(jump, if (z <= from && now.index > 30) 1f else 0f)

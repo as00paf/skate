@@ -115,8 +115,7 @@ Found by reading the code, not by playing. The stations are built all the same, 
   - Row 11 and line B: with the shipped clip `swim_dive_in` the dive carries him 3 m backwards, so the Runner has the other
     swim clips but not this one. The dive follows the built-in arc and shows the jump pose until the clip is right.
   - Corrected by GPL-162: put back on a pad by `teleport` he stands still at once.
-- ANI-92: no sideways climbing (row 6).
-- SMP-97: 5.12 to 5.18 and 6.17 are ANI-92's moves that had no station. They expect today's result too.
+- SMP-97: 5.12 to 5.18 and 6.17 are ANI-92's moves that had no station. 6.17: corrected by GPL-170, he climbs sideways.
 - On Jolt these end elsewhere than their labels say (found in SMP-97, the first time all rows were played on it): 2.3, 2.6,
   3.14, 6.16, 7.13, 8.6, 10.6, 11.4, 11.10 and 11.11. A project uses Bullet unless it chooses Jolt.
 - ANI-93: foot IK reads the speed only from a `RigidBody3D`, and the Runner has a `CharacterBody3D`. The speed is
