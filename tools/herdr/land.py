@@ -358,6 +358,13 @@ def test_classes(repo: Repo, path: str) -> list[str]:
     return [f"{package.group(1)}.{c}" if package else c for c in TEST_CLASS.findall(text)]
 
 
+def text_readers(repo: Repo, changed: list[str], tests: set[str]) -> set[str]:
+    """The [tests] that name a changed main source, or a folder above it, by its path: they read it as text (TLG-207)."""
+    main = [p for p in changed if "src/main/kotlin/" in p]
+    found = (line.partition(":") for line in grep(repo, "-o", "-E", '"[a-z/-]*src/main/kotlin/[^"$]*"')) if main else ()
+    return {test for test, _, path in found if test in tests and any(f"{p}/".startswith(path.strip('"/') + "/") for p in main)}
+
+
 def changed_members(repo: Repo, tip: str, path: str, text: str) -> set[str]:
     """The member functions of [path] whose lines changed since [tip], by name; for a private one, the functions of the
     file that use it."""
@@ -408,7 +415,7 @@ def template_tests(repo: Repo, changed: list[str], tests: set[str]) -> list[str]
 
 def affected_tests(repo: Repo, tip: str, changed: list[str], budget: float = BUDGET_S) -> tuple[list[str], int]:
     """(the test classes to run for what [changed] since [tip] on the landing worktree, how many more files of them were
-    left out). In this order: QUICK and SCENARIOS, changed test classes, <changed name>Test, READERS, tests that play a changed template
+    left out). In this order: QUICK and SCENARIOS, changed test classes, <changed name>Test, READERS and text_readers, tests that play a changed template
     file (template_tests), tests that mention a changed member function and a type of its file, however common that type
     is (TLG-189; a function with a common name must be called, `.name(`, and few tests may do both: TLG-190), other tests named after a changed file or a type it declares, tests that mention
     a name a changed file declares (rare names only) or a changed resource's file name. The first three always run; the
@@ -448,7 +455,7 @@ def affected_tests(repo: Repo, tip: str, changed: list[str], budget: float = BUD
 
     def seconds(path: str) -> float:
         return sum(times.get(c, UNKNOWN_S) for c in test_classes(repo, path))
-    order += sorted(readers(changed, tests), key=seconds)
+    order += sorted({*readers(changed, tests), *text_readers(repo, changed, tests)}, key=seconds)
     order += template_tests(repo, changed, tests)
     common = sorted({m for m, _ in members if len(mentions.get(m, ())) > COMMON_NAME})
     calls: dict[str, set[str]] = {}
