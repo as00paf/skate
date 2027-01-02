@@ -1,8 +1,8 @@
 id: SCR-97
 title: Compiled script jars are closed before their project folder is deleted
-status: todo
+status: doing
 priority: P3
-assignee: 
+assignee: skate-scripting
 deps: TLG-206
 note: 
 created: 2027-01-01
