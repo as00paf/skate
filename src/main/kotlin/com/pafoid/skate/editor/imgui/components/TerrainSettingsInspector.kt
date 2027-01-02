@@ -211,7 +211,7 @@ internal class TerrainSettingsInspector(private val engine: Engine) {
     }
 
     private fun surface(key: String, value: String, index: Int): String {
-        fun name(s: SurfaceType) = strings.getString("component.TerrainComponent.surface.${s.id}")
+        fun name(s: SurfaceType) = surfaceName(strings, s)
         val labels = arrayOf(strings.getString("component.TerrainComponent.layer.surface.byRole", name(SurfaceTypes.forLayerRole(index)))) +
             SurfaceTypes.ALL.map(::name)
         val picked = ImInt(if (value.isEmpty()) 0 else SurfaceTypes.ALL.indexOf(SurfaceTypes[value]) + 1)
