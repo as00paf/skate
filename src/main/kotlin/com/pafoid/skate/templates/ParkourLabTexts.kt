@@ -152,9 +152,6 @@ internal object ParkourLabTexts {
         "expect.stops_low" to TemplateText("no headroom: stops", "pas assez de hauteur : s'arrête"),
         "expect.stops_pit" to TemplateText("nowhere to land: stops", "pas de sol derrière : s'arrête"),
         "expect.stops_sloped" to TemplateText("too steep to hold: stops", "sommet trop incliné : s'arrête"),
-        "expect.hangs_sloped" to TemplateText(
-            "no room on the slope: hangs", "pas de place sur la pente : reste accroché",
-        ),
         "expect.hangs_roof" to TemplateText("no headroom: hangs", "pas assez de hauteur : reste accroché"),
         "expect.stops_narrow" to TemplateText(
             "too narrow for both hands: stops",

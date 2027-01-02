@@ -165,8 +165,13 @@ object ClimbPlanner {
         if (dir.lengthSquared() < 1e-8f) return Plan(null, ClimbRefusal.WARP)
         dir.normalize().negate()
         val yaw = MotionMath.yawOfDirection(dir)
-        val stand = Vector3f(edge).fma(body.climbInset, dir)
-        if (LedgePlanner.bodyBlocked(stand, yaw, body, obstacle, queries, layerMask, exclude, ignoreObstacle = false)) {
+        val top = Probe(queries, layerMask, exclude)
+            .standOn(edge, Vector3f(dir).negate(), body.climbInset, body.bodyRadius)
+        val stand = top.feet
+        val blocked = LedgePlanner.bodyBlocked(
+            stand, yaw, body, obstacle, queries, layerMask, exclude, ignoreObstacle = false, rise = top.rise,
+        )
+        if (blocked) {
             return Plan(null, ClimbRefusal.NO_ROOM)
         }
         val path = ontoTop(clip, feet, stand, yaw, 0f, tuning.limits)

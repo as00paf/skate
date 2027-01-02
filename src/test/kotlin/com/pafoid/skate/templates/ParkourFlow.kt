@@ -127,17 +127,25 @@ class FlowPilot(
     }
 }
 
+class FlowTilt(val degrees: Float, private val pivot: Vector3f) {
+    fun moved(center: Vector3f): Vector3f =
+        Vector3f(center).sub(pivot).rotateX(Math.toRadians(degrees.toDouble()).toFloat()).add(pivot)
+}
+
 class FlowRun(
     val name: String,
     val boxes: List<ParkourTemplate.CourseBox>,
     val frames: Int,
     val from: Vector3f = Vector3f(0f, 0.05f, 0f),
+    val tilts: Map<String, FlowTilt> = emptyMap(),
     val drive: FlowPilot.() -> Unit,
 )
 
 class ParkourFlow(private val course: ParkourCourse) {
-    private fun solid(b: ParkourTemplate.CourseBox) = GameObject(b.name)
-        .addComponent(Transform(b.center, b.half))
+    private fun solid(b: ParkourTemplate.CourseBox, tilt: FlowTilt? = null) = GameObject(b.name)
+        .addComponent(
+            Transform(tilt?.moved(b.center) ?: b.center, b.half, Vector3f(tilt?.degrees ?: 0f, 0f, 0f)),
+        )
         .addComponent(
             RenderComponent(
                 `3dModel`(EngineDefaults.Models.CUBE),
@@ -148,12 +156,12 @@ class ParkourFlow(private val course: ParkourCourse) {
         .addComponent(BoxCollider3D(Vector3f(1f)))
         .also { go -> b.climb?.let { go.addComponent(ClimbableComponent(it)) } }
 
-    private fun clear(scene: Scene, boxes: List<ParkourTemplate.CourseBox>) {
+    private fun clear(scene: Scene, run: FlowRun) {
         val keep = setOf(ParkourTemplate.RUNNER, ParkourTemplate.CAMERA, "Sun")
         scene.children.filter { it.name !in keep }.toList().forEach(scene::removeChild)
         val floor = ParkourTemplate.COURSE.first { it.name == "Floor" }
         val ground = floor.copy(min = Vector3f(-12f, -0.5f, -90f), max = Vector3f(12f, 0f, 20f))
-        (boxes + ground).forEach { scene.addChild(solid(it)) }
+        (run.boxes + ground).forEach { scene.addChild(solid(it, run.tilts[it.name])) }
     }
 
     fun record(run: FlowRun, out: File? = null): List<FlowFrame> {
@@ -161,7 +169,7 @@ class ParkourFlow(private val course: ParkourCourse) {
         val log = ArrayList<String>()
         var pilot: FlowPilot? = null
         course.prepare = { scene ->
-            clear(scene, run.boxes)
+            clear(scene, run)
             out?.resolve("${run.name}.scene")
                 ?.writeText(course.serializer.encodeFile(FileKind.SCENE, scene))
         }

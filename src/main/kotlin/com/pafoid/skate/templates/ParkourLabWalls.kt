@@ -48,10 +48,11 @@ internal object ParkourLabWalls {
             labGoal(0.3f, 8f, -0.1f), listOf(CLIMB),
         ),
         slopedTop(-20f, "climbs"),
-        slopedTop(10f, "hangs_sloped"),
+        slopedTop(10f, "climbs"),
         slopedTop(40f, "stops_sloped"),
         roofed(1.8f, LabLimit.WITHIN),
         roofed(1.6f, LabLimit.PAST),
+        slopedTop(20f, "climbs"),
     )
 
     @Suppress("LongParameterList")
@@ -109,24 +110,22 @@ internal object ParkourLabWalls {
         val limit = if (expect == "climbs") LabLimit.WITHIN else LabLimit.PAST
         val a = Math.toRadians(angle.toDouble()).toFloat()
         val length = 2f
-        val thickness = 0.3f
-        val base = WALL - 0.4f + minOf(0f, length * sin(a))
+        val thickness = 0.04f
+        val fall = length * sin(a)
+        val base = WALL - 0.07f + minOf(0f, fall)
         val along = Vector3f(0f, sin(a), -cos(a))
         val up = Vector3f(0f, cos(a), sin(a))
         val center = Vector3f(0f, WALL, 0f).fma(length / 2f, along).fma(-thickness / 2f, up)
         val half = Vector3f(LAB_HALF, thickness / 2f, length / 2f)
+        val top = labGoal(0f, WALL_DEPTH + 0.5f, WALL + minOf(0f, fall) - 0.05f, WALL + maxOf(0f, fall))
         return LabStation(
             "wall_sloped", listOf(degrees(angle)), expect,
             listOf(
                 labBox(0f, WALL_DEPTH, 0f, base, limit),
-                labBox(0f, FACE, 0f, WALL, limit),
+                labBox(0f, FACE, 0f, WALL - 0.03f, limit),
                 LabBlock(Vector3f(center).sub(half), Vector3f(center).add(half), limit, Vector3f(angle, 0f, 0f)),
             ),
-            when (expect) {
-                "climbs" -> labGoal(0f, WALL_DEPTH + 0.5f, WALL - 0.8f, WALL)
-                "hangs_sloped" -> HANGING
-                else -> STOPPED
-            },
+            if (expect == "climbs") top else STOPPED,
             listOf(if (expect == "stops_sloped") REFUSED else CLIMB),
         )
     }
