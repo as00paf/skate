@@ -1153,6 +1153,13 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: a test that the upload of a Compressed texture encodes nothing; time of the longest frame before and after with a few 2048 textures.
   - Lead, 2027-01-02: finished, NOT reviewed and NOT landed (work stops after batch 111): 8b9de106d on agents/assets-ast137, check green.
   - Deps: AST-133
+- [x] **AST-136** `P3` Extracted engine files and deleted project folders stay behind in the temp folder
+  - Do: found in TLG-206 (read from the code, reproduce first). (1) EngineDefaultResolver and AssetPaths, and EditorResources in the editor, set deleteOnExit on the files and the top folder but not on the subfolders, so every editor, CLI, game or test run leaves its skate-engine-defaults / skate-assets / skate-editor-* folder. (2) The import-cache sweep writes index.json back into a project folder that was deleted (OpenSceneFollowsFilesTest, AnimatorRenameShowcaseTest, ModelRenameShowcaseTest, OperationCommandsTest). (3) DefaultCubeFallbackTest and ExportedGameSettingsTest have no cleanup.
+  - Done when: a test that an extraction's folder is gone after the program ends and that the sweep does not recreate a deleted project; the named tests leave nothing in the temp folder (counted before and after in the DONE line).
+  - Deps: TLG-206
+- [x] **AST-141** `P3` New projects export every language they have
+  - Do: new projects list only English as an export language, so an exported game starts in English on a French PC until French is added by hand.
+  - Done when: an exported new project starts in French on a French PC without a change by hand.
 
 ## ECS — `ECS` (`skate-ecs`)
 
@@ -1948,6 +1955,13 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: found while fixing batch 110 (SMP-96, d63f3cd6a): PhysicsSystem keeps its Bullet world between plays, so a second Play of the same scene goes differently from the first; rebuilding the world before each play gave the first result again. CharacterSync.states also loops in identity-hash order; no effect seen, but make it a fixed order too.
   - Done when: the same scene and input played twice in one session give the same positions on every step, on Bullet and Jolt; one headless test.
   - Lead, 2027-01-02: accepted, NOT landed yet (work stops after batch 111): 5ab56ba86 on agents/physics.
+- [x] **PHY-115** `P2` Jolt's character needs no extra headroom and slides under a ceiling edge its head meets
+  - Do: found in GPL-172 (docs/design/SMP-94.md, stations 8.6, 11.10, 11.11). Jolt's character needs 4 cm more headroom than its height (twice its padding), and stops at the edge of a ceiling its head meets, which it takes for an upright wall; on Bullet it slides under it. Repro: CharacterCeilingTest; both cases fail once JOLT is added to their EnumSource.
+  - Done when: CharacterCeilingTest runs on both backends; stations 8.6, 11.10 and 11.11 end as their labels say on Jolt, and the lines about them leave docs/design/SMP-94.md.
+  - Deps: GPL-172
+- [x] **PHY-117** `P3` Bullet: a ray does not slip through a wide thin floor when something lies below it
+  - Do: a ray that slips through a wide thin floor and hits something below still reports the lower thing, and so does the kind that lists every hit (enemy sight, explosions). A ray that hits nothing at all was fixed in GPL-162.
+  - Done when: both kinds report the floor; a test for each.
 
 ## Animation — `ANI` (`skate-animation`)
 
@@ -2400,6 +2414,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: ParkourFlowTest presses for the slide at eight points of the stride, every pop at most 9 cm (the slide's limit); strip on Jimbo of the worst one before and after.
   - Lead, 2027-01-02: accepted, NOT landed yet (work stops after batch 111): a847778c4 on agents/animation. The slide (78 cm) and vault (106 cm) keep more foot travel than the note's 60 cm: accepted, their clips move that fast.
   - Deps: ANI-114
+- [x] **ANI-121** `P3` A step up at a walk goes without a jump in the pose
+  - Do: found in ANI-97: one of eight step-ups at a walk still pops 25 cm in a frame (54 before), and two of eight vault starts pop about 15 cm.
+  - Done when: every step-up start in ParkourFlowTest pops at most 15 cm, every vault start at most 12 cm.
 
 ## Audio — `AUD` (`skate-audio`)
 
@@ -3434,6 +3451,13 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: ParkourWallDepthTest measures from the first frame of the catch: hands at most 2 cm in, feet in the jump back at most 2 cm, on Jimbo and James; flow limits hold; strip before and after.
   - Lead, 2027-01-02: finished, NOT reviewed and NOT landed: 69237a429 on agents/gameplay, check green; strip docs/testing/GPL-175/strips.jpg there. Polish to file after the review: his feet are up to 29 cm in the wall as the reach starts (as before) and 7.6 cm as he lets go; forearms and body 7 to 8 cm for 0.2 s as the hang starts.
   - Deps: GPL-171
+- [x] **GPL-176** `P3` A loose board slows down sooner after a bail
+  - Do: found in ANI-103: on smooth flat ground a board that shoots ahead can roll 15 m or more. He can call it back.
+  - Done when: after a bail on flat ground it stops within about 6 m; riding is unchanged.
+- [x] **GPL-174** `P3` Footprints come where the feet land
+  - Do: found in AUD-46: gameplay/trails/TrailWriters.kt plants a footprint every TrailWriterComponent.strideLength (0.7 m), so prints no longer match the steps (walk 1 m, run 2 m). Use the foot contact of AUD-46 (audio/FootContacts.kt, ecs/systems/CharacterFeet.kt, dc263877a): move the two to a place both the audio and the trails use, one reading per character and frame, and say which foot came down so the print is under it. Distance stays only where no walking legs are seen, with the fitted strides.
+  - Done when: a test that walk and run on Jimbo leave one print per step, within 5 cm of the foot that landed, left and right in turn; footstep sounds unchanged (FootContactsTest); a picture of prints in snow or sand.
+  - Deps: AUD-46
 
 ## In-game UI — `GUI` (`skate-gameui`)
 
@@ -7968,6 +7992,12 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Human, 2026-12-31: the Skate sample's animations and board handling: ANI-91, GPL-152.
   - Lead, 2027-01-02: closed, SMP-93 landed.
   - Deps: GPL-86, GPL-87, GPL-88, GPL-89, GPL-90, ANI-62, GPL-97
+- [x] **SMP-100** `P3` Racing: the countdown does not cover the car ahead, and no frame drops at GO
+  - Do: the countdown number covers the car ahead, and one frame of 20 to 75 ms usually drops at GO.
+  - Done when: the car ahead is in view during the countdown; no frame over 20 ms at GO, or the cause goes to its owner.
+- [x] **SMP-101** `P3` Big Island's crates look like crates
+  - Do: found in SMP-93: the crates are plain orange cubes, which shows now that one is close to the start camera. Use the engine's crate model with its breakable pieces.
+  - Done when: the first view shows a real crate that B breaks into pieces; the 2 km flight is no slower.
 
 ## CrashBang! game (separate repo, built as an engine user) — `CB` (`skate-gamedev`)
 
