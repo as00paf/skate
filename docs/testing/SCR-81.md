@@ -11,7 +11,7 @@ The volume row of the Showcase settings screen is a slider that a script (`Showc
 
 1. Press **M**. The Settings screen opens with the Volume slider outlined in yellow, full, and `Volume: 100%`.
 2. Press **Left** twice: `Volume: 90%`, the bar shrinks and the sound gets quieter. **Right** goes back up.
-3. **Down** goes to the frame rate buttons, **Up** comes back to the slider.
+3. **Down** goes to the Music slider (SMP-98), **Up** comes back to the slider.
 
 ## Mouse
 

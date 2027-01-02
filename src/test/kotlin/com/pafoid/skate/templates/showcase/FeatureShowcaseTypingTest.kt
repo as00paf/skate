@@ -278,7 +278,7 @@ class FeatureShowcaseTypingTest {
 
         tap(game, Keys.LEFT, Keys.LEFT)
         assertEquals("showcase.settings.volume|90", game.text(ShowcaseSettings.VOLUME))
-        tap(game, Keys.DOWN, Keys.RIGHT, Keys.ENTER)
+        tap(game, Keys.DOWN, Keys.DOWN, Keys.DOWN, Keys.RIGHT, Keys.ENTER)
         assertEquals("frameRate.30", game.text(ShowcaseSettings.FRAME_RATE))
         tap(game, Keys.DOWN, Keys.ENTER)
         assertEquals("display.fullscreen", game.text(ShowcaseSettings.DISPLAY))
@@ -306,6 +306,30 @@ class FeatureShowcaseTypingTest {
         tap(game, Keys.ESCAPE)
         assertTrue(game.pauseMenuShown, "the next one does")
         tap(game, Keys.ESCAPE)
+    }
+
+    @Test
+    fun SettingsScreen_MusicAndEffects_ChangeOnlyTheirOwnBus_AndTheNextPlayKeepsThem() {
+        fun Game.levels() = listOf(ShowcaseSettings.MUSIC, ShowcaseSettings.EFFECTS).map(::text)
+        fun levels(music: Int, effects: Int) =
+            listOf("showcase.settings.music|$music", "showcase.settings.effects|$effects")
+        play { game ->
+            frames(2)
+            tap(game, 'M'.code)
+            val master = game.text(ShowcaseSettings.VOLUME)
+            tap(game, Keys.DOWN, Keys.LEFT, Keys.LEFT, Keys.DOWN, Keys.LEFT)
+            assertEquals(levels(90, 95), game.levels())
+            assertEquals(master, game.text(ShowcaseSettings.VOLUME))
+            tap(game, Keys.ESCAPE)
+        }
+        play { game ->
+            frames(2)
+            tap(game, 'M'.code)
+            assertEquals(levels(90, 95), game.levels())
+            tap(game, Keys.DOWN, Keys.RIGHT, Keys.RIGHT, Keys.DOWN, Keys.RIGHT)
+            assertEquals(levels(100, 100), game.levels())
+            tap(game, Keys.ESCAPE)
+        }
     }
 
     @Test
