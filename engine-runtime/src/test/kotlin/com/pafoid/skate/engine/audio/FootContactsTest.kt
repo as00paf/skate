@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.loaders.AnimationLoader
 import com.pafoid.skate.engine.assets.loaders.AssimpLoader
 import com.pafoid.skate.engine.assets.project.AssetPaths
+import com.pafoid.skate.engine.gameplay.gait.FootContacts
 import com.pafoid.skate.engine.gameplay.gait.StepIn
 import com.pafoid.skate.engine.gameplay.gait.StrideFit
 import com.pafoid.skate.engine.gameplay.ik.FootIkLegs
