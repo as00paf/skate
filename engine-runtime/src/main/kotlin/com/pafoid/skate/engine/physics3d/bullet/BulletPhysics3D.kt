@@ -184,59 +184,58 @@ class BulletPhysics3D(
     private val rayStart = JmeVector3f()
     private val rayEnd = JmeVector3f()
     private val rayResults = ArrayList<PhysicsRayTestResult>()
+    private val slowRayResults = ArrayList<PhysicsRayTestResult>()
 
     /** Reuses scratch vectors and the result list so per-step ground checks only allocate inside Bullet. */
     override fun raycastClosest(from: JomlVector3f, to: JomlVector3f, excludeBody: IPhysicsBody3D?): Float? {
         if (debugEnabled) {
             debugRenderer?.addLine3D(from, to, JomlVector3f(1f, 0f, 1f), 1)
         }
-        val excluded = excludedObject(excludeBody)
+        return closestHit(from, to, ALL_LAYERS, excludedObject(excludeBody))?.let { fractionOf(it, from, to) }
+    }
+
+    /** Fills [rayResults]; [addMissedBoxes] completes them. */
+    private fun castRay(from: JomlVector3f, to: JomlVector3f) {
         rayStart.set(from.x, from.y, from.z)
         rayEnd.set(to.x, to.y, to.z)
-        rayResults.clear()
         partBounds.refresh()
-        physicsSpace.rayTest(rayStart, rayEnd, rayResults)
-
-        var closest: Float? = null
-        for (i in rayResults.indices) {
-            val hit = rayResults[i]
-            if (!isQueryable(hit.collisionObject, ALL_LAYERS, excluded)) continue
-            val fraction = fractionOf(hit, from, to)
-            if (closest == null || fraction < closest) closest = fraction
-        }
-        return closest ?: missedBox(from, to, ALL_LAYERS, excluded)?.let { fractionOf(it, from, to) }
+        physicsSpace.rayTestRaw(rayStart, rayEnd, rayResults)
     }
 
     /**
-     * Bullet's fast ray now and then goes through a wide, flat box, such as a floor. When [rayStart] to [rayEnd] found
-     * nothing, its slower one looks again; only a box the ray does enter counts, as that one differs for other shapes.
+     * Bullet's fast ray now and then goes through a wide, flat box, such as a floor. Its slower one looks again, up to
+     * [reach] of the way; only a box the ray does enter counts, as that one differs for other shapes.
      */
-    private fun missedBox(
-        from: JomlVector3f, to: JomlVector3f, layerMask: Int, excluded: PhysicsCollisionObject?,
-    ): PhysicsRayTestResult? {
+    private fun addMissedBoxes(from: JomlVector3f, to: JomlVector3f, reach: Float) {
+        rayEnd.subtractLocal(rayStart).multLocal(reach).addLocal(rayStart)
         val fast = physicsSpace.rayTestFlags
         physicsSpace.rayTestFlags = RayTestFlag.GjkRaytest
-        rayResults.clear()
-        physicsSpace.rayTestRaw(rayStart, rayEnd, rayResults)
+        physicsSpace.rayTestRaw(rayStart, rayEnd, slowRayResults)
         physicsSpace.rayTestFlags = fast
-        return rayResults
-            .filter { isQueryable(it.collisionObject, layerMask, excluded) }
-            .mapNotNull { hit -> boxRay.enter(hit.collisionObject, from, to)?.let { hit to it } }
-            .minByOrNull { it.second }?.first
-            .also { rayResults.clear() }
+        val found = rayResults.size
+        for (i in slowRayResults.indices) {
+            val body = slowRayResults[i].collisionObject
+            if ((0 until found).any { rayResults[it].collisionObject === body }) continue
+            if (boxRay.enter(body, from, to) != null) rayResults += slowRayResults[i]
+        }
+        slowRayResults.clear()
     }
 
-    /** The closest hit without sorting or a hit list: ground probes cast several rays per character every step. */
-    override fun raycast(from: JomlVector3f, to: JomlVector3f, layerMask: Int, excludeBody: IPhysicsBody3D?): PhysicsHit? {
-        if (debugEnabled) {
-            debugRenderer?.addLine3D(from, to, JomlVector3f(1f, 0f, 1f), 1)
-        }
-        val excluded = excludedObject(excludeBody)
-        rayStart.set(from.x, from.y, from.z)
-        rayEnd.set(to.x, to.y, to.z)
-        rayResults.clear()
-        partBounds.refresh()
-        physicsSpace.rayTestRaw(rayStart, rayEnd, rayResults)
+    /** Ground probes cast several rays per character every step: no sorting, and a second look up to the first hit. */
+    private fun closestHit(
+        from: JomlVector3f, to: JomlVector3f, layerMask: Int, excluded: PhysicsCollisionObject?,
+    ): PhysicsRayTestResult? {
+        castRay(from, to)
+        val first = closestResult(from, to, layerMask, excluded)
+        val reach = first?.let { fractionOf(it, from, to) } ?: 1f
+        if (reach <= 0f) return first.also { rayResults.clear() }
+        addMissedBoxes(from, to, reach)
+        return closestResult(from, to, layerMask, excluded).also { rayResults.clear() }
+    }
+
+    private fun closestResult(
+        from: JomlVector3f, to: JomlVector3f, layerMask: Int, excluded: PhysicsCollisionObject?,
+    ): PhysicsRayTestResult? {
         var closest: PhysicsRayTestResult? = null
         var closestFraction = Float.POSITIVE_INFINITY
         for (i in rayResults.indices) {
@@ -248,8 +247,14 @@ class BulletPhysics3D(
                 closestFraction = fraction
             }
         }
-        rayResults.clear()
-        return (closest ?: missedBox(from, to, layerMask, excluded))?.let { rayHit(it, from, to) }
+        return closest
+    }
+
+    override fun raycast(from: JomlVector3f, to: JomlVector3f, layerMask: Int, excludeBody: IPhysicsBody3D?): PhysicsHit? {
+        if (debugEnabled) {
+            debugRenderer?.addLine3D(from, to, JomlVector3f(1f, 0f, 1f), 1)
+        }
+        return closestHit(from, to, layerMask, excludedObject(excludeBody))?.let { rayHit(it, from, to) }
     }
 
     private val boxRay = BulletBoxRay()
@@ -286,11 +291,8 @@ class BulletPhysics3D(
         }
 
         val excluded = excludedObject(excludeBody)
-        rayStart.set(from.x, from.y, from.z)
-        rayEnd.set(to.x, to.y, to.z)
-        rayResults.clear()
-        partBounds.refresh()
-        physicsSpace.rayTestRaw(rayStart, rayEnd, rayResults)
+        castRay(from, to)
+        addMissedBoxes(from, to, reach = 1f)
         val hits = ArrayList<PhysicsHit>(rayResults.size)
         for (i in rayResults.indices) {
             val hit = rayResults[i]

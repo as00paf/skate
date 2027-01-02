@@ -61,27 +61,51 @@ class ClosestQueriesTest {
     }
 
     @Test
-    fun raycast_ShortOntoAWideThinFloor_HardlyEverMissesIt() {
+    fun raycast_ShortOntoAWideThinFloor_HardlyEverMissesIt() = assertFloorIsHit(-0.3f) { from, to ->
+        physics.raycast(from, to)?.gameObject?.name
+    }
+
+    @Test
+    fun raycast_OntoAWideThinFloorAboveAnother_HardlyEverMissesIt() = assertFloorIsHit(-4f) { from, to ->
+        physics.raycast(from, to)?.gameObject?.name
+    }
+
+    @Test
+    fun raycastClosest_OntoAWideThinFloorAboveAnother_HardlyEverMissesIt() = assertFloorIsHit(-4f) { from, to ->
+        physics.raycastClosest(from, to)?.let { if (it < 0.1f) "Floor" else "Below" }
+    }
+
+    @Test
+    fun raycastAll_OntoAWideThinFloorAboveAnother_HardlyEverLeavesOneOut() = assertFloorIsHit(-4f) { from, to ->
+        val names = physics.raycastAll(from, to).map { it.gameObject?.name }
+        if (names == listOf("Floor", "Below")) "Floor" else names.toString()
+    }
+
+    /** Counts the rays down to [toY] for which [hit] does not name the upper of two floors. */
+    private fun assertFloorIsHit(toY: Float, hit: (Vector3f, Vector3f) -> String?) {
         val floors = listOf(Vector3f(45f, 0.25f, 3f), Vector3f(45f, 0.25f, 135f), Vector3f(1.3f, 0.25f, 9f))
         val missed = floors.associateWith { half ->
             val middle = Vector3f(-61f, -half.y, -245f)
-            val floor = GameObject("Floor").apply {
-                addComponent(Transform(Vector3f(middle)))
-                addComponent(RigidBody3D(0f))
-                addComponent(BoxCollider3D(Vector3f(half)))
-            }
-            physics.add(floor)
+            val upper = floor("Floor", middle, half)
+            val lower = floor("Below", Vector3f(middle).sub(0f, 3f, 0f), Vector3f(150f, 0.25f, 150f))
             physics.step(1f / 60f)
             val count = (0 until 2000).count { i ->
                 val x = middle.x + half.x * 0.9f * sin(i * 0.37f)
                 val z = middle.z + half.z * 0.9f * cos(i * 0.23f)
-                physics.raycast(Vector3f(x, 0.1f, z), Vector3f(x, -0.3f, z)) == null
+                hit(Vector3f(x, 0.1f, z), Vector3f(x, toY, z)) != "Floor"
             }
-            physics.remove(floor)
+            physics.remove(upper)
+            physics.remove(lower)
             count
         }
         assertTrue(missed.values.all { it <= 2 }, "of 2000 rays each: $missed")
     }
+
+    private fun floor(name: String, middle: Vector3f, half: Vector3f) = GameObject(name).apply {
+        addComponent(Transform(Vector3f(middle)))
+        addComponent(RigidBody3D(0f))
+        addComponent(BoxCollider3D(Vector3f(half)))
+    }.also { physics.add(it) }
 
     @Test
     fun raycast_ShortOntoALargeBox_HitsItsSurfaceWithinAMillimetre() {
