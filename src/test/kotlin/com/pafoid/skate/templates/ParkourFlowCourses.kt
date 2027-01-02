@@ -247,6 +247,35 @@ object ParkourFlowCourses {
     val hops = listOf(above("far", 0.3f, 1.8f), above("near", 0.35f, 1.4f)) +
         listOf(0.5f, 1.4f).flatMap { listOf(beside(it, "right", 1f), beside(it, "left", -1f)) }
 
+    private fun down(name: String, under: Boxes = emptyList(), drive: FlowPilot.() -> Unit) =
+        FlowRun("down-$name", listOf(block("Deck", -5f..3f, 0f..4f)) + under, 420, Vector3f(0f, 4.05f, 0f), drive)
+
+    private fun FlowPilot.toTheEdge() {
+        hold(CharacterActions.MOVE_Y, if (z > -4.5f) 1f else 0f)
+        tapOnce(crouch, whenever = framesSince(-4.5f) > 20)
+    }
+
+    private fun FlowPilot.turnsAtTheEdge(action: String, value: Float) {
+        val there = framesSince(-4.7f)
+        if (there == 0) walk()
+        if (there == 1) hold(CharacterActions.MOVE_Y, 0f)
+        if (there > 1) hold(action, if (there in 20..27) value else 0f)
+        tapOnce(crouch, whenever = there > 40)
+    }
+
+    val downs = listOf(
+        down("stands") { toTheEdge() },
+        down("walks") {
+            walk()
+            tapOnce(crouch, whenever = z < -4.5f)
+        },
+        down("away") { turnsAtTheEdge(CharacterActions.MOVE_Y, -1f) },
+        down("right") { turnsAtTheEdge(CharacterActions.MOVE_X, 1f) },
+        down("left") { turnsAtTheEdge(CharacterActions.MOVE_X, -1f) },
+        down("ladder", listOf(block("Ladder", -5.1f..-5f, 0f..4f, ClimbKind.LADDER))) { toTheEdge() },
+        down("wall", listOf(block("Wall", -5.1f..-5f, 0f..4f, ClimbKind.WALL))) { toTheEdge() },
+    )
+
     private fun held(name: String, from: Float, drive: FlowPilot.() -> Unit) = FlowRun(name, emptyList(), 200) {
         drive()
         hold(jump, if (z <= from && now.index > 30) 1f else 0f)

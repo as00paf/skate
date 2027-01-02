@@ -215,11 +215,12 @@ internal fun TraversalComponent.turnedAfter(jump: JumpBack): Float {
     return if (jump.clip.turns) MotionMath.wrapAngle(faces - jump.wallYaw) else 0f
 }
 
-/** True in a move that lets go and flies: then only its own hands hold. */
+/** True in a move whose clip has the hands: then nothing else holds. */
 internal fun TraversalComponent.holdFlying(ik: IkSetup): Boolean {
     when (state) {
         TraversalState.JUMP_BACK -> holdPushing(ik)
         TraversalState.HOP -> holdHopping(ik)
+        TraversalState.GET_DOWN -> holdGettingDown(ik)
         else -> return false
     }
     return true

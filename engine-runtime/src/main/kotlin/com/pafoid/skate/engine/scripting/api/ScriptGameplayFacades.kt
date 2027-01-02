@@ -42,7 +42,8 @@ interface ScriptRagdoll {
 interface ScriptCharacter {
     /**
      * The traversal move: `NONE`, `VAULT`, `GRAB`, `HANG`, `SHIMMY`, `CLIMB_UP`, `DROP`, `STEP_UP`, `WALL_CLIMB`,
-     * `LADDER`, `WALL_RUN`, `POLE`, `BARS`, `SWING`, `WALL_RUN_SIDE`, `JUMP_BACK` or `HOP`.
+     * `LADDER`, `WALL_RUN`, `POLE`, `BARS`, `SWING`, `WALL_RUN_SIDE`, `JUMP_BACK`, `HOP` or
+     * `GET_DOWN`.
      * Event `character.traversal`.
      */
     val traversal: String

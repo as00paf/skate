@@ -24,6 +24,7 @@ import com.pafoid.skate.engine.gameplay.ik.FootPlacement
 import com.pafoid.skate.engine.gameplay.ik.LOWEST_STEP
 import com.pafoid.skate.engine.gameplay.ik.LiftConfig
 import com.pafoid.skate.engine.gameplay.ik.LiftSetting
+import com.pafoid.skate.engine.gameplay.traversal.TraversalState
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.utils.SkeletonMath
@@ -80,7 +81,9 @@ class FootIkSystem(private val queries: GroundQueries) : System() {
         ik.speed = body?.let(CharacterBodies::velocity)?.let { GroundMath.horizontalLength(it.x, it.z) } ?: 0f
         val grounded = go.getComponent<GroundStateComponent>()?.ground?.standing ?: true
         val mounted = go.getComponent<MountRiderComponent>()?.takeIf { it.enabled }?.mounted == true
-        val on = ik.enabled && (!ik.onlyGrounded || grounded) && !(ik.notWhileMounted && mounted) && !ik.suspended
+        val traversal = go.getComponent<TraversalComponent>()
+        val stands = grounded && traversal?.state != TraversalState.GET_DOWN
+        val on = ik.enabled && (!ik.onlyGrounded || stands) && !(ik.notWhileMounted && mounted) && !ik.suspended
         ik.appliedWeight = if (on) ik.weight.coerceIn(0f, 1f) * FootPlacement.speedFactor(ik.speed, ik.activeBelowSpeed, ik.speedFade) else 0f
         ik.frozen = ik.speed > ik.activeBelowSpeed
 
@@ -111,7 +114,7 @@ class FootIkSystem(private val queries: GroundQueries) : System() {
         binder.pelvis?.let { it.offset.set(0f, ik.pelvisOffset - ik.sink, 0f); it.weight = pelvisWeight }
         tmpWorldToModel.set(world).invert()
         if (deck.lock(go, ik, binder, world, dt)) solveDeckFeet(go, animator, skeletonComponent, binder)
-        val moves = go.getComponent<TraversalComponent>()?.active == true
+        val moves = traversal?.active == true
         val clipFeet = ik.enabled && !mounted && !ik.suspended && !moves && !keepsItsPose(go, animator)
         val locals = skeletonComponent.pose.localTransforms
         ik.legStates.forEach { it.lift?.undo(locals) }

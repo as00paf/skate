@@ -109,6 +109,10 @@ class TraversalMovingHoldTest {
             LEDGE_LOW, Vector3f(5f, 2f, 1.3f), null, Vector3f(0f, 0f, 0.6f), setOf(TraversalState.HOP),
             { Keys(jump = it == 40) }, Vector3f(-5f, 0.02f, 1.3f) to Vector3f(5f, 3.6f, 3f),
         ),
+        GET_DOWN(
+            Vector3f(-5f, 0.02f, -3f), Vector3f(5f, 3f, 0.4f), null, Vector3f(0f, 3f, 0f),
+            setOf(TraversalState.GET_DOWN, TraversalState.HANG), { Keys() },
+        ),
         VAULT(
             Vector3f(-3f, 0.02f, 3f), Vector3f(3f, 1f, 3.4f), null, Vector3f(),
             setOf(TraversalState.VAULT), { Keys(NORTH) },
@@ -226,7 +230,8 @@ class TraversalMovingHoldTest {
 
         private fun approach(frame: Int) {
             press(move.keys(-1))
-            input.jumpPressed = move != Move.VAULT && frame > 2
+            input.jumpPressed = move != Move.VAULT && move != Move.GET_DOWN && frame > 2
+            input.crouchPressed = move == Move.GET_DOWN && frame > 2
             manager.update(motion.dt)
         }
 

@@ -160,7 +160,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `grounded` | `val grounded: Boolean` | True on the ground, on foot or riding; false in the air, in a traversal move and while swimming. The event character.grounded tells when it changes. |
 | `posture` | `val posture: String` | STAND, CROUCH, CRAWL, SLIDE or BALANCE on foot, else STAND. The event character.posture tells when it changes. |
 | `swim` | `val swim: String` | NONE out of the water, else TREAD, SURFACE_SWIM, DIVE, UNDER_IDLE, UNDER_SWIM, SURFACING or DIVE_IN. The event character.swim tells when it changes. |
-| `traversal` | `val traversal: String` | The traversal move: NONE, VAULT, GRAB, HANG, SHIMMY, CLIMB_UP, DROP, STEP_UP, WALL_CLIMB, LADDER, WALL_RUN, POLE, BARS, SWING, WALL_RUN_SIDE, JUMP_BACK or HOP. The event character.traversal tells when it changes. |
+| `traversal` | `val traversal: String` | The traversal move: NONE, VAULT, GRAB, HANG, SHIMMY, CLIMB_UP, DROP, STEP_UP, WALL_CLIMB, LADDER, WALL_RUN, POLE, BARS, SWING, WALL_RUN_SIDE, JUMP_BACK, HOP or GET_DOWN. The event character.traversal tells when it changes. |
 
 ## `ScriptClouds`
 

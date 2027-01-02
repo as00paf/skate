@@ -742,7 +742,7 @@ data class Animator(
         private const val TURN_WAIT_SECONDS = 0.25f
 
         /** Radians. */
-        private const val TURN_DRAWN = 0.02f
+        private const val TURN_DRAWN = 0.1f
     }
 }
 

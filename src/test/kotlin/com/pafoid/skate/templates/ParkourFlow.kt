@@ -117,6 +117,11 @@ class FlowPilot(
 
     fun framesIn(move: TraversalState) = past.count { it.move == move }
 
+    fun framesSince(z: Float): Int {
+        val there = past.indexOfFirst { it.feet.z < z }
+        return if (there < 0) 0 else past.size - there
+    }
+
     private companion object {
         const val TAP_FRAMES = 3
     }

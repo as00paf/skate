@@ -186,11 +186,19 @@ private fun turnRate(body: IPhysicsBody3D): Float =
 private fun barsHeight(traversal: TraversalComponent): Float? =
     if (traversal.state == TraversalState.BARS) traversal.overheadTuning.handReach else null
 
-private fun bodyMiddle(traversal: TraversalComponent): Vector3f? = when (traversal.state) {
+private fun wayDown(traversal: TraversalComponent?): Float? = traversal?.descent?.edge?.yaw
+
+/** Metres over the edge he goes down from: the view stays clear of it until the camera is round. */
+private const val OVER_EDGE = 0.5f
+
+private fun bodyMiddle(traversal: TraversalComponent, feet: Float): Vector3f? = when (traversal.state) {
     TraversalState.SWING ->
         traversal.barHold?.let { it.hands.sub(it.feet(traversal.overheadTuning.handReach), Vector3f()).mul(0.5f) }
     TraversalState.GRAB, TraversalState.HANG, TraversalState.SHIMMY, TraversalState.HOP ->
         Vector3f(0f, traversal.ledgeTuning.hangDrop / 2f, 0f)
+    TraversalState.GET_DOWN -> traversal.descent?.let {
+        Vector3f(0f, maxOf(it.edge.edge.y + OVER_EDGE - feet, traversal.ledgeTuning.hangDrop / 2f), 0f)
+    }
     else -> null
 }
 
@@ -205,6 +213,8 @@ private fun eyesOf(target: GameObject): Vector3f? {
     }
 }
 
+private fun isUnder(state: SwimState): Boolean = state.underwater || state == SwimState.DIVE_IN
+
 fun followTarget(target: GameObject): FollowTarget {
     val transform = target.getComponent<Transform>()
     val body = CharacterBodies.of(target)?.takeIf(CharacterBodies::inWorld)
@@ -212,19 +222,20 @@ fun followTarget(target: GameObject): FollowTarget {
     val velocity = body?.let(CharacterBodies::velocity) ?: Vector3f()
     val swim = target.getComponent<SwimComponent>()?.takeIf { it.enabled && it.active }
     val traversal = target.getComponent<TraversalComponent>()
+    val feet = Vector3f(transform?.translation ?: Vector3f())
     return FollowTarget(
-        position = Vector3f(transform?.translation ?: Vector3f()),
-        yaw = MotionMath.yawOfRotation(rotation),
+        position = feet,
+        yaw = wayDown(traversal) ?: MotionMath.yawOfRotation(rotation),
         speed = Vector2f(velocity.x, velocity.z).length(),
         look = Vector2f(target.getComponent<InputStateComponent>()?.cameraLook ?: Vector2f()),
         preset = target.getComponent<MountRiderComponent>()?.takeIf { it.enabled }?.cameraPreset,
         swimming = swim != null,
-        underwater = swim?.state?.let { it.underwater || it == SwimState.DIVE_IN } == true,
-        headOut = swim?.state?.let { !it.underwater && it != SwimState.DIVE_IN },
+        underwater = swim?.state?.let(::isUnder) == true,
+        headOut = swim?.state?.let { !isUnder(it) },
         dead = isCorpse(target),
         turnRate = body?.let(::turnRate) ?: 0f,
         barsHeight = traversal?.let(::barsHeight),
-        bodyMiddle = traversal?.let(::bodyMiddle),
+        bodyMiddle = traversal?.let { bodyMiddle(it, feet.y) },
         eyes = if (swim == null) eyesOf(target) else null,
         behindCorner = traversal?.behindCorner == true,
     )

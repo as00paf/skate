@@ -33,12 +33,19 @@ internal object ParkourLabClimbs {
         ladder(3f, 60f, LabLimit.AT, 300),
         ladder(3f, 70f, LabLimit.PAST, 220),
         LabStation(
-            "ladder_top", listOf(metres(3f)), "falls_ladder",
+            "ladder_top", listOf(metres(3f)), "climbs_ladder_down",
             listOf(
-                labBox(-ParkourLab.RUN_UP - 1f, 0f, 0f, 3f, LabLimit.PAST),
+                labBox(-ParkourLab.RUN_UP - 1f, 0f, 0f, 3f, LabLimit.WITHIN),
                 labBox(0f, THIN, 0f, 3f, LabLimit.PLAIN, -LADDER, LADDER).climbs(ClimbKind.LADDER),
             ),
-            labGoal(0f, 5f, -0.1f), listOf(LabDrive(220) { near(125) }),
+            labGoal(0f, 1f, -0.1f),
+            listOf(
+                LabDrive(440) {
+                    walk(ParkourLabEdges.AT_EDGE)
+                    crouch(ParkourLabEdges.AT_EDGE + 20, ParkourLabEdges.AT_EDGE + 50)
+                    back(290, 415)
+                },
+            ),
             pad = Vector3f(0f, 3f, ParkourLab.RUN_UP),
         ),
         pole(0.05f, LabLimit.WITHIN),

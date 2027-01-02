@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
+import kotlin.math.abs
 import kotlin.math.hypot
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -328,7 +329,8 @@ class ParkourFlowTest {
             HANDS.maxOf { hand ->
                 val at = frame.bones.getValue(hand)
                 ledges.minOf { box ->
-                    hypot(at.y - box.max.y - PALM, at.z - box.max.z - PALM)
+                    val off = minOf(abs(at.z - box.max.z - PALM), abs(at.z - box.min.z + PALM))
+                    hypot(at.y - box.max.y - PALM, off)
                 }
             }
         } * 100f
@@ -363,7 +365,36 @@ class ParkourFlowTest {
             assertEquals(emptyList<String>(), worse)
         }
 
+    @ParameterizedTest
+    @EnumSource(PhysicsBackend::class, names = ["BULLET", "JOLT"])
+    fun GettingDown_FlowsIntoTheHangAndTheClimb(backend: PhysicsBackend) = ParkourCourse(backend).use { world ->
+        val moves = ParkourFlow(world)
+        val worse = ParkourFlowCourses.downs.flatMap { run ->
+            val frames = moves.record(run)
+            val first = frames.indexOfFirst { it.move == TraversalState.GET_DOWN }
+            assertTrue(first > 0, "${run.name}: plays ${frames.map { it.move }.distinct()}")
+            val end = first + frames.drop(first).takeWhile { it.move == TraversalState.GET_DOWN }.size
+            val held = ENDS[run.name] ?: TraversalState.HANG
+            assertEquals(setOf(held), frames.drop(end).map { it.move }.toSet(), run.name)
+            val around = frames.subList(first - LEAD_IN, end + 2 * LEAD_IN)
+            val hangs = held == TraversalState.HANG
+            val holds = if (hangs) frames.subList(end - DOWN_HOLDS, end + LEAD_IN) else emptyList()
+            listOfNotNull(
+                over("${run.name}: the pose pops by cm", FlowMetrics.pop(around), 15f),
+                over("${run.name}: a fade turns by degrees", FlowMetrics.fadeTurn(around), 20f),
+                over("${run.name}: the body's step changes by cm", FlowMetrics.jolt(around), 10f),
+                over("${run.name}: the camera moves by m", FlowMetrics.cameraStep(around), 0.3f),
+                holds.takeIf { it.isNotEmpty() }?.let {
+                    over("${run.name}: a hand that holds is off its edge by cm", handsOff(it, run.boxes), 3f)
+                },
+            )
+        }
+        assertEquals(emptyList<String>(), worse)
+    }
+
     private companion object {
+        val ENDS = mapOf("down-ladder" to TraversalState.LADDER, "down-wall" to TraversalState.WALL_CLIMB)
+        const val DOWN_HOLDS = 20
         val HANDS = listOf(HumanoidBone.LEFT_HAND, HumanoidBone.RIGHT_HAND)
         const val PALM = 0.03f
         const val HOP_FRAMES = 29

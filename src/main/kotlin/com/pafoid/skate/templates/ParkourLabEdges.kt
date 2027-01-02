@@ -97,13 +97,14 @@ internal object ParkourLabEdges {
     }
 
     private fun getDown(height: Float) = LabStation(
-        "edge_down", listOf(metres(height)), "stays_up",
-        listOf(labBox(-ParkourLab.RUN_UP - 1f, 0f, 0f, height, LabLimit.PAST)), labGoal(-0.6f, 0f, height - 0.1f),
+        "edge_down", listOf(metres(height)), "gets_down",
+        listOf(labBox(-ParkourLab.RUN_UP - 1f, 0f, 0f, height, LabLimit.WITHIN)),
+        labBox(0f, 0.8f, height - 2.15f, height - 1.8f, LabLimit.PLAIN),
         listOf(LabDrive(290) { walk(AT_EDGE); crouch(AT_EDGE + 20, AT_EDGE + 50) }),
         pad = Vector3f(0f, height, ParkourLab.RUN_UP),
     )
 
-    private const val AT_EDGE = 184
+    const val AT_EDGE = 184
 
     private val CLIMB get() = LabDrive(270) { near(); jump(100); walk(235, from = 170) }
     private val HOP_RIGHT get() = LabDrive(350) { near(); jump(100); right(170, 235); jump(210); walk(315, from = 255) }

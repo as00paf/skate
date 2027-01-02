@@ -106,6 +106,7 @@ Found by reading the code, not by playing. The stations are built all the same, 
 - Rows 5 to 12, seen when building them; each station expects today's result, so a fix shows as a failing check:
   - 5.5, 5.6: corrected by GPL-166, he goes round outer and inner corners.
   - 5.8, 5.9, 5.11: corrected by GPL-168, jump hops to the ledge beside or above.
+  - 5.17, 5.18, 6.11: corrected by GPL-169, crouch at the edge gets down onto it or its ladder.
   - 6.3, 6.4: corrected by GPL-162, he climbs along a leaning wall and gets onto the top.
   - 7.6: corrected by GPL-162, the end of monkey bars is no ledge.
   - 6.18, 7.7, 7.8: corrected by GPL-167, he steps from the pole onto the deck, over the break and off the bars' end.
@@ -115,7 +116,7 @@ Found by reading the code, not by playing. The stations are built all the same, 
   - Row 11 and line B: with the shipped clip `swim_dive_in` the dive carries him 3 m backwards, so the Runner has the other
     swim clips but not this one. The dive follows the built-in arc and shows the jump pose until the clip is right.
   - Corrected by GPL-162: put back on a pad by `teleport` he stands still at once.
-- ANI-92: no sideways climbing, no way down onto a ledge or ladder from the top (rows 5 and 6).
+- ANI-92: no sideways climbing (row 6).
 - SMP-97: 5.12 to 5.18 and 6.17 are ANI-92's moves that had no station. They expect today's result too.
 - On Jolt these end elsewhere than their labels say (found in SMP-97, the first time all rows were played on it): 2.3, 2.6,
   3.14, 4.11, 6.16, 7.13, 8.6, 10.6, 11.4, 11.10 and 11.11. A project uses Bullet unless it chooses Jolt.

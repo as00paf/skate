@@ -167,6 +167,8 @@ class TraversalSystem(
                 else -> PUSH_FADE
             },
         ))
+        if (c.bodyTurned != 0f) go.getComponent<Animator>()?.bodyTurned(c.bodyTurned)
+        c.bodyTurned = 0f
     }
 
     /** The press that let go is used up: it must not jump or slide again on the ground. */

@@ -289,6 +289,12 @@ object MoveClips {
     /** A mark: the first hand is on the next edge. */
     const val CATCH = "catch"
 
+    /** A mark: both hands hold the edge he gets down from. */
+    const val HOLD = "hold"
+
+    /** A mark: he hangs under it. */
+    const val DOWN = "down"
+
     const val POINTS = 48
 
     /**
@@ -397,6 +403,23 @@ object MoveClips {
     /** Seconds. */
     internal const val HOP_OFF = 0.18f
     internal const val HOP_CATCH = 0.4f
+
+    /** From standing 0.35 m before an edge to a hang under it, turned half round to the right; 0.8 s. */
+    internal val GET_DOWN: MoveClip get() = getDown("get_down", 2f)
+    internal val GET_DOWN_LADDER: MoveClip get() = getDown("get_down_ladder", 1.84f)
+
+    private fun getDown(name: String, drop: Float): MoveClip {
+        val end = v(0f, -drop, 0.65f)
+        val keys = listOf(0f to v(0f, 0f, 0f), 0.46f to v(0f, -0.3f, 0.1f), 0.95f to end, 1f to end)
+        return keyed(name, 0.8f, keys).also { clip ->
+            val half = -Math.PI.toFloat()
+            clip.headings = clip.path.map { half * MotionWarp.ease(it.time / DOWN_HOLD) }
+        }
+    }
+
+    /** Seconds. */
+    internal const val DOWN_HOLD = 0.367f
+    internal const val DOWN_END = 0.76f
 
     /** 1.15 m per 2 s cycle. */
     val WALL_UP: MoveClip get() = keyed("wall_up", 2f, listOf(0f to v(0f, 0f, 0f), 1f to v(0f, 1.15f, 0f)), loop = true)

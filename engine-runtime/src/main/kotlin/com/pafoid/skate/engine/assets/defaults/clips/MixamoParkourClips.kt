@@ -37,19 +37,19 @@ object MixamoParkourClips {
     const val HOP_BESIDE_RIGHT = "engine:Animations/Parkour/parkour_hop_beside_right.skanim"
     const val HOP_BESIDE_LEFT = "engine:Animations/Parkour/parkour_hop_beside_left.skanim"
 
-    /** Our own clips by the state or pose that plays them, beside [STATE_CLIPS]. */
-    val OWN_STATE_CLIPS: Map<String, String> = mapOf(
-        "JUMP_BACK" to JUMP_BACK, "HANG_BRACED" to BRACED_HANG, "SHIMMY_BRACED" to BRACED_SHIMMY_RIGHT,
-        "SHIMMY_BRACED_LEFT" to BRACED_SHIMMY_LEFT, "HOP_UP" to HOP_UP, "HOP_RIGHT" to HOP_BESIDE_RIGHT,
-        "HOP_LEFT" to HOP_BESIDE_LEFT,
-    )
-
     /**
      * By the same script, from standing with an edge 0.35 m ahead: he turns to his right, kneels and lets himself down
      * to the hang, or to the start of the ladder clip. Their marks are `hold` (both hands on the edge) and `down`.
      */
     const val GET_DOWN = "engine:Animations/Parkour/parkour_get_down.skanim"
     const val GET_DOWN_LADDER = "engine:Animations/Parkour/parkour_get_down_ladder.skanim"
+
+    /** Our own clips by the state or pose that plays them, beside [STATE_CLIPS]. */
+    val OWN_STATE_CLIPS: Map<String, String> = mapOf(
+        "JUMP_BACK" to JUMP_BACK, "HANG_BRACED" to BRACED_HANG, "SHIMMY_BRACED" to BRACED_SHIMMY_RIGHT,
+        "SHIMMY_BRACED_LEFT" to BRACED_SHIMMY_LEFT, "HOP_UP" to HOP_UP, "HOP_RIGHT" to HOP_BESIDE_RIGHT,
+        "HOP_LEFT" to HOP_BESIDE_LEFT, "GET_DOWN" to GET_DOWN, "GET_DOWN_LADDER" to GET_DOWN_LADDER,
+    )
 
     /** By the same script: along a climbing wall, a loop of 0.5 m at 0.6 m/s. */
     const val WALL_SIDE_RIGHT = "engine:Animations/Parkour/parkour_wall_side_right.skanim"
