@@ -1,10 +1,10 @@
 id: SMP-93
 title: Big Island: trees and a crate in the first view
-status: blocked
+status: todo
 priority: P3
 assignee: 
 deps: GPL-150
-note: polish list (docs/polish.md): waits until the human picks it
+note: 
 created: 2026-12-31
 updated: 2027-01-01
 ---
