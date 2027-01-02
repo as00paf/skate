@@ -234,6 +234,15 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 |--------|-----------|-------------|
 | `broken` | `val broken: Boolean` | True once the prop broke, in this run or in the save it was loaded from. The event physics.fractured tells when. |
 
+## `ScriptDrivingPath`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `directionAt` | `fun directionAt(distance: Float): Vector3f?` | The way the path goes at distance, level and one metre long; null with too few points. |
+| `distanceAt` | `fun distanceAt(position: Vector3f): Float?` | Metres along the path of the place nearest to position; null with too few points. |
+| `length` | `val length: Float` | Metres from the first point to the last, or once round a loop; 0 with too few points. |
+| `pointAt` | `fun pointAt(distance: Float, offset: Float): Vector3f?` | The point at distance, offset (default 0) metres to the right of the line. A loop comes round again: -8 is 8 m before its first point. Null with too few points. |
+
 ## `ScriptEntity`
 
 | Member | Signature | Description |
@@ -848,6 +857,17 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `steering` | `var steering: Float` | -1 (left) to 1 (right). |
 | `throttle` | `var throttle: Float` | -1 (reverse) to 1 (forward); set every frame. |
 | `wheels` | `val wheels: List<ScriptWheel>` | Each wheel's state after the last physics step, in wheel order. |
+
+## `ScriptVehicleDriver`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `distance` | `val distance: Float` | Metres along the path from its first point, after the last physics step. |
+| `driving` | `var driving: Boolean` | False: brakes and stands still, for a start grid or after the finish. |
+| `lap` | `var lap: Int` | Times it has crossed the path's first point; set it to 0 to start the race again, after moving the vehicle back to the grid. |
+| `path` | `var path: ScriptEntity?` | The entity with the DrivingPath, found by its name; null: the path nearest to the vehicle. Reads the one it follows. |
+| `putBack` | `fun putBack(): Boolean` | Puts the vehicle back on the path where it last drove on it, at rest, once no other vehicle is within 6 m; false without a path or when disabled. |
+| `skill` | `var skill: Float` | 0 to 1: how much of the tyres' grip it uses, and how much throttle. |
 
 ## `ScriptWeaponAmmo`
 

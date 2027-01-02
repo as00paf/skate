@@ -74,6 +74,13 @@ interface IPhysics3D : ScenePhysicsQueries {
     fun createCharacter(desc: CharacterDescription, owner: GameObject): ICharacterHandle? = null
 
     fun removeCharacter(handle: ICharacterHandle) {}
+
+    /**
+     * For a [RigidBodyCharacter]'s [capsule]: the other characters that were up against a loose body it touched in the
+     * last step. Empty when the backend cannot tell.
+     */
+    fun squeezing(capsule: IRigidBodyHandle): List<GameObject> = emptyList()
+
     fun remove(go: GameObject)
     fun addConstraint(constraint: IPhysicsConstraint)
     fun removeConstraint(constraint: IPhysicsConstraint)

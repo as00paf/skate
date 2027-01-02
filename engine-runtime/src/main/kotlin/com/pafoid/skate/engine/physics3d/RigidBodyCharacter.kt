@@ -31,9 +31,10 @@ class RigidBodyCharacter private constructor(
     override val groundState: CharacterGround get() = ground.state
 
     private val tmp = Vector3f()
-    private val carry = GroundCarry()
+    private val carry = GroundCarry(desc.mass)
     private var carried = false
     private var raised = 0f
+    private val squeeze = SqueezeLimit()
 
     override val mass: Float get() = desc.mass
 
@@ -51,6 +52,7 @@ class RigidBodyCharacter private constructor(
             capsule.angularVelocity = Vector3f()
         }
         carry.reset()
+        squeeze.cancel()
         carried = false
     }
 
@@ -98,20 +100,27 @@ class RigidBodyCharacter private constructor(
      * overlap would throw it up.
      */
     fun beforeStep(dt: Float) {
+        squeeze.start(getPosition(tmp), capsule.linearVelocity, dt)
         carried = carry.active && carry.beforeStep(getPosition(tmp), dt)
         if (!carried) return
         raised = if (carry.body?.isKinematic == true) carry.velocity.y() * dt else 0f
         capsule.raise(raised)
         if (carry.yaw != 0f) capsule.setRotation(capsule.getRotation(Quaternionf()).rotateLocalY(carry.yaw))
-        capsule.linearVelocity = carry.addTo(capsule.linearVelocity)
+        val velocity = carry.addTo(capsule.linearVelocity)
+        capsule.linearVelocity = velocity
+        if (carry.firm) squeeze.carriedAt(velocity)
         capsule.wake()
     }
 
     /** After a step: takes the ground's motion off the capsule's and looks for the ground. */
     fun update() {
+        if (carried) capsule.raise(-raised)
+        if (holdSqueeze() && !carry.firm) {
+            carried = false
+            carry.reset()
+        }
         if (carried) {
             carried = false
-            capsule.raise(-raised)
             capsule.linearVelocity = carry.takeOff(capsule.linearVelocity, getPosition(tmp), capsule.gravityScale == 0f)
         }
         ground.probe(getPosition(tmp))
@@ -119,12 +128,20 @@ class RigidBodyCharacter private constructor(
         if (lift != 0f) capsule.linearVelocity = capsule.linearVelocity.add(0f, lift, 0f)
     }
 
-    private fun IRigidBodyHandle.raise(height: Float) {
-        if (height != 0f) setLocation(getLocation(Vector3f()).add(0f, height, 0f))
+    private fun holdSqueeze(): Boolean {
+        val feet = getPosition(tmp)
+        val velocity = capsule.linearVelocity
+        if (!squeeze.hold(feet, velocity) { world.squeezing(capsule).maxOfOrNull(::walkingSpeed) }) return false
+        capsule.setLocation(feet.add(0f, desc.centerHeight(crouching), 0f))
+        capsule.linearVelocity = velocity
+        return true
     }
 
     companion object {
         private val ZERO = Vector3f()
+
+        private fun walkingSpeed(other: GameObject): Float =
+            (other.getComponent<CharacterBody3D>()?.rawCharacter as? RigidBodyCharacter)?.squeeze?.speed ?: 0f
 
         private const val STAND_UP_CLEARANCE = 0.01f
 
@@ -156,4 +173,8 @@ class RigidBodyCharacter private constructor(
             return handle
         }
     }
+}
+
+private fun IRigidBodyHandle.raise(height: Float) {
+    if (height != 0f) setLocation(getLocation(Vector3f()).add(0f, height, 0f))
 }

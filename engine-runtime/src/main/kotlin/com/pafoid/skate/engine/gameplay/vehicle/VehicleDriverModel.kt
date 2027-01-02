@@ -10,27 +10,46 @@ import kotlin.math.min
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-/** How fast and where to a driver of one skill goes along a [DrivingLine]. */
+private const val GRAVITY = 9.81f
+
+/** What a driver of [skill] asks of tyres with [grip], in g. */
+internal class DriverLimits(grip: Float, private val skill: Float) {
+    /** Accelerations in m/s². */
+    val cornering: Float = between(0.5f, 0.85f) * grip * GRAVITY
+    val braking: Float = between(0.45f, 0.8f) * grip * GRAVITY
+
+    val maxThrottle: Float = between(0.6f, 1f)
+
+    /** Seconds kept to the vehicle ahead. */
+    val timeGap: Float = between(1.2f, 0.5f)
+
+    private fun between(low: Float, high: Float): Float = low + (high - low) * skill.coerceIn(0f, 1f)
+}
+
+/** How fast and where to a driver goes along a [DrivingLine]. */
 internal object VehicleDriverModel {
-    const val GRAVITY = 9.81f
-
-    fun maxThrottle(skill: Float): Float = between(0.6f, 1f, skill)
-
     /** Metres from the front axle to the rear one. */
     fun wheelbase(wheels: List<WheelConfig>): Float {
         val length = (wheels.maxOfOrNull { it.offset.z } ?: 0f) - (wheels.minOfOrNull { it.offset.z } ?: 0f)
         return length.coerceAtLeast(MIN_WHEELBASE)
     }
 
-    /** Speed in m/s allowed at [distance]: slow enough for the bend there, and to brake for what follows. */
-    fun allowedSpeed(line: DrivingLine, distance: Float, speed: Float, grip: Float, skill: Float): Float {
-        val cornering = between(0.5f, 0.85f, skill) * grip * GRAVITY
-        val braking = between(0.45f, 0.8f, skill) * grip * GRAVITY
+    /** Height of the vehicle's origin over level ground with its springs out. */
+    fun rideHeight(wheels: List<WheelConfig>): Float =
+        wheels.maxOfOrNull { it.radius + it.suspensionMaxLength - it.offset.y } ?: 0f
+
+    /**
+     * Speed in m/s allowed at [distance], [side] metres to the left of the line: slow enough for the bend there, and to
+     * brake for what follows.
+     */
+    fun allowedSpeed(line: DrivingLine, distance: Float, side: Float, speed: Float, driver: DriverLimits): Float {
+        val cornering = driver.cornering
+        val braking = driver.braking
         val sight = speed * speed / (2f * braking) + SIGHT_MARGIN
         var allowed = Float.POSITIVE_INFINITY
         var ahead = 0f
         while (ahead <= sight) {
-            val bend = abs(line.bendAt(distance + ahead))
+            val bend = bendBeside(line.bendAt(distance + ahead), side)
             if (bend > STRAIGHT) allowed = min(allowed, cornering / bend + 2f * braking * ahead)
             ahead += SIGHT_STEP
         }
@@ -38,9 +57,16 @@ internal object VehicleDriverModel {
         return sqrt(allowed)
     }
 
-    /** Point the vehicle steers at: further ahead the faster it goes. */
-    fun aim(line: DrivingLine, distance: Float, speed: Float, wheelbase: Float, out: Vector3f): Vector3f =
-        line.pointAt(distance + wheelbase * AIM_LENGTHS + speed.coerceAtLeast(0f) * AIM_TIME, out)
+    /** Whether the line bends tighter than [TIGHT_RADIUS] before a vehicle braking now would stand. */
+    fun tightBendAhead(line: DrivingLine, distance: Float, speed: Float, braking: Float): Boolean {
+        val sight = speed * speed / (2f * braking) + TIGHT_MARGIN
+        return generateSequence(0f) { it + SIGHT_STEP }.takeWhile { it <= sight }
+            .any { abs(line.bendAt(distance + it)) > 1f / TIGHT_RADIUS }
+    }
+
+    /** Point the vehicle steers at, [side] metres to the left of the line: further ahead the faster it goes. */
+    fun aim(line: DrivingLine, distance: Float, side: Float, speed: Float, wheelbase: Float): Vector3f =
+        line.pointBeside(distance + wheelbase * AIM_LENGTHS + speed.coerceAtLeast(0f) * AIM_TIME, side)
 
     /**
      * Angle of the steering wheels in radians, positive to the left, whose circle leads through [aim]; full lock
@@ -59,8 +85,12 @@ internal object VehicleDriverModel {
         }
     }
 
-    private fun between(low: Float, high: Float, skill: Float): Float = low + (high - low) * skill.coerceIn(0f, 1f)
+    /** One over the radius [side] metres to the left of a line that bends by [bend]. */
+    private fun bendBeside(bend: Float, side: Float): Float = abs(bend) / (1f - bend * side).coerceAtLeast(MIN_INSIDE)
 
+    private const val TIGHT_RADIUS = 25f
+    private const val TIGHT_MARGIN = 15f
+    private const val MIN_INSIDE = 0.2f
     private const val STRAIGHT = 1e-4f
     private const val SIGHT_STEP = 2f
     private const val SIGHT_MARGIN = 4f

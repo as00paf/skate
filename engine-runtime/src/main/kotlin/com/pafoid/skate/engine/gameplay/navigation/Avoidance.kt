@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.gameplay.navigation
 import org.joml.Vector3f
 import kotlin.math.atan2
 import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.sin
 import kotlin.math.sqrt
 
@@ -12,7 +13,11 @@ data class AvoidanceAgent(
     val radius: Float,
     /** An agent gives way fully to a higher one, and shares the avoidance with an equal one. */
     val priority: Int = 0,
-)
+    /** Rather sidesteps a standing neighbour than stops behind it. */
+    val goRound: Boolean = false,
+) {
+    val standing: Boolean get() = velocity.lengthSquared() < STANDING_SPEED * STANDING_SPEED
+}
 
 /**
  * Velocity-obstacle sampling on X/Z. Against an equal neighbour each side takes half the turn (reciprocal, so the two
@@ -38,10 +43,10 @@ object Avoidance {
         val candidate = Vector3f()
         var best = Float.POSITIVE_INFINITY
         dest.zero()
-        fun consider(x: Float, z: Float) {
+        fun consider(x: Float, z: Float, cost: Float = 0f) {
             candidate.set(x, 0f, z)
             if (candidate.lengthSquared() > 0f && !allowed(candidate)) return
-            var penalty = candidate.distance(pref)
+            var penalty = cost + candidate.distance(pref)
             for (n in relevant) {
                 val t = timeToCollision(self, candidate, n)
                 if (t < horizon) penalty += COLLISION_WEIGHT * maxSpeed * (1f / t.coerceAtLeast(MIN_TIME) - 1f / horizon)
@@ -62,8 +67,27 @@ object Avoidance {
                 consider(cos(a) * speed, sin(a) * speed)
             }
         }
-        consider(0f, 0f)
+        val waitCost = if (waitsForever(self, pref, relevant, horizon)) WAIT_WEIGHT * maxSpeed else 0f
+        consider(0f, 0f, waitCost)
         return dest
+    }
+
+    private fun waitsForever(
+        self: AvoidanceAgent,
+        preferred: Vector3f,
+        neighbors: List<AvoidanceAgent>,
+        horizon: Float,
+    ): Boolean = self.goRound && neighbors.any { it.standing && timeToCollision(self, preferred, it) < horizon }
+
+    /** Whether an agent of [radius] finds a free place [distance] from [goal] among the [standing] ones. */
+    fun hasRoom(goal: Vector3f, distance: Float, radius: Float, standing: List<AvoidanceAgent>): Boolean {
+        val near = standing.filter { it.position.distance(goal) < distance + radius + it.radius }
+        return near.isEmpty() || (0 until DIRECTIONS).any { i ->
+            val a = i * FULL_TURN / DIRECTIONS
+            val x = goal.x + cos(a) * distance
+            val z = goal.z + sin(a) * distance
+            near.none { hypot(it.position.x - x, it.position.z - z) < it.radius + radius }
+        }
     }
 
     /**
@@ -96,5 +120,9 @@ const val DIRECTIONS = 24
 private val FULL_SPEED = floatArrayOf(1f)
 private const val FULL_TURN = (2.0 * Math.PI).toFloat()
 private const val COLLISION_WEIGHT = 1.5f
+
+/** Makes stopping cost more than a turn of a right angle and one step of [DIRECTIONS], and less than turning back. */
+private const val WAIT_WEIGHT = 0.6f
+private const val STANDING_SPEED = 0.05f
 private const val MIN_TIME = 0.02f
 private const val TIE_BREAK = 1e-3f

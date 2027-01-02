@@ -3,14 +3,16 @@ package com.pafoid.skate.engine.physics3d
 import org.joml.Vector3f
 import org.joml.Vector3fc
 import kotlin.math.atan2
+import kotlin.math.hypot
 import kotlin.math.max
 
 /**
  * Carries a character with the body it stands on. The character's own velocity is relative to [velocity], which the
  * backends add for the step only: the ground's motion at the feet, plus a slip that friction ends when it steps onto
- * ground of another speed, and that stays in the air, so a jump keeps the platform's speed.
+ * ground of another speed, and that stays in the air, so a jump keeps the platform's speed. A loose body lighter than
+ * the character, whose [mass] is in kilograms, does not throw it off when it tips.
  */
-internal class GroundCarry {
+internal class GroundCarry(private val mass: Float) {
     private val follower = BodyFollower()
     private val groundVelocity = Vector3f()
     private val slip = Vector3f()
@@ -26,6 +28,9 @@ internal class GroundCarry {
     private var placed = true
 
     val velocity: Vector3fc get() = total
+
+    /** True on ground that moves and takes the character along: not in the air, nor on a loose body lighter than it. */
+    val firm: Boolean get() = follower.body?.let { it.isKinematic || it.mass >= mass } ?: false
 
     /** Radians about world up that the ground turns in the coming step. */
     var yaw = 0f
@@ -66,6 +71,7 @@ internal class GroundCarry {
             groundVelocity.zero()
             yaw = 0f
         }
+        if (!firm) follower.body?.let(groundVelocity::ignoreTipping)
         if (arrived) slip.sub(groundVelocity.x, 0f, groundVelocity.z)
         arrived = false
         if (grounded) brake(dt)
@@ -153,4 +159,13 @@ internal class GroundCarry {
 
         const val NOISE = 0.05f
     }
+}
+
+/** Leaves of the ground's motion what its centre does: an edge of [body] that tips moves much faster. */
+private fun Vector3f.ignoreTipping(body: IRigidBodyHandle) {
+    val centre = body.linearVelocity
+    val fastest = hypot(centre.x, centre.z)
+    val speed = hypot(x, z)
+    val k = if (speed > fastest) fastest / speed else 1f
+    set(x * k, minOf(y, max(centre.y, 0f)), z * k)
 }

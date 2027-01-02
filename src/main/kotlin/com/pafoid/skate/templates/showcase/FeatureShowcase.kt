@@ -1363,6 +1363,7 @@ object FeatureShowcase {
         QUESTS_STRING_SUFFIXES.map { "showcase.quests.$it" } +
         CURRENCY_STRING_SUFFIXES.map { "showcase.currency.$it" } +
         ShowcaseSkills.STRING_KEYS +
+        ShowcaseDriver.SIGN_KEY +
         ShowcaseClouds.STRING_KEYS +
         ShowcaseReplay.STRING_KEYS +
         ShowcaseGameUi.STRING_KEYS +
@@ -1936,17 +1937,25 @@ object FeatureShowcase {
         }
 
         private fun vehicle() {
-            val car = mesh(VEHICLE_CAR, EngineDefaults.Models.CUBE, at("vehicle", 0f, 0.8f, VEHICLE_START_Z),
-                Vector3f(0.45f, 0.15f, VEHICLE_HALF_LENGTH), Material(baseColor = Vector4f(0.2f, 0.4f, 0.9f, 1f)))
-                .addComponent(RigidBody3D(120f)).addComponent(BoxCollider3D(Vector3f(1f)))
-                .addComponent(toyCar())
+            val car = toy(VEHICLE_CAR, at("vehicle", 0f, 0.8f, VEHICLE_START_Z), Vector4f(0.2f, 0.4f, 0.9f, 1f))
             if (assets.isNotBlank()) car.addComponent(ScriptComponent(assets + "Scripts/" + VEHICLE_SCRIPT))
             add(car)
             val barrier = Vector4f(0.95f, 0.8f, 0.2f, 1f)
             val half = Vector3f(2.5f, 0.5f, VEHICLE_BARRIER_HALF_DEPTH)
             add(staticBox(VEHICLE_BARRIER_FRONT, at("vehicle", 0f, 0.5f, VEHICLE_BARRIER_Z), half, barrier))
             add(staticBox(VEHICLE_BARRIER_BACK, at("vehicle", 0f, 0.5f, -VEHICLE_BARRIER_Z), half, barrier))
+            add(ShowcaseDriver.track(at("vehicle", 0f, 0f, 0f)))
+            add(toy(ShowcaseDriver.CAR, ShowcaseDriver.startAt(at("vehicle", 0f, 0f, 0f), 0.8f), ShowcaseDriver.COLOR, 180f)
+                .addComponent(ShowcaseDriver.driver()))
+            val face = VEHICLE_BARRIER_Z + VEHICLE_BARRIER_HALF_DEPTH + 0.02f
+            add(ShowcaseDriver.sign(at("vehicle", 0f, 0.5f, face)))
         }
+
+        private fun toy(name: String, pos: Vector3f, color: Vector4f, yaw: Float = 0f) =
+            mesh(name, EngineDefaults.Models.CUBE, pos, Vector3f(0.45f, 0.15f, VEHICLE_HALF_LENGTH),
+                Material(baseColor = color), rotation = Vector3f(0f, yaw, 0f))
+                .addComponent(RigidBody3D(120f)).addComponent(BoxCollider3D(Vector3f(1f)))
+                .addComponent(toyCar())
 
         private fun toyCar() = VehicleComponent(
             wheels = mutableListOf(
@@ -1959,6 +1968,7 @@ object FeatureShowcase {
             transmission = VehicleTransmission(clutchReleaseTime = 0.1f, switchTime = 0.2f, switchLatency = 0.3f),
             antiRollBars = mutableListOf(VehicleAntiRollBar(0, 1, 300f), VehicleAntiRollBar(2, 3, 300f)),
             maxSteerAngle = 0.6f,
+            maxPitchRollAngle = 0.6f,
         )
 
         private fun toyWheel(offset: Vector3f, front: Boolean) = WheelConfig(
@@ -2076,7 +2086,7 @@ object FeatureShowcase {
         private fun animation() {
             add(prefabs.spawnAnimatedCharacter("[Animation] Character", at("animation", 0f, 0f, 0f), EngineDefaults.Animations.WALKING).apply {
                 addChild(mesh(ATTACHED, EngineDefaults.Models.SPHERE, Vector3f(), Vector3f(0.05f), Material(baseColor = Vector4f(0.9f, 0.2f, 0.2f, 1f)))
-                    .addComponent(BoneAttachment("head", offset = Vector3f(0f, 0.2f, 0f))))
+                    .addComponent(BoneAttachment("head", offset = Vector3f(0f, 0.06f, 0f), scale = Vector3f(0.05f))))
             })
             add(prefabs.spawnAnimatedCharacter(
                 "[Animation] Upper-body mask", ShowcaseGallery.at("mask"), EngineDefaults.Animations.WALKING, Skater.DEFAULT_ANIMATIONS,

@@ -97,6 +97,7 @@ class JoltPhysics3D internal constructor(
     private val vehicles = IdentityHashMap<GameObject, JoltVehicle>()
 
     private val characters = LinkedHashSet<JoltCharacter>()
+    private val squeeze = JoltSqueeze(characters) { handles[it] }
     private val descending = ArrayList<JoltCharacter>()
     private var lastStepDt = 1f / 60f
 
@@ -339,7 +340,8 @@ class JoltPhysics3D internal constructor(
     override fun createCharacter(desc: CharacterDescription, owner: GameObject): ICharacterHandle? {
         if (destroyed) return null
         val objectLayer = layers.objectLayer(desc.collisionLayer, desc.collisionMask, true)
-        val character = JoltCharacter.create(JoltCharacterSpace(this, system, tempAllocator), desc, owner, objectLayer)
+        val space = JoltCharacterSpace(this, system, tempAllocator, squeeze)
+        val character = JoltCharacter.create(space, desc, owner, objectLayer)
         val body = BodyLockWrite(system.bodyLockInterfaceNoLock, character.character.innerBodyId).use { it.body }
         val innerDesc = BodyDescription(
             BodyMotion(BodyType.Kinematic, desc.mass),
@@ -381,9 +383,7 @@ class JoltPhysics3D internal constructor(
             collideAt(character.currentShape, character.getPosition(position), character.getRotation(rotation))
             for (i in 0 until overlapCollector.countHits()) {
                 val trigger = handles[overlapCollector.get(i).bodyId2] ?: continue
-                if (!trigger.isTrigger || trigger.gameObject === character.owner) continue
-                if ((trigger.collisionLayer and inner.collisionMask) == 0 || (trigger.collisionMask and inner.collisionLayer) == 0) continue
-                now += trigger.id
+                if (trigger.gameObject !== character.owner && trigger.senses(inner)) now += trigger.id
             }
             for (id in now) if (id !in character.triggers) handles[id]?.gameObject?.let { listener?.onTriggerEnter(it, character.owner) }
             for (id in character.triggers) if (id !in now) handles[id]?.gameObject?.let { listener?.onTriggerExit(it, character.owner) }
@@ -773,3 +773,6 @@ private const val THREADS_PROPERTY = "skate.jolt.threads"
 private fun defaultThreadCount(): Int =
     System.getProperty(THREADS_PROPERTY)?.toIntOrNull()?.coerceAtLeast(1)
         ?: (Runtime.getRuntime().availableProcessors() - 1).coerceIn(1, 4)
+
+private fun JoltRigidBodyHandle.senses(body: JoltRigidBodyHandle): Boolean =
+    isTrigger && (collisionLayer and body.collisionMask) != 0 && (collisionMask and body.collisionLayer) != 0

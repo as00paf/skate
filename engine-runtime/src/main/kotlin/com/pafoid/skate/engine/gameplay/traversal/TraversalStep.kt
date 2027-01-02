@@ -81,7 +81,7 @@ data class TraversalInput(
  * - in the air, with `wallRun`, a wall beside the body near parallel to the run is run along (WALL_RUN_SIDE) until
  *   it ends, the run's time is up or the ground; jump kicks off it, crouch drops;
  * - in the air, with `climb`, a pole ahead, monkey BARS above or a SWING bar is caught; with `airGrab`, a ledge ahead.
- *   On BARS the stick moves the hands along, crouch or jump lets go. On a SWING the stick pumps, jump lets go with the
+ *   On BARS the stick moves the hands along, over gaps and off their end onto a floor, crouch or jump lets go. On a SWING the stick pumps, jump lets go with the
  *   swing's speed, crouch drops. What he let go of is not caught again under
  *   `regrabDelay`.
  */
@@ -217,7 +217,8 @@ class TraversalStep(internal val queries: ScenePhysicsQueries) {
         val tuning = c.climbTuning
         if (tuning.wallRunMinHeight >= bands.ledgeMaxHeight) return null
         val search = LedgeSearch(reach = tuning.wallRunReach, minHeight = tuning.wallRunMinHeight, maxHeight = bands.ledgeMaxHeight)
-        val edge = probes.findLedge(feet, input.forward, IkProbes.UP, search, input.layerMask, input.exclude) ?: return null
+        val edge = probes.findLedge(feet, input.forward, IkProbes.UP, search, input.layerMask, input.exclude)
+            ?.takeIf { OverheadPlanner.overheadOf(it.gameObject) == null } ?: return null
         val facing = -Vector3f(edge.wallNormal).setComponent(1, 0f).normalize().dot(Vector3f(input.forward).setComponent(1, 0f).normalize())
         if (facing < cos(Math.toRadians(bands.maxYawDegrees.toDouble())).toFloat() - 1e-4f) return null
         val distance = Vector3f(edge.point).sub(feet).dot(Vector3f(edge.wallNormal).negate())
@@ -510,22 +511,22 @@ class TraversalStep(internal val queries: ScenePhysicsQueries) {
         c.carrier.hold(null)
     }
 
-    private companion object {
-        const val MIN_DT = 1e-4f
+    internal companion object {
+        private const val MIN_DT = 1e-4f
 
         /** Metres over the feet: the lowest edge he catches out of a jump back. */
-        const val CHEST = 0.8f
+        private const val CHEST = 0.8f
 
         /** Seconds from the character's place to the climb's path. */
         const val CLIMB_JOIN = 0.25f
 
         /** Metres: a body this far from where its move put it last frame was moved by something else. */
-        const val TELEPORT_DISTANCE = 1.5f
+        private const val TELEPORT_DISTANCE = 1.5f
 
         /** Climbed facing them from the ground; the overhead kinds are caught in the air. */
-        val FACING = setOf(ClimbKind.WALL, ClimbKind.LADDER, ClimbKind.POLE)
+        private val FACING = setOf(ClimbKind.WALL, ClimbKind.LADDER, ClimbKind.POLE)
 
         /** Fresh each time: the body keeps what it is given. */
-        val ZERO: Vector3f get() = Vector3f()
+        private val ZERO: Vector3f get() = Vector3f()
     }
 }

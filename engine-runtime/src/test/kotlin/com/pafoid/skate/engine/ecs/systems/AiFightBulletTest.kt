@@ -43,6 +43,8 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import kotlin.math.abs
 import kotlin.math.sqrt
 
@@ -184,5 +186,60 @@ class AiFightBulletTest {
         assertSame(scene, rusher.parent, "still lying there before 5 s")
         repeat(20) { manager.update(dt) }
         assertNull(rusher.parent, "removed 5 s after its death")
+    }
+
+    /** Seconds [attacker] has been beside a target without landing a blow on it. */
+    private class Standoff(val attacker: GameObject) {
+        var now = 0f
+        var longest = 0f
+        var landed = 0
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9])
+    fun Rushers_OneBehindTheOtherBesideAStillPlayer_EachHitHimWithinTwoSeconds(start: Int) {
+        val player = GameObject("Player")
+            .addComponent(Transform(Vector3f(0f, 0.05f, 0f)))
+            .addComponent(CharacterBody3D(mass = 80f))
+            .addComponent(GroundStateComponent())
+            .addComponent(PlayerController())
+            .addComponent(HealthComponent(max = 100_000f))
+        val heading = start * 0.63f
+        val first = 0.8f + 0.05f * (start % 5)
+        val spots = listOf(Vector3f(0f, 0.05f, first), Vector3f(0.05f * (start % 4), 0.05f, first + 0.7f))
+        val standoffs = spots.mapIndexed { i, spot ->
+            val fists = AttackComponent(AttackKind.MELEE, cooldown = 1f, range = 1.6f, radius = 0.5f, height = 1.2f)
+            val tuning = AiProfile(reactionTime = 0.6f, fieldOfView = 360f, sightRange = 40f)
+            val rusher = enemy("Rusher_$i", spot.rotateY(heading), tuning, fists)
+            rusher.requireComponent<NavAgentComponent>().let {
+                it.run = true
+                it.stoppingDistance = 1f
+            }
+            Standoff(rusher)
+        }
+        events.subscribe<HitEvent> { hit ->
+            standoffs.filter { it.attacker === hit.attacker && hit.target === player }.forEach {
+                it.now = 0f
+                it.landed++
+            }
+        }
+        val (manager, _) = arena(player, *standoffs.map { it.attacker }.toTypedArray())
+        repeat((6f / dt).toInt()) {
+            manager.update(dt)
+            val him = CharacterBodies.positionOf(player)
+            standoffs.forEach {
+                val beside = CharacterBodies.positionOf(it.attacker).distance(him) <= 2f
+                it.now = if (beside) it.now + dt else 0f
+                it.longest = maxOf(it.longest, it.now)
+            }
+        }
+        standoffs.forEach {
+            val name = it.attacker.name
+            val ai = it.attacker.requireComponent<AiComponent>()
+            val away = CharacterBodies.positionOf(it.attacker).distance(CharacterBodies.positionOf(player))
+            val end = "${ai.state}, sees ${ai.seesTarget}, $away m away, ${it.landed} blows"
+            assertTrue(it.landed > 0, "$name never hit him: $end")
+            assertTrue(it.longest <= 2f, "$name stood beside him for ${it.longest} s without a blow: $end")
+        }
     }
 }

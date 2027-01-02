@@ -17,8 +17,8 @@ internal object ParkourLabClimbs {
     val climbs: List<LabStation> = listOf(
         wall(3f, 0f, LabLimit.WITHIN, 325),
         wall(6f, 0f, LabLimit.WITHIN, 655),
-        wall(4f, 5f, LabLimit.PAST, 390),
-        wall(4f, 15f, LabLimit.PAST, 260),
+        wall(4f, 5f, LabLimit.WITHIN, 440),
+        wall(4f, 15f, LabLimit.AT, 400),
         LabStation(
             "climb_roof", listOf(metres(1.2f)), "holds_roof",
             listOf(
@@ -56,13 +56,13 @@ internal object ParkourLabClimbs {
             }),
         ),
         LabStation(
-            "pole_deck", listOf(metres(1f)), "holds_pole",
+            "pole_deck", listOf(metres(1f)), "steps_deck",
             listOf(
-                labBox(0f, 0.15f, 0f, 3f, LabLimit.PAST, -0.08f, 0.08f).climbs(ClimbKind.POLE),
-                labBox(DECK_NEAR, DECK_NEAR + 3f, 0f, DECK_TOP, LabLimit.PAST),
+                labBox(0f, 0.15f, 0f, 3f, LabLimit.WITHIN, -0.08f, 0.08f).climbs(ClimbKind.POLE),
+                labBox(DECK_NEAR, DECK_NEAR + 3f, 0f, DECK_TOP, LabLimit.WITHIN),
             ),
-            labBox(-0.8f, 0.3f, 0.5f, 3f, LabLimit.PLAIN, -0.8f, 0.8f),
-            listOf(LabDrive(330) { near(); jump(100); walk(320, from = LabDrive.NEAR) }),
+            labGoal(DECK_NEAR, DECK_NEAR + 3f, DECK_TOP - 0.05f),
+            listOf(LabDrive(290) { near(); jump(100); walk(250, from = LabDrive.NEAR) }),
         ),
     )
 
@@ -71,17 +71,11 @@ internal object ParkourLabClimbs {
     }
 
     private fun wall(height: Float, lean: Float, limit: LabLimit, frames: Int): LabStation {
-        val past = limit == LabLimit.PAST
         val upright = lean == 0f
         return LabStation(
             if (upright) "climb_wall" else "climb_lean", listOf(if (upright) metres(height) else degrees(lean)),
-            if (past) "holds_lean" else "climbs",
-            listOf(labBox(0f, DEPTH, 0f, height, limit).climbs(ClimbKind.WALL).pitched(-lean)),
-            if (past) {
-                labBox(-0.8f, 0.5f, 0.1f, 2.4f, LabLimit.PLAIN)
-            } else {
-                labGoal(0f, DEPTH + 1f, height - 0.8f, height + 0.4f)
-            },
+            "climbs", listOf(labBox(0f, DEPTH, 0f, height, limit).climbs(ClimbKind.WALL).pitched(-lean)),
+            labGoal(0f, DEPTH + 1f, height - 0.8f, height + 0.4f),
             listOf(up(frames)),
         )
     }

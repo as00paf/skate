@@ -87,6 +87,7 @@ uniform int uAdditive;
 uniform vec3 uCameraPos;
 
 #include "fog.glsl"
+#include "scene_depth.glsl"
 
 #ifdef LIT
 #include "tone.glsl"
@@ -112,7 +113,7 @@ void main()
         color = vec4(fColor.rgb, fColor.a * (1.0 - smoothstep(0.4, 1.0, d)));
     }
     if (fSoftDistance > 0.0) {
-        float scene = viewDistance(texelFetch(uSceneDepth, ivec2(gl_FragCoord.xy), 0).r);
+        float scene = viewDistance(min(sceneBehind(uSceneDepth, vec2(0.0)).z, 1.0));
         color.a *= smoothstep(0.0, 1.0, (scene - viewDistance(gl_FragCoord.z)) / fSoftDistance);
     }
     if (color.a < 0.004) discard;

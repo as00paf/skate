@@ -131,6 +131,10 @@ help, air control); scripts set the same inputs. `handBrake` with `steering` sta
   (`--mass`, `--keepMass`). After a collider resize, `physics.fitWheels` lays the wheels out again, settings kept.
 - A script drives it every frame through `getComponent(ScriptVehicle::class)`: `throttle` (-1 to 1), `steering`,
   `brake`, `handBrake`; it reads `speed`, `rpm`, `gear` (0 neutral, -1 reverse). `skate sample racing` has a tuned car.
+- The computer drives a car with a `VehicleDriverComponent` (`skill` 0 to 1, `driving`) along the nearest
+  `DrivingPathComponent`, or the one its `drivingPath` names: an entity whose children, in order, are the points of the road's
+  middle line (`loop`, `halfWidth`). It brakes for bends, follows or passes other cars, and gets itself back on the road
+  when stuck. Put points in every bend, and the first one on the start line. From a script: `ScriptVehicleDriver`.
 
 Without `surfaceGrip`, wheels on a terrain take its surface's friction and rolling resistance (splat layer, snow cover,
 water) on Bullet (the default backend), so a car slips on ice and drags in mud; Jolt's native car uses a fixed 0.6. On

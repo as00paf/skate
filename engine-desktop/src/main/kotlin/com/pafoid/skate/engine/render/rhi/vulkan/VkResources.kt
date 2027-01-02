@@ -20,6 +20,7 @@ import com.pafoid.skate.engine.render.rhi.TextureDesc
 import com.pafoid.skate.engine.render.rhi.TextureType
 import com.pafoid.skate.engine.render.rhi.VertexLayoutDesc
 import com.pafoid.skate.engine.render.rhi.Wrap
+import org.joml.Vector2fc
 import org.lwjgl.system.MemoryStack.stackPush
 import org.lwjgl.system.MemoryUtil
 import org.lwjgl.vulkan.VK10.*
@@ -608,6 +609,7 @@ internal class VkRhiRenderTarget(private val factory: VkResourceFactory, desc: R
         } else {
             VK_SAMPLE_COUNT_1_BIT
         }
+    override val depthSample: Vector2fc = VkTranslate.firstSample(samples)
 
     var colors: List<VkRhiTexture> = emptyList()
         private set

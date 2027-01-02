@@ -153,6 +153,10 @@ private fun ClimbHold.carry(carrier: HoldCarrier) {
 
 private fun BarHold.carry(carrier: HoldCarrier) {
     carrier.carry(hands)
+    gap?.let {
+        carrier.carry(it.from)
+        carrier.carry(it.to)
+    }
     carrier.turnLevel(along)
 }
 

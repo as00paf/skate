@@ -11,6 +11,7 @@ import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.AudioComponent
 import com.pafoid.skate.engine.ecs.components.CharacterBody3D
 import com.pafoid.skate.engine.ecs.components.DestructibleComponent
+import com.pafoid.skate.engine.ecs.components.DrivingPathComponent
 import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
 import com.pafoid.skate.engine.ecs.components.HealthComponent
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
@@ -23,6 +24,7 @@ import com.pafoid.skate.engine.ecs.components.ScatterItem
 import com.pafoid.skate.engine.ecs.components.ScriptDataComponent
 import com.pafoid.skate.engine.ecs.components.ScriptDataTypes
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.components.VehicleDriverComponent
 import com.pafoid.skate.engine.ecs.random.RandomService
 import com.pafoid.skate.engine.ecs.random.RandomStream
 import com.pafoid.skate.engine.events.GameplayEvent
@@ -69,6 +71,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptContext
 import com.pafoid.skate.engine.scripting.api.ScriptControls
 import com.pafoid.skate.engine.scripting.api.ScriptCurrency
 import com.pafoid.skate.engine.scripting.api.ScriptDestructible
+import com.pafoid.skate.engine.scripting.api.ScriptDrivingPath
 import com.pafoid.skate.engine.scripting.api.ScriptEntity
 import com.pafoid.skate.engine.scripting.api.ScriptEvents
 import com.pafoid.skate.engine.scripting.api.ScriptFollowCamera
@@ -106,6 +109,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptUiSlider
 import com.pafoid.skate.engine.scripting.api.ScriptUiText
 import com.pafoid.skate.engine.scripting.api.ScriptUiTextInput
 import com.pafoid.skate.engine.scripting.api.ScriptVehicle
+import com.pafoid.skate.engine.scripting.api.ScriptVehicleDriver
 import com.pafoid.skate.engine.scripting.api.ScriptWeapons
 import com.pafoid.skate.engine.scripting.api.ScriptWorldText
 import com.pafoid.skate.engine.ui.UIButtonComponent
@@ -281,6 +285,16 @@ object ScriptFacades {
 
         register(ScriptVehicle::class) { go -> vehicleFacadeOf(go) }
         registerName("Vehicle", ScriptVehicle::class)
+
+        registerWithEnv(ScriptVehicleDriver::class) { go, env ->
+            go.getComponent<VehicleDriverComponent>()?.let { VehicleDriverFacade(it, go, env) }
+        }
+        registerName("VehicleDriver", ScriptVehicleDriver::class)
+
+        register(ScriptDrivingPath::class) { go ->
+            go.getComponent<DrivingPathComponent>()?.let { DrivingPathFacade(it) }
+        }
+        registerName("DrivingPath", ScriptDrivingPath::class)
 
         register(ScriptScatterItem::class) { go -> go.getComponent<ScatterItem>()?.let { ScatterItemFacade(it) } }
         registerName("ScatterItem", ScriptScatterItem::class)

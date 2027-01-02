@@ -67,7 +67,8 @@ private fun TraversalStep.upClip(c: TraversalComponent, kind: ClimbKind) = when 
 
 /**
  * The up clip's rise sets the pace; a ladder climbs down on its up clip backward. Reaching the ground ends the
- * climb. Where the wall ends under the hands it goes onto the top if there is room to stand; a pole's top has none.
+ * climb. Where the wall ends under the hands it goes onto the top if there is room to stand; a pole's top has none, and
+ * there he steps onto a deck in front of it.
  */
 internal fun TraversalStep.onWall(
     c: TraversalComponent, body: TraversalBody, input: TraversalInput, dt: Float,
@@ -94,14 +95,13 @@ private fun TraversalStep.climbOn(
 ): TraversalEvent {
     val t = c.climbTuning
     val rise = climbRise(c, hold, input, dt)
-    val next = Vector3f(hold.feet).add(0f, rise ?: 0f, 0f)
+    val next = hold.up(rise ?: 0f)
     val ground = if (rise != null && rise < 0f) groundBelow(hold, next, input) else null
     when {
         ground != null -> return finish(c, body, Vector3f(hold.feet.x, ground, hold.feet.z), Vector3f())
         rise == null -> holdStill(c, body, hold, dt)
         rise >= 0f && !ClimbPlanner.wallAt(hold, next, t.handHeight, t, queries, input.layerMask, input.exclude) -> {
-            val overTop = hold.kind != ClimbKind.POLE && overTop(c, body, hold, next, input, dt)
-            if (!overTop) holdStill(c, body, hold, dt)
+            if (!offTop(c, body, hold, next, input, dt)) holdStill(c, body, hold, dt)
         }
         else -> {
             val slides = c.pose == TraversalComponent.POLE_SLIDE
@@ -129,7 +129,7 @@ private fun TraversalStep.holdStill(c: TraversalComponent, body: TraversalBody, 
 
 /** Onto the wall's top as a CLIMB_UP; false when there is none, or no room to stand. */
 @Suppress("LongParameterList")
-private fun TraversalStep.overTop(
+internal fun TraversalStep.overTop(
     c: TraversalComponent, body: TraversalBody, hold: ClimbHold, next: Vector3f, input: TraversalInput, dt: Float,
 ): Boolean {
     val edge = ClimbPlanner.topEdge(hold, next, c.climbTuning, queries, input.layerMask, input.exclude) ?: return false
@@ -141,7 +141,7 @@ private fun TraversalStep.overTop(
         hold.feet.set(next)
         moveTo(c, body, next, dt)
         c.hold = ledge
-        c.path = path
+        c.path = path.startingAt(next, TraversalStep.CLIMB_JOIN, bodyToo = true)
         c.climbHold = null
         c.state = TraversalState.CLIMB_UP
         c.pose = ""

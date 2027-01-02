@@ -4,11 +4,13 @@ import com.pafoid.skate.engine.scripting.api.ScriptAudioSource
 import com.pafoid.skate.engine.scripting.api.ScriptCharacter
 import com.pafoid.skate.engine.scripting.api.ScriptClouds
 import com.pafoid.skate.engine.scripting.api.ScriptDestructible
+import com.pafoid.skate.engine.scripting.api.ScriptDrivingPath
 import com.pafoid.skate.engine.scripting.api.ScriptEntity
 import com.pafoid.skate.engine.scripting.api.ScriptFollowCamera
 import com.pafoid.skate.engine.scripting.api.ScriptMountRider
 import com.pafoid.skate.engine.scripting.api.ScriptParticleEmitter
 import com.pafoid.skate.engine.scripting.api.ScriptRagdoll
+import com.pafoid.skate.engine.scripting.api.ScriptVehicleDriver
 import org.luaj.vm2.LuaBoolean
 import org.luaj.vm2.LuaDouble
 import org.luaj.vm2.LuaTable
@@ -17,9 +19,9 @@ import org.luaj.vm2.Varargs
 import org.luaj.vm2.lib.VarArgFunction
 
 /**
- * Lua tables of the ragdoll, character, destructible, particle emitter, clouds, audio source, follow camera and mount
- * rider facades. Functions are called with a dot (`ragdoll.goLimp()`); [toLua] and [fromLua] turn entities into the
- * host's entity tables and back.
+ * Lua tables of the ragdoll, character, destructible, particle emitter, clouds, audio source, follow camera, mount
+ * rider, vehicle driver and driving path facades. Functions are called with a dot (`ragdoll.goLimp()`); [toLua] and
+ * [fromLua] turn entities into the host's entity tables and back.
  */
 internal class LuaGameplayFacades(
     private val toLua: (ScriptEntity) -> LuaValue,
@@ -34,6 +36,8 @@ internal class LuaGameplayFacades(
         is ScriptAudioSource -> audioSource(component)
         is ScriptFollowCamera -> followCamera(component)
         is ScriptMountRider -> mountRider(component)
+        is ScriptVehicleDriver -> vehicleDriverTable(component, toLua, fromLua)
+        is ScriptDrivingPath -> drivingPathTable(component)
         else -> null
     }
 

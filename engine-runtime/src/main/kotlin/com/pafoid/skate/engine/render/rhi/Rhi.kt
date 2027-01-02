@@ -1,5 +1,7 @@
 package com.pafoid.skate.engine.render.rhi
 
+import org.joml.Vector2f
+import org.joml.Vector2fc
 import java.nio.ByteBuffer
 import java.nio.FloatBuffer
 
@@ -243,11 +245,19 @@ interface RhiTexture : RhiResource {
     val nativeHandle: Long
 }
 
+internal val PIXEL_CENTRE: Vector2fc = Vector2f()
+
 /** Render into it between [RhiCommandList.beginPass] and `endPass`. */
 interface RhiRenderTarget : RhiResource {
     val desc: RenderTargetDesc
     val width: Int
     val height: Int
+
+    /**
+     * Where the sample a depth blit keeps lies, in pixels from the pixel's centre; 0 without several samples. Depth
+     * read back from such a blit belongs to this point.
+     */
+    val depthSample: Vector2fc get() = PIXEL_CENTRE
 
     /** Undefined contents; textures fetched before are closed. */
     fun resize(width: Int, height: Int)

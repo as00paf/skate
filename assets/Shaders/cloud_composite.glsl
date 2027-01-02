@@ -32,14 +32,25 @@ uniform mat4 uInvViewProj;
 uniform sampler2D uCloudLayer;
 uniform sampler2D uCloudInfo;
 uniform sampler2D uSceneDepth;
-// 1: the clouds reach into the scene and uSceneDepth holds it; 0: only the sky is drawn
+// 1: draws over the scene, whose depth uSceneDepth holds; 0: draws over the sky
 uniform int uDepthClip;
 
 #include "cloud_common.glsl"
 
 float sceneDistance() {
     if (uDepthClip == 0) return NO_SCENE;
-    return sceneKilometres(uInvViewProj, fUv, texture(uSceneDepth, fUv).r);
+    float depth = texture(uSceneDepth, fUv).r;
+    if (depth >= 1.0) {
+        // An edge: the copied sample is sky, the samples drawn here are not
+        ivec2 pixel = ivec2(gl_FragCoord.xy);
+        ivec2 last = textureSize(uSceneDepth, 0) - 1;
+        for (int i = 0; i < 4; i++) {
+            int side = (i / 2) * 2 - 1;
+            ivec2 offset = i % 2 == 0 ? ivec2(side, 0) : ivec2(0, side);
+            depth = min(depth, texelFetch(uSceneDepth, clamp(pixel + offset, ivec2(0), last), 0).r);
+        }
+    }
+    return sceneKilometres(uInvViewProj, fUv, depth);
 }
 
 void main() {

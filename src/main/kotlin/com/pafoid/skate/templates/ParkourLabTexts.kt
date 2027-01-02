@@ -199,19 +199,18 @@ internal object ParkourLabTexts {
         "expect.climbs_straight" to TemplateText(
             "for now: climbs only straight up", "pour l'instant : grimpe seulement tout droit",
         ),
-        "expect.holds_lean" to TemplateText(
-            "leans: climbs, never gets onto it", "incliné : grimpe sans arriver dessus",
-        ),
         "expect.holds_roof" to TemplateText("climbs, holds on under the roof", "grimpe, s'arrête sous le toit"),
         "expect.falls_ladder" to TemplateText("walks past it and falls", "passe devant et tombe"),
         "expect.holds_pole" to TemplateText("climbs, holds on at the top", "grimpe, s'arrête en haut"),
+        "expect.steps_deck" to TemplateText(
+            "climbs, steps onto the deck at the top", "grimpe, passe sur la plateforme en haut",
+        ),
         "expect.leaps_ledge" to TemplateText(
             "climbs, leaps back onto the ledge",
             "grimpe, saute en arrière sur le rebord",
         ),
         "expect.stops_bars" to TemplateText("too high to catch: runs under", "trop hautes : passe dessous"),
         "expect.crosses_hanging" to TemplateText("crosses hanging from the bars", "traverse suspendu"),
-        "expect.hangs_bars" to TemplateText("stops at the break, hangs", "s'arrête à la coupure, suspendu"),
         "expect.swings" to TemplateText("swings across", "traverse en se balançant"),
         "expect.swings_twice" to TemplateText("swings from one to the next", "passe de l'une à l'autre"),
         "expect.swings_ledge" to TemplateText("swings, lands on the ledge", "se balance, arrive sur le rebord"),

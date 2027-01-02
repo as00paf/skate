@@ -19,12 +19,12 @@ policy), `GroundStateComponent` (`GroundProbeSystem`), `LocomotionComponent` (on
 | Gameplay state | Request / controller state | Motion |
 |---|---|---|
 | on foot IDLE / WALK / RUN / TAKEOFF / AIR | `idle` / `walking` / `running` / `jump` / `falling idle` | bundled clips |
-| riding IDLE | `ride_idle` | blend `skating` by `carve`: `skate_carve_heel`, `skate_ride`, `skate_carve_toe` |
+| riding IDLE | `ride_idle` | blend `skating` by `carve`: `skate_carve_heel`, straight on, `skate_carve_toe`. Straight on is a blend by `speed`: `skate_ride` up to 1 m/s, the lower `skate_ride_low` from 7 m/s |
 | PUSH | `push`, from standing `push_start` | clips `push`, `skate_push_start` |
 | PUSH_MONGO: the front foot pushes | `push_mongo`, from standing `push_mongo_start` | clips `skate_push_mongo`, `skate_push_mongo_start` |
 | RIDE | `ride` | the blend `skating` |
 | BRAKE: the brake is held while rolling | `brake`, through `brake_in` and `brake_out` | clips `skate_brake_in`, `skate_brake`, `skate_brake_out` |
-| AIR, rolled off an edge | `skate_air`, then `land` on touchdown | clips `skate_air`, `skate_land` |
+| AIR, rolled off an edge | `skate_air`, then `land` on touchdown | clip `skate_air`, then the blend `landing` by `speed`: `skate_land`, `skate_land_low` |
 | AIR after an ollie, kickflip or heelflip from the ground (keys `OLLIE`, `KICKFLIP`, `HEELFLIP`) | `ollie_pop`, `kickflip`, `heelflip`, then `land` | clips `skate_ollie_pop`, `skate_kickflip`, `skate_heelflip`, `skate_land` |
 | AIR after a shove-it from the ground (keys `SHOVE_IT`, `FRONTSIDE_SHOVE_IT`, `THREE_SIXTY_SHOVE_IT`, `FRONTSIDE_THREE_SIXTY_SHOVE_IT`) | `shove_it`, `fs_shove_it`, `shove_it_360`, `fs_shove_it_360`, then `land` | clips `skate_<state>` |
 | AIR with a trick asked for in the air (the same key with `LATE_` in front, e.g. `LATE_KICKFLIP`) | `late_kickflip`, `late_heelflip`, `late_shove_it`, …, then `land` | clips `skate_late_kickflip`, … |
@@ -32,7 +32,7 @@ policy), `GroundStateComponent` (`GroundProbeSystem`), `LocomotionComponent` (on
 | GRIND | `grind` | procedural slot `grind` |
 | MANUAL | `manual` | procedural slot `manual` |
 | BAIL | `bail` | clip `falling idle` |
-| CROUCH: the trick stick is pulled back while riding | `skate_crouch` | clip `skate_crouch`; does nothing without a `crouch` mark |
+| CROUCH: the trick stick is pulled back while riding | `skate_crouch` | blend `crouching` by `speed`: `skate_crouch`, `skate_crouch_low`; does nothing without a `crouch` mark |
 | THROW_DOWN: he gets on with the board in the hand | `throw_down` | blend `throwing_down` by `footSpeed`: `skate_throw_down`, `skate_throw_down_walk`, `skate_throw_down_run` |
 | stepping off (key `STEP_OFF`) | `step_off` | blend `stepping_off` by `footSpeed`: `skate_step_off`, `skate_step_off_walk`, `skate_step_off_run` |
 

@@ -15,6 +15,9 @@ class AiBrain {
     var hasLastKnown = false
     var lostFor = Float.POSITIVE_INFINITY
 
+    /** No ally stands between it and the target it sees. */
+    var clearShot = false
+
     /** Taken on the next update. */
     var given: GameObject? = null
 
@@ -56,6 +59,7 @@ class AiBrain {
         tuningVersion = -1L
         hasLastKnown = false
         lostFor = Float.POSITIVE_INFINITY
+        clearShot = false
         given = null
         forced = null
         hasNoise = false

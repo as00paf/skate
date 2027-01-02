@@ -42,6 +42,8 @@ import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
+import com.pafoid.skate.engine.ecs.components.VehicleDriverComponent
+import com.pafoid.skate.engine.ecs.components.VehicleDriverState
 import com.pafoid.skate.engine.ecs.prefab.PrefabInstance
 import com.pafoid.skate.engine.ecs.systems.AnimationSystem
 import com.pafoid.skate.engine.ecs.systems.AppearanceSystem
@@ -70,6 +72,7 @@ import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.items.ItemSets
 import com.pafoid.skate.engine.gameplay.skate.player.SkateCharacter
 import com.pafoid.skate.engine.gameplay.traversal.TraversalState
+import com.pafoid.skate.engine.gameplay.vehicle.VehicleDriverSystem
 import com.pafoid.skate.engine.getAllChildren
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.net.LoopbackPredictionComponent
@@ -191,7 +194,8 @@ open class FeatureShowcaseSmokeTest {
             GameObjectManager(), TransformSystem(), cameraManager, EnvironmentSystem(),
             TerrainSystem({ error(it) }), TerrainStreamingSystem(executor = { it.run() }),
             AudioSystem(audioEngine, logger, assets, cameraManager),
-            physics, PhysicsFrameSystem(physics), TrailStampSystem(physics.queries, physics.surfaceQueries, events),
+            VehicleDriverSystem(physics::teleport), physics, PhysicsFrameSystem(physics),
+            TrailStampSystem(physics.queries, physics.surfaceQueries, events),
             destruction, debris,
             AnimationSystem(), ParticleSystem(), LoopbackPredictionSystem(),
             AppearanceSystem(events, ItemDatabase().also { ItemSets.load(it, null) }) { assets.loadModel(it) },
@@ -397,6 +401,15 @@ open class FeatureShowcaseSmokeTest {
         assertTrue(speed < SETTLED_SPEED, "car still moving at $speed m/s")
         val last = heights.getValue("[Vehicle] Car").takeLast(30)
         assertTrue(last.max() - last.min() < 0.01f, "car still bouncing over the last half second: $last")
+    }
+
+    @Test
+    @Order(4)
+    fun Showcase_Vehicle_TheComputerDrivenCarGoesRoundItsTrack() {
+        val driver = obj(ShowcaseDriver.CAR).requireComponent<VehicleDriverComponent>()
+        val place = "${driver.state}, lap ${driver.lap}, ${driver.distance} m"
+        assertEquals(VehicleDriverState.DRIVING, driver.state, place)
+        assertTrue(driver.lap > 0 || driver.distance > 10f, place)
     }
 
     @Test

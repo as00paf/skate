@@ -11,7 +11,7 @@ import kotlin.math.sqrt
 
 /**
  * The view cone is measured round the vertical axis so a target above or below still counts; a ray to the chest, or
- * else the head, must meet nothing but the target.
+ * else the head, must meet nothing but the target and the viewer's allies.
  */
 object AiPerception {
 
@@ -24,18 +24,35 @@ object AiPerception {
         return abs(angleBetween(yaw, atan2(dx, dz))) <= Math.toRadians(tuning.fieldOfView / 2.0).toFloat()
     }
 
-    /** Children of [target] count as the target; [own] is skipped. */
-    fun clear(queries: ScenePhysicsQueries, eye: Vector3f, point: Vector3f, target: GameObject, layers: Int, own: IPhysicsBody3D?): Boolean {
-        val hit = queries.raycast(eye, point, layers, own) ?: return true
-        return belongsTo(hit.gameObject, target)
+    /** How a viewer sees its target. */
+    enum class Sight { HIDDEN, PAST_ALLIES, CLEAR }
+
+    /** [yaw] as in [inView]. Its [body] is skipped, and the allies of [self] do not hide a target. */
+    class Viewer(
+        val eye: Vector3f,
+        val yaw: Float,
+        val tuning: AiProfile,
+        val body: IPhysicsBody3D? = null,
+        val self: GameObject? = null,
+    )
+
+    /** The better of the rays to the [chest] and the [head]. Children of [target] count as the target. */
+    fun sight(queries: ScenePhysicsQueries, viewer: Viewer, target: GameObject, chest: Vector3f, head: Vector3f): Sight {
+        val points = listOf(chest, head)
+        if (points.none { inView(viewer.eye, viewer.yaw, viewer.tuning, it) }) return Sight.HIDDEN
+        val toChest = along(queries, viewer, chest, target)
+        return if (toChest == Sight.CLEAR) toChest else maxOf(toChest, along(queries, viewer, head, target))
     }
 
-    fun sees(
-        queries: ScenePhysicsQueries, eye: Vector3f, yaw: Float, tuning: AiProfile,
-        target: GameObject, chest: Vector3f, head: Vector3f, own: IPhysicsBody3D?,
-    ): Boolean {
-        if (!inView(eye, yaw, tuning, chest) && !inView(eye, yaw, tuning, head)) return false
-        return clear(queries, eye, chest, target, tuning.sightLayers, own) || clear(queries, eye, head, target, tuning.sightLayers, own)
+    private fun along(queries: ScenePhysicsQueries, viewer: Viewer, point: Vector3f, target: GameObject): Sight {
+        val layers = viewer.tuning.sightLayers
+        val first = queries.raycast(viewer.eye, point, layers, viewer.body)
+        if (first == null || belongsTo(first.gameObject, target)) return Sight.CLEAR
+        val hidden = !isAlly(first.gameObject, viewer.self) ||
+            queries.raycastAll(viewer.eye, point, layers, viewer.body)
+                .firstOrNull { !isAlly(it.gameObject, viewer.self) }
+                ?.let { !belongsTo(it.gameObject, target) } == true
+        return if (hidden) Sight.HIDDEN else Sight.PAST_ALLIES
     }
 
     fun hears(listener: Vector3f, noise: Vector3f, loudness: Float, tuning: AiProfile): Boolean =
@@ -58,6 +75,9 @@ object AiPerception {
         val dz = to.z - from.z
         return Math.toDegrees(atan2((from.y - to.y).toDouble(), sqrt(dx * dx + dz * dz).toDouble())).toFloat()
     }
+
+    private fun isAlly(go: GameObject?, viewer: GameObject?): Boolean =
+        viewer != null && generateSequence(go) { it.parent }.any { Factions.allied(viewer, it) }
 
     private fun belongsTo(go: GameObject?, target: GameObject): Boolean {
         var at = go

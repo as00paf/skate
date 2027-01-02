@@ -17,7 +17,10 @@ class AiPerceptionTest {
 
     private fun sees(feet: Vector3f, yaw: Float = 0f, profile: AiProfile = tuning): Boolean {
         world.box(target, Vector3f(feet).add(-0.3f, 0f, -0.3f), Vector3f(feet).add(0.3f, 1.8f, 0.3f))
-        val seen = AiPerception.sees(world, eye, yaw, profile, target, Vector3f(feet).add(0f, 1.26f, 0f), Vector3f(feet).add(0f, 1.66f, 0f), null)
+        val viewer = AiPerception.Viewer(eye, yaw, profile)
+        val chest = Vector3f(feet).add(0f, 1.26f, 0f)
+        val head = Vector3f(feet).add(0f, 1.66f, 0f)
+        val seen = AiPerception.sight(world, viewer, target, chest, head) != AiPerception.Sight.HIDDEN
         world.boxes.removeIf { it.go === target }
         return seen
     }

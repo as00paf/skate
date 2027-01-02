@@ -298,7 +298,32 @@ class ParkourFlowTest {
         assertEquals(emptyList<String>(), worse)
     }
 
+    @ParameterizedTest
+    @EnumSource(PhysicsBackend::class, names = ["BULLET", "JOLT"])
+    fun BarsEndAndPoleTop_AreSteppedOffWithoutAStop(backend: PhysicsBackend) = ParkourCourse(backend).use { world ->
+        val moves = ParkourFlow(world)
+        val worse = ParkourFlowCourses.stepsOff.flatMap { run ->
+            val frames = moves.record(run)
+            val held = if (run.name == "pole-deck") TraversalState.POLE else TraversalState.BARS
+            val last = frames.indexOfLast { it.move == held }
+            val from = frames.indexOfFirst { it.move == held } + FADED
+            val off = frames.subList(from - LEAD_IN, last + AFTER)
+            val slowest = (from..last + AFTER step 10).minOf { (frames[it].feet.z - frames[it + 10].feet.z) * 6f }
+            val goesOn = if (held == TraversalState.BARS) slowest else 2f
+            listOfNotNull(
+                over("${run.name}: the pose pops by cm", FlowMetrics.pop(off), 15f),
+                over("${run.name}: a fade turns by degrees", FlowMetrics.fadeTurn(off), 20f),
+                over("${run.name}: the body's step changes by cm", FlowMetrics.jolt(off), 10f),
+                over("${run.name}: the camera moves by m", FlowMetrics.cameraStep(off), 0.3f),
+                "${run.name}: slows to $goesOn m/s".takeIf { goesOn < 1.5f },
+                "${run.name}: ends at ${frames.last().feet}".takeIf { frames.last().feet.z > -11f },
+            )
+        }
+        assertEquals(emptyList<String>(), worse)
+    }
+
     private companion object {
+        const val AFTER = 45
         const val SETTLED = 10
         const val LEAD_IN = 50
         const val FADED = 20
