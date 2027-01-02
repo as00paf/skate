@@ -345,7 +345,7 @@ class JoltPhysics3D internal constructor(
         val body = BodyLockWrite(system.bodyLockInterfaceNoLock, character.character.innerBodyId).use { it.body }
         val innerDesc = BodyDescription(
             BodyMotion(BodyType.Kinematic, desc.mass),
-            listOf(ShapePart(desc.capsule(false), Vector3f(0f, desc.centerHeight(false), 0f))),
+            listOf(character.currentCapsule.part),
             BodyCollision(desc.collisionLayer, desc.collisionMask),
         )
         val inner = JoltRigidBodyHandle(bodies, layers, body, innerDesc, owner)
@@ -380,7 +380,7 @@ class JoltPhysics3D internal constructor(
         for (character in characters) {
             val inner = character.inner ?: continue
             val now = LinkedHashSet<Int>()
-            collideAt(character.currentShape, character.getPosition(position), character.getRotation(rotation))
+            collideAt(character.currentCapsule.shape, character.getPosition(position), character.getRotation(rotation))
             for (i in 0 until overlapCollector.countHits()) {
                 val trigger = handles[overlapCollector.get(i).bodyId2] ?: continue
                 if (trigger.gameObject !== character.owner && trigger.senses(inner)) now += trigger.id
