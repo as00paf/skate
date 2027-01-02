@@ -20,6 +20,7 @@ The lead adds one line per idea, under its area. A line with an ID keeps its det
 - GPL-174: footprints come exactly where the feet land, not every 0.7 m.
 - GPL-175: the hands stay out of the wall in the first quarter second after he grabs an edge. They are up to 16 cm inside it today.
 - Cars cost about 20 times more on the Jolt physics engine than on Bullet: 3.1 ms a step for four cars. It becomes a task if the race (SMP-96) misses 60 fps on Jolt.
+- On Bullet, a ray that slips through a wide thin floor and hits something below it still reports the lower thing, and so does the kind that lists every hit (enemy sight, explosions). A ray that hits nothing at all was fixed in GPL-162.
 - A character tint can colour more than one material: the red Rushers of the FPS arena keep a few small blue marks today.
 
 ## Assets and scripting
@@ -34,3 +35,5 @@ The lead adds one line per idea, under its area. A line with an ID keeps its det
 
 - SMP-93: Big Island shows trees and a crate in the first view.
 - SMP-98: Music and Effects volume rows in the Feature Showcase settings.
+- Racing: the countdown number covers the car ahead, and one frame of 20 to 75 ms usually drops at GO.
+- New projects list only English as an export language, so an exported game starts in English on a French PC until French is added by hand.

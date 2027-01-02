@@ -627,6 +627,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: human, 2027-01-01 (agreed to the lead's proposal). Project.msaaSamples becomes optional, like lodBias: empty follows the graphics quality: LOW 0, MEDIUM 0 (FXAA stays), HIGH 2, ULTRA 4. A value the project sets (0, 2, 4, 8) wins. The editor's row gets a first choice 'From quality' that names the number it gives now, and its reset goes back to it; project.setMsaaSamples can set it too (operation, CLI and AI kit pages, EN and FR). The player's file: ExportRun writes a fixed msaaSamples into it today; an export of a project that follows the quality writes none, so a player who lowers graphicsQuality gets less MSAA; a number in the player's file still wins. Phones stay at 0. Switch the templates' and samples' projects that only carry the old default 4 to 'From quality'. Shadow and texture quality stay separate settings.
   - Done when: tests of the four levels, the project's own value, the player's lower quality and the player's own number, in play mode and in an exported game's settings; new projects are at High with 2 samples; docs/testing page with steps.
   - Deps: REN-162
+- [x] **REN-164** `P1` White lines where solid edges meet water, with MSAA on
+  - Do: found in SMP-99, on master since batch 107 (REN-162, REN-163), so in every game at High or Ultra. With 2 samples a one-pixel line brighter than both sides stands where a solid edge has water behind it: the front edges of the showcase's floors and the whole city quay (overview and surfaces, frame 40; crops in /tmp/ren-164-crops.png, old above new). Floor (140,114,142), water (32,82,126), line (183,171,185). Suspected, not checked: shore foam or refraction reads the resolved depth, one sample, so a water sample beside a solid one counts as very shallow. Look at every other pass that reads the scene's depth while it draws with several samples (soft particles, decals, fog, clouds) for the same fault, on OpenGL, GL ES and Vulkan (VK-30 resolves sample 0 too). Two smaller differences to explain: a red spot among the figures on the rose floor (105,114) and a brighter haze left of the mountain in surfaces (53,50).
+  - Done when: a GPU test in which a solid edge over water at 2 and 4 samples gives no pixel brighter than both sides, failing before the fix, on OpenGL and Vulkan; real shore foam unchanged; the two differences explained or fixed.
+  - Deps: REN-162
 
 ## Asset management — `AST` (`skate-assets`)
 
@@ -1135,6 +1139,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **AST-135** `P2` The editor checks every loaded file on its main thread twice a second
   - Do: follow-up of AST-134 (48c37f4cc), which ended this check in exported games. AssetsManager.pollHotReload still looks at every loaded texture, model and sound on the main thread every 500 ms in the editor, several file system calls per file. Measure it first in the editor's play mode with CrashBang!'s Bluebird and six riders (a scratch copy); if a frame stands out, move the file checks to a worker thread or spread them over frames, the reload itself stays on the main thread.
   - Done when: before and after frame times in the DONE line, no frame stands out at the 0.5 s beat in the editor; an edited texture still shows within about two seconds (AssetsManagerHotReloadTest).
+- [x] **AST-139** `P1` A vehicle driver's path is taken for a file name
+  - Do: batch 109 is red: SampleExportTest (tools:cli) finds the file '[Vehicle] Track' missing from the exported Feature Showcase. VehicleDriverComponent.path holds an object's name, but 'path' is in AssetPaths.PATH_KEYS, so saving, the path rewriter, MissingAssets and the export take it for a file. Rename the saved field (drivingPath) in the component, the templates, strings, tests and docs; the scripts' ScriptVehicleDriver.path may stay. No support for the old key (rule 8).
+  - Done when: SampleExportTest passes; a guard test fails when a @GameObjectRef field has a name in PATH_KEYS or GUID_KEYS.
 
 ## ECS — `ECS` (`skate-ecs`)
 
@@ -1918,6 +1925,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: found in GPL-164: a mounted rider stops following the ground above 50 degrees (GroundConfig.maxSlopeDeg in GroundDetection), so his body hits the steep part of a quarter pipe: up at 5 m/s he comes back with 3.7. Let a rider on wheels follow any slope up to vertical while his speed carries him, leave the lip upward along the face, and come back down onto it; walking keeps its 50 degrees.
   - Done when: on Bullet and Jolt a quarter pipe ridden up at 3, 5 and 7 m/s gives back at least 90 % at the foot; above the lip he flies straight up and lands on the face again; the kicker, banks and the Skate template's scenarios pass; strip and test steps in docs/testing.
   - Deps: GPL-164, PHY-111, PHY-112
+- [x] **PHY-114** `P2` A crate wedged between an enemy and the player launches the player
+  - Do: found in GPL-161: in the FPS Arena a Rusher that runs into a loose crate wedges it against the standing player, and the physics throws him, up to about 10 m/s and 9 m far (Crate_6, damage scenario; it happened before GPL-161 too). Limit what a character pushes into another through a loose body: character against dynamic body against character.
+  - Done when: a headless test with a crate pushed by one character into another: the second is moved no faster than the first walks, on Bullet and Jolt; pushing crates still works; the damage scenario's box for the dropped pistol is back at 3 m round the start.
 
 ## Animation — `ANI` (`skate-animation`)
 
@@ -2343,6 +2353,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: ANI-96 made the run twice as quick in the feet, so the end of a fade into it moves more in one frame: wall run 12.1 cm (7.6 before), vault 12.3 (9.0), slide 6.4 (4.0), and 9.1 to 11.8 cm on steps of 0.30 and 0.35 m (docs/testing/ANI-96.md). Start the run at the phase where his feet are, or let the fade follow the speed of the feet, instead of a longer fade.
   - Done when: the flow limits of these moves are back at or under the values before ANI-96; strips on Jimbo.
   - Deps: ANI-96
+- [x] **ANI-109** `P2` The skater rolls relaxed: knees soft, shoulders and head turned the way he goes
+  - Do: lead's look at ANI-99's strips: while he only rolls he stands upright and stiff, arms held off the sides, chest and head square to the board's side. Real riders (and EA Skate's) stand with soft knees, hips low, the front shoulder and the head turned the way they go, arms loose, small shifts of weight at speed and over bumps. New rolling stance with a slow idle and a lower one at speed, for regular, goofy (mirror) and fakie (head looks where he goes). References to look at only: the clips of ANI-91. Also from ANI-99: from the new stance the front foot shifts about 15 cm along the deck when he crouches: start the crouch from where the feet are.
+  - Done when: strips from the front, side and game camera at 0, 3 and 8 m/s; feet stay on the deck (overlap tool under 0.5 cm); no pop into push, carve, brake and crouch; the front foot moves at most 5 cm into the crouch.
+  - Deps: ANI-99
 
 ## Audio — `AUD` (`skate-audio`)
 
@@ -3323,6 +3337,20 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: docs/design/ANI-92.md (approved 2026-12-31, on agents/gameplay side branch 73491c66a until it lands) task 2. 60 to 120 degrees, the direction is remembered until the stick is let go or turned by more than 60 degrees. Takes station 5.6 out of GPL-162.
   - Done when: stations 5.5 and 5.6 go round both ways with the stick held still, hands on the edge. Proof as in section 5: planner rules, the course station on Bullet and Jolt, a ParkourFlowCourses run within ANI-90's targets, one strip on Jimbo.
   - Deps: GPL-165
+- [x] **GPL-161** `P3` Rushers jostle beside a player who stands still without hitting him
+  - Do: found in AST-130: in the FPS Arena damage scenario the Rushers sometimes stall beside an idle player for seconds, so when he dies depends on millimetres; the scenario was lengthened from 1500 to 2100 frames for it. Find out why they stop short (avoidance between them, reach against body radius) and fix it.
+  - Done when: from ten different starts an idle player is hit within 2 s of a Rusher reaching him; the scenario is back at 1500 frames.
+  - Deps: AST-130
+- [x] **GPL-162** `P2` Parkour faults the test area found: corners, leaning walls, bar ends, swings, crate
+  - Do: docs/design/SMP-94.md section 5, the entries for rows 5 to 12: a shimmy goes on into a wall that stands across the edge (5.6, LedgePlanner.shimmy looks only for the edge's ends); a leaning wall is climbed straight up, so he sticks and never gets onto the top (6.3, 6.4); he catches the front end of low monkey bars as a ledge (7.6); letting go of a swing throws him 7 to 18 m, or 8 m straight up, depending on the moment (7.9 to 7.11): keep the feeling but bring it to a believable range; pushing the crate his ground state flickers between standing, balancing and falling (12.9); after a teleport he keeps his running speed for half a second. Each station expects today's result: change it with the fix.
+  - Done when: each named station expects the good result and passes on Bullet and Jolt; a swing let go anywhere in its forward half lands within 5 to 10 m.
+  - From GPL-153: a run along a side wall does not follow a moving wall yet.
+  - ANI-92: inner corner (5.6) moved to GPL-166; not beside GPL-167 or GPL-170 (Overhead, Climb).
+  - Deps: SMP-94
+- [x] **GPL-167** `P2` Parkour: step off the end of the bars and the top of a pole
+  - Do: docs/design/ANI-92.md (approved 2026-12-31, on agents/gameplay side branch 73491c66a until it lands) task 3. Step off at the end, cross gaps between bars up to 0.6 m, step onto a deck at a pole's top. Not beside GPL-162 (same files).
+  - Done when: 7.7 and 7.8 cross; line B needs no press at the bars' end; a 3 m pole to a deck 1 m away; over a pit he holds on. Proof as in section 5: planner rules, the course station on Bullet and Jolt, a ParkourFlowCourses run within ANI-90's targets, one strip on Jimbo.
+  - Deps: GPL-165, SMP-97
 
 ## In-game UI — `GUI` (`skate-gameui`)
 
@@ -7811,6 +7839,11 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **SMP-91** `P3` FPS arena: textured arena and dressed enemies
   - Do: SMP-3 note, task 3. Textures by surface on walls, floor, cover, platform and ramps in both scenes; enemies keep the character's own texture, tinted red or blue. Layout and colliders stay.
   - Done when: every scenario passes (minimap baseline unchanged); a picture at 15 m tells a Rusher from a Shooter; 60 fps at 1080p with wave 3 in the arena.
+- [x] **SMP-99** `P2` Retake the two showcase reference pictures from before MSAA (overview, surfaces)
+  - Do: found by the integrator at 3ca1b8e74: since REN-162 and REN-163 captures draw with 2 samples, so shots/overview.baselines/frame-0040.png and shots/surfaces.baselines/frame-0040.png of the Feature Showcase no longer match (edges only; the lead looked at the sheets, nothing is missing or moved). Retake both with updateBaselines and look at them.
+  - Done when: CaptureThenHeadlessGpuTest passes; the two pictures are the only change.
+  - Lead, 2027-01-01: first give '[Animation] Head attachment' in the Feature Showcase BoneAttachment(scale = 0.05): since ANI-107 it is a red ball 1 m in radius (found in REN-164). The orange toy car of GPL-151 is new in the Vehicle area, so the overview may show it. Done by skate-render, which has the context.
+  - Deps: REN-164
 
 ## CrashBang! game (separate repo, built as an engine user) — `CB` (`skate-gamedev`)
 
