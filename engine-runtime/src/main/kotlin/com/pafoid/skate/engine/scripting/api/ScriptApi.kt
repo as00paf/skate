@@ -654,6 +654,12 @@ interface ScriptUiSlider {
     fun setRange(min: Float, max: Float): Boolean
 }
 
+/** Facade of a UI progress bar (name "UiProgressBar"). */
+interface ScriptUiProgressBar {
+    /** How much is filled, 0 to 1; a write is clamped, and NaN is ignored. */
+    var value: Float
+}
+
 /** Facade of a UI text input (name "UiTextInput"): what the player typed into it. */
 interface ScriptUiTextInput {
     /** The typed text; a script may set it (a default name), clipped to [maxLength] characters. */

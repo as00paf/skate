@@ -796,6 +796,12 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `from` | `val from: ScriptEntity?` | Widget the focus or the pointer left, or null. |
 | `to` | `val to: ScriptEntity?` | Widget that has the focus or the pointer now, or null. |
 
+## `ScriptUiProgressBar`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `value` | `var value: Float` | How much of the bar is filled, 0 to 1; a write is clamped, NaN ignored. |
+
 ## `ScriptUiSlider`
 
 | Member | Signature | Description |

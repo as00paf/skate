@@ -254,7 +254,7 @@ stops nothing. It takes a list of prefabs, named as for `spawn`, and returns wha
 (0 to 1), `ready`, `failures` (what could not be loaded, and why) and `cancelled`. `onReady` gets the same object, once,
 before the scripts' next update. Call it once, in `onCreate`, not every frame.
 
-A loading screen is a scene of its own: a canvas with a UI Slider named `LoadingBar`, and one of these scripts. It loads
+A loading screen is a scene of its own: a canvas with a UI Progress Bar named `LoadingBar`, and one of these scripts. It loads
 the riders, moves the bar, then enters `Level1`, which spawns them:
 
 ```kotlin
@@ -266,7 +266,7 @@ onCreate { ctx ->
     }
 }
 onUpdate { ctx, _ ->
-    ctx.scene.find("LoadingBar")?.getComponent<ScriptUiSlider>()?.value = riders?.progress ?: 0f
+    ctx.scene.find("LoadingBar")?.getComponent<ScriptUiProgressBar>()?.value = riders?.progress ?: 0f
 }
 ```
 
@@ -279,7 +279,7 @@ function onCreate(ctx)
   end)
 end
 function onUpdate(ctx, dt)
-  ctx.scene.find("LoadingBar").getComponent("UiSlider").value = riders.progress
+  ctx.scene.find("LoadingBar").getComponent("UiProgressBar").value = riders.progress
 end
 ```
 
@@ -292,7 +292,7 @@ export function onCreate(ctx: any) {
   });
 }
 export function onUpdate(ctx: any, dt: number) {
-  ctx.scene.find("LoadingBar").getComponent("UiSlider").value = riders.progress;
+  ctx.scene.find("LoadingBar").getComponent("UiProgressBar").value = riders.progress;
 }
 ```
 
@@ -623,6 +623,8 @@ These work the same in Kotlin Script, Lua and TypeScript.
   greater than `max` or a number is not finite. `enabled = false` dims it and takes it out of the navigation. The
   player's moves (drag, click, left and right) reach `ctx.events.on("ui.value_changed")` (`ScriptUiEvents.VALUE_CHANGED`)
   as `{ entity, value }` (`ScriptUiSliderChange`); a script's own write sends nothing.
+- **UI progress bar:** `getComponent<ScriptUiProgressBar>()` / `getComponent("UiProgressBar")` on an entity with a UI
+  Progress Bar. `value` is how much is filled, clamped to 0..1: health, boost, loading.
 - **Animation events:** `ctx.events.on("animation.event")` (`ScriptAnimationEvents.EVENT`) receives every event
   marker an animation controller's clip crosses, from every animated entity. The payload is
   `{ entity, name, state }` (`ScriptAnimationEvent`). Check `entity` to react to one character only.
@@ -2303,6 +2305,12 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 |--------|-----------|-------------|
 | `from` | `val from: ScriptEntity?` | Widget the focus or the pointer left, or null. |
 | `to` | `val to: ScriptEntity?` | Widget that has the focus or the pointer now, or null. |
+
+## `ScriptUiProgressBar`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `value` | `var value: Float` | How much of the bar is filled, 0 to 1; a write is clamped, NaN ignored. |
 
 ## `ScriptUiSlider`
 
