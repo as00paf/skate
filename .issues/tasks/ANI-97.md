@@ -1,8 +1,8 @@
 id: ANI-97
 title: Moves start and end on the nearest foot
-status: todo
+status: doing
 priority: P3
-assignee: 
+assignee: skate-animation
 deps: ANI-96
 note: 
 created: 2026-12-31

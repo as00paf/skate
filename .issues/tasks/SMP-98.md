@@ -1,8 +1,8 @@
 id: SMP-98
 title: Music and Effects rows in the Feature Showcase settings
-status: todo
+status: doing
 priority: P3
-assignee: 
+assignee: skate-samples
 deps: SCR-95
 note: 
 created: 2026-12-31
