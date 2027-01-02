@@ -73,7 +73,8 @@ class CharacterSync(report: (String) -> Unit = {}, private val world: () -> IPhy
         }
     }
 
-    private val states = IdentityHashMap<GameObject, State>()
+    /** In the order the characters came in: they are stepped one after the other and push each other. */
+    private val states = LinkedHashMap<GameObject, State>()
     private var stamp = 0L
     private val scratchPose = WorldPose()
     private val tempPos = Vector3f()

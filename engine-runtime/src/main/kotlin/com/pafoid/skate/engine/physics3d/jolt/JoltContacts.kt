@@ -170,8 +170,8 @@ internal class JoltContacts(private val handleOf: (Int) -> JoltRigidBodyHandle?)
         }
 
         eventCount = 0
-        touchingNow.forEach { key -> if (!touchingPrev.contains(key)) started(key, records) }
-        touchingPrev.forEach { key -> if (!touchingNow.contains(key)) ended(key) }
+        touchingNow.missingIn(touchingPrev).forEach { started(it, records) }
+        touchingPrev.missingIn(touchingNow).forEach(::ended)
         synchronized(lock) { count = 0 }
         touchingPrev = touchingNow.also { touchingNow = touchingPrev }
 
@@ -196,7 +196,7 @@ internal class JoltContacts(private val handleOf: (Int) -> JoltRigidBodyHandle?)
         val id = handle.id
         val exits = ArrayList<GameObject>(0)
         if (!handle.isTrigger) wakeTouching(id)
-        touchingPrev.forEach { key ->
+        touchingPrev.sorted().forEach { key ->
             if (lowId(key) != id && highId(key) != id) return@forEach
             val other = handleOf(if (lowId(key) == id) highId(key) else lowId(key))
             val trigger = other?.gameObject
@@ -207,7 +207,7 @@ internal class JoltContacts(private val handleOf: (Int) -> JoltRigidBodyHandle?)
         if (go != null) exits.forEach { listener?.onTriggerExit(it, go) }
     }
 
-    private fun wakeTouching(id: Int) = touchingPrev.forEach { key ->
+    private fun wakeTouching(id: Int) = touchingPrev.sorted().forEach { key ->
         val other = when (id) {
             lowId(key) -> highId(key)
             highId(key) -> lowId(key)
