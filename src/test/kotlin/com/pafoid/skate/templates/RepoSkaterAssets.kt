@@ -38,6 +38,7 @@ class RepoSkaterAssets {
         }
         val paths = mockk<AssetPaths>(relaxed = true)
         every { paths.localPath(any()) } answers { engineFile(firstArg()).path }
+        every { paths.isThere(any()) } answers { File(firstArg<String>()).isFile }
         every { it.paths } returns paths
         every { it.readText(any()) } answers { engineFile(firstArg()).takeIf { f -> f.isFile }?.readText().orEmpty() }
         every { it.getTexture(any()) } answers { Texture(filePath = firstArg()) }
