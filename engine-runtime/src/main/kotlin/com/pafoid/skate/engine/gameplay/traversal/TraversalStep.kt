@@ -355,6 +355,7 @@ class TraversalStep(internal val queries: ScenePhysicsQueries) {
         val hold = grab.hold ?: return TraversalEvent.REFUSED
         c.hold = hold
         c.path = grab.path
+        c.catches = caughtIn(c, hold, input)
         c.state = TraversalState.GRAB
         c.time = 0f
         body.kinematic = true
@@ -520,6 +521,7 @@ class TraversalStep(internal val queries: ScenePhysicsQueries) {
         c.move = null
         c.approach = null
         c.grips = emptyList()
+        c.catches = null
         c.carrier.hold(null)
     }
 

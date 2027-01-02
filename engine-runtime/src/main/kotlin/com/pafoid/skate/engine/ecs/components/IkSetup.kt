@@ -59,6 +59,12 @@ class IkGoal(val position: Vector3f = Vector3f(), var rotation: Quaternionf? = n
     /** LIMB: the elbow or knee bends toward this point; null: as the chain's own pole says. */
     var pole: Vector3f? = null
 
+    /**
+     * Its chain takes the goal at once and in full, as the limb is there already; false: over the chain's own ramp, and
+     * as far as the clip and the state let it.
+     */
+    var atOnce = false
+
     /** An arm: how the hand closes; null: as in the clip. */
     var handShape: HandShape? = null
 }
@@ -80,7 +86,7 @@ data class IkSetup(
     @Transient
     var preview: Boolean = false
 
-    /** The goal, without a [IkGoal.pole] or a [IkGoal.handShape]: set those on it. */
+    /** The goal, without a [IkGoal.pole] or a [IkGoal.handShape] and not [IkGoal.atOnce]: set those on it. */
     fun setGoal(name: String, position: Vector3f, rotation: Quaternionf? = null, weight: Float = 1f): IkGoal {
         val goal = goals.getOrPut(name) { IkGoal() }
         goal.position.set(position)
@@ -88,6 +94,7 @@ data class IkSetup(
         goal.weight = weight
         goal.pole = null
         goal.handShape = null
+        goal.atOnce = false
         return goal
     }
 

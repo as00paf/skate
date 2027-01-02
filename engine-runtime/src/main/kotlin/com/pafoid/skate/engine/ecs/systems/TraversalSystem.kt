@@ -129,7 +129,7 @@ class TraversalSystem(
             val footOffset = if (rigid is RigidBody3D) ground.footOffset else 0f
             val limbs = limbsOf(go, c, footOffset)
             if (c.active && ik != null) handGoals(c, ik, mask, rigid, limbs, dt)
-            if (ik != null) poleGoals(go, c, footOffset, ik)
+            if (ik != null) holdGoals(go, c, footOffset, ik)
             if (event == TraversalEvent.FINISHED) {
                 TraversalGoals.ALL.forEach { ik?.clearGoal(it) }
                 if (lean > 0f) characterAnimationOf(go).nextBlend = UPRIGHT_SECONDS + lean * LEAN_SECONDS
@@ -164,7 +164,7 @@ class TraversalSystem(
             blendTime = when {
                 c.state == TraversalState.HOP -> EDGE_PUSH_FADE
                 c.state != TraversalState.JUMP_BACK -> Float.NaN
-                c.hold != null -> EDGE_PUSH_FADE
+                c.hold != null -> if (c.jump?.insteadOfDrop == true) 0f else EDGE_PUSH_FADE
                 else -> PUSH_FADE
             },
         ))
@@ -248,7 +248,9 @@ class TraversalSystem(
         }
     }
 
-    private fun poleGoals(go: GameObject, c: TraversalComponent, footOffset: Float, ik: IkSetup) {
+    /** The hands on the edge he grabs, or the limbs round the pole he holds. */
+    private fun holdGoals(go: GameObject, c: TraversalComponent, footOffset: Float, ik: IkSetup) {
+        if (c.state == TraversalState.GRAB) return setGrabGoals(go, c, ik)
         val hold = c.climbHold
         val pole = hold?.pole
         val skeleton = go.getComponent<SkeletonComponent>()?.pose?.skeleton

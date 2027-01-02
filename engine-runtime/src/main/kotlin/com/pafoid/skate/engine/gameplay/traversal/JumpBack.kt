@@ -33,6 +33,9 @@ class JumpBack(val clip: MoveClip, private val push: ClipMove) {
     var wallYaw = 0f
         internal set
 
+    /** He had only just started to let go: the push starts from the hang, and the drop shows no more. */
+    internal var insteadOfDrop = false
+
     /** Fastest fall, in m/s. */
     var fall = 0f
         internal set
@@ -128,7 +131,10 @@ private fun TraversalStep.pushOff(
 ) {
     val clip = clipOf(c, TraversalState.JUMP_BACK.name, MoveClips.JUMP_BACK)
     val move = JumpBackPlanner.push(feet, normal, clip, c.jumpBack)
-    c.jump = JumpBack(clip, move).also { it.wallYaw = move.yaw }
+    c.jump = JumpBack(clip, move).also {
+        it.wallYaw = move.yaw
+        it.insteadOfDrop = c.state == TraversalState.DROP && c.time <= JUST_LET_GO
+    }
     c.move = move
     c.path = null
     c.approach = Approach(feet, feet, Vector3f(body.velocity).sub(c.carrier.velocityAt(feet)))
@@ -246,5 +252,8 @@ internal fun LocomotionComponent.fliesOn(velocity: Vector3f, jump: JumpBack) {
 
 /** m/s. */
 private const val RISING = 0.5f
+
+/** Seconds: until then the drop looks like the hang. */
+private const val JUST_LET_GO = 0.1f
 
 private const val HANDS_UP_SECONDS = 0.1f
