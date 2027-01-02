@@ -1,10 +1,10 @@
 id: SMP-3
 title: Samples overhaul: showcase the engine's full scale with good taste
-status: blocked
+status: done
 priority: P3
 assignee: skate-samples
 deps: GPL-86, GPL-87, GPL-88, GPL-89, GPL-90, ANI-62, GPL-97
-note: every task of its note is done; close it once SMP-93 has landed
+note: 
 created: 2026-12-14
 updated: 2027-01-02
 ---
@@ -14,3 +14,4 @@ updated: 2027-01-02
 - Lead, 2026-12-31: note approved. Tasks 2 to 6 are SMP-90, SMP-91, GPL-150, SMP-92, SMP-93. Task 1 (Parkour's place), a Racing opponent and Tetris's name wait for the human (the note's three questions).
 - Human, 2026-12-31: Parkour follows his reference (SMP-94), Racing keeps the time trial and gets opponents (GPL-151, SMP-96), Tetris is renamed (SMP-95).
 - Human, 2026-12-31: the Skate sample's animations and board handling: ANI-91, GPL-152.
+- Lead, 2027-01-02: closed, SMP-93 landed.
