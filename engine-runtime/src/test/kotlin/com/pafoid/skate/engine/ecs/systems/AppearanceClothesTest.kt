@@ -207,6 +207,21 @@ class AppearanceClothesTest {
     }
 
     @Test
+    fun Appearance_TintsTheOtherChosenMaterialsToo_UntilTheyLeaveTheList() {
+        val rc = hero.requireComponent<RenderComponent>()
+        val tint = Vector4f(0.5f, 0.5f, 0.5f, 1f)
+        val look = AppearanceComponent("skin", Vector4f(tint), alsoTinted = mutableListOf("shirt", ""))
+        hero.addComponent(look)
+        appearance.init(scene)
+        appearance.update(0f)
+        assertEquals(mapOf("skin" to tint, "shirt" to tint), rc.materialOverrides.mapValues { it.value.baseColor })
+
+        look.alsoTinted.clear()
+        appearance.update(0f)
+        assertEquals(setOf("skin"), rc.materialOverrides.keys)
+    }
+
+    @Test
     fun Appearance_InTheBodysOwnColour_LeavesItsPartsMergeable_UntilTheObjectHasAMaterial() {
         val rc = hero.requireComponent<RenderComponent>()
         val look = AppearanceComponent("skin", Vector4f(0.5f, 0.5f, 0.5f, 1f))
