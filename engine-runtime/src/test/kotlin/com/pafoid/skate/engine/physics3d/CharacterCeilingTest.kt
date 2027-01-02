@@ -29,7 +29,7 @@ class CharacterCeilingTest {
         box(Vector3f(3f, height + 0.5f, 0f), Vector3f(1f, 0.5f, 2f))
 
     @ParameterizedTest
-    @EnumSource(PhysicsBackend::class, names = ["BULLET"])
+    @EnumSource(PhysicsBackend::class, names = ["BULLET", "JOLT"])
     fun Character_ThreeCentimetresLowerThanACeiling_WalksUnderIt(backend: PhysicsBackend) =
         onBackend(backend) { world ->
             world.ground()
@@ -40,7 +40,7 @@ class CharacterCeilingTest {
         }
 
     @ParameterizedTest
-    @EnumSource(PhysicsBackend::class, names = ["BULLET"])
+    @EnumSource(PhysicsBackend::class, names = ["BULLET", "JOLT"])
     fun Character_FloatingIntoACeilingsEdgeWithItsHead_SlidesUnderIt(backend: PhysicsBackend) =
         onBackend(backend) { world ->
             world.ceiling(TALL - 0.2f)

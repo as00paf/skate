@@ -50,7 +50,7 @@ class ParkourLabRows4To6Test : ParkourLabRows(4..6)
 
 class ParkourLabHoldsOnJoltTest : ParkourLabRows(listOf(1, 4, 5, 6, 9), PhysicsBackend.JOLT)
 
-class ParkourLabOverheadOnJoltTest : ParkourLabRows(7..7, PhysicsBackend.JOLT)
+class ParkourLabOverheadOnJoltTest : ParkourLabRows(listOf(7, 8, 11), PhysicsBackend.JOLT)
 
 class ParkourLabMovingOnJoltTest : ParkourLabRows(12..12, PhysicsBackend.JOLT)
 
