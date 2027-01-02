@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.assets.cooked.ModelBuilder
 import com.pafoid.skate.engine.assets.loaders.AnimationLoader
 import com.pafoid.skate.engine.assets.loaders.AssimpLoader
+import com.pafoid.skate.engine.assets.loaders.CachedModelReader
 import com.pafoid.skate.engine.assets.loaders.GltfFixture
 import com.pafoid.skate.engine.assets.loaders.TextureLoader
 import com.pafoid.skate.engine.assets.loading.LoaderAssetCodec
@@ -18,7 +19,10 @@ import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.rhi.RhiDevice
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -66,6 +70,13 @@ class ExportedCookedModelTest {
     private fun gamePaths(e: Exported) =
         AssetPaths().apply { pack = AssetsResolver(Serializer(), mockk(relaxed = true)).also { it.initialize(e.atlas, e.bin, e.header) } }
 
+    private fun AssetPaths.cookedModels() = CachedModelReader(cacheFor = { null }, packed = ::packedModel)
+
+    private fun AssetPaths.codec() = LoaderAssetCodec(
+        TextureLoader(), mockk<AssimpLoader>(), mockk<AnimationLoader>(),
+        ModelBuilder(TextureLoader(), VAOLoader()), cookedModels(),
+    )
+
     @Test
     fun Export_PacksACookedCompanionPerModelAndAnimation() {
         val packed = export().entries
@@ -77,7 +88,7 @@ class ExportedCookedModelTest {
     @Test
     fun ExportedGame_LoadsModelsAndClipsThroughTheCodec_WithoutAssimp() {
         val paths = gamePaths(export())
-        val codec = LoaderAssetCodec(TextureLoader(), mockk<AssimpLoader>(), mockk<AnimationLoader>(), ModelBuilder(TextureLoader(), VAOLoader()))
+        val codec = paths.codec()
 
         val tree = codec.buildModel(codec.decodeModel(paths.localPath("Assets/Models/tree.glb")), "Assets/Models/tree.glb")
         val source = AssimpLoader(TextureLoader(), VAOLoader()).loadModel("assets/Models/Foliage/tree_pine_lod0.glb")
@@ -90,6 +101,18 @@ class ExportedCookedModelTest {
         val sourceClip = AnimationLoader().loadAnimations("assets/Animations/jump.fbx").first()
         assertEquals(sourceClip.channels.size, clip.channels.size)
         assertEquals(sourceClip.duration, clip.duration)
+    }
+
+    @Test
+    fun ExportedGame_LeavesACookedModelInThePack_UntilItsSourceIsAskedFor() {
+        val paths = gamePaths(export())
+        val local = paths.localPath("Assets/Models/tree.glb")
+        assertFalse(File(local).exists())
+        assertTrue(paths.isThere(local))
+
+        assertEquals(local, paths.sourcePath(local))
+        assertArrayEquals(File("assets/Models/Foliage/tree_pine_lod0.glb").readBytes(), File(local).readBytes())
+        assertNotNull(paths.cookedModels().read(local), "the cooked version is still read")
     }
 
     @Test

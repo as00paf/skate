@@ -75,12 +75,14 @@ import org.joml.Quaternionf
 import java.util.Collections
 import java.util.IdentityHashMap
 import java.util.WeakHashMap
+import java.util.logging.Level
 
 class BulletPhysics3D(
     private val debugRenderer: DebugRenderer?,
 ) : IPhysics3D {
     init {
         NativeLibrary.setStartupMessageEnabled(false)
+        PhysicsRigidBody.logger2.level = Level.WARNING
     }
 
     private inner class LayeredPhysicsSpace : PhysicsSpace(BroadphaseType.DBVT) {

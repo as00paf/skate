@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.physics3d
 
+import com.pafoid.skate.engine.assets.cooked.CookedModelFormat
 import com.pafoid.skate.engine.assets.cooked.ImportCache
 import com.pafoid.skate.engine.assets.cooked.ModelData
 import com.pafoid.skate.engine.assets.loaders.CachedModelReader
@@ -18,6 +19,10 @@ object CookedCollisionMeshReader {
      */
     fun read(path: String): ColliderShape.TriangleMesh? =
         cooked.read(path)?.model?.let(::triangles)
+
+    /** The triangles of [data], the cooked form of the model at [path]. */
+    fun read(data: ByteArray, path: String): ColliderShape.TriangleMesh? =
+        CookedModelFormat.decode(data, path).model?.let(::triangles)
 
     /** Faces without area (a point, a line, a repeated corner) are dropped. */
     fun triangles(model: ModelData): ColliderShape.TriangleMesh {

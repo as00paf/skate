@@ -65,6 +65,21 @@ class TerrainDataTest {
     }
 
     @Test
+    fun PreparedChunks_AreWhatEnsureBuiltBuilds_AndAnotherKeyIgnoresThem() {
+        val terrain = TerrainComponent(sizeMetres = 128f)
+        val key = terrain.key(seed)
+        val other = terrain.key(seed + 1)
+        val direct = TerrainRuntime().also { it.ensureBuilt(key) }
+        val prepared = TerrainRuntime().also { it.prepare(key); it.ensureBuilt(key) }
+        val mismatched = TerrainRuntime().also { it.prepare(other); it.ensureBuilt(key) }
+
+        for (built in listOf(prepared, mismatched)) {
+            assertEquals(direct.chunks.size, built.chunks.size)
+            direct.chunks.zip(built.chunks).forEach { (a, b) -> assertArrayEquals(a.heights, b.heights) }
+        }
+    }
+
+    @Test
     fun Chunks_ShareEdgeSamples_AndTheirApronIsTheNeighboursInterior() {
         val g = generator()
         val left = TerrainChunkBuilder.build(g, 0, 1)
