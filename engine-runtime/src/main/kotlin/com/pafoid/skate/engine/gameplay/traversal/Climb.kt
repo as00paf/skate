@@ -50,6 +50,8 @@ data class ClimbTuning(
     @field:Range(min = 0.0) var poleJumpUp: Float = 3.5f,
     /** From the feet at the top of a pole to a deck he steps onto. */
     @field:Range(min = 0.0) var poleDeckReach: Float = 1.2f,
+    /** From the middle of him to where a hand goes as he climbs sideways: with no wall there he stops. */
+    @field:Range(min = 0.1) var sideReach: Float = 0.6f,
 ) {
     val limits: WarpLimits get() = WarpLimits(stretch = maxStretch, maxYawDegrees = 180f)
 }
@@ -74,6 +76,9 @@ class ClimbHold(
 
     /** By goal name ([TraversalGoals]). */
     internal val grips = HashMap<String, LimbGrip>()
+
+    /** How much faster he goes than the clip that shows it, in m/s: a hand that holds falls behind by it. */
+    internal val stray = Vector3f()
 
     /** Seconds since he caught it. */
     internal var time = 0f
@@ -165,8 +170,13 @@ object ClimbPlanner {
         if (dir.lengthSquared() < 1e-8f) return Plan(null, ClimbRefusal.WARP)
         dir.normalize().negate()
         val yaw = MotionMath.yawOfDirection(dir)
-        val stand = Vector3f(edge).fma(body.climbInset, dir)
-        if (LedgePlanner.bodyBlocked(stand, yaw, body, obstacle, queries, layerMask, exclude, ignoreObstacle = false)) {
+        val top = Probe(queries, layerMask, exclude)
+            .standOn(edge, Vector3f(dir).negate(), body.climbInset, body.bodyRadius)
+        val stand = top.feet
+        val blocked = LedgePlanner.bodyBlocked(
+            stand, yaw, body, obstacle, queries, layerMask, exclude, ignoreObstacle = false, rise = top.rise,
+        )
+        if (blocked) {
             return Plan(null, ClimbRefusal.NO_ROOM)
         }
         val path = ontoTop(clip, feet, stand, yaw, 0f, tuning.limits)
@@ -321,16 +331,18 @@ object ClimbPlanner {
 
     /**
      * Each hand and foot holds the wall where the clip puts it: once it is still, it goes onto the wall there and keeps
-     * that place until the clip moves it on. [limbs] are the clip's own places in the world, by goal name.
+     * that place until the clip moves it on. Where he goes another way than the clip, it reaches ahead of it. [limbs]
+     * are the clip's own places, by goal name.
      */
-    fun grips(hold: ClimbHold, limbs: Map<String, Vector3f>, dt: Float, wall: WallProbe): List<TraversalGoal> =
-        limbs.map { (name, at) ->
-            val grip = hold.grips.getOrPut(name) { LimbGrip(at) }
-            grip.update(at, dt) { place ->
-                val goal = wall.goal(name, Vector3f(place).fma(GRIP_PULL, hold.normal), CONTACT_GAP, 1f)
+    fun grips(hold: ClimbHold, limbs: Map<String, LimbPlace>, dt: Float, wall: WallProbe): List<TraversalGoal> =
+        limbs.map { (name, limb) ->
+            val grip = hold.grips.getOrPut(name) { LimbGrip(limb.at) }
+            grip.update(limb, dt) { place ->
+                val ahead = Vector3f(place).fma(GRIP_LEAD, hold.stray)
+                val goal = wall.goal(name, ahead.fma(GRIP_PULL, hold.normal), CONTACT_GAP, 1f)
                 goal.position.takeIf { goal.weight > 0f }
             }
-            TraversalGoal(name, Vector3f(grip.place), grip.weight)
+            grip.goal(name, limb)
         }
 
     /** Finds the wall for [grips]. */
@@ -372,6 +384,9 @@ object ClimbPlanner {
 
     /** The wall is looked for from this far in front of the hand, which may be behind the face in the clip. */
     private const val GRIP_PULL = 0.4f
+
+    /** Seconds: half the time a hand holds. */
+    private const val GRIP_LEAD = 0.25f
     private const val TOP_INSET = 0.05f
     private const val TOP_ABOVE = 0.4f
     private const val TOP_BELOW = 0.3f
@@ -379,48 +394,4 @@ object ClimbPlanner {
     private const val GROUND_ABOVE = 0.05f
     private const val MIN_GROUND_UP = 0.7f
     private const val SLOPE_DT = 0.05f
-}
-
-/** One hand or foot on the wall. */
-internal class LimbGrip(at: Vector3f) {
-    /** Where it holds, or last held. */
-    val place = Vector3f(at)
-
-    var weight = 0f
-        private set
-    private var holds = false
-    private val last = Vector3f(at)
-
-    fun carry(carrier: HoldCarrier) {
-        carrier.carry(place)
-        carrier.carry(last)
-    }
-
-    /** [onWall] is the wall point for a place, null when there is no wall. */
-    fun update(at: Vector3f, dt: Float, onWall: (Vector3f) -> Vector3f?) {
-        val moved = at.distance(last)
-        last.set(at)
-        if (holds) {
-            holds = moved <= REACH_SPEED * dt && at.distance(place) <= MAX_DRIFT
-        } else if (moved <= STILL_SPEED * dt) {
-            onWall(at)?.let {
-                place.set(it)
-                holds = true
-            }
-        }
-        val step = dt / GRIP_SECONDS
-        weight = (if (holds) weight + step else weight - step).coerceIn(0f, 1f)
-    }
-
-    private companion object {
-        /** m/s: slower than this, a hand of the clip goes onto the wall. */
-        const val STILL_SPEED = 0.6f
-
-        /** m/s: faster than this, it reaches for the next hold; between the two it drifts, and keeps its place. */
-        const val REACH_SPEED = 1.2f
-
-        /** Metres from its place, the clip's gap to the wall included. */
-        const val MAX_DRIFT = 0.35f
-        const val GRIP_SECONDS = 0.15f
-    }
 }

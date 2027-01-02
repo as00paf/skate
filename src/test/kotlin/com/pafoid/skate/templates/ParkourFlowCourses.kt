@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.ecs.components.ClimbKind
 import com.pafoid.skate.engine.gameplay.CharacterActions
 import com.pafoid.skate.engine.gameplay.traversal.TraversalState
 import org.joml.Vector3f
+import kotlin.math.sin
 
 private typealias Boxes = List<ParkourTemplate.CourseBox>
 private typealias Extent = ClosedFloatingPointRange<Float>
@@ -248,7 +249,9 @@ object ParkourFlowCourses {
         listOf(0.5f, 1.4f).flatMap { listOf(beside(it, "right", 1f), beside(it, "left", -1f)) }
 
     private fun down(name: String, under: Boxes = emptyList(), drive: FlowPilot.() -> Unit) =
-        FlowRun("down-$name", listOf(block("Deck", -5f..3f, 0f..4f)) + under, 420, Vector3f(0f, 4.05f, 0f), drive)
+        FlowRun(
+            "down-$name", listOf(block("Deck", -5f..3f, 0f..4f)) + under, 420, Vector3f(0f, 4.05f, 0f), drive = drive,
+        )
 
     private fun FlowPilot.toTheEdge() {
         hold(CharacterActions.MOVE_Y, if (z > -4.5f) 1f else 0f)
@@ -275,6 +278,44 @@ object ParkourFlowCourses {
         down("ladder", listOf(block("Ladder", -5.1f..-5f, 0f..4f, ClimbKind.LADDER))) { toTheEdge() },
         down("wall", listOf(block("Wall", -5.1f..-5f, 0f..4f, ClimbKind.WALL))) { toTheEdge() },
     )
+
+    private fun slopedTop(degrees: Float): FlowRun {
+        val length = 2f
+        val low = 1.93f + minOf(0f, length * sin(Math.toRadians(degrees.toDouble()).toFloat()))
+        val boxes = listOf(
+            block("Wall", -7f..-5f, 0f..low), block("Face", -5.02f..-5f, 0f..1.97f), block("Top", -7f..-5f, 1.96f..2f),
+        )
+        val tilts = mapOf("Top" to FlowTilt(degrees, Vector3f(0f, 2f, -5f)))
+        return FlowRun("top-${degrees.toInt()}", boxes, 360, tilts = tilts) {
+            hangs()
+            tapOnce(jump, "up", framesIn(TraversalState.HANG) > HANG_FRAMES)
+        }
+    }
+
+    val slopedTops = listOf(0f, 10f, 20f, -20f).map(::slopedTop)
+
+    private const val ASIDE_RIGHT = 60
+    private const val ASIDE_LEFT = 240
+    private const val ASIDE_SLANT = 560
+    private const val ASIDE_UP = 660
+
+    private fun aside(name: String, lean: Float) = FlowRun(
+        "aside-$name", listOf(block("Wall", -7f..-5f, 0f..4f, ClimbKind.WALL)), 1000,
+        tilts = mapOf("Wall" to FlowTilt(-lean, Vector3f(0f, 0f, -5f))),
+    ) {
+        val held = framesIn(TraversalState.WALL_CLIMB)
+        val done = framesIn(TraversalState.CLIMB_UP) > 0
+        tapOnce(jump, whenever = z < -4.4f)
+        val up = held !in ASIDE_RIGHT until ASIDE_SLANT
+        hold(CharacterActions.MOVE_Y, if (up && !done) 1f else 0f)
+        hold(CharacterActions.MOVE_X, when (held) {
+            in ASIDE_RIGHT until ASIDE_LEFT, in ASIDE_SLANT until ASIDE_UP -> 1f
+            in ASIDE_LEFT until ASIDE_SLANT -> -1f
+            else -> 0f
+        })
+    }
+
+    val asides = listOf(aside("upright", 0f), aside("leaning", 10f))
 
     private fun held(name: String, from: Float, drive: FlowPilot.() -> Unit) = FlowRun(name, emptyList(), 200) {
         drive()

@@ -425,6 +425,16 @@ object MoveClips {
     val WALL_UP: MoveClip get() = keyed("wall_up", 2f, listOf(0f to v(0f, 0f, 0f), 1f to v(0f, 1.15f, 0f)), loop = true)
     val WALL_DOWN: MoveClip get() = keyed("wall_down", 2f, listOf(0f to v(0f, 0f, 0f), 1f to v(0f, -1.15f, 0f)), loop = true)
 
+    /** 0.5 m to the side per 0.833 s cycle. */
+    internal val WALL_SIDE_RIGHT: MoveClip get() = wallSide("wall_side_right", -0.5f)
+    internal val WALL_SIDE_LEFT: MoveClip get() = wallSide("wall_side_left", 0.5f)
+
+    private fun wallSide(name: String, side: Float): MoveClip {
+        val end = 0.833f
+        val still = listOf(WarpPoint(0f, Vector3f()), WarpPoint(end, Vector3f()))
+        return MoveClip(name, end, still, emptyList(), true, side)
+    }
+
     /** 0.55 m per 0.6 s cycle. */
     val POLE: MoveClip get() = keyed("pole_climb", 0.6f, listOf(0f to v(0f, 0f, 0f), 1f to v(0f, 0.55f, 0f)), loop = true)
 

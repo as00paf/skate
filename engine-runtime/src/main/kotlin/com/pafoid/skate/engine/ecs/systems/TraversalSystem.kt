@@ -31,6 +31,7 @@ import com.pafoid.skate.engine.gameplay.combat.isCorpse
 import com.pafoid.skate.engine.gameplay.traversal.AnimationClipSource
 import com.pafoid.skate.engine.gameplay.traversal.ClimbPlanner
 import com.pafoid.skate.engine.gameplay.traversal.LedgePlanner
+import com.pafoid.skate.engine.gameplay.traversal.LimbPlace
 import com.pafoid.skate.engine.gameplay.traversal.PoleGrip
 import com.pafoid.skate.engine.gameplay.traversal.Probe
 import com.pafoid.skate.engine.gameplay.traversal.Surroundings
@@ -206,7 +207,7 @@ class TraversalSystem(
     /** The hands on the vault, the edge, the bar or the wall. */
     @Suppress("LongParameterList")
     private fun handGoals(
-        c: TraversalComponent, ik: IkSetup, mask: Int, rigid: IPhysicsBody3D, limbs: Map<String, Vector3f>, dt: Float,
+        c: TraversalComponent, ik: IkSetup, mask: Int, rigid: IPhysicsBody3D, limbs: Map<String, LimbPlace>, dt: Float,
     ) {
         c.plan?.let { plan ->
             val weight = VaultPlanner.handWeight(plan, c.time)
@@ -268,7 +269,7 @@ class TraversalSystem(
      * then they go to fixed places on the wall. Seen from where the move put the feet, not from the drawn body, which
      * is a step behind.
      */
-    private fun limbsOf(go: GameObject, c: TraversalComponent, footOffset: Float): Map<String, Vector3f> {
+    private fun limbsOf(go: GameObject, c: TraversalComponent, footOffset: Float): Map<String, LimbPlace> {
         val hold = c.climbHold?.takeIf { it.pole == null }
         val posed = step.shownClip(c) != null
         val pose = go.getComponent<SkeletonComponent>()?.pose?.takeIf { posed }
@@ -279,8 +280,16 @@ class TraversalSystem(
         val locals = go.getComponent<Animator>()?.ik?.basePose ?: pose.localTransforms
         val parents = IkPass.parentsOf(pose.skeleton)
         val bones = limbBones.getOrPut(pose.skeleton) { TraversalGoals.limbBones(pose.skeleton) }
-        return bones.filterValues { it in locals.indices }.mapValues { (_, bone) ->
+        fun place(bone: Int) =
             world.transformPosition(IkSolvers.globalOf(parents, locals, bone).getTranslation(Vector3f()))
+        return bones.filterValues { it in locals.indices }.mapValues { (_, bone) ->
+            val at = place(bone)
+            val middle = parents.getOrNull(bone)?.takeIf { it >= 0 }
+            val top = middle?.let(parents::getOrNull)?.takeIf { it >= 0 }
+            if (middle == null || top == null) return@mapValues LimbPlace(at)
+            val joint = place(middle)
+            val root = place(top)
+            LimbPlace(at, root, root.distance(joint) + joint.distance(at))
         }
     }
 

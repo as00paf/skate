@@ -115,8 +115,6 @@ class LedgeHold internal constructor(
     fun offsetRange(tuning: LedgeTuning): ClosedFloatingPointRange<Float> =
         (minOffset + tuning.handSpread)..(maxOffset - tuning.handSpread)
 
-    fun standing(tuning: LedgeTuning, out: Vector3f = Vector3f()): Vector3f = point(out).fma(-tuning.climbInset, normal)
-
     /** There is wall under both feet: he hangs with them on it. */
     internal fun braced(tuning: LedgeTuning, probe: Probe): Boolean {
         if (corner != null) return corner.braced
@@ -287,10 +285,17 @@ object LedgePlanner {
     fun climb(
         hold: LedgeHold, tuning: LedgeTuning, queries: ScenePhysicsQueries, layerMask: Int, exclude: IPhysicsBody3D?,
     ): MovePath? {
-        val stand = hold.standing(tuning)
-        if (bodyBlocked(stand, hold.yaw, tuning, hold.obstacle, queries, layerMask, exclude, ignoreObstacle = false)) return null
+        val edge = hold.point()
+        val top = Probe(queries, layerMask, exclude).standOn(edge, hold.normal, tuning.climbInset, tuning.bodyRadius)
+        val stand = top.feet
+        val blocked = bodyBlocked(
+            stand, hold.yaw, tuning, hold.obstacle, queries, layerMask, exclude,
+            ignoreObstacle = false, rise = top.rise,
+        )
+        if (blocked) return null
         val from = hold.feet(tuning)
-        val over = Vector3f(from.x, stand.y + CLIMB_LIFT, from.z)
+        val overEdge = edge.y + (edge.y - stand.y) * tuning.wallGap / tuning.climbInset
+        val over = Vector3f(from.x, maxOf(overEdge, stand.y) + CLIMB_LIFT, from.z)
         val duration = tuning.climbDurationSec
         val rise = duration * CLIMB_RISE_SHARE
         val points = (0..PATH_POINTS).map { i ->
@@ -366,12 +371,15 @@ object LedgePlanner {
         )
     }
 
+    /** [rise]: how much of the body's lower end, in metres, is left out, as a sloping floor is there. */
+    @Suppress("LongParameterList")
     fun bodyBlocked(
         feet: Vector3f, yaw: Float, tuning: LedgeTuning, obstacle: GameObject?,
         queries: ScenePhysicsQueries, layerMask: Int, exclude: IPhysicsBody3D?, ignoreObstacle: Boolean = true,
+        rise: Float = 0f,
     ): Boolean {
-        val half = tuning.bodyHeight / 2f
-        val center = Vector3f(feet).add(0f, half + VaultTuning.CHECK_LIFT, 0f)
+        val half = (tuning.bodyHeight - rise) / 2f
+        val center = Vector3f(feet).add(0f, rise + half + VaultTuning.CHECK_LIFT, 0f)
         val shape = ColliderShape.Box(Vector3f(tuning.bodyRadius, half, tuning.bodyRadius))
         return queries.overlap(shape, center, Quaternionf().rotateY(yaw), layerMask, exclude).any { !ignoreObstacle || it !== obstacle }
     }
