@@ -138,6 +138,8 @@ class SkateMcpServerTest {
             assertTrue(!e7 && run.contains("\"scene\":\"FeatureShowcase\"") && run.contains("\"frames\":2"), run)
             val (e8, afterRun) = call(22, "undo", "{}")
             assertTrue(!e8 && afterRun.contains("\"undone\":false"), "a run leaves nothing to undo: $afterRun")
+            call(23, "project_close", """{"discard":true}""").let { (e, text) -> assertTrue(!e, text) }
+            assertTrue(dir.deleteRecursively(), "still open: ${dir.walk().filter { it.isFile }.toList()}")
         } finally {
             dir.deleteRecursively()
         }

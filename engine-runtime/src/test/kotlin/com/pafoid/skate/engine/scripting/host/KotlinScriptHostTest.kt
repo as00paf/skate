@@ -6,8 +6,11 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.scripting.runtime.ScriptRuntime
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
@@ -91,5 +94,41 @@ class KotlinScriptHostTest {
 
         assertEquals(1, errors.size)
         assertTrue(errors.single().message.contains("nope"))
+    }
+
+    @Test
+    fun KotlinScriptHost_ProjectFolderCanBeDeletedWhileACachedScriptRuns(@TempDir temp: File) {
+        val cache = File(temp, "Game/cache")
+        val source = ScriptSource("cached.kts", "onUpdate { ctx, dt -> ctx.entity.transform.position.x += dt }")
+        KotlinScriptHost(cacheDir = { cache }).apply { load(source) }.close()
+        val cached = KotlinScriptHost(cacheDir = { cache })
+        val transform = Transform()
+        val component = ScriptComponent(source.path)
+        GameObject("mover").also { it.addComponent(transform) }.addComponent(component)
+        val rt = ScriptRuntime(
+            ScriptHostRegistry().apply { register(cached) }, sceneRoot = { Scene() },
+            readSource = { source.text },
+        )
+        rt.update(listOf(component), 0.5f)
+        assertEquals(1, cached.diskCacheHits)
+
+        assertTrue(File(temp, "Game").deleteRecursively(), "a compiled jar is still open")
+
+        rt.update(listOf(component), 0.5f)
+        assertEquals(1f, transform.translation.x, 1e-4f)
+    }
+
+    @Test
+    fun KotlinScriptHost_ALoadStillQueuedWhenTheProjectClosesWritesNothing(@TempDir temp: File) {
+        val cache = File(temp, "Game/cache")
+        val used = KotlinScriptHost(cacheDir = { cache })
+        val unused = LazyScriptHost(ScriptLanguage.KOTLIN) { KotlinScriptHost(cacheDir = { cache }) }
+
+        listOf(used, unused).forEach { host ->
+            host.close()
+            assertIs<ScriptLoadResult.Failure>(host.load(ScriptSource("late.kts", "onCreate { }")))
+        }
+
+        assertFalse(cache.exists())
     }
 }

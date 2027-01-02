@@ -9,8 +9,8 @@ import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 import java.util.zip.ZipFile
 import kotlin.script.experimental.api.CompiledScript
+import kotlin.script.experimental.api.ScriptCompilationConfiguration
 import kotlin.script.experimental.jvm.impl.KJvmCompiledScript
-import kotlin.script.experimental.jvmhost.loadScriptFromJar
 import kotlin.script.experimental.jvmhost.saveToJar
 
 /**
@@ -26,15 +26,8 @@ internal class SharedScriptCache(val dir: File, private val fingerprint: String)
 
     fun jarFor(source: String): File = File(dir, Hashing.sha256(fingerprint + "\n" + source) + ".jar")
 
-    fun get(source: String): CompiledScript? {
-        val jar = jarFor(source)
-        if (!jar.isFile) return null
-        return try {
-            jar.loadScriptFromJar()
-        } catch (_: Exception) {
-            null
-        }
-    }
+    fun get(source: String, configuration: ScriptCompilationConfiguration): CompiledScript? =
+        CompiledScriptJar.read(jarFor(source), configuration)
 
     fun store(source: String, compiled: CompiledScript) {
         val jvm = compiled as? KJvmCompiledScript ?: return
