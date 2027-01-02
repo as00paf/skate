@@ -131,6 +131,8 @@ class Climb:
     step = (0., 0., 0.)
     # Whose weights the clip has for the engine's IK.
     limbs = ("Hand",)
+    # See skate_clips_motion.Move.
+    SLACK = 1.
     # Those weights as (time, weight), for a move that needs longer fades than its holds give; empty: from the holds.
     weights = ()
     # What the engine's IK leaves as the clip has it.

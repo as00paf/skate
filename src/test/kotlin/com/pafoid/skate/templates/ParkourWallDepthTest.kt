@@ -8,7 +8,9 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class ParkourWallDepthTest {
-    private class Shown(val move: TraversalState, val who: String, val deep: Map<CharacterSkin.Part, Float>)
+    private class Shown(
+        val move: TraversalState, val who: String, val hung: Int, val deep: Map<CharacterSkin.Part, Float>,
+    )
 
     private fun intoTheWall(p: Vector3f) = minOf(LEDGE_FACE - p.z, LEDGE_TOP - p.y)
 
@@ -26,8 +28,10 @@ class ParkourWallDepthTest {
             tapOnce(CharacterActions.JUMP, "off", framesIn(TraversalState.DROP) > 2)
             val scene = requireNotNull(course.engine.sceneManager.currentScene)
             val runner = requireNotNull(scene.findFirstByName(ParkourTemplate.RUNNER))
-            if (now.move in HOLDING && hung > FADED_FRAMES) {
-                skins.forEach { (who, skin) -> shown += Shown(now.move, who, skin.deepest(runner, ::intoTheWall)) }
+            if (now.move in HOLDING) {
+                skins.forEach { (who, skin) ->
+                    shown += Shown(now.move, who, hung, skin.deepest(runner, ::intoTheWall))
+                }
             }
         }
         ParkourFlow(course).record(run)
@@ -36,17 +40,22 @@ class ParkourWallDepthTest {
 
     @Test
     fun OnTheEdge_ThePalmsLieOnIt_AndTheFeetAreOnTheWall() {
-        val shown = hangShimmyAndJumpBack()
-        assertEquals(HOLDING, shown.map { it.move }.toSet())
+        val all = hangShimmyAndJumpBack()
+        val shown = all.filter { it.hung > FADED_FRAMES }
+        assertEquals(HOLDING, all.map { it.move }.toSet())
         val tooDeep = shown.groupBy { it.move to it.who }.flatMap { (at, frames) ->
             CharacterSkin.Part.entries.mapNotNull { part ->
                 val deep = frames.maxOf { it.deep.getValue(part) }
                 val pushes = at.first == TraversalState.JUMP_BACK && part == CharacterSkin.Part.FOOT
-                val limit = if (pushes) PUSHING else ON_IT
+                val limit = if (pushes) PASSING else ON_IT
                 if (deep > limit) "$at: $part ${deep * 100} cm" else null
             }
         }
         assertEquals(emptyList<String>(), tooDeep)
+        for ((who, frames) in all.groupBy { it.who }) {
+            val hands = frames.maxOf { it.deep.getValue(CharacterSkin.Part.HAND) }
+            assertTrue(hands <= PASSING, "$who: from the reach on a hand is $hands m in the wall")
+        }
         for ((who, hung) in shown.filter { it.move == TraversalState.HANG }.groupBy { it.who }) {
             val feet = hung.last().deep.getValue(CharacterSkin.Part.FOOT)
             assertTrue(feet > -ON_IT, "$who: the feet hang ${-feet} m off the wall")
@@ -54,7 +63,9 @@ class ParkourWallDepthTest {
     }
 
     private companion object {
-        val HOLDING = setOf(TraversalState.HANG, TraversalState.SHIMMY, TraversalState.JUMP_BACK)
+        val HOLDING = setOf(
+            TraversalState.GRAB, TraversalState.HANG, TraversalState.SHIMMY, TraversalState.JUMP_BACK,
+        )
         const val LEDGE_FACE = -5f
         const val LEDGE_TOP = 2.2f
         const val FRAMES = 420
@@ -66,6 +77,6 @@ class ParkourWallDepthTest {
         const val FADED_FRAMES = 15
 
         const val ON_IT = 0.01f
-        const val PUSHING = 0.045f
+        const val PASSING = 0.02f
     }
 }

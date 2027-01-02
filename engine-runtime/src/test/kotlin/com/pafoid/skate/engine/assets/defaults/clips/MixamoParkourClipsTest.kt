@@ -101,7 +101,7 @@ class MixamoParkourClipsTest {
         }
         assertEquals(1f, weight("Hanging Idle.fbx", "Left hand", 0.5f), 1e-4f)
         assertEquals(0f, weight("Hanging Idle.fbx", "Left foot", 0.5f), 1e-4f, "a free hang: the feet hang loose")
-        assertEquals(0f, weight("Jump To Freehang.fbx", "Right hand", 0.2f), 1e-4f, "in the air")
+        assertEquals(1f, weight("Jump To Freehang.fbx", "Right hand", 0.2f), 1e-4f, "on its way to the edge")
         assertEquals(1f, weight("Jump To Freehang.fbx", "Right hand", 0.8f), 1e-4f, "caught")
         assertEquals(1f, weight("Freehang Climb.fbx", "Left hand", 0.3f), 1e-4f)
         assertEquals(0f, weight("Freehang Climb.fbx", "Left hand", 0.9f), 1e-4f, "pushed off")

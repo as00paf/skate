@@ -114,7 +114,6 @@ object MixamoParkourClips {
 
     /** The vault leans on the left hand only. */
     private val VAULT_HAND = keys(0f to 0f, 0.16f to 0f, 0.22f to 1f, 0.27f to 1f, 0.37f to 0f)
-    private val GRABBING = keys(0f to 0f, 0.4f to 0f, 0.48f to 1f, 1f to 1f)
 
     private val ON_WALL = mapOf(LEFT_HAND to HOLDING, RIGHT_HAND to HOLDING, LEFT_FOOT to HOLDING, RIGHT_FOOT to HOLDING)
 
@@ -138,8 +137,7 @@ object MixamoParkourClips {
         Spec(
             "Jump To Freehang.fbx", "parkour_ledge_grab.skanim", state = "GRAB",
             windows = listOf(SkWarpWindow(LEDGE, 0.2f, 0.45f, vertical = true)),
-            curves = mapOf(LEFT_HAND to GRABBING, RIGHT_HAND to GRABBING,
-                LEFT_FOOT to FREE, RIGHT_FOOT to FREE),
+            curves = HANGING,
         ),
         Spec("Hanging Idle.fbx", "parkour_hang.skanim", state = "HANG", loop = true, curves = HANGING),
         Spec("Free Hang Hop Right.fbx", "parkour_shimmy_right.skanim", state = "SHIMMY", loop = true,

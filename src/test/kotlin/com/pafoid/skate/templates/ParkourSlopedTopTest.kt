@@ -26,6 +26,7 @@ class ParkourSlopedTopTest {
             listOfNotNull(
                 "${run.name}: ends at $at, the top is at $top"
                     .takeIf { at.z > FACE || at.y !in top - 0.03f..top + 0.05f },
+                over("${run.name}: creeps by m", at.distance(frames[frames.size - STOOD].feet), 0.005f),
                 over("${run.name}: the pose pops by cm", FlowMetrics.pop(around), SHIPPED_CLIMB_POP),
                 over("${run.name}: a fade turns by degrees", FlowMetrics.fadeTurn(around), 20f),
                 over("${run.name}: the body's step changes by cm", FlowMetrics.jolt(around), 10f),
@@ -39,6 +40,7 @@ class ParkourSlopedTopTest {
         const val SHIPPED_CLIMB_POP = 36f
         const val LEAD_IN = 50
         const val AFTER = 30
+        const val STOOD = 60
         const val EDGE = 2f
         const val FACE = -5f
     }
