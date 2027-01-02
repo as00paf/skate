@@ -1,5 +1,6 @@
 package com.pafoid.skate.templates
 
+import com.pafoid.skate.editor.operations.HeadlessPlayEngine
 import com.pafoid.skate.editor.operations.OpResult
 import com.pafoid.skate.editor.operations.ProjectLifecycleOps
 import com.pafoid.skate.editor.operations.ScenePlayer
@@ -78,12 +79,12 @@ class FpsArenaGameTest {
         seconds: Float,
         input: List<String> = emptyList(),
         sceneName: String = FpsArenaTemplate.SCENE_NAME,
+        host: HeadlessPlayEngine = session.playEngine(),
         eachFrame: (Frame) -> Unit,
     ) {
         val serializer = session.engine.serializer
         val scene = session.scene(sceneName)
         scene.children.filter { it.getComponent<DestructibleComponent>() != null }.forEach { it.guid = it.name }
-        val host = session.playEngine()
         host.engine.random.reseed(GAME_SEED)
         val played = host.play(scene.name, ScenePlaySnapshot.capture(scene, serializer)) { world ->
             val physics = requireNotNull(host.engine.systemManager.getSystem<PhysicsSystem>())
@@ -192,11 +193,13 @@ class FpsArenaGameTest {
             val beginner = Beginner(Random(seed))
             var wave = 1
             var health = FpsArenaTemplate.PLAYER_HEALTH
-            play(45f) { f ->
-                beginner.play(f)
-                val now = f.scene.named("WaveText").requireComponent<UITextComponent>().args.first().toInt()
-                if (now == 2 && wave == 1) health = f.health.current
-                wave = maxOf(wave, now)
+            HeadlessPlayEngine(session.runProject()).use { own ->
+                play(45f, host = own) { f ->
+                    beginner.play(f)
+                    val now = f.scene.named("WaveText").requireComponent<UITextComponent>().args.first().toInt()
+                    if (now == 2 && wave == 1) health = f.health.current
+                    wave = maxOf(wave, now)
+                }
             }
             assertTrue(wave >= 2, "aim seed $seed stayed on wave $wave")
             assertTrue(health >= FpsArenaTemplate.PLAYER_HEALTH * 0.2f, "aim seed $seed left wave 1 with $health")
