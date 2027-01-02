@@ -118,7 +118,7 @@ class AssetsManager(
     private val soundLoader = SoundLoader(logger)
 
     /** Models and clips of the open project come from its import cache; textures stay decoded from source. */
-    private val cookedModels = CachedModelReader(cacheFor = { paths.projectRoot?.let(ImportCache::shared) })
+    private val cookedModels = CachedModelReader(cacheFor = { paths.projectRoot?.let(ImportCache::shared) }, packed = { paths.packedModel(it) })
     private val codec: AssetCodec =
         codec ?: LoaderAssetCodec(textureLoader, assimpLoader, animationLoader, modelBuilder, cookedModels)
 
@@ -130,7 +130,7 @@ class AssetsManager(
     private val models = ResourceCache<`3dModel`> { model -> model.mesh.forEach { vaoLoader.deleteVAO(it.vaoId) } }
     private val sounds = ResourceCache<SoundBuffer> { soundLoader.delete(it) }
     private val animations = ResourceCache<List<Animation>> { }
-    internal val ahead = AssetsAhead(this.codec, textures, models, animations)
+    internal val ahead = AssetsAhead(this.codec, textures, models, animations) { paths.isThere(it) }
 
     /** What [readText] gives without reading the file again, until it is cleared. */
     internal val heldTexts = HeldTexts { paths }
@@ -448,7 +448,7 @@ class AssetsManager(
     /** A cooked `.skmodel` beside the file is read without Assimp, as [LoaderAssetCodec] does. */
     private fun referenceModel(requested: String, key: String): `3dModel`? {
         models[key]?.let { return it }
-        if (!File(key).isFile) { reportMissing(requested); return null }
+        if (!paths.isThere(key)) { reportMissing(requested); return null }
         val data = cookedModels.read(key)?.let { CookedModels.model(it, key) } ?: AssimpLoader.readFile(key)
         return modelBuilder.reference(data, key).also { models[key] = it }
     }
@@ -629,7 +629,7 @@ class AssetsManager(
     }
 
     /** [getModel] without taking anything out of the pack, so cheap enough for the middle of a frame. */
-    fun loadedModel(path: String): `3dModel`? = paths.loadedPath(path)?.let { models[File(it).absolutePath] }
+    fun loadedModel(path: String): `3dModel`? = models[File(paths.loadedPath(path)).absolutePath]
 
     /** The clip called [clip] of the file, else its first one. */
     fun loadAnimationSync(requested: String, clip: String = ""): Animation = loadAnimations(requested).named(clip)
@@ -640,7 +640,7 @@ class AssetsManager(
         val absolutePath = file.absolutePath
 
         animations[absolutePath]?.let { return it }
-        if (referenceOnly && !file.isFile) {
+        if (referenceOnly && !paths.isThere(absolutePath)) {
             reportMissing(requested)
             throw FileNotFoundException(path)
         }
