@@ -51,10 +51,6 @@ class PoseFade(val boneCount: Int) {
     private val off = FloatArray(boneCount * STRIDE)
     private val speed = FloatArray(boneCount * STRIDE)
 
-    /** By knee: the bend the fade started with. */
-    private val bends = FloatArray(2)
-    private val goals = FloatArray(2)
-
     private class Trs {
         val move = Vector3f()
         val turn = Quaternionf()
@@ -137,7 +133,7 @@ class PoseFade(val boneCount: Int) {
         }
         starting = false
         this.clip = clip
-        if (phase != Phase.NONE) addOffset(pose, dt)
+        if (phase != Phase.NONE) addOffset(pose)
         remember(pose, dt)
     }
 
@@ -147,7 +143,6 @@ class PoseFade(val boneCount: Int) {
         length = left
         phase = Phase.FIRST
         speed.fill(0f)
-        knees.forEachIndexed { i, knee -> bends[i] = knee.bend(shown) }
         for (bone in 0 until boneCount) {
             readOffset(bone, pose[bone], dt)
             turnOf(spin, near.zero(), vector)
@@ -199,11 +194,10 @@ class PoseFade(val boneCount: Int) {
         now.turn.mul(last.turn.set(goal.turn).conjugate(), spin)
     }
 
-    private fun addOffset(pose: Array<Matrix4f>, dt: Float) {
+    private fun addOffset(pose: Array<Matrix4f>) {
         val stay = fadeOut((time / length).coerceIn(0f, 1f))
         val go = length * slowDown((time / length).coerceIn(0f, 1f))
         fun at(i: Int) = off[i] * stay + speed[i] * go
-        for (i in knees.indices) goals[i] = knees[i].bend(pose)
         for (bone in 0 until boneCount) {
             val o = bone * STRIDE
             goal.read(pose[bone])
@@ -213,8 +207,7 @@ class PoseFade(val boneCount: Int) {
             goal.scale.add(off[o + SCALE] * stay, off[o + SCALE + 1] * stay, off[o + SCALE + 2] * stay)
             pose[bone].translationRotateScale(goal.move, goal.turn, goal.scale)
         }
-        if (dt <= 0f) return
-        for ((i, knee) in knees.withIndex()) knee.keep(pose, stay, bends[i], goals[i], knee.bend(shown), dt)
+        for (knee in knees) knee.keepForward(pose)
     }
 
     private fun remember(pose: Array<Matrix4f>, dt: Float) {

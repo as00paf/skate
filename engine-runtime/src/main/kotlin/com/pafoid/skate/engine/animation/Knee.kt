@@ -8,16 +8,24 @@ import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import kotlin.math.atan2
-import kotlin.math.sqrt
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
- * The knee over bone [shin]. Two poses that bend it forward can have one between them that bends it backward: [keep]
- * takes that out of a fade. [side] is what it bends around, in the frame of the thigh.
+ * The knee between [thigh] and [shin]. Two poses that bend it forward can have one between them that bends it
+ * backward: [keepForward] takes that out of a fade. [side] is what it bends around, in the frame of the thigh.
  */
-internal class Knee private constructor(private val shin: Int, private val foot: Int, private val side: Vector3f) {
+internal class Knee private constructor(
+    private val thigh: Int,
+    private val shin: Int,
+    private val foot: Int,
+    private val side: Vector3f,
+) {
     private val along = Vector3f()
     private val below = Vector3f()
     private val turn = Quaternionf()
+    private val ankle = Matrix4f()
+    private val leg = Matrix4f()
 
     /** Radians from a straight leg; the heel goes back. */
     fun bend(pose: Array<Matrix4f>): Float {
@@ -28,32 +36,22 @@ internal class Knee private constructor(private val shin: Int, private val foot:
         return if (angle < FARTHEST_BACK) angle + FULL_TURN else angle
     }
 
-    /**
-     * [left] of the fade, 1 to 0, [from] the bend it started with to that of the clip, [to]. It straightens from
-     * [last], [dt] seconds ago, no faster than it can still stop.
-     */
-    @Suppress("LongParameterList")
-    fun keep(pose: Array<Matrix4f>, left: Float, from: Float, to: Float, last: Float, dt: Float) {
-        val least = minOf(from, EASY) * left + minOf(to, EASY) * (1f - left)
-        val now = bend(pose)
-        val slower = BRAKING / maxOf(left, TINY) * dt
-        val room = (last - least).coerceAtLeast(0f)
-        val fastest = sqrt(slower * slower / 4f + 2f * slower / dt * room) - slower / 2f
-        val kept = maxOf(now, least, last - fastest * dt)
-        if (kept <= now) return
-        val moved = turn.rotationAxis(kept - now, side.x, side.y, side.z)
-        pose[shin].getTranslation(along)
-        pose[shin].setTranslation(0f, 0f, 0f).rotateLocal(moved).setTranslation(along)
+    /** A knee that bends backward in [pose] bends forward as far instead; its foot stays where it is. */
+    fun keepForward(pose: Array<Matrix4f>) {
+        val back = -bend(pose)
+        if (back <= 0f) return
+        ankle.set(pose[thigh]).mul(pose[shin]).mul(pose[foot])
+        val above = pose[shin].getTranslation(along).length()
+        val under = pose[foot].getTranslation(below).length()
+        val atHip = atan2(under * sin(back), above + under * cos(back))
+        pose[thigh].rotate(-2f * atHip, side)
+        val straightened = turn.rotationAxis(2f * back, side)
+        pose[shin].setTranslation(0f, 0f, 0f).rotateLocal(straightened).setTranslation(along)
+        pose[foot].set(leg.set(pose[thigh]).mul(pose[shin]).invert().mul(ankle)).setTranslation(below)
     }
 
     companion object {
-        /** Radians. */
-        private const val EASY = 0.08f
         private const val FULL_TURN = (2.0 * Math.PI).toFloat()
-
-        /** Radians per second squared; more as the clip takes over. */
-        private const val BRAKING = 400f
-        private const val TINY = 1e-3f
 
         /** A heel folded up past the thigh is not a knee bent backward. */
         private const val FARTHEST_BACK = -FULL_TURN / 4f
@@ -72,7 +70,7 @@ internal class Knee private constructor(private val shin: Int, private val foot:
                 val ahead = at(toes.index).getTranslation(Vector3f()).sub(ankle).setComponent(1, 0f)
                 at(parents[shin]).invert().transformDirection(ahead)
                 val side = ahead.cross(binds[shin].getTranslation(Vector3f()))
-                if (side.lengthSquared() > 0f) Knee(shin, foot.index, side.normalize()) else null
+                if (side.lengthSquared() > 0f) Knee(parents[shin], shin, foot.index, side.normalize()) else null
             }
         }
     }

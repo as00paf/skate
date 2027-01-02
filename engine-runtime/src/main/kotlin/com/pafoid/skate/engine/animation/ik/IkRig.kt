@@ -31,6 +31,9 @@ class TwoBoneIkConstraint(
     /** Fraction of the chain's length; 0 locks straight at full reach. */
     var softness: Float = 0f,
 ) {
+    /** Where the middle joint points, from the pose before the solve and the goal, in model space. [pole] wins. */
+    internal var bend: ((parents: IntArray, locals: Array<Matrix4f>, target: Vector3f) -> Vector3f)? = null
+
     /** An arm: the fingers close around what the hand holds. Null: they stay as in the clip. */
     var handShape: HandShape? = null
 

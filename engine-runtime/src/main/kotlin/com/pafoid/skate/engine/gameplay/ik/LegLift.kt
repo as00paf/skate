@@ -45,7 +45,7 @@ internal class LegLift(private val skeleton: Skeleton, leg: LegIk) {
         bones.forEachIndexed { i, bone -> clip[i].set(locals[bone]) }
         applied = IkSolvers.solveTwoBone(
             parents, locals, sole.root, sole.mid, sole.end, target,
-            pole = kneeAt(parents, locals, target, lift.height * share),
+            pole = kneeAt(parents, locals, target),
             endRotation = rotation, softness = FootIkBinder.LEG_SOFTNESS,
         )
         bones.forEachIndexed { i, bone -> lifted[i].set(locals[bone]) }
@@ -53,20 +53,22 @@ internal class LegLift(private val skeleton: Skeleton, leg: LegIk) {
     }
 
     /**
-     * The knee keeps the clip's bend, turned with the leg, and leans forward with the [raised] foot, or up when
-     * the leg is stretched out in front: a nearly straight leg has no bend to keep, and one that fades into another
-     * clip may even bend backward.
+     * Where the knee points when the foot goes to [target], in model space. It keeps the clip's bend, turned with the
+     * leg, and leans forward with a raised foot, or up when the leg is stretched out in front: a nearly straight leg
+     * has no bend to keep, and one that fades into another clip may even bend backward.
      */
-    private fun kneeAt(parents: IntArray, locals: Array<Matrix4f>, target: Vector3f, raised: Float): Vector3f {
+    fun kneeAt(parents: IntArray, locals: Array<Matrix4f>, target: Vector3f): Vector3f {
         fun at(bone: Int) = IkSolvers.globalOf(parents, locals, bone).getTranslation(Vector3f())
         val hip = at(sole.root)
-        val leg = at(sole.end).sub(hip)
+        val foot = at(sole.end)
+        val raised = (target.y - foot.y).coerceAtLeast(0f)
+        val leg = foot.sub(hip)
         val bend = at(sole.mid).sub(hip)
         bend.fma(-bend.dot(leg) / leg.lengthSquared().coerceAtLeast(SHORTEST), leg)
         val along = Vector3f(target).sub(hip)
         Quaternionf().rotationTo(leg, along).transform(bend)
         val ahead = Quaternionf().rotationTo(DOWN, along).transform(sole.forward(parents, locals))
-        val backward = (-bend.dot(ahead)).coerceAtLeast(0f)
+        val backward = (-bend.dot(ahead)).coerceAtLeast(0f) * (raised / CLEARLY_RAISED).coerceAtMost(1f)
         return bend.fma(raised + backward, ahead).add(hip)
     }
 
@@ -78,6 +80,9 @@ internal class LegLift(private val skeleton: Skeleton, leg: LegIk) {
 
     private companion object {
         const val SHORTEST = 1e-6f
+
+        /** Metres: a foot that stays where the clip has it keeps the clip's knee. */
+        const val CLEARLY_RAISED = 0.02f
         val DOWN = Vector3f(0f, -1f, 0f)
     }
 }
