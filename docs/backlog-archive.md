@@ -1148,6 +1148,11 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **AST-140** `P2` A scene change freezes the exported game for about 2 s with everything preloaded
   - Do: found by skate-gamedev in CB-44 (../crashbang docs/testing/CB-38.md; repro: python3 Tools/start_time.py <empty folder under /mnt/c> 9514e3b 3 in ../crashbang). From the Title to Bluebird Bowl (879 entities, 2.5 MB scene file) in the exported game: 0.7 to 2.1 s to open the scene, then 1.1 to 1.4 s until its scripts have started, though riders and sleds were loaded ahead. Profile first and say where the time goes (reading the scene, physics bodies, script compile or class loading, first draw), then fix what is largest. Also: preloading 20 rider prefabs gave frames of 21 to 29 ms where 8 ms is the target (AST-133).
   - Done when: the time per step before and after is in the report; the two steps together take at most half of today's time on the same PC in three paired runs, or the report says what stops that; ctx.scene.load with a loading screen keeps drawing where the work allows it.
+- [x] **AST-137** `P3` Textures set to Compressed are encoded before they reach the main thread
+  - Do: found in AST-133: a texture with the COMPRESSED import setting and no cooked blocks is BC3-encoded on the main thread during its upload, so a preload can still freeze on it. Measure it, then encode on the worker that decodes the image (or cook it at import and export); the render device only uploads blocks.
+  - Done when: a test that the upload of a Compressed texture encodes nothing; time of the longest frame before and after with a few 2048 textures.
+  - Lead, 2027-01-02: finished, NOT reviewed and NOT landed (work stops after batch 111): 8b9de106d on agents/assets-ast137, check green.
+  - Deps: AST-133
 
 ## ECS — `ECS` (`skate-ecs`)
 
@@ -1501,6 +1506,11 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: move GameSceneRestart and its test from :engine-desktop to :engine-runtime, have Android's EngineGame use it and delete android's SceneRestart (a copy made in AND-47 because :android cannot see :engine-desktop).
   - Done when: one class serves both; GameSceneRestartTest, the Android JVM tests and TetrisDeviceTest#restart_afterPlaySwitchedScenes_staysInTheGameScene pass.
   - Deps: ECS-98, AND-47
+- [x] **ECS-100** `P2` A scene change draws no wrong frames before the new scene's scripts start
+  - Do: found in AST-140 in an exported game: after ctx.scene.load two wrong frames are drawn: the old scene's picture (the Title's rider) under the new scene's HUD, then the new scene from a camera that no script has placed yet. It was there before AST-140.
+  - Done when: in an exported game the last frame of the old scene, or its loading screen, stays until the new scene's scripts have started and its camera is placed; a headless test of the order.
+  - Lead, 2027-01-02: accepted, NOT landed yet (work stops after batch 111): b0c263480 on agents/ecs.
+  - Deps: AST-140
 
 ## Physics — `PHY` (`skate-physics`)
 
@@ -1934,6 +1944,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **PHY-114** `P2` A crate wedged between an enemy and the player launches the player
   - Do: found in GPL-161: in the FPS Arena a Rusher that runs into a loose crate wedges it against the standing player, and the physics throws him, up to about 10 m/s and 9 m far (Crate_6, damage scenario; it happened before GPL-161 too). Limit what a character pushes into another through a loose body: character against dynamic body against character.
   - Done when: a headless test with a crate pushed by one character into another: the second is moved no faster than the first walks, on Bullet and Jolt; pushing crates still works; the damage scenario's box for the dropped pistol is back at 3 m round the start.
+- [x] **PHY-118** `P2` A second Play in the same session plays like the first
+  - Do: found while fixing batch 110 (SMP-96, d63f3cd6a): PhysicsSystem keeps its Bullet world between plays, so a second Play of the same scene goes differently from the first; rebuilding the world before each play gave the first result again. CharacterSync.states also loops in identity-hash order; no effect seen, but make it a fixed order too.
+  - Done when: the same scene and input played twice in one session give the same positions on every step, on Bullet and Jolt; one headless test.
+  - Lead, 2027-01-02: accepted, NOT landed yet (work stops after batch 111): 5ab56ba86 on agents/physics.
 
 ## Animation — `ANI` (`skate-animation`)
 
@@ -2375,6 +2389,17 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: INP-44 note, question 3: LT grabs with the left hand, RT with the right, both for a double grab, held in the air and let go before landing (Skate 3 manual, page 4). Clips for each, regular and goofy, front and back of the board, with the rules (points, bail when still holding at the landing) by skate-gameplay in the same task.
   - Done when: strips; fingers on the board's edge; overlap check passes; tests for the rules.
   - Deps: ANI-100, INP-44
+- [x] **ANI-97** `P3` Moves start and end on the nearest foot
+  - Do: docs/design/ANI-90.md task 9 (fault 14), with mirrored clips; and task 10 (fault 13): a limit on how fast the head turns.
+  - Done when: the note's targets.
+  - From ANI-95: run to slide depends on the step he starts from; 2 of 10 starts still put a toe 12 to 14 cm into the floor (target 3). ANI-93's FootLift only fades out during a traversal move, so it does not help there: start the slide on the right foot, or let the lift work in the slide's fade. The head turns 140 degrees in one frame after the wall run (was 121): task 10's limit.
+  - Lead, 2027-01-02: accepted, NOT landed yet (work stops after batch 111): a847778c4 on agents/animation. The slide (78 cm) and vault (106 cm) keep more foot travel than the note's 60 cm: accepted, their clips move that fast.
+  - Deps: ANI-96
+- [x] **ANI-117** `P3` The front knee jumps as he goes down into a slide
+  - Do: measured in ANI-114: pressing for the slide at some points of his stride, the front knee jumps by up to 14.8 cm in a frame (16.5 before): in the fade the knee bends backward for a moment and the foot lift then puts it right at once. Keep the knee bending forward through the fade.
+  - Done when: ParkourFlowTest presses for the slide at eight points of the stride, every pop at most 9 cm (the slide's limit); strip on Jimbo of the worst one before and after.
+  - Lead, 2027-01-02: accepted, NOT landed yet (work stops after batch 111): a847778c4 on agents/animation. The slide (78 cm) and vault (106 cm) keep more foot travel than the note's 60 cm: accepted, their clips move that fast.
+  - Deps: ANI-114
 
 ## Audio — `AUD` (`skate-audio`)
 
@@ -3400,6 +3425,15 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: found in SMP-97, all 12 rows played once on Jolt: 2.3, 2.6, 3.14, 4.11, 6.16, 7.13, 8.6, 10.6, 11.4, 11.10 and 11.11 (list in docs/design/SMP-94.md). Find the cause of each in the character or traversal code; a cause in the Jolt backend goes to skate-physics as NEEDS PHY with a small test. Windows may block joltjni.dll here: then CI runs the Jolt tests.
   - Done when: the same result on both backends, or a reason per station; ParkourLabHoldsOnJoltTest plays the rows that are equal, without known differences.
   - Deps: GPL-162
+- [x] **GPL-177** `P3` The Parkour Runner stands still on a 20 degree slope
+  - Do: found in GPL-158: standing still on a 20 degree top he creeps down at about 5 cm/s.
+  - Done when: he stays where he stands on slopes he can walk, on Bullet and Jolt.
+  - Lead, 2027-01-02: finished, NOT reviewed and NOT landed: d36633caf on agents/gameplay, check green.
+- [x] **GPL-175** `P3` Parkour: the hands stay out of the wall while he grabs an edge
+  - Do: measured in GPL-171: in the first 15 frames after he grabs an edge the old grab clip fades out and his hands are up to 16 cm inside the wall; then the new hang holds them right. Bring the hands onto the edge with the palm offset (LedgeTuning.palmUp, palmOut) from the catch on, or build the grab clip with the same offset (tools/scripts/parkour_clips_*.py). Also the feet in a jump back: about 4 cm in the wall as the legs coil.
+  - Done when: ParkourWallDepthTest measures from the first frame of the catch: hands at most 2 cm in, feet in the jump back at most 2 cm, on Jimbo and James; flow limits hold; strip before and after.
+  - Lead, 2027-01-02: finished, NOT reviewed and NOT landed: 69237a429 on agents/gameplay, check green; strip docs/testing/GPL-175/strips.jpg there. Polish to file after the review: his feet are up to 29 cm in the wall as the reach starts (as before) and 7.6 cm as he lets go; forearms and body 7 to 8 cm for 0.2 s as the hang starts.
+  - Deps: GPL-171
 
 ## In-game UI — `GUI` (`skate-gameui`)
 
@@ -4035,6 +4069,11 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **SCR-99** `P3` Scripts can fill a UI Progress Bar
   - Do: a script cannot set a Progress Bar's value; the loading screen example uses a slider today.
   - Done when: scripts read and set it; the loading screen example uses it.
+- [x] **SCR-97** `P3` Compiled script jars are closed before their project folder is deleted
+  - Do: found in TLG-206 (read from the code, reproduce first): skate-copy, skate-mcp, skate-parity and skate-cli29 folders stay in the temp folder with only compiled script jars in them, probably still open when the folder is deleted. Close the script hosts' class loaders when a session or project closes. ScriptHostDiscoveryTest never deletes its folder.
+  - Done when: a test that the project folder can be deleted on Windows right after the session closes; ScriptHostDiscoveryTest leaves nothing behind.
+  - Lead, 2027-01-02: accepted, NOT landed yet (work stops after batch 111): 1165eb44e on agents/scripting.
+  - Deps: TLG-206
 
 ## Networking & platform — `NET` (`skate-online`)
 
@@ -7910,6 +7949,25 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: scenarios cover both modes on Bullet and Jolt; the race can be won and lost; 60 fps at 1080p with all cars; docs/samples.md and the instructions are right.
   - Lead, 2027-01-01: GPL-151 found that four cars cost about 3.1 ms per physics step on Jolt, 0.15 ms on Bullet (the tyre callback per wheel is suspected). Measure 60 fps on both; if Jolt misses it, report NEEDS PHY.
   - Deps: GPL-151, SMP-92
+- [x] **SMP-98** `P3` Music and Effects rows in the Feature Showcase settings
+  - Do: ShowcaseSettings.kts has only a master volume: add Music and Effects with ctx.game.musicVolume and effectsVolume, as an example for users.
+  - Done when: both rows work with keyboard and gamepad, survive a restart, EN and FR.
+  - Lead, 2027-01-02: accepted, NOT landed yet (work stops after batch 111): d066372a6 (both commits) on agents/samples.
+  - Deps: SCR-95
+- [x] **SMP-93** `P3` Big Island: trees and a crate in the first view
+  - Do: SMP-3 note, task 6. Scatter rules with the engine's round and pine trees on the lowland, seen from the start; start the camera near enough that one crate is within reach. Update the test list in docs/samples.md.
+  - Done when: the first view shows trees and a crate that B breaks without moving; the 2 km flight has no worse frame than today by more than 10%; streaming and scatter tests pass.
+  - Lead, 2027-01-02: accepted, NOT landed yet (work stops after batch 111): d066372a6 (both commits) on agents/samples.
+  - Deps: GPL-150
+- [x] **SMP-3** `P3` Samples overhaul: showcase the engine's full scale with good taste
+  - Do: (phase 61, docs/plans/phase-61.md) design note first: each sample project and template drastically improved, every template with in-game instructions.
+  - Done when: the note is approved and every sample in it is done.
+  - Lead, 2026-12-31: most samples were overhauled since (GPL-105/SMP-69 FPS, SMP-64/65 Racing, SMP-67 Skate, SMP-41 Marble Run, SMP-42 Big Island, SMP-46..51 Showcase). First a short note of what is still missing, for the lead's approval.
+  - Lead, 2026-12-31: note approved. Tasks 2 to 6 are SMP-90, SMP-91, GPL-150, SMP-92, SMP-93. Task 1 (Parkour's place), a Racing opponent and Tetris's name wait for the human (the note's three questions).
+  - Human, 2026-12-31: Parkour follows his reference (SMP-94), Racing keeps the time trial and gets opponents (GPL-151, SMP-96), Tetris is renamed (SMP-95).
+  - Human, 2026-12-31: the Skate sample's animations and board handling: ANI-91, GPL-152.
+  - Lead, 2027-01-02: closed, SMP-93 landed.
+  - Deps: GPL-86, GPL-87, GPL-88, GPL-89, GPL-90, ANI-62, GPL-97
 
 ## CrashBang! game (separate repo, built as an engine user) — `CB` (`skate-gamedev`)
 
