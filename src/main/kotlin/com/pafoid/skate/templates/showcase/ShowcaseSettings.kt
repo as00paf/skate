@@ -30,6 +30,10 @@ object ShowcaseSettings {
 
     const val VOLUME = "SettingsVolume"
     const val VOLUME_SLIDER = "SettingsVolumeSlider"
+    const val MUSIC = "SettingsMusic"
+    const val MUSIC_SLIDER = "SettingsMusicSlider"
+    const val EFFECTS = "SettingsEffects"
+    const val EFFECTS_SLIDER = "SettingsEffectsSlider"
     const val FRAME_RATE = "SettingsFrameRate"
     const val FRAME_RATE_DOWN = "SettingsFrameRateDown"
     const val FRAME_RATE_UP = "SettingsFrameRateUp"
@@ -52,7 +56,7 @@ object ShowcaseSettings {
     private const val SORT_ORDER = 60
 
     private const val WIDTH = 1060f
-    private const val HEIGHT = 702f
+    private const val HEIGHT = 850f
     private const val PADDING = 40f
     private const val INNER_WIDTH = WIDTH - 2 * PADDING
     private const val ROW = 60f
@@ -72,7 +76,8 @@ object ShowcaseSettings {
     private val HIGHLIGHT = Vector4f(1f, 0.85f, 0.35f, 1f)
 
     val STRING_KEYS = listOf(
-        "title", "open", "volume", "less", "more", "switch", "display.note", "ping", "change", "add",
+        "title", "open", "volume", "music", "effects", "less", "more", "switch", "display.note", "ping",
+        "change", "add",
         "reset.button", "remove", "key", "none", "presses", "hint", "listening", "cancelled", "bound", "swapped",
         "added", "already", "shared", "full", "removed", "refused", "reset", "reset.help", "close",
     ).map { "showcase.settings.$it" }
@@ -99,9 +104,11 @@ object ShowcaseSettings {
 
     fun screen(): GameObject = UiModal.panel(CANVAS, SORT_ORDER, "SettingsPanel", STYLE) {
         addChild(title())
-        val volume = node(VOLUME_SLIDER, 0f, SLIDER).addComponent(UISliderComponent(0f, 1f, 1f, VOLUME_STEP))
+        val volume = volumeSlider(VOLUME_SLIDER)
         volume.getComponent<UIElementComponent>()?.initialFocus = true
         addChild(row(VOLUME, "showcase.settings.volume", volume))
+        addChild(row(MUSIC, "showcase.settings.music", volumeSlider(MUSIC_SLIDER)))
+        addChild(row(EFFECTS, "showcase.settings.effects", volumeSlider(EFFECTS_SLIDER)))
         addChild(
             row(
                 FRAME_RATE, "frameRate.project",
@@ -141,6 +148,9 @@ object ShowcaseSettings {
             }
             controls.forEach { addChild(it) }
         }
+
+    private fun volumeSlider(name: String) =
+        node(name, 0f, SLIDER).addComponent(UISliderComponent(0f, 1f, 1f, VOLUME_STEP))
 
     private fun button(name: String, key: String, width: Float = BUTTON) =
         node(name, 0f, width).addComponent(UIButtonComponent(key, fontSize = SMALL_FONT))

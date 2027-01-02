@@ -12,7 +12,7 @@ A settings screen driven by a script (`ShowcaseSettings.kts`): volume, frame rat
 1. Press **M**. The **Settings** screen opens with the Volume slider highlighted. The **Settings** button above
    **Map**, bottom left, opens it too.
 2. Press **Left** four times: `Volume: 80%`, and the sound gets quieter.
-3. **Down**, **Right**, then **Enter**: the frame rate goes from `Game default` to `30 FPS`. Each Enter goes one step
+3. **Down** three times (past Music and Effects), **Right**, then **Enter**: the frame rate goes from `Game default` to `30 FPS`. Each Enter goes one step
    further, up to `Uncapped`; **-** goes back.
 4. **Down**, **Enter** on **Switch**: `Display: Fullscreen`. In the editor the window does not change (step 1 of
    *Exported game* checks it).

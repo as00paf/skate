@@ -2,7 +2,9 @@
 // (showcase.settings) opens it; Esc, gamepad B, Start, M or Close close it.
 // - Volume, frame rate and display are ctx.game.masterVolume, frameRate and fullscreen: the pause menu's own values,
 //   saved with the player's settings, so the next start keeps them.
-// - The volume is a slider: "ui.value_changed" brings what the player set (drag, click, left and right), and the script
+// - Music and Effects are ctx.game.musicVolume and effectsVolume, saved the same way: the player's share of the Music and
+//   Effects buses, on top of the project's mix. A sound follows the one its Audio Source plays on.
+// - Each volume is a slider: "ui.value_changed" brings what the player set (drag, click, left and right), and the script
 //   writes the slider's value when the volume changed elsewhere (the pause menu).
 // - Change waits for the next key or button (ctx.controls.listen) and gives it to "showcase.ping". An action that
 //   already used it gets the old one (swap). Reset gives every action the project's bindings back.
@@ -10,9 +12,10 @@
 //   The Remove line has one button for each key Ping has; it takes that key away (ctx.controls.remove).
 // - "ui.hover_changed" says which button the mouse is over: on Reset, the last line explains it.
 // While the screen is open its own input context keeps Esc and Start for itself, so the pause menu stays closed.
+import kotlin.reflect.KMutableProperty1
+
 val screen = "[UI] Settings canvas"
 val ping = "showcase.ping"
-val volumeSlider = "SettingsVolumeSlider"
 val removeButton = "SettingsPingRemove"
 val removeButtons = 4
 val listenSeconds = 10f
@@ -21,6 +24,14 @@ var inputContext = -1
 var presses = 0
 var status = "showcase.settings.hint"
 var statusArgs = listOf<String>()
+
+class Volume(val name: String, val key: String, val level: KMutableProperty1<ScriptGame, Float>)
+
+val volumes = listOf(
+    Volume("SettingsVolume", "volume", ScriptGame::masterVolume),
+    Volume("SettingsMusic", "music", ScriptGame::musicVolume),
+    Volume("SettingsEffects", "effects", ScriptGame::effectsVolume),
+)
 
 fun element(ctx: ScriptContext, name: String) = ctx.scene.find(name)?.getComponent(ScriptUiElement::class)
 
@@ -44,8 +55,11 @@ fun pingKeys(ctx: ScriptContext) = ctx.controls.action(ping)?.bindings ?: emptyL
 fun slotOf(ctx: ScriptContext, button: Int) = pingKeys(ctx).size - removeButtons + button - 1
 
 fun refresh(ctx: ScriptContext) {
-    ctx.scene.find(volumeSlider)?.getComponent(ScriptUiSlider::class)?.value = ctx.game.masterVolume
-    show(ctx, "SettingsVolume", "showcase.settings.volume", listOf("${Math.round(ctx.game.masterVolume * 100f)}"))
+    for (volume in volumes) {
+        val value = volume.level.get(ctx.game)
+        ctx.scene.find("${volume.name}Slider")?.getComponent(ScriptUiSlider::class)?.value = value
+        show(ctx, volume.name, "showcase.settings.${volume.key}", listOf("${Math.round(value * 100f)}"))
+    }
     show(ctx, "SettingsFrameRate", "frameRate.${ctx.game.frameRate}")
     show(ctx, "SettingsDisplay", if (ctx.game.fullscreen) "display.fullscreen" else "display.windowed")
     val keys = pingKeys(ctx).joinToString(" / ") { it.name }.ifEmpty { "@showcase.settings.none" }
@@ -143,7 +157,9 @@ onCreate { ctx ->
     ctx.events.on("ui.clicked") { click(ctx, (it as? ScriptUiClick)?.entity?.name) }
     ctx.events.on("ui.value_changed") {
         val change = it as? ScriptUiSliderChange
-        if (change?.entity?.name == volumeSlider) ctx.game.masterVolume = change.value
+        if (change != null) {
+            volumes.find { "${it.name}Slider" == change.entity.name }?.level?.set(ctx.game, change.value)
+        }
     }
     ctx.events.on("ui.hover_changed") { hover((it as? ScriptUiFocusChange)?.to?.name) }
 }
