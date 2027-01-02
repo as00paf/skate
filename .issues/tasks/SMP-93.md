@@ -1,8 +1,8 @@
 id: SMP-93
 title: Big Island: trees and a crate in the first view
-status: todo
+status: doing
 priority: P3
-assignee: 
+assignee: skate-samples
 deps: GPL-150
 note: 
 created: 2026-12-31
