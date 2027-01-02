@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.ecs.components.RagdollState
 import com.pafoid.skate.engine.gameplay.MotionMath
 import com.pafoid.skate.engine.gameplay.MountRequest
 import com.pafoid.skate.engine.gameplay.skate.input.SkateIntent
+import com.pafoid.skate.engine.gameplay.skate.player.BailCause
 import com.pafoid.skate.engine.gameplay.skate.player.SkateState
 import com.pafoid.skate.engine.gameplay.skate.player.TrickType
 import com.pafoid.skate.engine.gameplay.skate.skateboard.PreferredStance
@@ -90,6 +91,22 @@ class SkateClipBailTest {
         assertTrue(between.zipWithNext { a, b -> abs(a - b) }.max() < 8, "the board snaps straight")
         assertEquals(0.0, between.last(), 2.0)
     }
+
+    @ParameterizedTest
+    @CsvSource("LANDED_SIDEWAYS, 5, 90", "FELL_BACK, 4, 0", "FELL_BACK, 8, 0", "KNOCKED_OFF, 10, 0")
+    fun theBoard_StopsWithinSixMetres(cause: BailCause, speed: Float, yaw: Float) =
+        SkateClipStage(PreferredStance.REGULAR, 0f).use { stage ->
+            stage.drop(Vector3f(0f, 0.1f, -20f), Vector3f(0f, 0f, speed), yaw)
+            repeat(3) { stage.step(SkateIntent.NONE) }
+            stage.character.bail()
+            stage.skate.bailing.cause = cause
+            while (stage.rider.mounted) stage.step()
+            val from = stage.onBoard(Vector3f())
+            val way = (0 until 480).map { stage.step().let { stage.onBoard(Vector3f()) } }
+            val rolled = way.map { it.distance(from) }
+            assertTrue(rolled.max() in 0.5f..6.3f, "it rolls ${rolled.max()} m")
+            assertEquals(0f, way.last().distance(way[way.size - 30]), 0.02f, "it still rolls")
+        }
 
     private fun endsOnHisFeet(watch: Watch, clip: String) {
         watch.jump = 0f
