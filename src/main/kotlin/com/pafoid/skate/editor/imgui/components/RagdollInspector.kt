@@ -66,7 +66,7 @@ object RagdollProfileEdits {
         return if (c.profileRef == path) emptyMap() else mapOf(profileRefField to Change(c.profileRef, path))
     }
 
-    val TUNING_FIELDS = setOf("totalMass", "ragdollAfterSeconds", "motorStrength")
+    val TUNING_FIELDS = setOf("totalMass", "ragdollAfterSeconds", "motorStrength", "bonesOnlyWhenLimp")
 
     fun needsSetup(c: RagdollComponent): Boolean = c.profile.isEmpty && c.profileRef.isBlank()
 

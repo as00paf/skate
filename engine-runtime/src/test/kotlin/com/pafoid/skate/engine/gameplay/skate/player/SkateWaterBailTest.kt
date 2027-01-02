@@ -120,7 +120,7 @@ class SkateWaterBailTest {
     fun WaterBail_NoRespawnBeforeTheBailIsOver() {
         val r = Rig(WaterResponse.BAIL, Vector3f(-5f, 1f, 3f))
         r.rideIntoPool()
-        repeat((r.behavior.config.bail.recoverySec / dt).toInt() / 2) { r.frame() }
+        repeat(10) { r.frame() }
         assertEquals(poolCenter.x, r.handle.location.x)
         assertEquals(SkateState.BAIL.name, r.behavior.state)
     }

@@ -66,6 +66,7 @@ internal object CharacterInputs {
             landingIn = ground.landingIn,
             velocityYaw = if (speed > MIN_HEADING_SPEED) atan2(velocity.x, velocity.z) else Float.NaN,
             yaw = MotionMath.yawOfRotation(body.getRotation()),
+            feet = body.getWorldPosition(),
             cameraForward = if (input.worldMove) Vector3f(0f, 0f, 1f) else Vector3f(camera.camForward),
             cameraRight = if (input.worldMove) Vector3f(1f, 0f, 0f) else Vector3f(camera.camRight),
             faceYaw = faceYaw,

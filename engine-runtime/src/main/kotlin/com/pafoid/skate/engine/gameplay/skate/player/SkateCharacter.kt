@@ -6,6 +6,8 @@ import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.FootIkComponent
 import com.pafoid.skate.engine.ecs.components.LocomotionComponent
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
+import com.pafoid.skate.engine.ecs.components.RagdollComponent
+import com.pafoid.skate.engine.ecs.components.RagdollState
 import com.pafoid.skate.engine.ecs.components.SkateStateComponent
 import com.pafoid.skate.engine.ecs.components.SkateTrickInputComponent
 import com.pafoid.skate.engine.gameplay.CharacterInput
@@ -44,7 +46,13 @@ class SkateCharacter(
     /** The marks of the clip an animation request plays. */
     private val marks: (String) -> List<ClipMark> = { animator?.marksOf(it).orEmpty() }
 
+    /** Without it he never falls: he runs it out. */
+    var ragdoll: RagdollComponent? = null
+        private set
+
     private val onAndOff = OnAndOff(skate, rider, locomotion)
+
+    internal val bails = BailRide(skate, rider, { ragdoll }) { steps.get().force(skate, SkateState.IDLE) }
 
     /** Tricks, grinds and manuals between two flat-ground landings. */
     val combo = ComboTracker(comboState)
@@ -55,14 +63,22 @@ class SkateCharacter(
         set(value) {
             if (rider.mounted == value) return
             rider.mounted = value
-            if (value) steps.get().force(skate, SkateState.IDLE)
+            if (value) {
+                bails.end()
+                steps.get().force(skate, SkateState.IDLE)
+            }
         }
 
     /** Meaningful while [mounted]. */
     val current: SkateState get() = skate.state
 
     /** The riding state on the board, the on-foot state off it. */
-    val state: String get() = if (mounted) skate.state.name else locomotion.state.name
+    val state: String
+        get() = when {
+            mounted -> skate.state.name
+            skate.bailing.active -> Bail.NAME
+            else -> locomotion.state.name
+        }
 
     val trick: TrickType? get() = skate.trick?.takeIf { mounted && skate.state == SkateState.AIR }
 
@@ -135,8 +151,10 @@ class SkateCharacter(
      * do not ride: only the skate actions do.
      */
     fun readIntent(input: CharacterInput, dt: Float) {
-        val scripted = rider.requested.also { rider.requested = MountRequest.NONE }
-        val pressed = input.mountPressed && !(mounted && rider.flight.thrown)
+        val bails = skate.bailing.active
+        val asked = rider.requested.also { rider.requested = MountRequest.NONE }
+        val scripted = if (bails) MountRequest.NONE else asked
+        val pressed = input.mountPressed && !bails && !(mounted && rider.flight.thrown)
         val request = scripted.takeIf { it != MountRequest.NONE }
             ?: MountMath.toggle(mounted, pressed, input.mountDistance, rider.range)
         val riding = when (request) {
@@ -155,8 +173,8 @@ class SkateCharacter(
         trickInput.frame = tricks
         skate.spinWithTrick = scheme.style != TrickStyle.BUTTONS
         val ridden = input.copy(move = generic)
-        val asked = if (riding) tricks else SkateTrickInput.Frame()
-        skate.intent = SkateIntent.read(ridden, skate.input, scheme, move, asked)
+        val flicks = if (riding) tricks else SkateTrickInput.Frame()
+        skate.intent = SkateIntent.read(ridden, skate.input, scheme, move, flicks)
         skate.mountRequest = request
     }
 
@@ -191,9 +209,10 @@ class SkateCharacter(
         rider.sinkDepth = if (mounted) sink + skate.ontoRail(input, dt) else 0f
         footIk?.sinkDepth = if (mounted) 0f else sink
         val clip = skate.trickClip
+        val rode = mounted
         val motion = move(input, dt)
-        rider.letsGo = mounted && skate.state == SkateState.AIR && skate.previousState == SkateState.GRIND &&
-            skate.stateTime < CLEAR_OF_THE_RAIL
+        if (rode && !mounted) request = MountRequest.DISMOUNT
+        rider.letsGo = mounted && skate.justOffTheRail()
         skate.followTrick(clip, marks, dt)
         if (!mounted) skate.popFlick.stop()
         rider.mountSpin = mountSpin
@@ -206,11 +225,14 @@ class SkateCharacter(
 
     private fun move(input: CharacterInput, dt: Float): CharacterMotion {
         val motion = if (mounted) {
-            steps.get().update(skate, combo, input, dt) { stroke ->
+            val rides = steps.get().update(skate, combo, input, dt) { stroke ->
                 stroke.follow(animator, skate, trickInput.frame.crouch, dt)
             }
+            val leaves = skate.state == SkateState.BAIL && Bail.RUN in skate.animations
+            if (leaves) bails.leaveBoard(input, goofy, dt) else rides
         } else {
-            onAndOff.step(input, dt) ?: walks.get().update(locomotion, input, dt)
+            bails.step(input, dt, onAndOff::walkOn) ?: onAndOff.step(input, dt)
+                ?: walks.get().update(locomotion, input, dt)
         }
         animator?.everyFrame = mounted && skate.state == SkateState.PUSH
         return motion
@@ -246,6 +268,8 @@ class SkateCharacter(
         spinTurn = 0f
         spinning = false
         combo.reset()
+        bails.end()
+        ragdoll?.takeIf { it.state == RagdollState.BLENDING }?.state = RagdollState.ANIMATED
         if (mounted) steps.get().force(skate, SkateState.IDLE)
         rider.mountSpin = null
         popFlick.stop()
@@ -265,7 +289,13 @@ class SkateCharacter(
         setFloat(SkateStateComponent.P_CARVE, carve)
         setFloat(SkateStateComponent.P_BACKWARD, facing.backward)
         setFloat(SkateStateComponent.P_SPIN_LEAD, facing.spinLead)
-        setFloat(SkateStateComponent.P_FOOT_SPEED, if (stepOff.active) stepOff.speed else throwSpeed)
+        when {
+            stepOff.active -> setFloat(SkateStateComponent.P_FOOT_SPEED, stepOff.speed)
+            bailing.active -> setFloat(SkateStateComponent.P_FOOT_SPEED, bailing.speed)
+            mounted -> setFloat(SkateStateComponent.P_FOOT_SPEED, throwSpeed)
+        }
+        setFloat(SkateStateComponent.P_LAND_CROOKED, landingCrooked)
+        setFloat(SkateStateComponent.P_BAIL_SIDE, bailing.side)
     }
 
     companion object {
@@ -284,7 +314,10 @@ class SkateCharacter(
                 go.getComponent<MountRiderComponent>() ?: return null,
                 go.getComponent<LocomotionComponent>() ?: return null,
                 go.getComponent<FootIkComponent>(),
-            ).also { it.animator = go.getComponent<Animator>() }
+            ).also {
+                it.animator = go.getComponent<Animator>()
+                it.ragdoll = go.getComponent<RagdollComponent>()?.takeIf { ragdoll -> ragdoll.enabled }
+            }
         }
     }
 }
@@ -300,6 +333,9 @@ private const val CLEAR_OF_THE_RAIL = 0.1f
 
 /** m/s. */
 private const val OFF_THE_RAIL = 0.3f
+
+private fun SkateStateComponent.justOffTheRail() =
+    state == SkateState.AIR && previousState == SkateState.GRIND && stateTime < CLEAR_OF_THE_RAIL
 
 /** Metres from the wheels up to what lies on a rail: the trucks, or the deck in a boardslide. Off it that eases out. */
 private fun SkateStateComponent.ontoRail(input: CharacterInput, dt: Float): Float {

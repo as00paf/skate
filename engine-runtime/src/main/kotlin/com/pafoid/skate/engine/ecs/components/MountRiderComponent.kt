@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.ecs.components
 import com.pafoid.skate.engine.gameplay.CameraPreset
 import com.pafoid.skate.engine.gameplay.MountFlight
 import com.pafoid.skate.engine.gameplay.MountHandling
+import com.pafoid.skate.engine.gameplay.MountLaunch
 import com.pafoid.skate.engine.gameplay.MountRequest
 import com.pafoid.skate.engine.gameplay.MountTilt
 import com.pafoid.skate.engine.gameplay.SurfaceRide
@@ -111,6 +112,14 @@ class MountRiderComponent(
     @Transient
     var letsGo: Boolean = false
 
+    /** For the next time it is let go of, from where it is drawn; null: it rolls on with the speed of the ride. */
+    @Transient
+    var launch: MountLaunch? = null
+
+    /** Lies on the ground, or is on the way there: the mount can not be called. */
+    @Transient
+    var down: Boolean = false
+
     /** How the ridden mount follows the slope under it. */
     @Transient
     val surface = SurfaceRide()
@@ -148,6 +157,8 @@ class MountRiderComponent(
         mountFlickRotation.identity()
         sinkDepth = 0f
         letsGo = false
+        launch = null
+        down = false
         surface.release()
         tilt.level()
         lean.identity()

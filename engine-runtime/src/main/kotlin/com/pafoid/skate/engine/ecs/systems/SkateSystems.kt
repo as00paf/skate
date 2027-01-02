@@ -13,11 +13,13 @@ import com.pafoid.skate.engine.ecs.components.SwimComponent
 import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.ecs.components.characterAnimationOf
 import com.pafoid.skate.engine.events.TrickCompleted
+import com.pafoid.skate.engine.gameplay.CharacterBodies
 import com.pafoid.skate.engine.gameplay.CharacterInput
 import com.pafoid.skate.engine.gameplay.RespawnParticipant
 import com.pafoid.skate.engine.gameplay.skate.player.SkateCharacter
 import com.pafoid.skate.engine.gameplay.skate.player.SkateComboComponent
 import com.pafoid.skate.engine.getComponent
+import org.joml.Vector3f
 import kotlin.reflect.KClass
 
 private val SKATER = arrayOf(
@@ -96,11 +98,15 @@ class SkateStateSystem(
     private val skaters = query(*SKATER, nesting = Nesting.OUTERMOST)
 
     override fun update(dt: Float) {
-        forEachSkater(skaters.entities, scene, cameraManager, inputSample) { go, skater, _, input ->
-            if (go.getComponent<SwimComponent>()?.active == true) return@forEachSkater
+        forEachSkater(skaters.entities, scene, cameraManager, inputSample) { go, skater, body, input ->
+            if (go.getComponent<SwimComponent>()?.active == true) {
+                skater.bails.end()
+                return@forEachSkater
+            }
             if (go.getComponent<TraversalComponent>()?.active == true) return@forEachSkater
             val landedBefore = skater.landedTricks
             val motion = skater.advance(input(), dt)
+            comeAlong(skater, body)
             publishLanded(skater, landedBefore, events)
             CharacterInputs.intentOf(go).set(motion)
             characterAnimationOf(go).let { animation ->
@@ -111,6 +117,14 @@ class SkateStateSystem(
         }
     }
 
+    /** The body of who falls follows his ragdoll; when something holds it back it goes there at once. */
+    private fun comeAlong(skater: SkateCharacter, body: RigidBody3D) {
+        val lies = skater.skate.bailing.lies(skater.ragdoll) ?: return
+        val stands = body.getWorldPosition()
+        if (stands.distance(lies.x, stands.y, lies.z) < FAR) return
+        CharacterBodies.place(body, lies.sub(0f, LYING, 0f), null, Vector3f())
+    }
+
     override fun bail(character: GameObject): Float =
         SkateCharacter.of(character)?.takeIf { it.skate.enabled }?.bail() ?: 0f
 
@@ -119,6 +133,10 @@ class SkateStateSystem(
     }
 
     companion object {
+        /** Metres. */
+        private const val FAR = 1.5f
+        private const val LYING = 0.1f
+
         /** One [TrickCompleted] when [skater] landed an air trick since it counted [landedBefore]. */
         fun publishLanded(skater: SkateCharacter, landedBefore: Int, events: EventSystem?) {
             if (skater.landedTricks <= landedBefore) return

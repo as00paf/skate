@@ -49,6 +49,8 @@ data class CharacterInput(
     val velocityYaw: Float = Float.NaN,
     /** Radians, 0 = +Z. */
     val yaw: Float = 0f,
+    /** World space, at the feet. */
+    val feet: Vector3f = Vector3f(),
     val cameraForward: Vector3f = Vector3f(0f, 0f, -1f),
     val cameraRight: Vector3f = Vector3f(1f, 0f, 0f),
     /** A first-person aim; NaN faces the move. */

@@ -59,7 +59,7 @@ internal class OnAndOff(
         return motion.takeIf { off.active }
     }
 
-    private fun walkOn(input: CharacterInput) {
+    fun walkOn(input: CharacterInput) {
         rider.raised = 1f
         locomotion.speed = input.horizontalSpeed
         if (input.velocityYaw.isFinite()) locomotion.heading.set(MotionMath.directionOfYaw(input.velocityYaw))

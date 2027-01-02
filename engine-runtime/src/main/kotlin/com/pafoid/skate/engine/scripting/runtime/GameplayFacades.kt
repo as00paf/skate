@@ -62,7 +62,7 @@ internal class RagdollFacade(private val ragdoll: RagdollComponent) : ScriptRagd
         return true
     }
 
-    /** BLENDING is not implemented and runs as ANIMATED. */
+    /** BLENDING ends as ANIMATED by itself. */
     private fun shown(state: RagdollState) = if (state == RagdollState.BLENDING) RagdollState.ANIMATED else state
 }
 
