@@ -34,7 +34,7 @@ internal object RacingModels {
         Pack(
             "lowpoly-cars", "Cars", "Realistic Car Pack - Nov 2018.zip",
             "https://quaternius.itch.io/lowpoly-cars",
-            listOf(CAR, WHEEL_LEFT, WHEEL_RIGHT, TAXI, PARKED),
+            listOf(CAR, WHEEL_LEFT, WHEEL_RIGHT, TAXI, PARKED) + RacingRival.entries.map { it.model },
         ),
         Pack(
             "lowpoly-modular-street-pack", "Modular Streets", "Street Pack by @Quaternius.zip",
@@ -74,7 +74,7 @@ internal object RacingModels {
             sourceUrl = pack.url,
             authors = listOf(LedgerAuthor("Quaternius", "https://quaternius.com")),
             license = LedgerLicense("CC0-1.0", "https://creativecommons.org/publicdomain/zero/1.0/"),
-            modifications = listOf("Converted from OBJ to GLB; the player's wheels are separate files"),
+            modifications = listOf("Converted from OBJ to GLB; racing car: separate wheels, more colours"),
             retrievedAt = "2026-12-30T00:00:00Z",
             folders = files.map { "Assets/$folder/${it.name}" },
         )

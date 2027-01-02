@@ -12,10 +12,12 @@ import kotlin.math.abs
 
 class RacingTemplateTest {
     @Test
-    fun `race_kts reads the template's laps, car, gates and actions`() {
+    fun `race_kts reads the template's laps, cars, gates, buttons and actions`() {
         val script = requireNotNull(RacingTemplate::class.java.getResource(RacingTemplate.SCRIPT_RESOURCE)).readText()
         val actions = RacingTemplate.inputActions.actions.map { it.id }
-        val names = actions + RacingTemplate.CAR
+        val cars = RacingRival.entries.flatMap { listOf(it.car, it.nameKey) }
+        val buttons = RacingChoice.RACES.map(RacingChoice::raceButton) + RacingChoice.TRIAL_BUTTON
+        val names = actions + cars + buttons + RacingTemplate.CAR + RacingTemplate.RACING_LINE
         assertEquals(emptyList<String>(), names.filterNot { "\"$it\"" in script })
         assertTrue("\"${RacingTemplate.GATE_PREFIX}" in script)
         assertTrue("val LAPS = ${RacingTemplate.LAPS}" in script)

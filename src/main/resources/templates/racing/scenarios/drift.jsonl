@@ -1,3 +1,4 @@
+{"frame": 10, "action": "ui.confirm", "tap": true}
 {"frame": 60, "action": "racing.drive", "value": 1}
 {"frame": 618, "action": "racing.drive", "value": -1}
 {"frame": 750, "action": "racing.drive", "value": 0}

@@ -1,0 +1,18 @@
+{
+  "name": "Racing mode: racing.mode leaves a race for the choice, and a time trial then runs on an empty road",
+  "scene": "Racing",
+  "frames": 890,
+  "input": [
+    {"frame": 10, "action": "ui.down", "tap": true},
+    {"frame": 16, "action": "ui.confirm", "tap": true},
+    {"frame": 500, "action": "racing.mode", "tap": true},
+    {"frame": 515, "action": "ui.confirm", "tap": true},
+    {"frame": 560, "action": "racing.drive", "value": 1}
+  ],
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "Car": {"min": [-1, 0.7, 162], "max": [1, 1.05, 176]}
+    }
+  }
+}

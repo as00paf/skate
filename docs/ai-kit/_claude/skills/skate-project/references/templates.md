@@ -11,5 +11,5 @@
 | `marble-run` | Marble Run | MarbleRun | A marble platformer: three levels with gems, hazards, lives and a goal, driven by a Kotlin script. |
 | `big-island` | Big Island | BigIsland | A 4 km island that streams around a free-flying camera, with a skatepark on a plateau. |
 | `parkour` | Parkour | Parkour | A parkour course for an on-foot runner: vault boxes, take stairs, grab, shimmy and climb walls, with a timer. |
-| `racing` | Racing | Racing | A car-racing time trial: three laps through the gates of a closed circuit, with lap and best times. |
+| `racing` | Racing | Racing | Car racing: three laps of a closed circuit, a time trial or a race against three to five computer-driven cars. |
 | `fps` | FPS arena | Arena, Range | A first-person shooter: survive three waves of enemies that chase and attack you in a walled arena, with a pistol, rifle, shotgun and grenade launcher found as pickups. |

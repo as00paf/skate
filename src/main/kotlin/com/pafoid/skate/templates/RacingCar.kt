@@ -10,6 +10,19 @@ import org.joml.Vector3f
 
 private const val FRONT_WHEELS = 2
 
+internal enum class RacingRival(val skill: Float, val en: String, val fr: String) {
+    BLUE(0.45f, "Blue", "Bleue"),
+    GREEN(0.3f, "Green", "Verte"),
+    WHITE(0.6f, "White", "Blanche"),
+    PURPLE(0.7f, "Purple", "Violette"),
+    RED(0.8f, "Red", "Rouge"),
+    ;
+
+    val car: String get() = "Car_$en"
+    val model: String get() = "${RacingModels.CAR}_$en"
+    val nameKey: String get() = "racing.car.${en.lowercase()}"
+}
+
 internal const val CAR_SCALE = 1.1f
 internal const val WHEEL_RADIUS = 0.26f * CAR_SCALE
 private const val WHEEL_WIDTH = 0.189f * CAR_SCALE
