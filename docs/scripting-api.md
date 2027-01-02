@@ -337,8 +337,12 @@ export function onUpdate(ctx: any, dt: number) {
   and `material` are the paths of what it shows now. The last path asked for wins, and asking for it again does nothing.
 - A file that is missing or cannot be read logs one error with the entity and the path, and the entity keeps its look.
   A material whose image is missing shows the default image, as in a scene.
-- A model read once stays in memory, so showing it again takes a frame or two. Each entity gets its own copy of a
-  material: `ScriptMaterial.color` changes that entity only, until its next `setMaterial`.
+- **A model that is loaded already shows in the frame of the call**: one that was shown before, that an object of the
+  scene uses, or that `ctx.scene.preload` loaded. Entities that ask in one frame change in one frame, so a sled made of
+  several parts never shows half of each look: preload the models of a look, then set every part. Two cases take a frame
+  or more even then: a material (`setMaterial` with a path), and an animated entity that gets another skeleton.
+- Each entity gets its own copy of a material: `ScriptMaterial.color` changes that entity only, until its next
+  `setMaterial`.
 - A material that the entity already has covers the new model too: call `setMaterial(null)` to see the model's own.
 - Only the look changes. Colliders, transform and scale stay, and other players in an online game do not see it unless
   their own script does the same. An animated entity takes the skeleton of its new model, so its clips must fit it.
@@ -2110,7 +2114,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `material` | `val material: String?` | Asset path of the .skmat shown now; null when the material comes from no file. |
 | `model` | `val model: String?` | Asset path of the model shown now; null without one. |
 | `setMaterial` | `fun setMaterial(path: String?): Unit` | Shows a .skmat on every part, read as for setModel; null shows the model's own materials. Changes together with a model asked for meanwhile. |
-| `setModel` | `fun setModel(path: String): Unit` | Shows another model (asset path, GUID or engine: reference), read in the background; the old look stays until it is ready, and for good when the file cannot be used (logged). |
+| `setModel` | `fun setModel(path: String): Unit` | Shows another model (asset path, GUID or engine: reference): in this frame when it is loaded already, else read in the background; the old look stays until it is ready, and for good when the file cannot be used (logged). |
 
 ## `ScriptReplay`
 

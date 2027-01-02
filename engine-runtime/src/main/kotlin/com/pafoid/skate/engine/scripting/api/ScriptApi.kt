@@ -562,8 +562,9 @@ interface ScriptMaterial {
 /**
  * Facade of the model an entity shows (name "Renderer"), on any entity with a Render component. Files are read in the
  * background: the entity keeps its look until everything asked for is ready, then its model and material change
- * together. A file that cannot be used is logged as an error and changes nothing. Asking again for what was asked last
- * does nothing.
+ * together. A model that is loaded already shows in the frame of the call, on every entity that asks in that frame.
+ * A file that cannot be used is logged as an error and changes nothing. Asking again for what was asked last does
+ * nothing.
  */
 interface ScriptRenderer {
     /** Asset path of the model shown now; null without one. */

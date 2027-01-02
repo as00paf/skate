@@ -276,6 +276,12 @@ class AssetPaths {
         return target.path
     }
 
+    /** [localPath] without extracting: null for a packed file [localPath] was never asked for. */
+    fun loadedPath(path: String): String? {
+        val resolved = pathOf(path) ?: return null
+        return if (packed(resolved)) extracted[resolved]?.path else localPath(resolved)
+    }
+
     /** The cooked version of the image at [path] the GPU takes as it is; null on a desktop GPU, which takes none. */
     private fun cookedForDevice(path: String): String? {
         val formats = RhiContext.caps?.blockFormats.orEmpty()

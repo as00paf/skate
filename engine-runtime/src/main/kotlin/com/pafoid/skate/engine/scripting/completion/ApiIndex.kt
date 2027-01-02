@@ -298,8 +298,9 @@ internal object Docs {
         "ScriptRenderer.model" to "Asset path of the model shown now; null without one.",
         "ScriptRenderer.material" to "Asset path of the .skmat shown now; null when the material comes from no file.",
         "ScriptRenderer.loading" to "True until what was asked for is shown or has failed.",
-        "ScriptRenderer.setModel" to "Shows another model (asset path, GUID or engine: reference), read in the " +
-            "background; the old look stays until it is ready, and for good when the file cannot be used (logged).",
+        "ScriptRenderer.setModel" to "Shows another model (asset path, GUID or engine: reference): in this frame " +
+            "when it is loaded already, else read in the background; the old look stays until it is ready, and for " +
+            "good when the file cannot be used (logged).",
         "ScriptRenderer.setMaterial" to "Shows a .skmat on every part, read as for setModel; null shows the " +
             "model's own materials. Changes together with a model asked for meanwhile.",
         "ScriptUiText.key" to "String-table key of the text shown, translated in the current language.",
