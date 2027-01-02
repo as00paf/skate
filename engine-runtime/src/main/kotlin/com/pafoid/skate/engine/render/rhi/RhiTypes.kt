@@ -96,7 +96,8 @@ enum class TextureType { TEXTURE_2D, TEXTURE_2D_ARRAY, CUBE, TEXTURE_3D }
 
 /**
  * [bytesPerPixel] is the size of the uncompressed texels uploaded. SRGBA8 formats are decoded to linear by the
- * hardware. COMPRESSED formats take RGBA8 data and the backend stores them block compressed where it can.
+ * hardware. COMPRESSED formats take encoded blocks through [RhiTexture.uploadBlocks] on a device with
+ * [RhiCaps.blockCompression], and RGBA8 data, stored uncompressed, on any other.
  */
 enum class PixelFormat(val bytesPerPixel: Int, val isDepth: Boolean = false) {
     R8(1), RGB8(3), RGBA8(4), RGB32F(12), RGBA16F(8), DEPTH32F(4, isDepth = true),
