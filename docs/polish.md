@@ -14,6 +14,7 @@ The lead adds one line per idea, under its area. A line with an ID keeps its det
 - For a few frames of the running throw-down and step-off clips one leg is 1.5 to 3.7 cm too short to reach its place.
 - A new kind of character that first appears in the middle of a game no longer stops it for 10 to 15 ms per clip (about 0.1 s the very first time), while its steps are fitted.
 - Hands that hold a steering wheel a script turns follow it a frame late: up to 3.6 cm off for a moment in a quick turn (CrashBang!).
+- After a bail on smooth flat ground the loose board can roll 15 m or more; it could slow down sooner. He can call it back.
 
 ## Gameplay
 
@@ -29,6 +30,7 @@ The lead adds one line per idea, under its area. A line with an ID keeps its det
 - AST-137: textures set to Compressed no longer hold up the main thread while they load.
 - The Surface lists of materials and terrain layers show the name of a surface the project made, not a raw text key.
 - SCR-97: compiled scripts are closed before their project folder is deleted, so nothing stays in the temp folder.
+- A script that swaps an object's model for one already loaded shows it at once, and several parts change in the same frame. Today it shows a frame or more later, so CrashBang! keeps its hidden sled parts (it would save 180 of 879 objects and 0.2 to 0.3 ms a frame).
 - Scripts can fill a UI Progress Bar; the loading screen example uses a slider today.
 
 ## Samples
