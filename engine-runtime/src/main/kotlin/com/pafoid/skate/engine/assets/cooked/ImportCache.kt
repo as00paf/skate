@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.assets.serialization.writeAtomically
 import com.pafoid.skate.engine.core.JobSystem
 import com.pafoid.skate.engine.render.ui.SdfGenerator
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.isActive
 import java.io.File
 import java.nio.file.Files
 import java.security.MessageDigest
@@ -272,8 +273,13 @@ class ImportCache(
  * [ImportCache.sweep] on a [JobSystem] worker, never the calling thread: the editor and the CLI start it after a
  * project opens. [maxBytes] is the budget (the editor passes its setting). The JobSystem logs a
  * failure.
+ *
+ * To stop it, cancel the job, then call [ImportCache.flush]: that waits for a sweep that runs, and one that has not
+ * begun does nothing. Joining the job would also wait for a free worker.
  */
-fun ImportCache.sweepAsync(jobs: JobSystem, maxBytes: Long = this.maxBytes): Job = jobs.runIO { sweep(maxBytes) }
+fun ImportCache.sweepAsync(jobs: JobSystem, maxBytes: Long = this.maxBytes): Job = jobs.runIO {
+    synchronized(this@sweepAsync) { if (isActive) sweep(maxBytes) }
+}
 
 /**
  * Deletes [source]'s entry, found from its content now, so its next lookup cooks it again even when its size and mtime
