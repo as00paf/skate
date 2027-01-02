@@ -144,9 +144,10 @@ class EditorResponsivenessTimingTest {
         val namedSidecars = sidecarsNamedIn(texts)
         assertTrue(namedSidecars.isNotEmpty(), "the open scenes name no project asset")
         val sidecarReads = fileReads { namedSidecars.forEach { it.readText() } }
-        val captureWork = workOf(savedChars, capture)
+        val captureHere = { open.map { ScenePlaySnapshot.capture(it, serializer, writer = Runnable::run) } }
+        val captureWork = workOf(savedChars, captureHere)
         val restoreWork = workOf(savedChars, restore)
-        val doubledCapture = workOf(savedChars) { repeat(2) { capture() } }
+        val doubledCapture = workOf(savedChars) { repeat(2) { captureHere() } }
         val doubledRestore = workOf(savedChars) { repeat(2) { restore() } }
         report.appendLine("QA-19 work | $savedChars chars, ${namedSidecars.size} sidecars named: $sidecarReads reads")
         report.appendLine("QA-19 work | capture $captureWork, twice $doubledCapture")

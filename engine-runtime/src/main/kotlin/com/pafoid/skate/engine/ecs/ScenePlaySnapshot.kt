@@ -6,6 +6,8 @@ import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.ecs.prefab.PrefabSource
 import java.io.File
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.Executor
+import java.util.concurrent.ForkJoinPool
 
 /**
  * Exact pre-play state of a scene, stored as serialized scene data plus the selection (as child-index paths).
@@ -56,10 +58,15 @@ class ScenePlaySnapshot private constructor(
     }
 
     companion object {
-        fun capture(scene: Scene, serializer: Serializer): ScenePlaySnapshot {
+        /** The scene is copied before this returns; its text is then written on [writer]. */
+        fun capture(
+            scene: Scene,
+            serializer: Serializer,
+            writer: Executor = ForkJoinPool.commonPool(),
+        ): ScenePlaySnapshot {
             val paths = scene.selectedGameObjects.mapNotNull { pathOf(scene, it) }
             val saved = serializer.snapshot(scene)
-            val text = CompletableFuture.supplyAsync { serializer.fileText(FileKind.SCENE, saved) }
+            val text = CompletableFuture.supplyAsync({ serializer.fileText(FileKind.SCENE, saved) }, writer)
             return ScenePlaySnapshot(
                 text::join, paths, scene.isDirty, scene.sourceFile, scene.fileVersion, scene.prefabSource,
             )

@@ -1,10 +1,9 @@
 package com.pafoid.skate.engine.utils
 
 import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
-import com.pafoid.skate.engine.assets.loaders.AssimpLoader
-import com.pafoid.skate.engine.assets.loaders.TextureLoader
 import com.pafoid.skate.engine.assets.pack.PackManifest
 import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.serialization.FileKind
@@ -17,7 +16,6 @@ import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.items.ItemSets
 import com.pafoid.skate.engine.gameplay.items.ItemStack
 import com.pafoid.skate.engine.project.Project
-import com.pafoid.skate.engine.render.VAOLoader
 import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.testing.orFail
@@ -110,8 +108,9 @@ class ExportedItemsTest {
         val previous = RhiContext.device
         RhiContext.device = FakeRhiDevice()
         try {
-            val hat = paths.localPath(db["skate.hat"].orFail().equip.orFail().model)
-            assertFalse(AssimpLoader(TextureLoader(), VAOLoader()).loadModel(hat).mesh.isEmpty(), "the hat mesh loads from the pack")
+            val assets = AssetsManager(Serializer(paths), mockk<LoggerService>(relaxed = true))
+            val hat = assets.tryLoadModel(db["skate.hat"].orFail().equip.orFail().model).getOrThrow()
+            assertFalse(hat.mesh.isEmpty(), "the hat mesh loads from the pack")
         } finally {
             RhiContext.device = previous
         }

@@ -368,7 +368,7 @@ class ScatterItemStateTest {
             every { find(any()) } returns null
             every { find(BOX) } returns mockk()
             every { resolveBytes(BOX) } returns TRIANGLE.toByteArray()
-            every { assetsAtlas } returns LinkedHashMap()
+            every { folderOf(BOX) } returns listOf(BOX)
         }
 
         assertUntouchedCratesRecordNothing(AssetPaths().apply { this.pack = pack })
