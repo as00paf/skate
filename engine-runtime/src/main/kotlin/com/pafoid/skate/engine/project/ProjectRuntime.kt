@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.assets.cpumesh.CpuMeshSource
 import com.pafoid.skate.engine.assets.cpumesh.ModelCpuMeshes
 import com.pafoid.skate.engine.assets.fracture.FractureAssetSource
 import com.pafoid.skate.engine.assets.fracture.FractureAssets
+import com.pafoid.skate.engine.assets.loading.SceneLoadAhead
 import com.pafoid.skate.engine.assets.pack.PackSource
 import com.pafoid.skate.engine.assets.pack.PackedGuids
 import com.pafoid.skate.engine.assets.pack.PackedStrings
@@ -127,7 +128,12 @@ class ProjectRuntime(
         return true
     }
 
-    private fun loadPackedScene(path: String): Scene? = engine.assetsManager.resolve<Scene>(path)
+    private fun loadPackedScene(path: String): Scene? {
+        val scene = engine.assetsManager.resolve<Scene>(path) ?: return null
+        engine.sceneManager.prepareScene(scene)
+        SceneLoadAhead(engine.assetsManager, engine.jobSystem, engine.random.seed).load(scene)
+        return scene
+    }
 
     /** On project close. */
     fun reset() {

@@ -15,7 +15,9 @@ import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.components.RenderComponent
+import com.pafoid.skate.engine.terrain.surface.SurfaceType
 import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
 import imgui.ImGui
 import imgui.flag.ImGuiColorEditFlags
@@ -261,7 +263,7 @@ internal fun materialValueRows(state: MaterialState, shaderKey: Any, engine: Eng
         if (ImGui.checkbox("##value", d.doubleSided)) preview(d.copy(doubleSided = !d.doubleSided))
     }
     row("surface", engine.stringManager.getString("material.surface"), "material.surface.tooltip") {
-        val names = SurfaceTypes.ALL.map { engine.stringManager.getString(surfaceNameKey(it.id)) }.toTypedArray()
+        val names = SurfaceTypes.ALL.map { surfaceName(engine.stringManager, it) }.toTypedArray()
         val index = ImInt(SurfaceTypes.ALL.indexOf(SurfaceTypes[d.surface]).coerceAtLeast(0))
         if (ImGui.combo("##value", index, names, names.size)) preview(d.copy(surface = SurfaceTypes.ALL[index.get()].id))
     }
@@ -284,7 +286,10 @@ internal fun materialValueRows(state: MaterialState, shaderKey: Any, engine: Eng
     }
 }
 
-internal fun surfaceNameKey(id: String) = "component.TerrainComponent.surface.$id"
+internal fun surfaceName(strings: StringManager, surface: SurfaceType): String {
+    val key = "component.TerrainComponent.surface.${surface.id}"
+    return if (strings.hasString(key)) strings.getString(key) else EnumLabels.readable(surface.id)
+}
 
 private fun row(id: String, label: String, tooltipKey: String, control: () -> Unit) {
     MImGui.row(label, id) {

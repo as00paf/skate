@@ -289,7 +289,8 @@ class AppearanceSystem(
         val skin = appearance.skinMaterial
         val tattoos = appearance.tattoos.filter { it.isNotBlank() }.mapNotNull(::tattoo)
         val looks = LinkedHashMap<String, BodyLook>()
-        if (skin.isNotBlank()) looks[skin] = BodyLook(Vector4f(appearance.skinTint), emptyList())
+        val tinted = (appearance.alsoTinted + skin).filter { it.isNotBlank() }
+        tinted.forEach { looks[it] = BodyLook(Vector4f(appearance.skinTint), emptyList()) }
         tattoos.groupBy { Tattoos.materialOf(it, skin) }.forEach { (name, list) ->
             if (name.isBlank()) return@forEach logger.warning("Tattoos ${list.map { it.id }} have no material: set Skin Material")
             looks[name] = BodyLook(looks[name]?.tint ?: Vector4f(1f), list)

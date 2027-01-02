@@ -116,8 +116,21 @@ Found by reading the code, not by playing. The stations are built all the same, 
     swim clips but not this one. The dive follows the built-in arc and shows the jump pose until the clip is right.
   - Corrected by GPL-162: put back on a pad by `teleport` he stands still at once.
 - SMP-97: 5.12 to 5.18 and 6.17 are ANI-92's moves that had no station. 6.17: corrected by GPL-170, he climbs sideways.
-- On Jolt these end elsewhere than their labels say (found in SMP-97, the first time all rows were played on it): 2.3, 2.6,
-  3.14, 6.16, 7.13, 8.6, 10.6, 11.4, 11.10 and 11.11. A project uses Bullet unless it chooses Jolt.
+- On Jolt (a project uses Bullet unless it chooses Jolt) six stations end elsewhere than their labels say. Three sit
+  exactly on a limit, so rounding decides, and the character is not tuned for them:
+  - 2.3: the ramp is 50° and so is the steepest slope he walks. Jolt stops him at its foot; 49.9° he climbs. Bullet calls
+    it too steep as well, but its capsule is pushed up it all the same.
+  - 3.14: the box is 0.4 deep and the sensor looks for its end every 0.1, so one ray runs down the far face. Jolt's misses
+    it (depth 0.35: he just fits between the boxes and vaults), Bullet's hits (0.45: the second box is in the way).
+  - 10.6: a wall met at 30° is the limit of a run along it. On Jolt he does not start the run.
+
+  Three are the Jolt backend's, shown by `CharacterCeilingTest` once it runs on JOLT too:
+  - 8.6: Jolt's character needs 4 cm more headroom than its height, twice its padding. He is 1.82, the opening 1.85.
+  - 11.10, 11.11: his head meets the edge of the tunnel's roof. Jolt takes the edge for an upright wall and he stays there;
+    on Bullet he slides under it.
+- Corrected by GPL-172: 2.6, on a slope across his way he went on falling off the edge before it and slid down. 6.16: he
+  lands on the ledge at once on Jolt and grabs its edge on Bullet, 9 cm apart; the scenario's stick then walked him off the
+  far side, so it now lets go earlier. 4.11, 7.13 and 11.4 were equal already.
 - ANI-93: foot IK reads the speed only from a `RigidBody3D`, and the Runner has a `CharacterBody3D`. The speed is
   always 0, so foot IK never fades out when he runs (rows 1 and 2).
 - SCR-93: scripts cannot read the traversal, posture and swim states, nor why a move was refused. With that, the HUD
@@ -136,7 +149,8 @@ file: its presses are at fixed frames, so any faster or slower move would break 
 change most of them. `ParkourLinesTest` presses by place instead, and checks the order of the moves, the end and the
 time; it also does every move once in the yard. Today's stations keep their tests. The 12 files are about 52,000 frames,
 and CI plays every station: `ParkourLabRowsTest.kt` has four classes, rows 1 to 3, 4 to 6, 7 to 9 and 10 to 12, which CI's
-shards share. `ParkourLabHoldsOnJoltTest` plays rows 4 to 6 on Jolt too; of these only 6.16 ends elsewhere. Together in one run they took 14 to 44 s each (31 December 2026); the first ones also compile the scripts.
+shards share. On Jolt `ParkourLabHoldsOnJoltTest` plays rows 1, 4, 5, 6 and 9, and two more classes rows 7 and 12.
+Together in one run they took 14 to 44 s each (31 December 2026); the first ones also compile the scripts.
 
 ## 7. Build order
 

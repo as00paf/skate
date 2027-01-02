@@ -70,6 +70,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptUiButton
 import com.pafoid.skate.engine.scripting.api.ScriptUiClick
 import com.pafoid.skate.engine.scripting.api.ScriptUiElement
 import com.pafoid.skate.engine.scripting.api.ScriptUiFocusChange
+import com.pafoid.skate.engine.scripting.api.ScriptUiProgressBar
 import com.pafoid.skate.engine.scripting.api.ScriptUiSlider
 import com.pafoid.skate.engine.scripting.api.ScriptUiSliderChange
 import com.pafoid.skate.engine.scripting.api.ScriptUiText
@@ -292,7 +293,7 @@ private val SCRIPT_TYPES: List<KClass<*>> = listOf(
     ScriptWorldText::class, ScriptSkills::class, ScriptClouds::class, ScriptControls::class, ScriptControl::class,
     ScriptBinding::class, ScriptReplay::class, ScriptReplayVideo::class, ScriptRenderer::class,
     ScriptDestructible::class, ScriptBreak::class, ScriptCharacter::class, ScriptPreload::class,
-    ScriptVehicleDriver::class, ScriptDrivingPath::class,
+    ScriptVehicleDriver::class, ScriptDrivingPath::class, ScriptUiProgressBar::class,
 )
 
 /** Exactly the script API (plus JOML vectors and Map get/put); nothing else is reachable from JS. */

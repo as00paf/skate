@@ -15,6 +15,8 @@ import com.pafoid.skate.engine.gameplay.skate.player.AirTuning
 import com.pafoid.skate.engine.gameplay.skate.player.Bail
 import com.pafoid.skate.engine.gameplay.skate.player.BailTuning
 import com.pafoid.skate.engine.gameplay.skate.player.DEFAULT_SKATE_ANIMATIONS
+import com.pafoid.skate.engine.gameplay.skate.player.GrabHold
+import com.pafoid.skate.engine.gameplay.skate.player.GrabTuning
 import com.pafoid.skate.engine.gameplay.skate.player.GrindTuning
 import com.pafoid.skate.engine.gameplay.skate.player.GrindType
 import com.pafoid.skate.engine.gameplay.skate.player.InputTuning
@@ -55,6 +57,7 @@ class SkateStateComponent(
     var manual: ManualTuning = ManualTuning(),
     var bail: BailTuning = BailTuning(),
     var tricks: TrickTuning = TrickTuning(),
+    var grab: GrabTuning = GrabTuning(),
     /** Decides which way a body spin is frontside, and the hand that carries the board: left when regular. */
     var preferredStance: PreferredStance = PreferredStance.REGULAR,
     var spotCamera: SpotCameraTuning = SpotCameraTuning(),
@@ -172,6 +175,9 @@ class SkateStateComponent(
     /** Null when none, e.g. rolled off a ledge. */
     @Transient var trick: TrickType? = null
     @Transient var trickTime: Float = 0f
+
+    @Transient val grabbing: GrabHold = GrabHold()
+
     @Transient val popFlick: FlickPlayback = FlickPlayback()
     /** The board while riding; null: unknown, rides as concrete. */
     @Transient var groundSurface: SurfaceType? = null
@@ -192,9 +198,10 @@ class SkateStateComponent(
     val acrossTravel: Boolean
         get() = landingErrorDeg >= tricks.boardslideMinDeg && landingErrorDeg <= 180f - tricks.boardslideMinDeg
 
-    /** Falling or rolling onto the grindable edge fast enough; the brake action keeps off it. */
+    /** Falling or rolling onto the grindable edge fast enough; the brake action and a hand on the board keep off it. */
     val canLockGrind: Boolean
-        get() = nearGrindable && !intent.brakeAction && speed >= grind.minEntrySpeed && verticalSpeed <= 0f
+        get() = nearGrindable && !intent.brakeAction && !grabbing.holds(this) &&
+            speed >= grind.minEntrySpeed && verticalSpeed <= 0f
 
     val softenedImpact: Float get() = SkateSurfaceResponse.landingImpact(fallSpeed, responseSurface, surfaceResponse)
 
@@ -265,6 +272,8 @@ class SkateStateComponent(
         popClipTime = 0f
         trick = null
         trickTime = 0f
+        grabbing.reset()
+        grabbing.turned = false
         popFlick.stop()
         groundSurface = null
         surfaceTracker.reset()
@@ -303,7 +312,7 @@ class SkateStateComponent(
         fun of(config: SkateControllerConfig = SkateControllerConfig()) = SkateStateComponent(
             input = config.input.copy(), push = config.push.copy(), ride = config.ride.copy(), air = config.air.copy(),
             grind = config.grind.copy(), manual = config.manual.copy(), bail = config.bail.copy(),
-            tricks = config.tricks.deepCopy(), preferredStance = config.preferredStance,
+            tricks = config.tricks.deepCopy(), grab = config.grab.copy(), preferredStance = config.preferredStance,
             spotCamera = config.spotCamera.copy(), prediction = config.prediction.copy(),
             lookPreview = config.lookPreview.copy(),
             skeletonConfig = config.skeletonConfig, animations = config.animations,

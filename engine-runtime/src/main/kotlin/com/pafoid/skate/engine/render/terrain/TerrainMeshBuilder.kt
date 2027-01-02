@@ -45,14 +45,21 @@ class TerrainMeshBuilder(val chunkQuads: Int) {
     /** Surface counter-clockwise from above, then the four skirts. */
     fun lodIndices(lod: Int): IntArray {
         val step = 1 shl lod
-        val idx = ArrayList<Int>()
+        val cells = chunkQuads / step
+        val idx = IntArray((cells * cells + 4 * cells) * QUAD_INDICES)
+        var at = 0
+        fun quad(a: Int, sa: Int, b: Int, sb: Int) {
+            idx[at++] = a; idx[at++] = sa; idx[at++] = b
+            idx[at++] = b; idx[at++] = sa; idx[at++] = sb
+        }
         var j = 0
         while (j < chunkQuads) {
             var i = 0
             while (i < chunkQuads) {
                 val v00 = gridIndex(i, j); val v10 = gridIndex(i + step, j)
                 val v01 = gridIndex(i, j + step); val v11 = gridIndex(i + step, j + step)
-                idx += listOf(v00, v01, v11, v00, v11, v10)
+                idx[at++] = v00; idx[at++] = v01; idx[at++] = v11
+                idx[at++] = v00; idx[at++] = v11; idx[at++] = v10
                 i += step
             }
             j += step
@@ -60,17 +67,13 @@ class TerrainMeshBuilder(val chunkQuads: Int) {
         var k = 0
         while (k < chunkQuads) {
             val k2 = k + step
-            quad(idx, gridIndex(k, 0), gridIndex(k2, 0), bottom + k, bottom + k2)
-            quad(idx, gridIndex(k2, chunkQuads), gridIndex(k, chunkQuads), top + k2, top + k)
-            quad(idx, gridIndex(0, k2), gridIndex(0, k), left + k2, left + k)
-            quad(idx, gridIndex(chunkQuads, k), gridIndex(chunkQuads, k2), right + k, right + k2)
+            quad(gridIndex(k, 0), bottom + k, gridIndex(k2, 0), bottom + k2)
+            quad(gridIndex(k2, chunkQuads), top + k2, gridIndex(k, chunkQuads), top + k)
+            quad(gridIndex(0, k2), left + k2, gridIndex(0, k), left + k)
+            quad(gridIndex(chunkQuads, k), right + k, gridIndex(chunkQuads, k2), right + k2)
             k = k2
         }
-        return idx.toIntArray()
-    }
-
-    private fun quad(out: MutableList<Int>, a: Int, b: Int, sa: Int, sb: Int) {
-        out += listOf(a, sa, b, b, sa, sb)
+        return idx
     }
 
     /** Skirt copies included. */
@@ -118,5 +121,6 @@ class TerrainMeshBuilder(val chunkQuads: Int) {
     companion object {
         const val MAX_LODS = 4
         const val STREAM_FLOATS = 4
+        private const val QUAD_INDICES = 6
     }
 }

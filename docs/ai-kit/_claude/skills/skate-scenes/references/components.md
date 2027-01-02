@@ -533,6 +533,7 @@ default shown.
 |-------|------|---------|-------------|
 | `skinMaterial` | String | `""` | Name of the body material to colour, as in the model file: the skin (Ch06_body for the James skater) or the accent (jimbo_accent for Jimbo). Skin Tint and tattoos change this material. Empty: no change. |
 | `skinTint` | Vector4f | `(1, 1, 1, 1)` | Colour multiplied into the skin material (skin tone); white keeps the model's own colour. A material whose name ends in _accent takes this colour as it is. |
+| `alsoTinted` | List<String> | `[]` | More materials of the body that take Skin Tint, by their names in the model file (jimbo_accent beside jimbo_body colours all of Jimbo). Tattoos stay on the skin material. |
 | `tattoos` | List<String> | `[]` | Tattoo files (*.tattoo.json), each an image placed on the skin material's texture (or on the material it names). A later tattoo is drawn over an earlier one. Changes show at once, in Play too. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"AppearanceComponent"` |  |
@@ -778,6 +779,7 @@ default shown.
 | `manual` | ManualTuning |  | Speed to start a manual and how the balance drifts and is corrected. |
 | `bail` | BailTuning |  | Time on the ground after a fall and the drag while falling. |
 | `tricks` | TrickTuning |  | Air time of each board trick, body spins and named grinds. |
+| `grab` | GrabTuning |  | Points of a grab in the air and how the hand gets to the board. |
 | `preferredStance` | PreferredStance | `REGULAR` | Foot forward on the board; decides which way a spin is frontside, and the hand that carries the board: left when regular, right when goofy. |
 | `spotCamera` | SpotCameraTuning |  | The camera that films this skater from the nearest spot of each park zone. |
 | `lookPreview` | LookPreviewTuning |  | The shot of the skater and the board behind the pause menu's Customize screen. |

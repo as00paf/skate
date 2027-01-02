@@ -122,7 +122,7 @@ internal object ParkourLabClimbs {
             listOf(LabDrive(there + if (limit == LabLimit.AT) 400 else 310) {
                 near(there); jump(there); walk(there + 200, there); jump(there + 210, there + 216)
                 back(there + 212, there + 250)
-                if (limit == LabLimit.AT) back(there + 305, there + 390)
+                if (limit == LabLimit.AT) back(there + 305, there + 340)
             }),
         )
     }

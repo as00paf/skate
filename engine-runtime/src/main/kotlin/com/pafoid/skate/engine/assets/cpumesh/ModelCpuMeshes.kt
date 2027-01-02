@@ -25,12 +25,12 @@ fun interface CpuMeshSource {
                 registry.resolve(key) ?: key.takeIf { File(registry.root, it).isFile }
                     ?: registry.scan().let { registry.resolve(key) }
             },
-            localPath = paths::localPath,
+            localPath = paths::sourcePath,
         )
 
         fun forPack(paths: AssetPaths): CpuMeshSource {
             val table by lazy { PackedGuids.read(paths) }
-            return of(resolve = { PackedGuids.resolve(table, it) }, localPath = paths::localPath)
+            return of(resolve = { PackedGuids.resolve(table, it) }, localPath = paths::sourcePath)
         }
     }
 }

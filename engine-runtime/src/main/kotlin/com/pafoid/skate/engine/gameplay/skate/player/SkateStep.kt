@@ -41,6 +41,7 @@ class SkateStep {
         if (before != now) changed(s, combo, before, now)
         if (before == SkateState.AIR && now == SkateState.AIR) {
             airTrick(s, dt)
+            s.grabbing.update(s, input.landingIn, dt)
             s.popClipTime = TrickClip.airborne(s.popClipTime, s.popMarks, input.landingIn, dt)
         }
         if (now == SkateState.MANUAL) updateManualBalance(s, dt)
@@ -59,9 +60,18 @@ class SkateStep {
             .add(0f, s.grind.dropOffImpulse * DROP_OFF_LIFT, 0f)
     }
 
-    /** Without a clip for it, the board of a trick is turned by code. */
+    /** A grab goes before the trick it follows. Without a clip for it, the board of a trick is turned by code. */
     private fun popLook(s: SkateStateComponent, motion: CharacterMotion): CharacterMotion {
         if (s.state != SkateState.AIR) return motion
+        val grab = s.grabbing.look?.let(s.animations::get)
+        return if (grab == null) {
+            trickLook(s, motion)
+        } else {
+            motion.copy(animation = grab, animationTime = if (s.grabbing.over) Float.NaN else s.grabbing.time)
+        }
+    }
+
+    private fun trickLook(s: SkateStateComponent, motion: CharacterMotion): CharacterMotion {
         val own = s.trickClip?.takeIf { it in s.animations }
         val look = own ?: TRICK.takeIf { s.trick != null && it in s.animations } ?: SkateState.AIR.name
         return motion.copy(
@@ -116,6 +126,7 @@ class SkateStep {
         from != SkateState.AIR -> BailCause.KNOCKED_OFF
         s.softenedImpact >= s.air.bailImpactSpeed -> BailCause.LANDED_HARD
         s.trickUnfinished -> BailCause.TRICK_MISSED
+        s.grabbing.holds(s) -> BailCause.HELD_ON
         else -> BailCause.LANDED_SIDEWAYS
     }
 
@@ -170,19 +181,20 @@ class SkateStep {
         return if (moves) atan2(velocity.x, velocity.z) else Float.NaN
     }
 
-    /** A flip asked after the pop (THPS, or off a ledge) replaces a plain ollie. */
+    /** A flip asked after the pop (THPS, or off a ledge) replaces a plain ollie, but not with a hand on the board. */
     private fun airTrick(s: SkateStateComponent, dt: Float) = with(s) {
         trickTime += dt
-        val asked = requestedTrick ?: return@with
+        val asked = requestedTrick?.takeIf { grabbing.type == null } ?: return@with
         if (asked != TrickType.OLLIE && (trick == null || trick == TrickType.OLLIE)) {
             trickClip = TrickClip.askedInTheAir(asked, popClipTime.takeIf { trick != null }, animations)
             if (trickClip != asked.name) popClipTime = 0f
             trick = asked
+            grabbing.over = false
             trickTime = popClipTime
         }
     }
 
-    /** A finished trick joins the combo with its spin (a bail does not). Landing backward rides fakie. */
+    /** A finished trick joins the combo with its spin, then the grabs; a bail does not. Backward is fakie. */
     private fun land(s: SkateStateComponent, combo: ComboTracker, to: SkateState) = with(s) {
         val done = trick
         if (done != null && to != SkateState.BAIL) {
@@ -191,6 +203,12 @@ class SkateStep {
             combo.state.lastLanded = move
             combo.add(move)
         }
+        if (to != SkateState.BAIL) {
+            grabbing.letGo(grab)
+            grabbing.done.forEach(combo::add)
+            combo.state.landedGrabs += grabbing.done
+        }
+        grabbing.reset()
         if (to != SkateState.BAIL && to != SkateState.GRIND) fakie = landingErrorDeg > 90f
         trick = null
         trickTime = 0f
@@ -352,6 +370,7 @@ class SkateStep {
 
         return StateMachine<SkateState, SkateStateComponent>(SkateState.IDLE).apply {
             onEnter(SkateState.AIR) { c ->
+                c.grabbing.reset()
                 c.ollie = c.jumpPressed && (c.grounded || previous == SkateState.GRIND)
                 c.trick = if (c.ollie) c.requestedTrick ?: TrickType.OLLIE else null
                 c.trickClip = c.trick?.name
@@ -389,6 +408,7 @@ class SkateStep {
             val landed = { c: SkateStateComponent -> c.grounded && timeInState >= c.air.minAirTime }
             transition(SkateState.AIR, SkateState.BAIL, 20) {
                 landed(it) && (it.softenedImpact >= it.air.bailImpactSpeed || it.trickUnfinished ||
+                    it.grabbing.holds(it) ||
                     (it.straightErrorDeg > it.air.landingToleranceDeg && !(it.canLockGrind && it.acrossTravel)))
             }
             transition(SkateState.AIR, SkateState.RIDE, 10) { landed(it) && it.speed >= it.ride.idleSpeed }

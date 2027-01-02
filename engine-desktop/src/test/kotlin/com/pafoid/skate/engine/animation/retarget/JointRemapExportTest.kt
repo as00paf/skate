@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.assets.cooked.ModelBuilder
 import com.pafoid.skate.engine.assets.data.models.MeshPart
 import com.pafoid.skate.engine.assets.loaders.AnimationLoader
 import com.pafoid.skate.engine.assets.loaders.AssimpLoader
+import com.pafoid.skate.engine.assets.loaders.CachedModelReader
 import com.pafoid.skate.engine.assets.loaders.TextureLoader
 import com.pafoid.skate.engine.assets.loading.LoaderAssetCodec
 import com.pafoid.skate.engine.assets.project.AssetPaths
@@ -88,7 +89,7 @@ class JointRemapExportTest {
     @Test
     fun ExportedGame_RemapsTheJacketOntoJames_WithoutAssimp() {
         val paths = exportedGame()
-        val codec = LoaderAssetCodec(TextureLoader(), mockk<AssimpLoader>(), mockk<AnimationLoader>(), ModelBuilder(TextureLoader(), VAOLoader()))
+        val codec = paths.codec()
         fun load(path: String) = codec.buildModel(codec.decodeModel(paths.localPath(path)), path)
         val james = load("Assets/Packed/body.glb")
         val jacket = load("Assets/Packed/jacket.glb")
@@ -98,7 +99,7 @@ class JointRemapExportTest {
         assertEquals(editor.size, game.size)
         editor.indices.forEach { assertTrue(editor[it].contentEquals(game[it]), "part $it joints differ from the editor's") }
 
-        val cooked = CookedModels.readFile(paths.localPath("Assets/Packed/jacket.glb")).orFail()
+        val cooked = paths.cookedModels().read(paths.localPath("Assets/Packed/jacket.glb")).orFail()
         val cookedJacket = CookedModels.model(cooked, "Assets/Packed/jacket.glb")
         val fromData = joints(JointRemap.remap(cookedJacket, james.skeleton.orFail()))
         game.indices.forEach { assertTrue(game[it].contentEquals(fromData[it]), "part $it") }
@@ -107,12 +108,19 @@ class JointRemapExportTest {
     @Test
     fun ModelDataNames_AreTheSkeletonsBoneNamesByIndex() {
         val paths = exportedGame()
-        val cooked = CookedModels.readFile(paths.localPath("Assets/Packed/jacket.glb")).orFail()
+        val cooked = paths.cookedModels().read(paths.localPath("Assets/Packed/jacket.glb")).orFail()
         val names = JointRemap.names(CookedModels.model(cooked, "jacket"))
-        val codec = LoaderAssetCodec(TextureLoader(), mockk<AssimpLoader>(), mockk<AnimationLoader>(), ModelBuilder(TextureLoader(), VAOLoader()))
+        val codec = paths.codec()
         val jacket = codec.buildModel(codec.decodeModel(paths.localPath("Assets/Packed/jacket.glb")), "jacket")
         assertEquals(JointRemap.names(jacket.skeleton.orFail()), names)
     }
+
+    private fun AssetPaths.cookedModels() = CachedModelReader(cacheFor = { null }, packed = ::packedModel)
+
+    private fun AssetPaths.codec() = LoaderAssetCodec(
+        TextureLoader(), mockk<AssimpLoader>(), mockk<AnimationLoader>(),
+        ModelBuilder(TextureLoader(), VAOLoader()), cookedModels(),
+    )
 
     private companion object {
         const val JAMES = "assets/Models/james.glb"

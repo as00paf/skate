@@ -269,7 +269,8 @@ class MixamoParkourClipsTest {
             .flatMap { way -> listOf("", "_walk", "_run").map { "bail_run$way$it" } } +
             listOf("bail_fall", "get_up_front", "get_up_back")
         val MANUALS = listOf("manual", "nose_manual").flatMap { listOf(it, "${it}_flat", "${it}_steep") }
-        val GRINDS = listOf("grind", "five_o", "nosegrind", "boardslide", "boardslide_back")
+        val GRABS = listOf("melon", "indy", "double", "nose", "tail", "rocket").map { "grab_$it" }
+        val GRINDS = GRABS + listOf("grind", "five_o", "nosegrind", "boardslide", "boardslide_back")
         val SKATE_CLIPS = (listOf(
             "ride", "ride_low", "carve_toe", "carve_heel", "push", "push_start", "push_mongo", "push_mongo_start",
             "brake_in", "brake", "brake_out", "crouch", "crouch_low", "ollie_pop", "air",

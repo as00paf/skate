@@ -10,8 +10,10 @@ import com.pafoid.skate.engine.requireComponent
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
+import kotlin.math.abs
 
 class ParkourFaultsTest {
     private val swing = ParkourFlowCourses.singles.first { it.name == "swing" }
@@ -47,19 +49,33 @@ class ParkourFaultsTest {
             assertEquals(emptyList<Any>(), thrown.filter { it.second !in 5f..10f })
         }
 
-    @ParameterizedTest
-    @EnumSource(PhysicsBackend::class, names = ["BULLET", "JOLT"])
-    fun Crate_PushedAlong_HeKeepsWalking(backend: PhysicsBackend) = ParkourCourse(backend).use { course ->
-        val crate = ParkourLab.places(11).first { it.station.title == "move_crate" }
-        val drive = crate.station.drives.first()
+    private fun ParkourCourse.playFirst(
+        title: String, row: Int, size: String? = null, each: () -> Unit = {},
+    ): Vector3f {
+        val place = ParkourLab.places(row - 1).first {
+            it.station.title == title && (size == null || it.station.size == listOf(size))
+        }
+        val drive = place.station.drives.first()
         val input = drive.events.map { e ->
             val what = e.value?.let { """"value": $it""" } ?: """"press": ${e.press}"""
             """{"frame": ${e.frame}, "action": "${e.action}", $what}"""
         }
+        val pad = Vector3f(place.origin).add(place.station.pad).add(0f, 0.05f, 0f)
+        return play(pad, drive.frames, input) { _, _ -> each() }.last().feet.sub(place.origin, Vector3f())
+    }
+
+    @Test
+    fun CrossSlope_AtTheLimit_HeWalksAcrossOnJolt() = ParkourCourse(PhysicsBackend.JOLT).use { course ->
+        val end = course.playFirst("slope_across", row = 2, size = degrees(35f))
+        assertTrue(end.z < -6f && abs(end.x) < 0.5f && abs(end.y) < 0.1f, "ends at $end")
+    }
+
+    @ParameterizedTest
+    @EnumSource(PhysicsBackend::class, names = ["BULLET", "JOLT"])
+    fun Crate_PushedAlong_HeKeepsWalking(backend: PhysicsBackend) = ParkourCourse(backend).use { course ->
         val other = ArrayList<String>()
         var frame = 1
-        val pad = Vector3f(crate.origin).add(crate.station.pad).add(0f, 0.05f, 0f)
-        course.play(pad, drive.frames, input) { _, _ ->
+        course.playFirst("move_crate", row = 12) {
             val now = course.runner().requireComponent<LocomotionComponent>()
             if (++frame in WALKS && (now.state != LocomotionState.WALK || now.balancing)) {
                 other += "$frame: ${now.state}, balances ${now.balancing}"

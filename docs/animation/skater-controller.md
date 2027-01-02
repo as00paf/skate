@@ -29,6 +29,7 @@ policy), `GroundStateComponent` (`GroundProbeSystem`), `LocomotionComponent` (on
 | AIR after a shove-it from the ground (keys `SHOVE_IT`, `FRONTSIDE_SHOVE_IT`, `THREE_SIXTY_SHOVE_IT`, `FRONTSIDE_THREE_SIXTY_SHOVE_IT`) | `shove_it`, `fs_shove_it`, `shove_it_360`, `fs_shove_it_360`, then `land` | clips `skate_<state>` |
 | AIR with a trick asked for in the air (the same key with `LATE_` in front, e.g. `LATE_KICKFLIP`) | `late_kickflip`, `late_heelflip`, `late_shove_it`, …, then `land` | clips `skate_late_kickflip`, … |
 | AIR with a trick that has no clip (key `TRICK`) | `ollie`, then `land` | clip `ollie`; code turns the board |
+| AIR with a hand on the board (keys `GRAB_MELON`, `GRAB_INDY`, `GRAB_DOUBLE`, `GRAB_NOSE`, `GRAB_TAIL`, `GRAB_ROCKET`) | `grab_melon`, `grab_indy`, `grab_double`, `grab_nose`, `grab_tail`, `grab_rocket`; after letting go `grab_let_go` (key `GRAB_LET_GO`), then `land` | clips `skate_<state>`; `grab_let_go` plays `skate_air` |
 | GRIND, by the kind of grind (keys `GRIND`, `FIVE_O`, `NOSEGRIND`, `BOARDSLIDE`, `BOARDSLIDE_BACK`) | `grind`, `five_o`, `nosegrind`, `boardslide`, `boardslide_back` | clips `skate_<state>` |
 | MANUAL (keys `MANUAL`, `NOSE_MANUAL`) | `manual`, `nose_manual` | each a blend of three clips by `manualBalance`: `skate_manual_flat`, `skate_manual`, `skate_manual_steep` |
 | BAIL, running it out (key `BAIL_RUN`) | `bail_run` | the blend `bailing` by `bailSide` (over his heels, over an end, over his toes), each by `footSpeed`: `skate_bail_run…` |
@@ -88,7 +89,7 @@ clip does not turn it back.
 The controller's `turnAround` turns him without other clips:
 
 ```json
-"turnAround": { "parameter": "backward", "bone": "Spine", "turning": ["push", "brake_in"], "keeping": ["ride", "land"] }
+"turnAround": { "parameter": "backward", "bone": "Spine", "turning": ["push", "brake_in"], "keeping": ["ride", "land"], "holding": ["grab_indy"] }
 ```
 
 - `parameter`: a float, 0 while he goes the way the clips face, 1 while he goes the other way.
@@ -97,7 +98,8 @@ The controller's `turnAround` turns him without other clips:
 - `turning`: a state that starts while the parameter is 0.5 or more plays the other way round: left and right swapped and
   half a turn. That is switch stance: a push in fakie pushes the board the way it rolls, with the foot that is behind. When
   the body itself turns half round meanwhile, the clip stops turning in the same frame.
-- `keeping`: these keep the feet as the state before them had them, until the next push. A state in neither list never turns.
+- `keeping`: these keep the feet as the state before them had them, until the next push. A state in none of the lists never turns.
+- `holding`: these keep the feet too, and `bone` does not turn in them: a hand of the clip is on the board.
 
 The mongo push is the one with the foot in front *as he rolls*, so in fakie the two push buttons change places.
 
@@ -114,6 +116,21 @@ without a clip in `animations` plays the one of `GRIND` or `MANUAL`.
 On a ledge wider than the board he keeps the way he came. Off the end of a boardslide the board turns straight by itself before
 he lands; when he pops off it, turning is up to the player.
 
+### Grabs (ANI-105)
+
+The clips are drawn regular, so their names say which hand is in front: the front hand takes the heel edge (`GRAB_MELON`) or the nose
+(`GRAB_NOSE`), the back hand the toe edge (`GRAB_INDY`) or the tail (`GRAB_TAIL`), both hands both edges (`GRAB_DOUBLE`) or the nose
+(`GRAB_ROCKET`). A trigger always moves the same hand of his body: the left one is in front for a regular rider and behind for a
+goofy one, and in switch stance they change places.
+
+- He reaches for the board at the pop of an ollie, and after the catch of a flip or a shove-it. He does not begin when he would
+  land before his hand is there (`grab.reachSec`, the mark `grab` of the clips: change both together).
+- Until the hand is there, nothing counts: no points, no bail.
+- Changing hands, or moving the stick, without letting go is one grab, named after the one he held longest.
+- He spins as without a grab. He locks on no rail until he lets go. With a hand on the board no other trick starts.
+- The points (`grab.points` and `grab.pointsPerSecond`) go into the combo and into `TrickCompleted` when he lands.
+- A clip holds on for 1.6 s; in a longer flight he stays in its last pose.
+
 ### Landings and bails (ANI-103)
 
 A landing that is up to 12 degrees off his way is straight; from there to 35 degrees it goes over into the sketchy one, and the
@@ -126,6 +143,7 @@ across his way, else out to his heel side. Then he can not call it or get on unt
 |---|---|---|
 | Came down at `air.bailImpactSpeed` or faster, or was made to bail | always | |
 | Landed sideways | from `bail.sidewaysFallSpeed`, or `bail.fallImpact` down | runs it out |
+| Still had a hand on the board | from `bail.sidewaysFallSpeed`, or `bail.fallImpact` down | runs it out |
 | The board was not under him yet | from `bail.fallSpeed`, or `bail.fallImpact` down | runs it out |
 | Lost the balance in a manual | from `bail.fallSpeed` | runs it out |
 | Too slow in a grind | never | steps off |
@@ -243,7 +261,7 @@ What decides each state:
 | `land` | the controller's own state, after touching down from AIR |
 | GRIND | `GRINDABLE`-tagged surface underfoot at `grind.minEntrySpeed` or faster, from RIDE or from AIR while falling. The ground probe reports the tag in `GroundStateComponent.groundTag` with a short sphere sweep, so thin rails count. He locks on when he is about to touch it. |
 | MANUAL | crouch held (Left Ctrl / LB) while riding at `manual.minSpeed` or faster |
-| BAIL | landing at `air.bailImpactSpeed` or faster, landing more than `air.landingToleranceDeg` sideways, losing the manual balance, or grinding too slowly. What follows: see *Landings and bails* |
+| BAIL | landing at `air.bailImpactSpeed` or faster, landing more than `air.landingToleranceDeg` sideways or with a hand on the board, losing the manual balance, or grinding too slowly. What follows: see *Landings and bails* |
 | THROW_DOWN | getting on with the board in the hand. The marks of the clip time it (see below). The speed is kept, standing or running |
 | `step_off` | getting off a board that stands or rolls on the ground. He walks when the clip ends, or at once when he jumps or the ground is gone |
 

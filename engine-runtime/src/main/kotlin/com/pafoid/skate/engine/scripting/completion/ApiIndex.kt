@@ -67,6 +67,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptUiButton
 import com.pafoid.skate.engine.scripting.api.ScriptUiClick
 import com.pafoid.skate.engine.scripting.api.ScriptUiElement
 import com.pafoid.skate.engine.scripting.api.ScriptUiFocusChange
+import com.pafoid.skate.engine.scripting.api.ScriptUiProgressBar
 import com.pafoid.skate.engine.scripting.api.ScriptUiSlider
 import com.pafoid.skate.engine.scripting.api.ScriptUiSliderChange
 import com.pafoid.skate.engine.scripting.api.ScriptUiText
@@ -120,7 +121,7 @@ private val API: List<KClass<*>> = listOf(
     ScriptAiTargetSpotted::class, ScriptHealth::class, ScriptAnimator::class, ScriptAnimationEvent::class, ScriptUiClick::class,
     ScriptUiFocusChange::class, ScriptHooks::class, ScriptSystemContext::class, ScriptAction::class,
     ScriptMaterial::class, ScriptRenderer::class, ScriptUiText::class, ScriptUiElement::class, ScriptUiButton::class,
-    ScriptUiSlider::class, ScriptUiSliderChange::class,
+    ScriptUiSlider::class, ScriptUiSliderChange::class, ScriptUiProgressBar::class,
     ScriptUiTextInput::class, ScriptUiTextSubmit::class, ScriptAudioSource::class, ScriptWorldText::class,
     ScriptCollision::class, ScriptContact::class, ScriptBreak::class, ScriptDestructible::class,
     ScriptCharacter::class,
@@ -298,8 +299,9 @@ internal object Docs {
         "ScriptRenderer.model" to "Asset path of the model shown now; null without one.",
         "ScriptRenderer.material" to "Asset path of the .skmat shown now; null when the material comes from no file.",
         "ScriptRenderer.loading" to "True until what was asked for is shown or has failed.",
-        "ScriptRenderer.setModel" to "Shows another model (asset path, GUID or engine: reference), read in the " +
-            "background; the old look stays until it is ready, and for good when the file cannot be used (logged).",
+        "ScriptRenderer.setModel" to "Shows another model (asset path, GUID or engine: reference): in this frame " +
+            "when it is loaded already, else read in the background; the old look stays until it is ready, and for " +
+            "good when the file cannot be used (logged).",
         "ScriptRenderer.setMaterial" to "Shows a .skmat on every part, read as for setModel; null shows the " +
             "model's own materials. Changes together with a model asked for meanwhile.",
         "ScriptUiText.key" to "String-table key of the text shown, translated in the current language.",
@@ -332,6 +334,7 @@ internal object Docs {
         "ScriptUiSlider.setRange" to "Sets both ends of the track and clamps value; false for bad ends.",
         "ScriptUiSliderChange.entity" to "The entity of the slider the player moved (event ui.value_changed).",
         "ScriptUiSliderChange.value" to "The slider's new value.",
+        "ScriptUiProgressBar.value" to "How much of the bar is filled, 0 to 1; a write is clamped, NaN ignored.",
         "ScriptUiTextInput.text" to "What the player typed; setting it is clipped to maxLength characters.",
         "ScriptUiTextInput.maxLength" to "Most characters the text input takes.",
         "ScriptUiTextInput.keyboardOpen" to "True while the text input's on-screen keyboard is open.",

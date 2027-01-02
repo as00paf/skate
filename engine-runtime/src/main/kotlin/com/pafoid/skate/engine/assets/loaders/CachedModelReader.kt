@@ -7,8 +7,8 @@ import com.pafoid.skate.engine.assets.cooked.ImportCache
 import java.io.File
 
 /**
- * How the editor and the CLI read models and clips: a cooked `.skmodel` beside the file (an unpacked
- * export), else the project's [ImportCache] entry, which a miss cooks from source and writes from that one decode.
+ * How models and clips are read: the cooked `.skmodel` in an exported game's pack ([packed]), else one beside the file,
+ * else the project's [ImportCache] entry, which a miss cooks from source and writes from that one decode.
  * A changed source (hot reload) has a new size or mtime, so it is hashed again and misses.
  *
  * Null when the file has no cooked form here (no project cache, not a cookable format, the cook failed): the caller
@@ -18,8 +18,10 @@ import java.io.File
 class CachedModelReader(
     private val cacheFor: (File) -> ImportCache?,
     private val cook: (File) -> CookedModel? = ModelCooker::read,
+    private val packed: (String) -> ByteArray? = { null },
 ) {
-    fun read(path: String): CookedModel? = CookedModels.readFile(path) ?: fromCache(path)
+    fun read(path: String): CookedModel? =
+        packed(path)?.let { CookedModelFormat.decode(it, path) } ?: CookedModels.readFile(path) ?: fromCache(path)
 
     private fun fromCache(path: String): CookedModel? {
         val file = File(path)

@@ -636,7 +636,7 @@ data class Animator(
 
         clips.forEachIndexed { index, clip ->
             val path = clip.path
-            if (!File(path).isFile && !File(assetsManager.paths.localPath(path)).isFile) {
+            if (!File(path).isFile && !assetsManager.paths.isThere(assetsManager.paths.localPath(path))) {
                 logger.log("Animation clip not found: $path", LogLevel.WARN)
                 unloaded += IndexedValue(index, clip)
                 return@forEachIndexed

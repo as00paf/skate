@@ -117,6 +117,13 @@ globalThis.__skateHandler = function (name) {
         };
     }
 
+    function uiProgressBar(b) {
+        return {
+            get value() { return b.getValue(); },
+            set value(v) { b.setValue(v); },
+        };
+    }
+
     function uiSlider(s) {
         return {
             get value() { return s.getValue(); },
@@ -501,6 +508,7 @@ globalThis.__skateHandler = function (name) {
                     case 'UiTextInput': return uiTextInput(comp);
                     case 'UiButton': return uiButton(comp);
                     case 'UiSlider': return uiSlider(comp);
+                    case 'UiProgressBar': return uiProgressBar(comp);
                     case 'Ragdoll': return ragdoll(comp);
                     case 'Character': return character(comp);
                     case 'Destructible': return destructible(comp);

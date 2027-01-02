@@ -308,6 +308,18 @@ class LandTest(Scratch):
         self.assertEqual(0, self.land(self.render, "HEAD").returncode)
         self.assertEqual("land --tests a.CallsTest", self.calls()[-1][1])
 
+    def test_a_changed_source_runs_the_tests_that_read_it_or_its_folder_as_text(self):
+        folder = "src/main/kotlin/com/pafoid/skate/editor/imgui/components"
+        test = 'package a\n\nclass %s {\n    private val source = File("%s")\n\n    @Test\n    fun works() = 1\n}\n'
+        self.commit(self.render, "REN-1: x", {f"{folder}/Old.kt": "// 1\n", **{f"src/test/kotlin/a/{n}.kt": test % (n, path) for n, path in (
+            ("InspectorDispatchTest", folder), ("OldTextTest", f"{folder}/Old.kt"), ("BesideTest", f"{folder}/Ol"))}})
+        self.assertEqual(0, self.land(self.render, "HEAD").returncode)
+        for file, ran in ((f"{folder}/New.kt", ["InspectorDispatchTest"]), (f"{folder}/Old.kt", ["InspectorDispatchTest", "OldTextTest"]),
+                          (f"{folder}Else/New.kt", [])):
+            self.commit(self.render, "REN-2: x", {file: "// 2\n"})
+            self.assertEqual(0, self.land(self.render, "HEAD").returncode)
+            self.assertEqual(["land", *(f"a.{n}" for n in ran)], sorted(self.calls()[-1][1].split(" --tests "), key=lambda w: (w != "land", w)))
+
     def test_a_changed_template_script_runs_the_tests_that_play_its_template_before_the_rest(self):
         templates, tests = "src/main/kotlin/com/pafoid/skate/templates", "src/test/kotlin/com/pafoid/skate/templates"
         script, hud = "src/main/resources/templates/fps/arena.kts", "src/main/resources/templates/fps/hud.kts"

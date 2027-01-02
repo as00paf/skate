@@ -149,7 +149,8 @@ internal class StepWalker(private val queries: GroundQueries) {
     private fun stepsOff(state: GroundStateComponent, walk: Walk, ground: Float?): Boolean {
         val drop = walk.feet.y - (ground ?: return false)
         val low = drop > state.groundedDistance && drop <= state.stepHeight + FEET_SLACK
-        val steps = low && (state.pastEdge || state.climb.falling)
+        val falls = state.climb.falling && !state.climb.held(walk.feet, ground)
+        val steps = low && (state.pastEdge || falls)
         if (steps) state.climb.fall(walk.feet, ground, walk.velocity.y)
         return steps
     }

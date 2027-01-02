@@ -5,6 +5,9 @@ import com.pafoid.skate.engine.assets.serialization.FileVersion
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.ecs.prefab.PrefabSource
 import java.io.File
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.Executor
+import java.util.concurrent.ForkJoinPool
 
 /**
  * Exact pre-play state of a scene, stored as serialized scene data plus the selection (as child-index paths).
@@ -12,7 +15,7 @@ import java.io.File
  * returns to what was saved, instead of relying on per-component `reset()` hooks (which restore factory defaults).
  */
 class ScenePlaySnapshot private constructor(
-    private val data: String,
+    written: () -> String,
     private val selectionPaths: List<List<Int>>,
     /** `Scene.isDirty` is not saved, so the snapshot keeps the pre-Play unsaved marker itself. */
     private val wasDirty: Boolean,
@@ -21,6 +24,8 @@ class ScenePlaySnapshot private constructor(
     private val fileVersion: FileVersion?,
     private val prefabSource: PrefabSource?,
 ) {
+    private val data by lazy(written)
+
     fun decode(serializer: Serializer): Scene =
         serializer.decodeFile<Scene>(FileKind.SCENE, data).also {
             it.sourceFile = sourceFile
@@ -53,11 +58,17 @@ class ScenePlaySnapshot private constructor(
     }
 
     companion object {
-        fun capture(scene: Scene, serializer: Serializer): ScenePlaySnapshot {
+        /** The scene is copied before this returns; its text is then written on [writer]. */
+        fun capture(
+            scene: Scene,
+            serializer: Serializer,
+            writer: Executor = ForkJoinPool.commonPool(),
+        ): ScenePlaySnapshot {
             val paths = scene.selectedGameObjects.mapNotNull { pathOf(scene, it) }
-            val data = serializer.encodeFile(FileKind.SCENE, scene)
+            val saved = serializer.snapshot(scene)
+            val text = CompletableFuture.supplyAsync({ serializer.fileText(FileKind.SCENE, saved) }, writer)
             return ScenePlaySnapshot(
-                data, paths, scene.isDirty, scene.sourceFile, scene.fileVersion, scene.prefabSource,
+                text::join, paths, scene.isDirty, scene.sourceFile, scene.fileVersion, scene.prefabSource,
             )
         }
 

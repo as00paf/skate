@@ -12,6 +12,11 @@ sealed interface ComboMove {
 
     data class Manual(val type: ManualType) : ComboMove
 
+    data class Grab(val type: GrabType, override val points: Int = 0) : ComboMove
+
+    /** Only grabs score so far. */
+    val points: Int get() = 0
+
     /** A spun ollie is named by its spin alone ("FS 180"). */
     fun label(string: (key: String, args: Array<out Any>) -> String): String = when (this) {
         is Air -> {
@@ -24,10 +29,10 @@ sealed interface ComboMove {
         }
         is Grind -> string(type.nameKey, emptyArray())
         is Manual -> string(type.nameKey, emptyArray())
+        is Grab -> string(type.nameKey, emptyArray())
     }
 }
 
-/** No points or score yet. */
 @Serializable
 data class ComboTuning(
     /** Seconds after a flat-ground landing to start a manual before the combo ends. */
@@ -36,7 +41,10 @@ data class ComboTuning(
 
 enum class ComboOutcome { LANDED, BAILED }
 
-data class ComboResult(val moves: List<ComboMove>, val outcome: ComboOutcome)
+data class ComboResult(val moves: List<ComboMove>, val outcome: ComboOutcome) {
+    /** 0 after a bail. */
+    val points: Int get() = if (outcome == ComboOutcome.LANDED) moves.sumOf { it.points } else 0
+}
 
 /** Written through [ComboTracker]; nothing but [linkWindowSec] is saved. */
 @Serializable
@@ -56,6 +64,9 @@ class SkateComboComponent(
     @Transient var landedTricks: Int = 0
     @Transient var lastLanded: ComboMove.Air? = null
 
+    /** Of this frame's landing. */
+    @Transient val landedGrabs: MutableList<ComboMove.Grab> = ArrayList()
+
     override fun reset() {
         moves.clear()
         linkLeft = null
@@ -63,6 +74,7 @@ class SkateComboComponent(
         resultCount = 0
         landedTricks = 0
         lastLanded = null
+        landedGrabs.clear()
     }
 
     companion object {

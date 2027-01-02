@@ -22,7 +22,7 @@ import com.pafoid.skate.engine.scripting.host.TypeScriptHost
 import com.pafoid.skate.engine.scripting.runtime.NoOpScriptInput
 import com.pafoid.skate.engine.scripting.runtime.NoOpScriptPhysics
 import com.pafoid.skate.engine.scripting.runtime.ScriptErrorEvent
-import com.pafoid.skate.engine.ui.UISliderComponent
+import com.pafoid.skate.engine.ui.UIProgressBarComponent
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.util.concurrent.Executor
@@ -39,7 +39,7 @@ class ScriptPreloadHostsTest {
     lateinit var project: File
 
     private val engine = Engine()
-    private val bar = UISliderComponent()
+    private val bar = UIProgressBarComponent()
     private val errors = mutableListOf<String>()
     private var previous: RhiDevice? = null
 

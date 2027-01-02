@@ -303,6 +303,7 @@ class ScriptRuntime(
         eventBus.clear()
         pendingOnline.forget()
         watch.clear()
+        fixedSources.clear()
         time.elapsed = 0f
     }
 
@@ -318,7 +319,7 @@ class ScriptRuntime(
         val text = readNow(path)
             ?: return fail(instance, ScriptError(path, null, null, "Script file not found"))
         instance.sourceHash = text.hashCode()
-        instance.parameters = ScriptParameters.parse(text)
+        instance.parameters = parametersOf(path, text)
         instance.compileStarted = clock()
         instance.announced = false
         compile(instance, text, reload = false)
@@ -423,7 +424,20 @@ class ScriptRuntime(
         }
     }
 
-    private fun readNow(path: String): String? = if (watchesSources()) watch.read(path) else readSource(path)
+    private fun readNow(path: String): String? = if (watchesSources()) watch.read(path) else fixed(path)?.text
+
+    private fun parametersOf(path: String, text: String): List<ScriptParameter> =
+        fixedSources[path]?.takeIf { it.text === text }?.parameters ?: ScriptParameters.parse(text)
+
+    /** A source that cannot change. Many entities of a scene run the same script. */
+    private class FixedSource(val text: String) {
+        val parameters: List<ScriptParameter> by lazy { ScriptParameters.parse(text) }
+    }
+
+    private val fixedSources = HashMap<String, FixedSource>()
+
+    private fun fixed(path: String): FixedSource? =
+        fixedSources[path] ?: readSource(path)?.let { FixedSource(it) }?.also { fixedSources[path] = it }
 
     private fun checkForChanges(active: List<ScriptComponent>, dt: Float) {
         sinceReloadCheck += dt

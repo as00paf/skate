@@ -62,6 +62,12 @@ class StepClimb {
         active = true
     }
 
+    /** It falls, but a slope under its round end keeps the [feet] as far over the [ground] as they were. */
+    fun held(feet: Vector3f, ground: Float): Boolean {
+        val sunk = (this.feet.y - rest) - (feet.y - ground)
+        return falling && asked < 0f && sunk < -asked * STEP * HELD
+    }
+
     /** Stays on the last path while its steps are not seen for a moment: a ray can miss an edge it grazes. */
     fun coast(feet: Vector3f, ground: Float): Boolean {
         val last = path ?: return false
@@ -120,6 +126,9 @@ class StepClimb {
         const val FLAT = 0.002f
         const val LANDING = 0.05f
         const val SETTLED = 0.004f
+
+        /** Of the way it asked to fall in a physics step. */
+        const val HELD = 0.25f
 
         /** Physics steps; a slow frame holds two. */
         const val MOST_MISSED = 2

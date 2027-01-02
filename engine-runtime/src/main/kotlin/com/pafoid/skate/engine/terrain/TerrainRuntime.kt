@@ -148,14 +148,34 @@ class TerrainRuntime {
     /** Tests, loading screens; null when not streamed. */
     fun awaitOverview(): TerrainOverview? = overviewBuild?.join()?.takeIf { overview === it }
 
+    private class Prepared(
+        val key: TerrainKey,
+        val generator: TerrainGenerator,
+        val chunks: CompletableFuture<List<TerrainChunkData>>,
+    )
+
+    private var prepared: Prepared? = null
+
+    /**
+     * Starts building the chunks of [key] on workers, for the [ensureBuilt] that follows. A streamed terrain has
+     * nothing to prepare.
+     */
+    fun prepare(key: TerrainKey) {
+        if (key.streamed || key == this.key) return
+        val g = key.generator()
+        prepared = Prepared(key, g, CompletableFuture.supplyAsync { TerrainChunkBuilder.buildAll(g) })
+    }
+
     /**
      * Returns true when it rebuilt. Another world (a runtime reseed, a recipe or rule edit in Play) forgets the
      * remembered items. A streamed terrain gets its chunks from a `TerrainStreamer`; only the overview is built here.
      */
     fun ensureBuilt(key: TerrainKey, parallel: Boolean = true): Boolean {
         if (key == this.key) return false
+        val ready = prepared?.takeIf { it.key == key }
+        prepared = null
         val l = key.layout()
-        val g = key.generator(l)
+        val g = ready?.generator ?: key.generator(l)
         grid = arrayOfNulls(l.chunkCount)
         streamed = key.streamed
         overview = null
@@ -172,7 +192,9 @@ class TerrainRuntime {
             overviewBuild = CompletableFuture.supplyAsync { TerrainOverview.build(g, parallel = parallel) }
                 .thenApply { o -> if (this.generator === g) overview = o; o }
         } else {
-            for (c in TerrainChunkBuilder.buildAll(g, parallel)) grid[c.cz * l.chunksPerSide + c.cx] = c
+            val chunks = ready?.let { runCatching { it.chunks.join() }.getOrNull() }
+                ?: TerrainChunkBuilder.buildAll(g, parallel)
+            for (c in chunks) grid[c.cz * l.chunksPerSide + c.cx] = c
             for (c in grid) if (c != null) applyScatterState(c)
         }
         version++

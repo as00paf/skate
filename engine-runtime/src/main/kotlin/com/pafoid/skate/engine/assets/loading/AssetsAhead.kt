@@ -5,7 +5,6 @@ import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.loaders.DecodedModel
 import com.pafoid.skate.engine.assets.loaders.TextureData
-import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 
 internal enum class AheadKind { TEXTURE, MODEL, ANIMATION }
@@ -19,6 +18,7 @@ internal class AssetsAhead(
     private val textures: ResourceCache<Texture>,
     private val models: ResourceCache<`3dModel`>,
     private val animations: ResourceCache<List<Animation>>,
+    private val isThere: (String) -> Boolean,
 ) {
     private val textureLoads = AheadLoads<TextureData, Texture>(
         textures, codec::decodeTexture, { data, _ -> codec.textureUpload(data) }, codec::discardTexture,
@@ -47,7 +47,7 @@ internal class AssetsAhead(
     }
 
     private fun decodeClips(item: AheadItem): Throwable? {
-        if (animations[item.key] != null || !File(item.path).isFile) return null
+        if (animations[item.key] != null || !isThere(item.path)) return null
         return runCatching { codec.decodeAnimations(item.path) }
             .onSuccess { if (animations[item.key] == null) animations[item.key] = it }
             .onFailure { failedAnimations[item.key] = it }

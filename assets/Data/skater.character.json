@@ -111,6 +111,12 @@
         "leanThreshold": 0.5,
         "boardslideMinDeg": 45.0
     },
+    "grab": {
+        "points": 100,
+        "pointsPerSecond": 500,
+        "reachSec": 0.26,
+        "aimThreshold": 0.4
+    },
     "combo": {
         "linkWindowSec": 0.3
     },
@@ -159,6 +165,13 @@
         "LATE_THREE_SIXTY_SHOVE_IT": "late_shove_it_360",
         "LATE_FRONTSIDE_THREE_SIXTY_SHOVE_IT": "late_fs_shove_it_360",
         "TRICK": "ollie",
+        "GRAB_MELON": "grab_melon",
+        "GRAB_INDY": "grab_indy",
+        "GRAB_DOUBLE": "grab_double",
+        "GRAB_NOSE": "grab_nose",
+        "GRAB_TAIL": "grab_tail",
+        "GRAB_ROCKET": "grab_rocket",
+        "GRAB_LET_GO": "grab_let_go",
         "GRIND": "grind",
         "FIVE_O": "five_o",
         "NOSEGRIND": "nosegrind",
@@ -197,6 +210,13 @@
         "ollie": 0.05,
         "skate_crouch": 0.1,
         "throw_down": 0.1,
+        "grab_melon": 0.16,
+        "grab_indy": 0.16,
+        "grab_double": 0.16,
+        "grab_nose": 0.16,
+        "grab_tail": 0.16,
+        "grab_rocket": 0.16,
+        "grab_let_go": 0.15,
         "grind": 0.15,
         "five_o": 0.15,
         "nosegrind": 0.15,

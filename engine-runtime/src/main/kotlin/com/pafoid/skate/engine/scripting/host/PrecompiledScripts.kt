@@ -6,7 +6,10 @@ import com.pafoid.skate.engine.utils.Hashing
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
+import java.lang.reflect.Field
 import java.lang.reflect.InvocationTargetException
+import java.lang.reflect.Modifier
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Kotlin scripts compiled at export. The pack holds [INDEX_PATH], a table from the SHA-256
@@ -40,6 +43,12 @@ interface ScriptLoader {
 
     /** Dependencies resolve against the engine's own classes. */
     fun loadClass(artifact: ByteArray, className: String): Class<*>
+
+    /**
+     * True when every script of this source can run on [type], a class [loadClass] gave: nothing in it is static and
+     * changes. False when that is not known; each script then gets classes of its own.
+     */
+    fun isShareable(type: Class<*>): Boolean = false
 }
 
 /** Loads script classes from an in-memory jar, without temporary files and without the Kotlin compiler. */
@@ -48,6 +57,19 @@ object JvmScriptLoader : ScriptLoader {
 
     override fun loadClass(artifact: ByteArray, className: String): Class<*> =
         JarBytesClassLoader(artifact, SkateScript::class.java.classLoader).loadClass(className)
+
+    /** Also links the classes, which their first use would do on the main thread. */
+    override fun isShareable(type: Class<*>): Boolean {
+        val loader = type.classLoader as? JarBytesClassLoader ?: return false
+        val classes = loader.classNames.map { Class.forName(it, false, loader) }
+        val shareable = classes.none { c -> c.declaredFields.any { Modifier.isStatic(it.modifiers) && !isFixed(it) } }
+        if (shareable) classes.forEach { Class.forName(it.name, true, loader) }
+        return shareable
+    }
+
+    /** What the compiler adds for `when` and enums never changes; an `object` or an enum entry may hold anything. */
+    private fun isFixed(field: Field): Boolean = field.isSynthetic ||
+        (Modifier.isFinal(field.modifiers) && (field.type.isPrimitive || field.type == String::class.java))
 }
 
 /**
@@ -73,12 +95,16 @@ class PrecompiledKotlinScriptHost(
     var precompiledLoads = 0
         private set
 
+    /** By source key, those every script can run on ([ScriptLoader.isShareable]). */
+    private val shared = ConcurrentHashMap<String, Class<*>>()
+
     private fun index(): Map<String, String>? = index ?: readBytes(PrecompiledScripts.INDEX_PATH)
         ?.let { runCatching { PrecompiledScripts.decodeIndex(it) }.getOrNull() }
         ?.also { index = it }
 
     override fun load(source: ScriptSource): ScriptLoadResult {
         val key = PrecompiledScripts.keyOf(source.text)
+        shared[key]?.let { return ScriptLoadResult.Success(factory(source.path, it)) }
         val className = index()?.get(key)
             ?: return fallback?.load(source) ?: failure(source.path, "Script was not precompiled at export; export the game again")
         val artifact = readBytes(PrecompiledScripts.artifactPath(key, loader.extension))
@@ -86,6 +112,7 @@ class PrecompiledKotlinScriptHost(
         return try {
             val type = loader.loadClass(artifact, className)
             precompiledLoads++
+            if (loader.isShareable(type)) shared[key] = type
             ScriptLoadResult.Success(factory(source.path, type))
         } catch (t: Throwable) {
             failure(source.path, "Cannot load precompiled script class $className: ${t.message ?: t}", t)
@@ -96,6 +123,7 @@ class PrecompiledKotlinScriptHost(
     override fun reload(source: ScriptSource): ScriptLoadResult = fallback?.reload(source) ?: load(source)
 
     override fun close() {
+        shared.clear()
         fallback?.close()
     }
 

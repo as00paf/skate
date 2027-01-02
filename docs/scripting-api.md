@@ -254,7 +254,7 @@ stops nothing. It takes a list of prefabs, named as for `spawn`, and returns wha
 (0 to 1), `ready`, `failures` (what could not be loaded, and why) and `cancelled`. `onReady` gets the same object, once,
 before the scripts' next update. Call it once, in `onCreate`, not every frame.
 
-A loading screen is a scene of its own: a canvas with a UI Slider named `LoadingBar`, and one of these scripts. It loads
+A loading screen is a scene of its own: a canvas with a UI Progress Bar named `LoadingBar`, and one of these scripts. It loads
 the riders, moves the bar, then enters `Level1`, which spawns them:
 
 ```kotlin
@@ -266,7 +266,7 @@ onCreate { ctx ->
     }
 }
 onUpdate { ctx, _ ->
-    ctx.scene.find("LoadingBar")?.getComponent<ScriptUiSlider>()?.value = riders?.progress ?: 0f
+    ctx.scene.find("LoadingBar")?.getComponent<ScriptUiProgressBar>()?.value = riders?.progress ?: 0f
 }
 ```
 
@@ -279,7 +279,7 @@ function onCreate(ctx)
   end)
 end
 function onUpdate(ctx, dt)
-  ctx.scene.find("LoadingBar").getComponent("UiSlider").value = riders.progress
+  ctx.scene.find("LoadingBar").getComponent("UiProgressBar").value = riders.progress
 end
 ```
 
@@ -292,7 +292,7 @@ export function onCreate(ctx: any) {
   });
 }
 export function onUpdate(ctx: any, dt: number) {
-  ctx.scene.find("LoadingBar").getComponent("UiSlider").value = riders.progress;
+  ctx.scene.find("LoadingBar").getComponent("UiProgressBar").value = riders.progress;
 }
 ```
 
@@ -337,8 +337,12 @@ export function onUpdate(ctx: any, dt: number) {
   and `material` are the paths of what it shows now. The last path asked for wins, and asking for it again does nothing.
 - A file that is missing or cannot be read logs one error with the entity and the path, and the entity keeps its look.
   A material whose image is missing shows the default image, as in a scene.
-- A model read once stays in memory, so showing it again takes a frame or two. Each entity gets its own copy of a
-  material: `ScriptMaterial.color` changes that entity only, until its next `setMaterial`.
+- **A model that is loaded already shows in the frame of the call**: one that was shown before, that an object of the
+  scene uses, or that `ctx.scene.preload` loaded. Entities that ask in one frame change in one frame, so a sled made of
+  several parts never shows half of each look: preload the models of a look, then set every part. Two cases take a frame
+  or more even then: a material (`setMaterial` with a path), and an animated entity that gets another skeleton.
+- Each entity gets its own copy of a material: `ScriptMaterial.color` changes that entity only, until its next
+  `setMaterial`.
 - A material that the entity already has covers the new model too: call `setMaterial(null)` to see the model's own.
 - Only the look changes. Colliders, transform and scale stay, and other players in an online game do not see it unless
   their own script does the same. An animated entity takes the skeleton of its new model, so its clips must fit it.
@@ -619,6 +623,8 @@ These work the same in Kotlin Script, Lua and TypeScript.
   greater than `max` or a number is not finite. `enabled = false` dims it and takes it out of the navigation. The
   player's moves (drag, click, left and right) reach `ctx.events.on("ui.value_changed")` (`ScriptUiEvents.VALUE_CHANGED`)
   as `{ entity, value }` (`ScriptUiSliderChange`); a script's own write sends nothing.
+- **UI progress bar:** `getComponent<ScriptUiProgressBar>()` / `getComponent("UiProgressBar")` on an entity with a UI
+  Progress Bar. `value` is how much is filled, clamped to 0..1: health, boost, loading.
 - **Animation events:** `ctx.events.on("animation.event")` (`ScriptAnimationEvents.EVENT`) receives every event
   marker an animation controller's clip crosses, from every animated entity. The payload is
   `{ entity, name, state }` (`ScriptAnimationEvent`). Check `entity` to react to one character only.
@@ -2110,7 +2116,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `material` | `val material: String?` | Asset path of the .skmat shown now; null when the material comes from no file. |
 | `model` | `val model: String?` | Asset path of the model shown now; null without one. |
 | `setMaterial` | `fun setMaterial(path: String?): Unit` | Shows a .skmat on every part, read as for setModel; null shows the model's own materials. Changes together with a model asked for meanwhile. |
-| `setModel` | `fun setModel(path: String): Unit` | Shows another model (asset path, GUID or engine: reference), read in the background; the old look stays until it is ready, and for good when the file cannot be used (logged). |
+| `setModel` | `fun setModel(path: String): Unit` | Shows another model (asset path, GUID or engine: reference): in this frame when it is loaded already, else read in the background; the old look stays until it is ready, and for good when the file cannot be used (logged). |
 
 ## `ScriptReplay`
 
@@ -2299,6 +2305,12 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 |--------|-----------|-------------|
 | `from` | `val from: ScriptEntity?` | Widget the focus or the pointer left, or null. |
 | `to` | `val to: ScriptEntity?` | Widget that has the focus or the pointer now, or null. |
+
+## `ScriptUiProgressBar`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `value` | `var value: Float` | How much of the bar is filled, 0 to 1; a write is clamped, NaN ignored. |
 
 ## `ScriptUiSlider`
 

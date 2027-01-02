@@ -34,6 +34,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptUiButton
 import com.pafoid.skate.engine.scripting.api.ScriptUiClick
 import com.pafoid.skate.engine.scripting.api.ScriptUiElement
 import com.pafoid.skate.engine.scripting.api.ScriptUiFocusChange
+import com.pafoid.skate.engine.scripting.api.ScriptUiProgressBar
 import com.pafoid.skate.engine.scripting.api.ScriptUiSlider
 import com.pafoid.skate.engine.scripting.api.ScriptUiSliderChange
 import com.pafoid.skate.engine.scripting.api.ScriptUiText
@@ -551,6 +552,7 @@ internal object LuaContextWrapper {
         is ScriptUiTextInput -> uiTextInput(comp)
         is ScriptUiButton -> uiButton(comp)
         is ScriptUiSlider -> uiSlider(comp)
+        is ScriptUiProgressBar -> uiProgressBar(comp)
         else -> null
     }
 
@@ -569,6 +571,14 @@ internal object LuaContextWrapper {
                 else -> super.set(key, value)
             }
         }
+    }
+
+    private fun uiProgressBar(b: ScriptUiProgressBar): LuaTable = object : LuaTable() {
+        override fun get(key: LuaValue): LuaValue =
+            if (key.tojstring() == "value") num(b.value.toDouble()) else super.get(key)
+
+        override fun set(key: LuaValue, value: LuaValue) =
+            if (key.tojstring() == "value") b.value = value.checkdouble().toFloat() else super.set(key, value)
     }
 
     /** `value`, `step` and `enabled` read and write; `min` and `max` read, and `setRange(min, max)` changes them. */

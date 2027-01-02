@@ -18,6 +18,7 @@ import com.pafoid.skate.engine.terrain.TerrainPreset
 import io.mockk.mockk
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -46,11 +47,30 @@ class TerrainMaterialTest {
         assertEquals(128, sand.normal[0].toInt() and 255)
         val asset = MaterialAsset(params = mapOf(MaterialSchema.Companion.Param.BASE_COLOR to listOf(0.5f, 1f, 1f, 1f)),
             textures = mapOf(MaterialSchema.Companion.Tex.BASE_COLOR to "white.png"))
-        val tinted = TerrainLayerImages.build(1, TerrainLayer(material = "m.skmat"), 4, { asset }, { RgbaImage(1, 1, ByteArray(4) { -1 }) })
+        val white = ByteArray(4 * 4 * 4) { -1 }
+        val tinted = TerrainLayerImages.build(1, TerrainLayer(material = "m.skmat"), 4, { asset }, { white })
         assertEquals(0.5f, tinted.averageColor[0], 0.01f)
         val alpha = tinted.albedo[3].toInt() and 255 // height from luminance
         assertEquals(((0.3f * 0.5f + 0.59f + 0.11f) * 255 + 0.5f).toInt(), alpha)
         assertEquals(8, TerrainLayerImages.buildAll(emptyList(), 4, { null }, { null }).size)
+    }
+
+    @Test
+    fun LayerImages_WithoutTextures_AreThoseOfPlainOnes() {
+        val params = mapOf(
+            MaterialSchema.Companion.Param.BASE_COLOR to listOf(0.5f, 0.7f, 1f, 1f),
+            MaterialSchema.Companion.Param.ROUGHNESS_FACTOR to listOf(0.6f),
+        )
+        val slots = with(MaterialSchema.Companion.Tex) { listOf(BASE_COLOR, METALLIC_ROUGHNESS, AO) }
+        val white = MaterialAsset(params = params, textures = slots.associateWith { "white.png" })
+        val layer = TerrainLayer(material = "m.skmat")
+
+        val plain = TerrainLayerImages.build(0, layer, 5, { MaterialAsset(params = params) }, { null })
+        val textured = TerrainLayerImages.build(0, layer, 5, { white }, { ByteArray(5 * 5 * 4) { -1 } })
+
+        assertArrayEquals(textured.albedo, plain.albedo)
+        assertArrayEquals(textured.normal, plain.normal)
+        assertArrayEquals(textured.orm, plain.orm)
     }
 
     @Test

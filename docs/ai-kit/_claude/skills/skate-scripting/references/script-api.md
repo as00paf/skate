@@ -606,7 +606,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `material` | `val material: String?` | Asset path of the .skmat shown now; null when the material comes from no file. |
 | `model` | `val model: String?` | Asset path of the model shown now; null without one. |
 | `setMaterial` | `fun setMaterial(path: String?): Unit` | Shows a .skmat on every part, read as for setModel; null shows the model's own materials. Changes together with a model asked for meanwhile. |
-| `setModel` | `fun setModel(path: String): Unit` | Shows another model (asset path, GUID or engine: reference), read in the background; the old look stays until it is ready, and for good when the file cannot be used (logged). |
+| `setModel` | `fun setModel(path: String): Unit` | Shows another model (asset path, GUID or engine: reference): in this frame when it is loaded already, else read in the background; the old look stays until it is ready, and for good when the file cannot be used (logged). |
 
 ## `ScriptReplay`
 
@@ -795,6 +795,12 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 |--------|-----------|-------------|
 | `from` | `val from: ScriptEntity?` | Widget the focus or the pointer left, or null. |
 | `to` | `val to: ScriptEntity?` | Widget that has the focus or the pointer now, or null. |
+
+## `ScriptUiProgressBar`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `value` | `var value: Float` | How much of the bar is filled, 0 to 1; a write is clamped, NaN ignored. |
 
 ## `ScriptUiSlider`
 

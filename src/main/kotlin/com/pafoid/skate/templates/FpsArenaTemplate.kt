@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.animation.graph.HUMANOID_CONTROLLER
 import com.pafoid.skate.engine.assets.ai.AiProfile
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
+import com.pafoid.skate.engine.assets.prefab.Jimbo
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.ecs.GameObject
@@ -440,6 +441,7 @@ object FpsArenaTemplate : ProjectTemplate {
             getComponent<AppearanceComponent>()?.apply {
                 skinMaterial = CHARACTER_BODY
                 skinTint.set(kind.tint)
+                alsoTinted += Jimbo.ACCENT_MATERIAL
             }
             getComponent<Animator>()?.controllerPath = HUMANOID_CONTROLLER
             addComponent(CharacterBody3D(radius = PLAYER_RADIUS, height = PLAYER_HEIGHT - 2f * PLAYER_RADIUS, mass = CHARACTER_MASS))
