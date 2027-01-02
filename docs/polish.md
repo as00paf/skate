@@ -23,6 +23,7 @@ The lead adds one line per idea, under its area. A line with an ID keeps its det
 - Cars cost about 20 times more on the Jolt physics engine than on Bullet: 3.1 ms a step for four cars. It becomes a task if the race (SMP-96) misses 60 fps on Jolt.
 - On Bullet, a ray that slips through a wide thin floor and hits something below it still reports the lower thing, and so does the kind that lists every hit (enemy sight, explosions). A ray that hits nothing at all was fixed in GPL-162.
 - A character tint can colour more than one material: the red Rushers of the FPS arena keep a few small blue marks today.
+- Standing still on a 20 degree slope, the Parkour Runner creeps down at about 5 cm/s.
 
 ## Assets and scripting
 
