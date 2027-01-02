@@ -1,6 +1,11 @@
 package com.pafoid.skate.templates
 
+import com.pafoid.skate.engine.assets.data.Texture
+import com.pafoid.skate.engine.assets.data.models.`3dModel`
+import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.assets.project.AssetFolder
+import com.pafoid.skate.engine.ecs.components.RenderComponent
+import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
 import com.pafoid.skate.templates.ObjMesh.Companion.TEXTURE_METRES
 import org.joml.Vector3f
 import java.awt.image.BufferedImage
@@ -31,20 +36,32 @@ internal object FpsArenaModels {
     private const val WARNING = 0xF9DC59
     private val WHITE = Vector3f(1f)
 
-    private val DRAWN: Map<String, () -> ObjMesh> =
-        mapOf(CRATE to ::crate, BARREL to ::barrel)
+    val CRATE_PATHS: List<String> = listOf(
+        "Assets/${AssetFolder.MODELS.dirName}/$CRATE", "Assets/${AssetFolder.TEXTURES.dirName}/$CRATE_TEXTURE",
+    )
 
-    val PATHS: List<String> =
-        DRAWN.keys.map { "Assets/${AssetFolder.MODELS.dirName}/$it" } +
-            listOf(CRATE_TEXTURE, BARREL_TEXTURE, TARGET_TEXTURE).map { "Assets/${AssetFolder.TEXTURES.dirName}/$it" }
+    val PATHS: List<String> = CRATE_PATHS + "Assets/${AssetFolder.MODELS.dirName}/$BARREL" +
+        listOf(BARREL_TEXTURE, TARGET_TEXTURE).map { "Assets/${AssetFolder.TEXTURES.dirName}/$it" }
 
     fun write(assetsDir: File) {
         val models = File(assetsDir, AssetFolder.MODELS.dirName).also { it.mkdirs() }
-        DRAWN.forEach { (name, draw) -> draw().write(File(models, name)) }
-        val textures = File(assetsDir, AssetFolder.TEXTURES.dirName).also { it.mkdirs() }
-        ImageIO.write(crateTexture(), "png", File(textures, CRATE_TEXTURE))
+        barrel().write(File(models, BARREL))
+        writeCrate(assetsDir)
+        val textures = File(assetsDir, AssetFolder.TEXTURES.dirName)
         ImageIO.write(barrelTexture(), "png", File(textures, BARREL_TEXTURE))
         ImageIO.write(targetTexture(), "png", File(textures, TARGET_TEXTURE))
+    }
+
+    fun writeCrate(assetsDir: File) {
+        crate().write(File(assetsDir, "${AssetFolder.MODELS.dirName}/$CRATE"))
+        val texture = File(assetsDir, "${AssetFolder.TEXTURES.dirName}/$CRATE_TEXTURE").also { it.parentFile.mkdirs() }
+        ImageIO.write(crateTexture(), "png", texture)
+    }
+
+    fun crateLook(assetsPrefix: String): RenderComponent {
+        val texture = Texture(filePath = "$assetsPrefix${AssetFolder.TEXTURES.dirName}/$CRATE_TEXTURE")
+        val wood = Material(baseColorTexture = texture, roughnessFactor = 0.85f, surface = SurfaceTypes.WOOD.id)
+        return RenderComponent(`3dModel`("$assetsPrefix${AssetFolder.MODELS.dirName}/$CRATE"), wood)
     }
 
     private fun crate() = ObjMesh(textureOrigin = Vector3f(1f)).apply {

@@ -137,7 +137,7 @@ A landing that is up to 12 degrees off his way is straight; from there to 35 deg
 board skids round until it points where he goes.
 
 In a bail he leaves the board at once, and it shoots off by itself: ahead out of a manual that tips back, back out when it stops
-across his way, else out to his heel side. Then he can not call it or get on until he is on his feet.
+across his way, else out to his heel side. On the flat it stops within `bail.boardRollsAtMost` metres (6). Then he can not call it or get on until he is on his feet.
 
 | What went wrong | He falls | Else |
 |---|---|---|

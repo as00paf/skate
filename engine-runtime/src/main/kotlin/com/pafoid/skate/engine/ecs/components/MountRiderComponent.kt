@@ -116,6 +116,10 @@ class MountRiderComponent(
     @Transient
     var launch: MountLaunch? = null
 
+    /** Share of its speed that the mount loses per second since the last [launch], until it is called or ridden. */
+    @Transient
+    internal var slowing: Float = 0f
+
     /** Lies on the ground, or is on the way there: the mount can not be called. */
     @Transient
     var down: Boolean = false
@@ -158,6 +162,7 @@ class MountRiderComponent(
         sinkDepth = 0f
         letsGo = false
         launch = null
+        slowing = 0f
         down = false
         surface.release()
         tilt.level()

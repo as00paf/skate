@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.systems
 
+import com.pafoid.skate.engine.utils.TemporaryFolders
 import java.io.File
 import java.nio.file.FileSystemNotFoundException
 import java.nio.file.FileSystems
@@ -20,7 +21,7 @@ object EditorResources {
         val uri = url.toURI()
         if (uri.scheme == "file") return File(uri).takeIf { it.isDirectory }
         if (uri.scheme != "jar") return null
-        val target = Files.createTempDirectory("skate-editor-$name").toFile().also { it.deleteOnExit() }
+        val target = TemporaryFolders.create("skate-editor-$name")
         val fs = try {
             FileSystems.getFileSystem(uri)
         } catch (e: FileSystemNotFoundException) {
@@ -38,7 +39,7 @@ object EditorResources {
             paths.forEach { p ->
                 val rel = source.relativize(p).toString()
                 val out = if (rel.isEmpty()) target else File(target, rel)
-                if (Files.isDirectory(p)) out.mkdirs() else { out.parentFile.mkdirs(); Files.copy(p, out.toPath()); out.deleteOnExit() }
+                if (Files.isDirectory(p)) out.mkdirs() else { out.parentFile.mkdirs(); Files.copy(p, out.toPath()) }
             }
         }
     }

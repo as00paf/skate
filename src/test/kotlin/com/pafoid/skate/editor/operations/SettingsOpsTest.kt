@@ -144,17 +144,21 @@ class SettingsOpsTest {
     @Test
     fun Languages_SetSupportedAndStartup_UndoRestores() {
         val before = project.supportedLanguages to project.startupLanguage
-        assertTrue(ok(ProjectSettingsOps.setLanguages, """{"languages":"en, fr ,en"}"""))
-        assertEquals(listOf("en", "fr"), project.supportedLanguages)
-        assertEquals("en", project.startupLanguage, "the current start language when still offered")
+        assertEquals("", before.second, "a new project starts in the player's language")
+        assertTrue(ok(ProjectSettingsOps.setLanguages, """{"languages":"en, fr ,en,de"}"""))
+        assertEquals(listOf("en", "fr", "de"), project.supportedLanguages)
+        assertEquals("", project.startupLanguage, "it still does")
+        assertTrue(ok(ProjectSettingsOps.setLanguages, """{"languages":"en,fr","startup":"en"}"""))
         assertTrue(ok(ProjectSettingsOps.setLanguages, """{"languages":"de,fr"}"""))
-        assertEquals("de", project.startupLanguage, "else the first")
+        assertEquals("de", project.startupLanguage, "the first when the current one is no longer offered")
         assertTrue(ok(ProjectSettingsOps.setLanguages, """{"languages":"de,fr","startup":"fr"}"""))
         assertEquals("fr", project.startupLanguage)
         assertFalse(ok(ProjectSettingsOps.setLanguages, """{"languages":"de,fr","startup":"fr"}"""), "already set")
+        assertTrue(ok(ProjectSettingsOps.setLanguages, """{"languages":"de,fr","startup":"system"}"""))
+        assertEquals("", project.startupLanguage)
         assertTrue(failed(ProjectSettingsOps.setLanguages, """{"languages":"de","startup":"it"}""").contains("'startup' must be one of"))
         assertTrue(failed(ProjectSettingsOps.setLanguages, """{"languages":" , "}""").contains("at least one"))
-        repeat(3) { session.undo() }
+        repeat(5) { session.undo() }
         assertEquals(before, project.supportedLanguages to project.startupLanguage)
     }
 

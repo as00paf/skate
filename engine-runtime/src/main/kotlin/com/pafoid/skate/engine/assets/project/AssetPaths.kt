@@ -14,12 +14,12 @@ import com.pafoid.skate.engine.render.rhi.BlockFormat
 import com.pafoid.skate.engine.render.rhi.RhiCaps
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.utils.AssetsResolver
+import com.pafoid.skate.engine.utils.TemporaryFolders
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import java.io.File
-import java.nio.file.Files
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -85,7 +85,7 @@ class AssetPaths {
 
     private val located = ConcurrentHashMap<String, Located>()
     private val packedPaths = ConcurrentHashMap<String, String>()
-    private val cacheDir: File by lazy { Files.createTempDirectory("skate-assets").toFile().also { it.deleteOnExit() } }
+    private val cacheDir: File by lazy { TemporaryFolders.create("skate-assets") }
 
     /**
      * An engine default file becomes its `engine:` reference, a project file project-relative, a file [localPath] took
@@ -354,7 +354,6 @@ class AssetPaths {
         val target = targetOf(path)
         folders.computeIfAbsent(target.parentFile) { it.mkdirs() }
         target.writeBytes(pack?.resolveBytes(path) ?: ByteArray(0))
-        target.deleteOnExit()
         target
     }
 

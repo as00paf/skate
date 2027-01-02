@@ -92,6 +92,18 @@ class ParkourFlowTest {
     }
 
     @Test
+    fun StepUpAndVault_FromAnyStep_StartWithoutAPop() {
+        val most = mapOf("step-walk" to 15f, "vault-run-0" to 12f, "vault-walk" to 12f)
+        val worse = most.flatMap { (name, cm) ->
+            fromEachStep(name).mapIndexedNotNull { step, frames ->
+                val start = frames.indexOfFirst { it.move != TraversalState.NONE }
+                over("$name from step $step: cm", FlowMetrics.pop(frames.take(start + STARTED)), cm)
+            }
+        }
+        assertEquals(emptyList<String>(), worse)
+    }
+
+    @Test
     fun WallRun_FromAnyStep_HisFeetDoNotCrossOver() {
         val travels = fromEachStep("wallrun-0").map { FlowMetrics.feetTravelCm(it, "WALL_RUN") }
         assertTrue(travels.all { it <= 60f }, "cm: $travels")
@@ -420,6 +432,7 @@ class ParkourFlowTest {
         const val SETTLED = 10
         const val LEAD_IN = 50
         const val FADED = 20
+        const val STARTED = 14
         const val GRAB_FOOT_TURN = 41f
         const val LETS_GO = 0.099f
         const val OFF_THE_WALL = -3.5f
@@ -441,7 +454,7 @@ class ParkourFlowTest {
         val CEILINGS = listOf(
             Ceiling("jump-run", 8.2f, Fade(8.2f, 23f, 5f), 10f, 0.01f, 0.01f),
             Ceiling("vault-run-0", 25f, Fade(17.5f, 26f, 9f), 10.5f, 0.03f, 0.01f),
-            Ceiling("slide", 9f, Fade(9f, 19f, 4.2f), 8.1f, 0.21f, 0.03f),
+            Ceiling("slide", 8.5f, Fade(8.5f, 19.5f, 4.2f), 8.1f, 0.21f, 0.03f),
             Ceiling("ledge-run", 36f, Fade(13.7f, 41f, 15.6f), 10f, 0.06f, 1.3f),
             Ceiling("wallrun-0", 9.1f, Fade(9f, 27.1f, 7.6f), 10f, 0.03f, 1.34f),
             Ceiling("ladder-run", 36f, Fade(16f, 44f, 15.6f), 10f, 0.06f, 2.86f),

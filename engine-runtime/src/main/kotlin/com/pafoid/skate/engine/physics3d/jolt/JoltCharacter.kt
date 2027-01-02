@@ -7,7 +7,6 @@ import com.github.stephengold.joltjni.PhysicsSystem
 import com.github.stephengold.joltjni.Quat
 import com.github.stephengold.joltjni.RVec3
 import com.github.stephengold.joltjni.ShapeFilter
-import com.github.stephengold.joltjni.ShapeRefC
 import com.github.stephengold.joltjni.TempAllocator
 import com.github.stephengold.joltjni.Vec3
 import com.github.stephengold.joltjni.enumerate.EGroundState
@@ -18,7 +17,6 @@ import com.pafoid.skate.engine.physics3d.GroundCarry
 import com.pafoid.skate.engine.physics3d.ICharacterHandle
 import com.pafoid.skate.engine.physics3d.IPhysics3D
 import com.pafoid.skate.engine.physics3d.IRigidBodyHandle
-import com.pafoid.skate.engine.physics3d.ShapePart
 import com.pafoid.skate.engine.physics3d.SlopeHold
 import com.pafoid.skate.engine.physics3d.SqueezeLimit
 import org.joml.Quaternionf
@@ -29,8 +27,6 @@ import org.joml.Vector3fc
 internal class JoltCharacterSpace(
     val world: IPhysics3D, val system: PhysicsSystem, val allocator: TempAllocator, val squeeze: JoltSqueeze,
 )
-
-internal class JoltCapsules(val standing: ShapeRefC, val crouching: ShapeRefC)
 
 /**
  * Its capsules are raised by their centre height, so positions are the feet. The inner kinematic body is what rays,
@@ -60,6 +56,8 @@ internal class JoltCharacter private constructor(
     val squeeze = SqueezeLimit()
     private var groundId = NO_BODY
     private var standing = false
+    private val ground: EGroundState
+        get() = if (floor.landedSteep) EGroundState.OnSteepGround else character.groundState
     private var groundBody: IRigidBodyHandle? = null
 
     /** The inner body's handle, set by [JoltPhysics3D] once registered. */
@@ -77,8 +75,8 @@ internal class JoltCharacter private constructor(
     /** Native objects this character owns (freed by [close]). */
     val ownedNativeObjects
         get() = listOf(
-            character, capsules.standing, capsules.crouching, broadPhaseFilter, objectLayerFilter, bodyFilter,
-            shapeFilter, floor.settings,
+            character, capsules.standing.shape, capsules.crouching.shape, broadPhaseFilter, objectLayerFilter,
+            bodyFilter, shapeFilter, floor.settings,
         )
 
     override val body: IRigidBodyHandle? get() = inner
@@ -124,7 +122,7 @@ internal class JoltCharacter private constructor(
     override val groundVelocity: Vector3fc get() = carry.velocity
 
     override val groundState: CharacterGround
-        get() = when (character.groundState) {
+        get() = when (ground) {
             EGroundState.OnGround -> CharacterGround.ON_GROUND
             EGroundState.OnSteepGround -> CharacterGround.ON_STEEP_GROUND
             EGroundState.NotSupported -> CharacterGround.NOT_SUPPORTED
@@ -139,18 +137,20 @@ internal class JoltCharacter private constructor(
 
     override fun setCrouching(crouch: Boolean): Boolean {
         if (crouch == crouching) return true
-        val shape = if (crouch) capsules.crouching else capsules.standing
+        val capsule = if (crouch) capsules.crouching else capsules.standing
+        val shape = capsule.shape
         if (!character.setShape(shape, MAX_PENETRATION, broadPhaseFilter, objectLayerFilter, bodyFilter, shapeFilter, allocator)) {
             return false
         }
         character.setInnerBodyShape(shape)
-        inner?.parts = listOf(ShapePart(desc.capsule(crouch), Vector3f(0f, desc.centerHeight(crouch), 0f)))
+        capsule.supports(character)
+        inner?.parts = listOf(capsule.part)
         crouching = crouch
         return true
     }
 
     /** The capsule in use, standing on its origin (the feet). */
-    val currentShape: ShapeRefC get() = if (crouching) capsules.crouching else capsules.standing
+    val currentCapsule: JoltCapsule get() = if (crouching) capsules.crouching else capsules.standing
 
     val descends: Boolean get() = carry.body != null && carry.descends(getPosition(scratch))
 
@@ -180,13 +180,15 @@ internal class JoltCharacter private constructor(
         linearVelocity = velocity
         val jumpsOffDescent = carried && leaving && velocity.y <= 0f
         floor.prepare(getPosition(scratch), velocity, dt, standing, floats = jumpsOffDescent || g == 0f)
-        character.setMaxSlopeAngle(floor.maxSlope)
         val parts = floor.parts
+        val pull = Vec3(gravity.x * g, gravity.y * g, gravity.z * g)
         repeat(parts) {
+            floor.limitSlope(character)
             character.extendedUpdate(
-                dt / parts, Vec3(gravity.x * g, gravity.y * g, gravity.z * g), floor.settings,
+                dt / parts, pull, floor.settings,
                 broadPhaseFilter, objectLayerFilter, bodyFilter, shapeFilter, allocator,
             )
+            floor.judgeLanding(character)
         }
         if (carried) linearVelocity = carry.takeOff(linearVelocity, getPosition(scratch), gravityScale == 0f)
         others.hold(this)
@@ -194,7 +196,7 @@ internal class JoltCharacter private constructor(
 
     /** Once the bodies have moved too: [bodyOf] finds the body it stands on, null for one that cannot carry. */
     fun afterStep(bodyOf: (Int) -> IRigidBodyHandle?) {
-        val state = character.groundState
+        val state = ground
         standing = state == EGroundState.OnGround
         val grounded = standing || state == EGroundState.OnSteepGround
         val id = if (grounded) character.groundBodyId else NO_BODY
@@ -209,8 +211,8 @@ internal class JoltCharacter private constructor(
     /** Frees the character (Jolt removes and destroys its inner body with it) and what it owns. */
     fun close() {
         character.close()
-        capsules.standing.close()
-        capsules.crouching.close()
+        capsules.standing.shape.close()
+        capsules.crouching.shape.close()
         broadPhaseFilter.close()
         objectLayerFilter.close()
         bodyFilter.close()
@@ -232,12 +234,12 @@ internal class JoltCharacter private constructor(
             owner: GameObject,
             objectLayer: Int,
         ): JoltCharacter {
-            val standing = JoltShapes.raised(desc.capsule(false), desc.centerHeight(false))
-            val crouching = JoltShapes.raised(desc.capsule(true), desc.centerHeight(true))
             val settings = CharacterVirtualSettings()
             try {
-                settings.setShape(standing)
-                settings.setInnerBodyShape(standing)
+                val standing = JoltCapsule(desc, crouch = false, settings.characterPadding)
+                val crouching = JoltCapsule(desc, crouch = true, settings.characterPadding)
+                settings.setShape(standing.shape)
+                settings.setInnerBodyShape(standing.shape)
                 settings.setInnerBodyLayer(objectLayer)
                 settings.setMaxSlopeAngle(desc.maxSlopeAngle)
                 settings.setMass(desc.mass)
@@ -247,6 +249,7 @@ internal class JoltCharacter private constructor(
                 val character = CharacterVirtual(
                     settings, RVec3(p.x.toDouble(), p.y.toDouble(), p.z.toDouble()), Quat(q.x, q.y, q.z, q.w), 0L, space.system,
                 )
+                standing.supports(character)
                 return JoltCharacter(space, owner, desc, character, JoltCapsules(standing, crouching), objectLayer)
             } finally {
                 settings.close()

@@ -83,7 +83,7 @@ class Bail {
         side = (turn / QUARTER * if (goofy != backward) 1f else -1f).coerceIn(-1f, 1f)
         falling = ragdoll != null && cause.falls(speed, impact, tuning)
         if (falling) ragdoll?.let { fall(it, input) }
-        return BailLaunch(cause, way, speed, side).board(input.yaw, goofy)
+        return BailLaunch(cause, way, speed, side, tuning.boardRollsAtMost).board(input.yaw, goofy)
     }
 
     /** His feet stop and the rest of him goes on. */

@@ -34,16 +34,12 @@ internal class FpsArenaProps(private val assetsPrefix: String) {
             GLASSES.mapIndexed { i, at -> glass("Glass_${i + 1}", at) } +
             STONES.mapIndexed { i, at -> stone("Stone_${i + 1}", at) }
 
-    fun crate(name: String, at: Vector3f): GameObject {
-        val texture = Texture(filePath = path(AssetFolder.TEXTURES, FpsArenaModels.CRATE_TEXTURE))
-        val wood = Material(baseColorTexture = texture, roughnessFactor = 0.85f, surface = SurfaceTypes.WOOD.id)
-        return GameObject(name)
-            .addComponent(Transform(Vector3f(at).add(0f, CRATE_HALF, 0f), Vector3f(CRATE_HALF)))
-            .addComponent(RenderComponent(`3dModel`(path(AssetFolder.MODELS, FpsArenaModels.CRATE)), wood))
-            .addComponent(RigidBody3D(CRATE_MASS))
-            .addComponent(BoxCollider3D(Vector3f(1f)))
-            .addComponent(shatter(CRATE_INTEGRITY, "crate"))
-    }
+    fun crate(name: String, at: Vector3f): GameObject = GameObject(name)
+        .addComponent(Transform(Vector3f(at).add(0f, CRATE_HALF, 0f), Vector3f(CRATE_HALF)))
+        .addComponent(FpsArenaModels.crateLook(assetsPrefix))
+        .addComponent(RigidBody3D(CRATE_MASS))
+        .addComponent(BoxCollider3D(Vector3f(1f)))
+        .addComponent(shatter(CRATE_INTEGRITY, "crate"))
 
     fun barrel(name: String, at: Vector3f): GameObject {
         val height = FpsArenaModels.BARREL_HEIGHT

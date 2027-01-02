@@ -876,12 +876,11 @@ default shown.
 | `wheelHeight` | Float | `0` | Local height of the wheels' ground contact relative to the object's origin, in metres (negative: below it). Put it where the wheels touch flat ground: on bumps it may dip under the surface by up to Contact Distance. |
 | `wheelRadius` | Float | `0.035` | Half the width of a wheel line, in metres. |
 | `wheelStrength` | Float | `0.5` | How deep wheel lines press, as a share (0 to 1) of the surface's sink depth. |
-| `feet` | Boolean | `false` | Footprints while walking on the ground: one per footstep animation marker, or one every stride when the clips have none. None while riding. |
+| `feet` | Boolean | `false` | Footprints while walking on the ground: one where each foot comes down, or one per footstep animation marker. None while riding. Without walking legs in view they follow the distance. |
 | `footRadius` | Float | `0.06` | Half the width of a footprint, in metres. |
 | `footLength` | Float | `0.26` | Length of a footprint, heel to toe, in metres. |
 | `footSpacing` | Float | `0.11` | Distance from the body's centre line to each footprint, in metres. |
 | `footStrength` | Float | `1` | How deep footprints press, as a share (0 to 1) of the surface's sink depth. |
-| `strideLength` | Float | `0.7` | Distance walked between two automatic footprints, in metres, when no footstep markers arrive. |
 | `markerTimeout` | Float | `1` | Seconds after a footstep marker during which automatic footprints wait. |
 | `minFootSpeed` | Float | `0.3` | Slowest walk, in m/s, that leaves automatic footprints. |
 | `bodyRadius` | Float | `0.28` | Half the width of a bail crater, in metres. |
