@@ -316,6 +316,8 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
         log = { message, cause -> logger.logError(message, cause, source = "replay") },
     )
 
+    private val sceneChangePicture = SceneChangePicture(this) { isSplashShowing }
+
     /** Work queued during the frame's system update, run once the frame is done (see [PauseMenuSystem]). */
     private val afterFrame = ArrayDeque<() -> Unit>()
 
@@ -867,12 +869,14 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
 
         sceneManager.currentScene?.let { scene ->
             resumeOnlineGame()
+            val played = scene.isRunning
             systemManager.update(dt)
             looks.showLoaded()
             scene.isRunning = runtimePlaying
-
-            systemManager.render()
-            if (!headless) renderer.render(scene)
+            if (sceneChangePicture.draws(scene, played)) {
+                systemManager.render()
+                if (!headless) renderer.render(scene)
+            }
         }
         if (!replayVideo.isRendering) screens.forEach { it.update(dt) }
         inputProvider.endFrame()
