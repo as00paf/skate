@@ -97,7 +97,7 @@ class CharacterMotionSystem : System() {
         intent: MotionIntent, ground: GroundStateComponent, rider: MountRiderComponent, velocity: Vector3f,
         weight: Float,
     ): Boolean {
-        if (intent.impulse == null) {
+        if (intent.impulse == null && !rider.letsGo) {
             return rider.surface.follow(ground.ground, rider.hoverHeight, velocity, intent.hasVelocity, weight)
         }
         rider.surface.leave(velocity, alongSurface = intent.hasVelocity)

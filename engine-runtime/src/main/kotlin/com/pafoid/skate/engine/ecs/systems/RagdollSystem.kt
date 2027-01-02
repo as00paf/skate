@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.assets.data.models.animations.Bone
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.assets.data.models.animations.SkeletonPose
 import com.pafoid.skate.engine.ecs.Nesting
+import com.pafoid.skate.engine.ecs.components.RagdollBlend
 import com.pafoid.skate.engine.ecs.components.RagdollComponent
 import com.pafoid.skate.engine.ecs.components.RagdollState
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
@@ -20,7 +21,8 @@ import java.util.IdentityHashMap
 
 /**
  * Animated: bodies follow bones. Ragdolled: bones follow bodies, and bones without one ride with their parent, so the
- * skin never stretches. Powered: as ragdolled, plus motor targets from the animation pose.
+ * skin never stretches. Powered: as ragdolled, plus motor targets from the animation pose. Blending: from there back to
+ * the animation, which the bodies then follow.
  */
 class RagdollSystem : System() {
     override val runsAfter = listOf(AnimationSystem::class)
@@ -84,31 +86,53 @@ class RagdollSystem : System() {
                     skeletonComp.markPaletteDirty()
                 }
 
-                RagdollState.ANIMATED -> {
-                    val bindings = bindingsFor(ragdoll, skeleton)
-                    for (i in bindings.indices) {
-                        val binding = bindings[i]
-                        val body = ragdoll.boneBodies[binding.name] ?: continue
-                        if (binding.boneIndex !in pose.globalTransforms.indices) continue
+                RagdollState.BLENDING -> blend(ragdoll, skeletonComp, goWorld, dt)
 
-                        goWorld.mul(pose.globalTransforms[binding.boneIndex], tempWorldMat)
-                        tempWorldMat.getTranslation(tempVec)
-                        tempWorldMat.getUnnormalizedRotation(tempQuat).normalize()
-                        tempMat.translationRotate(tempVec, tempQuat).mul(binding.bodyFromBone)
-
-                        body.setLocation(tempMat.getTranslation(tempVec))
-                        body.setRotation(tempMat.getUnnormalizedRotation(tempQuat).normalize())
-
-                        if (!body.isKinematic) {
-                            body.isKinematic = true
-                        }
-                    }
-                }
-
-                RagdollState.BLENDING -> {
-                    ragdoll.state = RagdollState.ANIMATED
-                }
+                RagdollState.ANIMATED -> followBones(ragdoll, pose, goWorld)
             }
+        }
+    }
+
+    private fun blend(ragdoll: RagdollComponent, skin: SkeletonComponent, goWorld: Matrix4f, dt: Float) {
+        val pose = skin.pose
+        val root = pose.skeleton.rootBone
+        bindingsFor(ragdoll, pose.skeleton)
+        val blend = ragdoll.blend ?: if (ragdoll.boneBodies.isEmpty()) {
+            ragdoll.state = RagdollState.ANIMATED
+            return
+        } else {
+            goWorld.invert(invGoMat)
+            poseFromBodies(ragdoll, pose, root, null, goWorld, 0)
+            RagdollBlend(arrayOfNulls(pose.skeleton.boneCount)).also {
+                it.keep(pose, root, null, goWorld)
+                ragdoll.blend = it
+            }
+        }
+        blend.seconds += dt
+        val share = (blend.seconds / ragdoll.blendSeconds.coerceAtLeast(dt)).coerceAtMost(1f)
+        goWorld.invert(invGoMat)
+        BlendFromLying(blend, pose, invGoMat, share * share * (3f - 2f * share)).apply(root, null)
+        SkeletonMath.buildSkinMatricesFromGlobal(pose, skin.matrixPalette)
+        skin.markPaletteDirty()
+        followBones(ragdoll, pose, goWorld)
+        if (share >= 1f) {
+            ragdoll.blend = null
+            ragdoll.state = RagdollState.ANIMATED
+        }
+    }
+
+    private fun followBones(ragdoll: RagdollComponent, pose: SkeletonPose, goWorld: Matrix4f) {
+        val bindings = bindingsFor(ragdoll, pose.skeleton)
+        for (binding in bindings) {
+            val body = ragdoll.boneBodies[binding.name] ?: continue
+            if (binding.boneIndex !in pose.globalTransforms.indices) continue
+            goWorld.mul(pose.globalTransforms[binding.boneIndex], tempWorldMat)
+            tempWorldMat.getTranslation(tempVec)
+            tempWorldMat.getUnnormalizedRotation(tempQuat).normalize()
+            tempMat.translationRotate(tempVec, tempQuat).mul(binding.bodyFromBone)
+            body.setLocation(tempMat.getTranslation(tempVec))
+            body.setRotation(tempMat.getUnnormalizedRotation(tempQuat).normalize())
+            if (!body.isKinematic) body.isKinematic = true
         }
     }
 

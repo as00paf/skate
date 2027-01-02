@@ -7,8 +7,13 @@ import com.pafoid.skate.engine.gameplay.traversal.ClimbRefusal
 import com.pafoid.skate.engine.gameplay.traversal.ClimbTuning
 import com.pafoid.skate.engine.gameplay.traversal.ClipMove
 import com.pafoid.skate.engine.gameplay.traversal.EdgeHands
+import com.pafoid.skate.engine.gameplay.traversal.GetDown
+import com.pafoid.skate.engine.gameplay.traversal.GetDownTuning
 import com.pafoid.skate.engine.gameplay.traversal.HeadLookTuning
+import com.pafoid.skate.engine.gameplay.traversal.HeldKeys
 import com.pafoid.skate.engine.gameplay.traversal.HoldCarrier
+import com.pafoid.skate.engine.gameplay.traversal.Hop
+import com.pafoid.skate.engine.gameplay.traversal.HopTuning
 import com.pafoid.skate.engine.gameplay.traversal.JumpBack
 import com.pafoid.skate.engine.gameplay.traversal.JumpBackTuning
 import com.pafoid.skate.engine.gameplay.traversal.KeptWay
@@ -61,6 +66,8 @@ class TraversalComponent(
     var stepUp: Boolean = true,
     var wallRun: Boolean = true,
     var jumpBack: JumpBackTuning = JumpBackTuning(),
+    var hop: HopTuning = HopTuning(),
+    var getDown: GetDownTuning = GetDownTuning(),
     /** In the air beside a wall, on with [wallRun]. */
     var sideWallRun: SideWallRunTuning = SideWallRunTuning(),
     var climb: Boolean = true,
@@ -75,8 +82,10 @@ class TraversalComponent(
      * Animation clip (controller state request) per move state name, and per variant (the defaults hold the states with
      * a shipped clip; the [UNCLIPPED] ones keep the current clip until mapped here): SHIMMY_LEFT (shimmying left),
      * HANG_BRACED, SHIMMY_BRACED and SHIMMY_BRACED_LEFT (the same with wall under the feet, which are on it),
-     * WALL_CLIMB_DOWN (climbing a wall down), POLE_SLIDE (sliding down a pole), WALL_RUN_SIDE_LEFT (the wall on the
-     * left). On a pole IK places the hands and feet, and the clip only poses the rest.
+     * WALL_CLIMB_DOWN (climbing a wall down), WALL_SIDE and WALL_SIDE_LEFT (along it, to the right and left),
+     * POLE_SLIDE (sliding down a pole), WALL_RUN_SIDE_LEFT (the wall on the
+     * left), HOP_UP, HOP_RIGHT and HOP_LEFT (to a ledge above, and to one beside), GET_DOWN_LADDER (from the
+     * top onto a ladder). On a pole IK places the hands and feet, and the clip only poses the rest.
      */
     var animations: Map<String, String> = LinkedHashMap(DEFAULT_ANIMATIONS),
 ) : Component() {
@@ -117,6 +126,17 @@ class TraversalComponent(
     @Transient internal var left: LeftHold? = null
 
     @Transient var jump: JumpBack? = null
+
+    /** While he hops, and [hold] is the ledge he goes to. */
+    @Transient var hopping: Hop? = null
+
+    /** While he gets down from the top of an edge. */
+    @Transient var descent: GetDown? = null
+
+    @Transient internal var heldKeys: HeldKeys? = null
+
+    /** Radians the move turned the body at once, for the Animator, which then sets it back to 0. */
+    @Transient internal var bodyTurned: Float = 0f
 
     /** World, unit: the stick as he jumped back, when it pointed at the wall. It steers nothing until it is moved. */
     @Transient var heldStick: Vector3f? = null
@@ -184,6 +204,10 @@ class TraversalComponent(
         regrabIn = 0f
         left = null
         jump = null
+        hopping = null
+        descent = null
+        heldKeys = null
+        bodyTurned = 0f
         heldStick = null
         placedFeet = null
         approach = null
@@ -211,11 +235,18 @@ class TraversalComponent(
             TraversalState.STEP_UP.name to "step_up",
             TraversalState.WALL_CLIMB.name to "wall_up",
             WALL_CLIMB_DOWN to "wall_down",
+            WALL_SIDE to "wall_side_right",
+            WALL_SIDE_LEFT to "wall_side_left",
             TraversalState.LADDER.name to "ladder",
             TraversalState.WALL_RUN.name to "wall_run_climb",
             TraversalState.WALL_RUN_SIDE.name to "wall_run_right",
             WALL_RUN_SIDE_LEFT to "wall_run_left",
             TraversalState.JUMP_BACK.name to "jump_back",
+            HOP_UP to "hop_up",
+            HOP_RIGHT to "hop_beside_right",
+            HOP_LEFT to "hop_beside_left",
+            TraversalState.GET_DOWN.name to "get_down",
+            GET_DOWN_LADDER to "get_down_ladder",
             TraversalState.BARS.name to "monkey_bars",
             TraversalState.POLE.name to "ladder",
             POLE_SLIDE to "ladder",
@@ -228,8 +259,14 @@ class TraversalComponent(
         const val SHIMMY_BRACED = "SHIMMY_BRACED"
         const val SHIMMY_BRACED_LEFT = "SHIMMY_BRACED_LEFT"
         const val WALL_CLIMB_DOWN = "WALL_CLIMB_DOWN"
+        const val WALL_SIDE = "WALL_SIDE"
+        const val WALL_SIDE_LEFT = "WALL_SIDE_LEFT"
         const val POLE_SLIDE = "POLE_SLIDE"
         const val WALL_RUN_SIDE_LEFT = "WALL_RUN_SIDE_LEFT"
+        const val HOP_UP = "HOP_UP"
+        const val HOP_RIGHT = "HOP_RIGHT"
+        const val HOP_LEFT = "HOP_LEFT"
+        const val GET_DOWN_LADDER = "GET_DOWN_LADDER"
 
         private val STAND_INS = mapOf(TraversalState.JUMP_BACK.name to TraversalState.DROP.name)
 

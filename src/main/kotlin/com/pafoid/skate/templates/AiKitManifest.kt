@@ -104,7 +104,7 @@ object AiKitManifest {
         ),
         AiSkill(
             "skate-physics",
-            areas = listOf("physics", "fracture", "cloth"),
+            areas = listOf("physics", "path", "fracture", "cloth"),
             components = listOf(ComponentCategory.PHYSICS),
         ),
         AiSkill(

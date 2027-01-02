@@ -3,6 +3,7 @@
   "scene": "Racing",
   "frames": 600,
   "input": [
+    {"frame": 10, "action": "ui.confirm", "tap": true},
     {"frame": 60, "action": "racing.drive", "value": 1},
     {"frame": 371, "action": "racing.drive", "value": -1},
     {"frame": 543, "action": "racing.drive", "value": 0},

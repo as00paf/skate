@@ -15,7 +15,7 @@ import kotlin.math.cos
 
 enum class TraversalState {
     NONE, VAULT, GRAB, HANG, SHIMMY, CLIMB_UP, DROP, STEP_UP, WALL_CLIMB, LADDER, WALL_RUN,
-    POLE, BARS, SWING, WALL_RUN_SIDE, JUMP_BACK,
+    POLE, BARS, SWING, WALL_RUN_SIDE, JUMP_BACK, HOP, GET_DOWN,
 }
 
 enum class TraversalEvent {
@@ -74,9 +74,11 @@ data class TraversalInput(
  *   close to the box for its clip, a jump press climbs onto the box instead (CLIMB_UP);
  * - a LEDGE is grabbed on a jump press, then HANGs kinematic on the edge. The stick sideways SHIMMIES, the jump or the
  *   stick toward the wall climbs up when there is room on the top, crouch or the stick away DROPs, jump with the stick
- *   away JUMPs BACK;
+ *   away JUMPs BACK; with another ledge in reach above, or beside with the stick that way, jump HOPs to it;
+ * - a fresh crouch press at an edge with nothing to stand on under it GETs DOWN onto it, or onto the ladder or climbable
+ *   wall under it, below `getDown.maxSpeed`;
  * - a low step STEPs UP; a jump at a ledge at `wallRunSpeed` runs up the wall; a jump at a climbable wall or ladder
- *   climbs it (toward goes up, away down until the ground, crouch lets go, jump JUMPs BACK once `jumpBack.grace` is
+ *   climbs it (toward goes up, away down until the ground, sideways along a wall to its end, crouch lets go, jump JUMPs BACK once `jumpBack.grace` is
  *   over, the top is climbed onto when there is room); a POLE likewise, but crouch slides down it and jump leaps off;
  * - in the air, with `wallRun`, a wall beside the body near parallel to the run is run along (WALL_RUN_SIDE) until
  *   it ends, the run's time is up or the ground; jump kicks off it, crouch drops;
@@ -92,7 +94,7 @@ class TraversalStep(internal val queries: ScenePhysicsQueries) {
 
     /** A body moved away from the move (a teleport) ends it. */
     fun update(c: TraversalComponent, body: TraversalBody, sampled: TraversalInput, dt: Float): TraversalEvent {
-        val input = c.withoutHeldStick(sampled)
+        val input = c.withoutHeldKeys(c.withoutHeldStick(sampled))
         c.regrabIn = (c.regrabIn - dt).coerceAtLeast(0f)
         c.refusal = null
         c.presses.note(c.state, input, c.pressMemory, dt)
@@ -107,12 +109,13 @@ class TraversalStep(internal val queries: ScenePhysicsQueries) {
 
     private fun moving(c: TraversalComponent, body: TraversalBody, input: TraversalInput, dt: Float) = when (c.state) {
         TraversalState.VAULT -> advance(c, body, dt)
-        TraversalState.GRAB -> grabbing(c, body, input, dt)
+        TraversalState.GRAB, TraversalState.HOP -> grabbing(c, body, input, dt)
         TraversalState.HANG, TraversalState.SHIMMY -> hanging(c, body, input, dt)
         TraversalState.CLIMB_UP -> climbing(c, body, input, dt)
         TraversalState.DROP -> dropping(c, body, input, dt)
         TraversalState.STEP_UP, TraversalState.WALL_RUN -> following(c, body, input, dt)
         TraversalState.JUMP_BACK -> jumpingBack(c, body, input, dt)
+        TraversalState.GET_DOWN -> gettingDown(c, body, input, dt)
         TraversalState.WALL_CLIMB, TraversalState.LADDER, TraversalState.POLE -> onWall(c, body, input, dt)
         TraversalState.BARS, TraversalState.SWING, TraversalState.WALL_RUN_SIDE -> airHold(c, body, input, dt)
         TraversalState.NONE -> TraversalEvent.NONE
@@ -133,7 +136,8 @@ class TraversalStep(internal val queries: ScenePhysicsQueries) {
         c.carrier.hold(c.obstacle)
         val speed = Vector3f(body.velocity).sub(c.carrier.velocityAt(from))
         val facing = c.facing
-        val turn = if (jumpYaw == null || facing == null) 0f else MotionMath.wrapAngle(jumpYaw - facing)
+        val turn = c.descent?.turn
+            ?: if (jumpYaw == null || facing == null) 0f else MotionMath.wrapAngle(jumpYaw - facing)
         val start = startOf(c) ?: from.takeIf { turn != 0f }
         c.approach = start?.let { Approach(it, from, speed, turn) }
         moving(c, body, input.copy(jumpPressed = false, dropPressed = false), dt)
@@ -145,6 +149,7 @@ class TraversalStep(internal val queries: ScenePhysicsQueries) {
         TraversalState.VAULT -> c.plan?.path?.first()?.position
         TraversalState.GRAB, TraversalState.CLIMB_UP -> c.path?.at(0f)
         TraversalState.STEP_UP, TraversalState.WALL_RUN -> c.move?.at(0f)
+        TraversalState.GET_DOWN -> c.move?.at(c.time)
         TraversalState.WALL_CLIMB, TraversalState.LADDER, TraversalState.POLE -> c.climbHold?.feet?.let(::Vector3f)
         TraversalState.BARS, TraversalState.SWING -> c.barHold?.feet(c.overheadTuning.handReach)
         else -> null
@@ -157,6 +162,7 @@ class TraversalStep(internal val queries: ScenePhysicsQueries) {
         sensor.speed = input.speed
         if (!(c.vault || c.ledge || c.stepUp || c.wallRun || c.climb)) return TraversalEvent.NONE
         if (!input.grounded) return airborne(c, body, input, sensor)
+        if (startGetDown(c, body, input)) return TraversalEvent.STARTED
         val feet = body.feet
         if (c.climb) {
             val ahead = ClimbPlanner.find(feet, input.forward, c.climbTuning, queries, input.layerMask, input.exclude)
@@ -409,7 +415,8 @@ class TraversalStep(internal val queries: ScenePhysicsQueries) {
         return TraversalEvent.MOVING
     }
 
-    private fun grabbing(
+    /** A grab or a hop: he hangs at the end of its path. */
+    internal fun grabbing(
         c: TraversalComponent, body: TraversalBody, input: TraversalInput, dt: Float,
     ): TraversalEvent {
         val hold = c.hold
@@ -421,6 +428,8 @@ class TraversalStep(internal val queries: ScenePhysicsQueries) {
         if (caught) {
             c.state = TraversalState.HANG
             c.path = null
+            c.hopping = null
+            c.pose = ""
             c.time = 0f
             brace(c, hold, input)
             val early = c.presses.recall(input)
@@ -502,6 +511,9 @@ class TraversalStep(internal val queries: ScenePhysicsQueries) {
         c.keptWay = null
         c.behindCorner = false
         c.path = null
+        c.hopping = null
+        c.descent = null
+        c.heldKeys = null
         c.climbHold = null
         c.barHold = null
         c.sideRun = null

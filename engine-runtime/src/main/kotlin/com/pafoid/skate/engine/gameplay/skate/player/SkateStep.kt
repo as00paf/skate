@@ -12,6 +12,7 @@ import org.joml.Vector3f
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
+import kotlin.math.cos
 import kotlin.math.pow
 import kotlin.math.sign
 import kotlin.math.sin
@@ -86,8 +87,12 @@ class SkateStep {
 
     /** A landed trick, then the grind or manual it led into, or a flat landing. */
     private fun changed(s: SkateStateComponent, combo: ComboTracker, from: SkateState, to: SkateState) {
+        if (to == SkateState.BAIL) s.bailing.cause = causeOf(s, from)
         if (from == SkateState.AIR) {
             s.landingImpact = s.fallSpeed
+            s.bailing.impact = s.fallSpeed
+            s.landingCrooked = ((s.straightErrorDeg - STRAIGHT) / (CROOKED - STRAIGHT)).coerceIn(0f, 1f)
+            s.skidding = s.landingCrooked > 0f && to != SkateState.BAIL && to != SkateState.GRIND
             land(s, combo, to)
         }
         when (to) {
@@ -101,6 +106,17 @@ class SkateStep {
                 if (from == SkateState.AIR || from == SkateState.MANUAL) combo.touchedFlat()
             SkateState.AIR, SkateState.THROW_DOWN -> {}
         }
+    }
+
+    /** Before [land] forgets the trick. */
+    private fun causeOf(s: SkateStateComponent, from: SkateState): BailCause = when {
+        from == SkateState.GRIND -> BailCause.STALLED
+        from == SkateState.MANUAL && (s.manualAngle > 0f) == (s.manualType == ManualType.MANUAL) -> BailCause.FELL_BACK
+        from == SkateState.MANUAL -> BailCause.FELL_FORWARD
+        from != SkateState.AIR -> BailCause.KNOCKED_OFF
+        s.softenedImpact >= s.air.bailImpactSpeed -> BailCause.LANDED_HARD
+        s.trickUnfinished -> BailCause.TRICK_MISSED
+        else -> BailCause.LANDED_SIDEWAYS
     }
 
     /**
@@ -126,13 +142,20 @@ class SkateStep {
         popStrength = intent.popStrength
         requestedTrick = intent.trick ?: intent.airTrick
         move.set(intent.move)
-        nearGrindable = input.groundTag == PrefabsGenerator.GRINDABLE_TAG
+        nearGrindable = input.groundTag == PrefabsGenerator.GRINDABLE_TAG &&
+            (state == SkateState.GRIND || reaches(input))
         val travelYaw = if (onSteep(input)) landOnSteep(s, input) else input.velocityYaw
         landingErrorDeg = if (travelYaw.isNaN()) {
             0f
         } else {
             Math.toDegrees(abs(MotionMath.wrapAngle(travelYaw - input.yaw)).toDouble()).toFloat()
         }
+    }
+
+    /** A rail farther below him than he falls in a moment waits: he is still in the air. */
+    private fun reaches(input: CharacterInput): Boolean {
+        val below = input.grindEdge?.below ?: return true
+        return below <= RAIL_REACH - input.verticalSpeed * RAIL_SECONDS
     }
 
     private fun onSteep(input: CharacterInput): Boolean = input.grounded && SurfaceRide.isSteep(input.groundNormal)
@@ -187,7 +210,7 @@ class SkateStep {
 
     /**
      * A slippery surface lets the carve slide, so travel lags the heading. On the keyboard S both brakes and balances a
-     * nose manual; balancing wins. A grind keeps the way the board came in, so a boardslide sits across its travel.
+     * nose manual; balancing wins.
      */
     private fun solve(s: SkateStateComponent, input: CharacterInput, dt: Float): CharacterMotion {
         val state = s.state
@@ -212,24 +235,30 @@ class SkateStep {
 
         return when (state) {
             SkateState.IDLE, SkateState.PUSH, SkateState.RIDE, SkateState.MANUAL -> {
-                val yaw = turned(if (state == SkateState.IDLE) 0f else -s.move.x * turnRate * dt)
+                val carved = turned(if (state == SkateState.IDLE) 0f else -s.move.x * turnRate * dt)
+                val skid = skid(s, input, carved + travelOffset, dt)
+                val yaw = carved + skid
                 val signed = rolled(s, input, yaw + travelOffset, dt)
                 val newSpeed = undamped(SkateSurfaceResponse.roll(abs(signed), surface, response, dt), input, dt)
+                val ahead = yaw + travelOffset
                 if (signed < 0f) {
                     s.fakie = !s.fakie
-                    rolling(newSpeed, yaw, yaw + travelOffset + PI.toFloat())
+                    rolling(newSpeed, yaw, ahead + PI.toFloat())
                 } else {
-                    val ahead = yaw + travelOffset
-                    val travel = SkateSurfaceResponse.travelYaw(ahead, input.velocityYaw, surface, response, dt)
-                    rolling(newSpeed, yaw, travel)
+                    val grips = SkateSurfaceResponse.travelYaw(ahead, input.velocityYaw, surface, response, dt)
+                    rolling(newSpeed, yaw, if (s.skidding) input.velocityYaw - skid else grips)
                 }
             }
-            SkateState.GRIND -> rolling(speed, input.yaw, input.velocityYaw.takeIf { it.isFinite() } ?: (input.yaw + travelOffset))
+            SkateState.GRIND -> {
+                val travel = input.velocityYaw.takeIf { it.isFinite() } ?: (input.yaw + travelOffset)
+                grind(s, input, travel, dt).copy(animation = clip)
+            }
             SkateState.AIR -> {
                 val rate = if (s.spinning) s.tricks.spinTurnRate else s.air.airTurnRate
                 val turn = -s.move.x * rate * dt
                 if (s.trick != null) s.spinTurn += turn
-                CharacterMotion(state.name, targetYaw = input.yaw + turn, snapYaw = true, impulse = impulse, animation = clip)
+                val yaw = input.yaw + turn + straightened(s, input, travelOffset, dt)
+                CharacterMotion(state.name, targetYaw = yaw, snapYaw = true, impulse = impulse, animation = clip)
             }
             SkateState.THROW_DOWN -> {
                 val travel = input.velocityYaw.takeIf { it.isFinite() } ?: input.yaw
@@ -251,6 +280,45 @@ class SkateStep {
                 rolling(MotionMath.approach(speed, 0f, s.bail.drag * dt), input.yaw)
             }
         }
+    }
+
+    /** Radians the board turns now toward where he goes; he comes as far toward the board. */
+    private fun skid(s: SkateStateComponent, input: CharacterInput, ahead: Float, dt: Float): Float {
+        if (!s.skidding) return 0f
+        val off = MotionMath.wrapAngle(input.velocityYaw - ahead)
+        s.skidding = input.grounded && !onSteep(input) && abs(off) > SQUARE && abs(off) < PI / 2
+        return if (s.skidding) off * (SKID_RATE * dt).coerceAtMost(HALF) else 0f
+    }
+
+    /** Off the end of a boardslide the board turns back along his way; popped off it, turning is up to him. */
+    private fun straightened(s: SkateStateComponent, input: CharacterInput, travelOffset: Float, dt: Float): Float {
+        if (!s.leavesSliding || input.velocityYaw.isNaN()) return 0f
+        return MotionMath.wrapAngle(input.velocityYaw - travelOffset - input.yaw) * (RAIL_SQUARE * dt).coerceAtMost(1f)
+    }
+
+    /**
+     * Going [travel], he comes over the middle of the rail and follows it, and the board turns along it, or across it
+     * in a boardslide. On a ledge wide enough to stand on he keeps the way he came.
+     */
+    private fun grind(s: SkateStateComponent, input: CharacterInput, travel: Float, dt: Float): CharacterMotion {
+        val slides = s.grindType == GrindType.BOARDSLIDE
+        if (s.grindYaw.isNaN()) {
+            s.grindYaw = travel
+            val toLeft = sin(travel - input.yaw) > 0f
+            s.slidesBackFirst = slides && toLeft != (s.preferredStance == PreferredStance.GOOFY)
+        }
+        if (input.grindEdge?.narrow != false) s.grindYaw = MotionMath.smoothAngle(s.grindYaw, travel, RAIL_TURN, dt)
+        val along = MotionMath.directionOfYaw(s.grindYaw)
+        val aside = Vector3f(input.grindEdge?.aside ?: Vector3f()).let { it.fma(-it.dot(along), along) }.mul(RAIL_PULL)
+        if (aside.length() > MOST_PULL) aside.normalize(MOST_PULL)
+        val off = s.grindYaw + (if (slides) PI.toFloat() / 2f else 0f) - input.yaw
+        val turn = MotionMath.wrapAngle(2f * off) / 2f
+        return CharacterMotion(
+            state = s.state.name,
+            horizontalVelocity = along.mul(input.horizontalSpeed * cos(travel - s.grindYaw)).add(aside),
+            targetYaw = input.yaw + turn * (RAIL_SQUARE * dt).coerceAtMost(1f),
+            snapYaw = true,
+        )
     }
 
     /**
@@ -299,7 +367,11 @@ class SkateStep {
                 it.manualType = it.requestedManual
                     ?: if (it.move.y >= it.tricks.leanThreshold) ManualType.NOSE_MANUAL else ManualType.MANUAL
             }
-            onEnter(SkateState.GRIND) { it.grindType = GrindType.of(it.move.y, it.landingErrorDeg, it.tricks) }
+            onEnter(SkateState.GRIND) {
+                it.grindType = GrindType.of(it.move.y, it.landingErrorDeg, it.tricks)
+                it.grindYaw = Float.NaN
+                it.slidesBackFirst = false
+            }
 
             (onGround + SkateState.MANUAL).forEach { from ->
                 transition(from, SkateState.AIR, 20) { it.grounded && it.jumpPressed }
@@ -357,8 +429,31 @@ class SkateStep {
     private companion object {
         const val TRICK = "TRICK"
 
+        /** Degrees between the board and his way: no wobble yet, and all of it. */
+        const val STRAIGHT = 12f
+        const val CROOKED = 35f
+
+        /** 1/s. */
+        const val SKID_RATE = 6f
+        const val HALF = 0.5f
+
+        /** Radians. */
+        const val SQUARE = 0.03f
+
         /** Upward share of the impulse that drops off a grind. */
         const val DROP_OFF_LIFT = 0.7f
+
+        /** Metres from his feet, with the board between, and seconds of his fall. */
+        const val RAIL_REACH = 0.16f
+        const val RAIL_SECONDS = 0.1f
+
+        /** 1/s: onto the rail, along it, and the board square to it. */
+        const val RAIL_PULL = 20f
+        const val RAIL_TURN = 5f
+        const val RAIL_SQUARE = 12f
+
+        /** m/s. */
+        const val MOST_PULL = 2.5f
 
         const val MOST_DAMPING = 0.9f
 

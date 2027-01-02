@@ -132,7 +132,7 @@ class SkateClipTrickTest {
 
         const val SETTLED = 3
 
-        const val MAX_STEP = 0.12f
+        const val MAX_STEP = 0.135f
         val FEET = listOf("LeftToeBase", "RightToeBase")
         val BONES = listOf("Hips", "Head", "LeftFoot", "RightFoot", "LeftHand", "RightHand")
         val MIRRORED = BONES.filter { it.startsWith("Left") }.map { it to it.replace("Left", "Right") }

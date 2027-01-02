@@ -18,23 +18,39 @@ class SkateFacing {
     var spinLead: Float = 0f
         private set
 
+    private var rode = false
+
+    /** On foot it stays as it was when he left the board: the clip that took him off it still fades out. */
     fun update(s: SkateStateComponent, input: CharacterInput, mounted: Boolean, dt: Float) {
-        if (s.stepOff.active) return
+        if (!mounted) {
+            if (s.bailing.active) backward = toward(backward, if (backward >= HALF) 1f else 0f, AIR_SECONDS, dt)
+            spinLead = toward(spinLead, 0f, LEAD_SECONDS, dt)
+            rode = false
+            return
+        }
+        if (!rode) backward = 0f
+        rode = true
         val airborne = s.state == SkateState.AIR
-        val goal = if (mounted) cos(turnedAway(s, input)) else 1f
+        val goal = cos(turnedAway(s, input))
         backward = toward(backward, (1f - goal) / 2f, if (airborne) AIR_SECONDS else GROUND_SECONDS, dt)
-        spinLead = toward(spinLead, if (mounted) lead(s, input) else 0f, LEAD_SECONDS, dt)
+        spinLead = toward(spinLead, lead(s, input), LEAD_SECONDS, dt)
     }
 
     fun reset() {
         backward = 0f
         spinLead = 0f
+        rode = false
     }
 
-    /** Radians between the front of the board and where he goes, a moment ahead while he spins. */
+    /**
+     * Radians between the front of the board and where he goes, a moment ahead while he spins. The clips of a
+     * boardslide look that way themselves, and off one that went back first he keeps looking over his shoulder.
+     */
     private fun turnedAway(s: SkateStateComponent, input: CharacterInput): Float {
+        val slides = s.leavesSliding || s.state == SkateState.GRIND && s.grindType == GrindType.BOARDSLIDE ||
+            s.slidesBackFirst && s.state == SkateState.AIR && s.previousState == SkateState.GRIND && !s.spinning
         val offTheGround = s.state == SkateState.AIR || s.state == SkateState.GRIND
-        if (!offTheGround || input.velocityYaw.isNaN()) return if (s.fakie) PI.toFloat() else 0f
+        if (slides || !offTheGround || input.velocityYaw.isNaN()) return if (s.fakie) PI.toFloat() else 0f
         val ahead = if (s.state == SkateState.AIR) timeLeft(input).coerceAtMost(LOOK_AHEAD) else 0f
         val rate = if (s.spinning) s.tricks.spinTurnRate else 0f
         return input.yaw - s.move.x * rate * ahead - input.velocityYaw
@@ -58,6 +74,8 @@ class SkateFacing {
         goal + (now - goal) * exp(-dt / seconds)
 
     private companion object {
+        const val HALF = 0.5f
+
         /** Seconds. */
         const val AIR_SECONDS = 0.07f
         const val GROUND_SECONDS = 0.2f

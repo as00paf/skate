@@ -160,6 +160,7 @@ Add one with `component.add --type <Type>`, set a field with `component.set`. A 
 | `ragdollAfterSeconds` | Float | `-1` | Seconds of Play after which the character goes limp on its own. Negative: only gameplay code switches it. |
 | `motorStrength` | Float | `1` | How hard the joint motors pull a powered ragdoll toward its animation pose. 0: limp, 1: default. Read when Play starts. |
 | `profile` | RagdollProfile |  | Which bones get a body, their share of the mass and the joint limits the ragdoll is built from when Play starts. |
+| `bonesOnlyWhenLimp` | Boolean | `false` | The bones are in the physics world only while the character is limp. While it is animated nothing can hit them. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"RagdollComponent"` |  |
 

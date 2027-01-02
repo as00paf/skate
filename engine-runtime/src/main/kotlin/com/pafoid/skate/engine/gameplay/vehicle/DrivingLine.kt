@@ -105,19 +105,33 @@ class DrivingLine private constructor(
             return evenly(curve(marks, loop), loop)
         }
 
+        /** Halfway along the curve from point [i] of [points] to the next one: a point there hardly moves the line. */
+        fun halfway(points: List<Vector3f>, loop: Boolean, i: Int): Vector3f {
+            val stretch = Stretch(points, loop, i)
+            return stretch.at(0.5f).takeIf { it.isFinite } ?: Vector3f(stretch.a).lerp(stretch.b, 0.5f)
+        }
+
         private fun curve(marks: List<Vector3f>, loop: Boolean): List<Vector3f> {
             val line = mutableListOf<Vector3f>()
             val last = marks.lastIndex
             for (i in 0..if (loop) last else last - 1) {
-                val a = marks[i]
-                val b = marks[(i + 1) % marks.size]
-                val before = if (loop || i > 0) marks[(i - 1).mod(marks.size)] else Vector3f(a).mul(2f).sub(b)
-                val after = if (loop || i + 1 < last) marks[(i + 2) % marks.size] else Vector3f(b).mul(2f).sub(a)
-                val steps = ceil(a.distance(b) / CURVE_STEP).toInt().coerceAtLeast(1)
-                for (step in 0 until steps) line += between(before, a, b, after, step.toFloat() / steps)
+                val stretch = Stretch(marks, loop, i)
+                val steps = ceil(stretch.a.distance(stretch.b) / CURVE_STEP).toInt().coerceAtLeast(1)
+                for (step in 0 until steps) line += stretch.at(step.toFloat() / steps)
             }
             line += Vector3f(if (loop) marks.first() else marks.last())
             return line
+        }
+
+        /** The curve from point [i] of [marks] to the next one. */
+        private class Stretch(marks: List<Vector3f>, loop: Boolean, i: Int) {
+            val a = marks[i]
+            val b = marks[(i + 1) % marks.size]
+            private val before = if (loop || i > 0) marks[(i - 1).mod(marks.size)] else Vector3f(a).mul(2f).sub(b)
+            private val after =
+                if (loop || i + 2 < marks.size) marks[(i + 2) % marks.size] else Vector3f(b).mul(2f).sub(a)
+
+            fun at(share: Float): Vector3f = between(before, a, b, after, share)
         }
 
         /** Centripetal Catmull-Rom from [a] to [b]: no loops or overshoot however uneven the points are. */
@@ -152,7 +166,7 @@ class DrivingLine private constructor(
 }
 
 /** The point [side] metres to the left of the line at [distance]. */
-internal fun DrivingLine.pointBeside(distance: Float, side: Float): Vector3f {
+fun DrivingLine.pointBeside(distance: Float, side: Float): Vector3f {
     val yaw = yawAt(distance)
     return pointAt(distance).add(side * cos(yaw), 0f, -side * sin(yaw))
 }

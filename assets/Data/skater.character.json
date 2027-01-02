@@ -160,8 +160,17 @@
         "LATE_FRONTSIDE_THREE_SIXTY_SHOVE_IT": "late_fs_shove_it_360",
         "TRICK": "ollie",
         "GRIND": "grind",
+        "FIVE_O": "five_o",
+        "NOSEGRIND": "nosegrind",
+        "BOARDSLIDE": "boardslide",
+        "BOARDSLIDE_BACK": "boardslide_back",
         "MANUAL": "manual",
+        "NOSE_MANUAL": "nose_manual",
         "BAIL": "bail",
+        "BAIL_RUN": "bail_run",
+        "BAIL_FALL": "bail_fall",
+        "GET_UP_FRONT": "get_up_front",
+        "GET_UP_BACK": "get_up_back",
         "THROW_DOWN": "throw_down",
         "STEP_OFF": "step_off",
         "CROUCH": "skate_crouch"
@@ -189,8 +198,17 @@
         "skate_crouch": 0.1,
         "throw_down": 0.1,
         "grind": 0.15,
-        "manual": 0.2,
-        "bail": 0.1
+        "five_o": 0.15,
+        "nosegrind": 0.15,
+        "boardslide": 0.15,
+        "boardslide_back": 0.15,
+        "manual": 0.25,
+        "nose_manual": 0.25,
+        "bail": 0.1,
+        "bail_run": 0.12,
+        "bail_fall": 0.1,
+        "get_up_front": 0.0,
+        "get_up_back": 0.0
     },
     "controls": {
         "flick_it": {

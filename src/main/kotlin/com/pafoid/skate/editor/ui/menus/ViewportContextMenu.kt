@@ -57,6 +57,8 @@ class ViewportContextMenu(
         UiCreateMenu.render(stringManager, null)
 
         MenuItems.render(stringManager, EditorActions.get(EditorActions.CREATE_CAMERA), target, icon = Icons.CAMERA)
+        val drivingPath = EditorActions.get(EditorActions.CREATE_DRIVING_PATH)
+        MenuItems.render(stringManager, drivingPath, target, icon = drivingPath.icon)
 
         ImGui.separator()
 

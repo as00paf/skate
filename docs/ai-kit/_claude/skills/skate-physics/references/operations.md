@@ -62,6 +62,30 @@ Cuts a closed model into pieces: writes <model>_fractured.obj and its .skfractur
 | `--interiorMaterial` | string | no | Material of the cut faces; default each piece's surface material |
 | `--keepBase` | bool | no | Keep an anchored base piece at the bottom |
 
+## path
+
+### `path.addPoint` (edit)
+
+Adds a point to a driving path, right after the given one; returns its object path. One undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | yes | Scene name |
+| `--entity` | entity | yes | The point to add one after, or the path itself: after its last point |
+| `--position` | string | no | World x,y,z; default halfway to the next point, on the line, or further on past an open end |
+
+### `path.create` (edit)
+
+Creates the path a car with a VehicleDriverComponent follows: an object with a DrivingPathComponent whose children are the points, in driving order. A smooth line runs through them. Returns the object and the line's length in metres. One undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | yes | Scene name |
+| `--points` | string or array | yes | World points on the middle of the road, in driving order, the first on the start line; at least 3, or 2 without loop: x,y,z;x,y,z;... (or a JSON array of [x,y,z]) |
+| `--name` | string | no | Object name; default Driving Path. A number is added when the scene has one of that name |
+| `--loop` | bool | no | The last point leads to the first; default true |
+| `--halfWidth` | float | no | Metres from the line to the edge of the road, 0.5..100.0; default 5.0 |
+
 ## physics
 
 ### `physics.applyVehiclePreset` (edit)

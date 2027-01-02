@@ -18,8 +18,8 @@ measured in step 1, with a bar or wall moved a little between runs. **Bold** is 
 | 1 Steps | Walk up, STEP_UP | Runs on over 0.45 (GPL-155). STEP_UP 0.25 to 0.45, up to 3 m/s. Stairs up to risers of 0.30 at a run; at a walk up to 0.25*, at 0.30 he stops: no room to stand on a 0.3 tread | Step 0.35, stairs 0.15 | Steps 0.10, 0.25, 0.30, 0.35, 0.44, **0.50**; stairs with risers 0.15, 0.25, 0.30 (run only), taken at 45°, and a turning flight |
 | 2 Slopes, feet | Foot IK, slide off | Walks up to 50°. Feet reach 0.4 up or down, hips drop 0.1, foot tilts 35° | None | Ramps 15, 35, 50, **55°**; across a 20° and a 35° slope; one foot on a block of 0.1, 0.2, 0.4, **0.5**; rubble; stop, turn and walk on each |
 | 3 Vault | VAULT | Height over 0.45 to 1.2, depth 1.0, within 45°, on its own from 4 m/s, else jump 0.56 to 1.04 before it; needs 1.5 to 2 of floor behind*. Past 45° he slides along the box and past it | 1.0 by 0.4 | Heights 0.5, 0.8, 1.15, **1.3**; depths 0.1, 1.0, **1.2**; turned 30, 45, **55°**; a beam above; a pit behind; floor 1 lower behind; two boxes **1.5**, 2 and 3 apart |
-| 4 Walls | GRAB, CLIMB_UP, WALL_RUN | Grab over 1.2 to 2.2 from 0.52 away; after a jump up to 3.15*. WALL_RUN 1.4 to 2.2, from 4 m/s, jump 1.8 to 3.2 before it*, nearer he grabs. Top needs 1.75 of headroom. A top rising 10° leaves him hanging*, 40° cannot be held | 2.0 twice, 1.8 | Heights 1.3, 1.45, 2.2, 2.3, 3.1, **3.3**; turned 30, 45, **55°**; 0.1 thin; top falling 20, rising **10** and **40°**; headroom 1.8 and **1.6** |
-| 5 Edges | HANG, SHIMMY, DROP | Edge at least 0.5 wide, level within 0.05; stops at its end; 0.8 m/s | 2.0 wall, roof open on the right | Widths **0.4**, 0.5, 1.0; roof open on the left; outer and inner corner; 0.04 and **0.10** level change; a break of 0.5; edge falling 10°; a second ledge 1.8 above; jump back off a ledge, wall and ladder to **2** and **3** behind; get down from **2.2** and **3** |
+| 4 Walls | GRAB, CLIMB_UP, WALL_RUN | Grab over 1.2 to 2.2 from 0.52 away; after a jump up to 3.15*. WALL_RUN 1.4 to 2.2, from 4 m/s, jump 1.8 to 3.2 before it*, nearer he grabs. Top needs 1.75 of headroom, measured along its slope. 40° cannot be held | 2.0 twice, 1.8 | Heights 1.3, 1.45, 2.2, 2.3, 3.1, **3.3**; turned 30, 45, **55°**; 0.1 thin; top falling 20, rising 10, 20 and **40°**; headroom 1.8 and **1.6** |
+| 5 Edges | HANG, SHIMMY, DROP | Edge at least 0.5 wide, level within 0.05; hops to one 1.5 beside or 1.8 above (GPL-168); 0.8 m/s | 2.0 wall, roof open on the right | Widths **0.4**, 0.5, 1.0; roof open on the left; outer and inner corner; 0.04 and **0.10** level change; a break of 0.5; edge falling 10°; a second ledge 1.8 above; jump back off a ledge, wall and ladder to **2** and **3** behind; get down from **2.2** and **3** |
 | 6 Climbing | WALL_CLIMB, LADDER, POLE | Found within 0.8 and 60°; wall leans up to 17°, he climbs along it. 0.57, 0.60 and 0.92 m/s up; pole slide 6 m/s | 3.2 wall, 3.0 ladder, 6.0 pole | Walls 3 and 6, leaning 5 and 15°, roof over the top; ladders 3 and 6, met at 45, 60, **70°**, met from the top; poles 0.05, 0.15 and 0.5 thick; pole to a ledge 1.5 and 3 away; a wall 4 wide, climbed **sideways**; pole to a deck 1 ahead |
 | 7 Overhead | BARS, SWING | Hands at 2.1, catch 0.6 around them, so an underside up to 3.6 with a jump*; bars 2.4 m/s; crosses a break up to 0.6 and steps off at the end (GPL-167); swing up to 97°, nothing is caught for 0.5 s after letting go | Bars 2.4, swing 2.6 over 5 | Bars at 2.2, 2.7, 3.6, **3.8**; a 90° bend; a 10° slope; breaks of 0.2 and 0.5; swing over 5, 7, 9; two swings 4 and 6 apart; swing to a ledge |
 | 8 Low | SLIDE, CROUCH, CRAWL | Body 1.1 when down, 1.82 standing; crawls under 1.3. Slide from 4.5 m/s, 1.2 s, 7.9 long* | Slide 1.4, crawl 1.2 | Openings **1.05**, 1.15, 1.25, 1.35, 1.75, 1.85; slide tunnels 1, 4, 7, **9** long; slide at 30°, down a slope, off an edge; a bend while crawling; standing up under a roof |
@@ -100,11 +100,12 @@ Found by reading the code, not by playing. The stations are built all the same, 
   with a Kinematic body's `linearVelocity` and `angularVelocity`, not its transform; the row is also PHY-110's demo and
   human test. GPL-153: a hang, climb or bar hold follows its object.
 - Row 1: GPL-155 took away the stop at steps of 0.30 to 0.45 in a run. A walk still stops at stairs with risers of
-  0.30. A run up stairs taken at 45° throws him into the air, so that station is only walked.
-- Row 4, seen in step 1: he grabs a wall whose top rises 10° away from him, but cannot climb onto it (`Ledge.climb` finds
-  no room for his body).
+  0.30. GPL-158: stairs met at 45° are run as well as walked.
+- Row 4: corrected by GPL-158, he climbs onto tops that rise 10 and 20° (4.12, 4.16).
 - Rows 5 to 12, seen when building them; each station expects today's result, so a fix shows as a failing check:
   - 5.5, 5.6: corrected by GPL-166, he goes round outer and inner corners.
+  - 5.8, 5.9, 5.11: corrected by GPL-168, jump hops to the ledge beside or above.
+  - 5.17, 5.18, 6.11: corrected by GPL-169, crouch at the edge gets down onto it or its ladder.
   - 6.3, 6.4: corrected by GPL-162, he climbs along a leaning wall and gets onto the top.
   - 7.6: corrected by GPL-162, the end of monkey bars is no ledge.
   - 6.18, 7.7, 7.8: corrected by GPL-167, he steps from the pole onto the deck, over the break and off the bars' end.
@@ -114,12 +115,9 @@ Found by reading the code, not by playing. The stations are built all the same, 
   - Row 11 and line B: with the shipped clip `swim_dive_in` the dive carries him 3 m backwards, so the Runner has the other
     swim clips but not this one. The dive follows the built-in arc and shows the jump pose until the clip is right.
   - Corrected by GPL-162: put back on a pad by `teleport` he stands still at once.
-- ANI-92: no hop to a ledge above or beside, no jump back off a ledge, wall or
-  ladder, no sideways climbing, no way down onto a ledge or ladder from the top (rows 5
-  and 6).
-- SMP-97: 5.12 to 5.18 and 6.17 are ANI-92's moves that had no station. They expect today's result too.
+- SMP-97: 5.12 to 5.18 and 6.17 are ANI-92's moves that had no station. 6.17: corrected by GPL-170, he climbs sideways.
 - On Jolt these end elsewhere than their labels say (found in SMP-97, the first time all rows were played on it): 2.3, 2.6,
-  3.14, 4.11, 6.16, 7.13, 8.6, 10.6, 11.4, 11.10 and 11.11. A project uses Bullet unless it chooses Jolt.
+  3.14, 6.16, 7.13, 8.6, 10.6, 11.4, 11.10 and 11.11. A project uses Bullet unless it chooses Jolt.
 - ANI-93: foot IK reads the speed only from a `RigidBody3D`, and the Runner has a `CharacterBody3D`. The speed is
   always 0, so foot IK never fades out when he runs (rows 1 and 2).
 - SCR-93: scripts cannot read the traversal, posture and swim states, nor why a move was refused. With that, the HUD
@@ -138,7 +136,7 @@ file: its presses are at fixed frames, so any faster or slower move would break 
 change most of them. `ParkourLinesTest` presses by place instead, and checks the order of the moves, the end and the
 time; it also does every move once in the yard. Today's stations keep their tests. The 12 files are about 52,000 frames,
 and CI plays every station: `ParkourLabRowsTest.kt` has four classes, rows 1 to 3, 4 to 6, 7 to 9 and 10 to 12, which CI's
-shards share. `ParkourLabHoldsOnJoltTest` plays rows 5 and 6 on Jolt too; of these only 6.16 ends elsewhere. Together in one run they took 14 to 44 s each (31 December 2026); the first ones also compile the scripts.
+shards share. `ParkourLabHoldsOnJoltTest` plays rows 4 to 6 on Jolt too; of these only 6.16 ends elsewhere. Together in one run they took 14 to 44 s each (31 December 2026); the first ones also compile the scripts.
 
 ## 7. Build order
 

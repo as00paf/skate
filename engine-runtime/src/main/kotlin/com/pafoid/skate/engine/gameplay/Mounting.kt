@@ -8,6 +8,9 @@ enum class MountRequest { NONE, MOUNT, DISMOUNT }
 /** Carried (kinematic, collides with nothing) while ridden, a free body otherwise. */
 data class MountBodyState(val kinematic: Boolean, val collisionMask: Int)
 
+/** What a mount does when it gets rid of its rider: [velocity] in m/s and [spin] in rad/s, in world space. */
+class MountLaunch(val velocity: Vector3f, val spin: Vector3f = Vector3f())
+
 data class CameraPreset(val distance: Float, val height: Float)
 
 object MountMath {

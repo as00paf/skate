@@ -152,9 +152,6 @@ internal object ParkourLabTexts {
         "expect.stops_low" to TemplateText("no headroom: stops", "pas assez de hauteur : s'arrête"),
         "expect.stops_pit" to TemplateText("nowhere to land: stops", "pas de sol derrière : s'arrête"),
         "expect.stops_sloped" to TemplateText("too steep to hold: stops", "sommet trop incliné : s'arrête"),
-        "expect.hangs_sloped" to TemplateText(
-            "no room on the slope: hangs", "pas de place sur la pente : reste accroché",
-        ),
         "expect.hangs_roof" to TemplateText("no headroom: hangs", "pas assez de hauteur : reste accroché"),
         "expect.stops_narrow" to TemplateText(
             "too narrow for both hands: stops",
@@ -170,17 +167,14 @@ internal object ParkourLabTexts {
             "right or left held: goes on along the side wall",
             "droite ou gauche tenu : continue le long du mur de côté",
         ),
-        "expect.hangs_step" to TemplateText(
-            "moves right, stops at the step",
-            "va à droite, s'arrête à la marche",
+        "expect.hops_step" to TemplateText(
+            "moves right, jump: hops onto the step", "va à droite, saut : bond jusqu'à la marche",
         ),
-        "expect.hangs_break" to TemplateText(
-            "moves right, stops at the break",
-            "va à droite, s'arrête à la coupure",
+        "expect.hops_break" to TemplateText(
+            "moves right, jump: hops over the break", "va à droite, saut : bond par-dessus la coupure",
         ),
-        "expect.hangs_below" to TemplateText(
-            "hangs under the second ledge",
-            "reste accroché sous le second rebord",
+        "expect.hops_up" to TemplateText(
+            "hangs, jump: hops to the second ledge", "s'accroche, saut : bond jusqu'au second rebord",
         ),
         "expect.back_drops" to TemplateText(
             "for now: drops to the floor", "pour l'instant : tombe au sol",
@@ -193,14 +187,17 @@ internal object ParkourLabTexts {
             "jumps back, catches the ledge, climbs", "saute en arrière, attrape le rebord, grimpe",
         ),
         "expect.back_lands" to TemplateText("jumps back onto the deck", "saute en arrière sur la plateforme"),
-        "expect.stays_up" to TemplateText(
-            "for now: crouches at the edge, stays up", "pour l'instant : s'accroupit au bord, reste en haut",
+        "expect.gets_down" to TemplateText(
+            "crouch at the edge: gets down and hangs", "accroupi au bord : descend et s'accroche",
         ),
-        "expect.climbs_straight" to TemplateText(
-            "for now: climbs only straight up", "pour l'instant : grimpe seulement tout droit",
+        "expect.climbs_aside" to TemplateText(
+            "right or left held: climbs along it, then onto it",
+            "droite ou gauche tenu : grimpe de côté, puis dessus",
         ),
         "expect.holds_roof" to TemplateText("climbs, holds on under the roof", "grimpe, s'arrête sous le toit"),
-        "expect.falls_ladder" to TemplateText("walks past it and falls", "passe devant et tombe"),
+        "expect.climbs_ladder_down" to TemplateText(
+            "crouch at the edge: climbs down", "accroupi au bord : descend par l'échelle",
+        ),
         "expect.holds_pole" to TemplateText("climbs, holds on at the top", "grimpe, s'arrête en haut"),
         "expect.steps_deck" to TemplateText(
             "climbs, steps onto the deck at the top", "grimpe, passe sur la plateforme en haut",

@@ -39,8 +39,17 @@ val DEFAULT_SKATE_ANIMATIONS: Map<String, String> = mapOf(
     "LATE_FRONTSIDE_THREE_SIXTY_SHOVE_IT" to "late_fs_shove_it_360",
     "TRICK" to "ollie",
     "GRIND" to "grind",
+    "FIVE_O" to "five_o",
+    "NOSEGRIND" to "nosegrind",
+    "BOARDSLIDE" to "boardslide",
+    "BOARDSLIDE_BACK" to "boardslide_back",
     "MANUAL" to "manual",
+    "NOSE_MANUAL" to "nose_manual",
     "BAIL" to "bail",
+    Bail.RUN to "bail_run",
+    Bail.FALL to "bail_fall",
+    Bail.FROM_BELLY to "get_up_front",
+    Bail.FROM_BACK to "get_up_back",
     "THROW_DOWN" to "throw_down",
     "STEP_OFF" to "step_off",
     "CROUCH" to "skate_crouch",
@@ -69,8 +78,17 @@ val DEFAULT_SKATE_BLEND_TIMES: Map<String, Float> = mapOf(
     "skate_crouch" to 0.1f,
     "throw_down" to 0.1f,
     "grind" to 0.15f,
-    "manual" to 0.2f,
+    "five_o" to 0.15f,
+    "nosegrind" to 0.15f,
+    "boardslide" to 0.15f,
+    "boardslide_back" to 0.15f,
+    "manual" to 0.25f,
+    "nose_manual" to 0.25f,
     "bail" to 0.1f,
+    "bail_run" to 0.12f,
+    "bail_fall" to 0.1f,
+    "get_up_front" to 0f,
+    "get_up_back" to 0f,
 )
 
 /**
@@ -253,6 +271,12 @@ data class SurfaceResponseTuning(
 data class BailTuning(
     var recoverySec: Float = 1.2f,
     var drag: Float = 4f,
+    /** m/s from which he falls instead of running it out when he misses a trick or loses his balance. */
+    @Range(min = 0.0) var fallSpeed: Float = 5f,
+    /** m/s from which he falls when he lands sideways. */
+    @Range(min = 0.0) var sidewaysFallSpeed: Float = 3.5f,
+    /** m/s down from which he falls whenever a landing goes wrong. */
+    @Range(min = 0.0) var fallImpact: Float = 6f,
 )
 
 /** The components own the tuning; the character config is only the preset they start from. */

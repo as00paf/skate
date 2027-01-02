@@ -102,7 +102,7 @@ internal object ParkourLabGround {
         }
         return LabStation(
             "stairs_angled", listOf(degrees(ANGLE)), "walks_up", blocks, labGoal(2.4f, 5f, 0.7f),
-            listOf(LabDrive(330) { walk(276) }),
+            listOf(LabDrive(330) { walk(276) }, LabDrive(150) { run(94) }),
         )
     }
 

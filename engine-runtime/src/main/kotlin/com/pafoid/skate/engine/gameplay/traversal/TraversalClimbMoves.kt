@@ -22,6 +22,7 @@ internal fun letGo(c: TraversalComponent, hold: ClimbHold, input: TraversalInput
 internal fun TraversalStep.climbRise(c: TraversalComponent, hold: ClimbHold, input: TraversalInput, dt: Float): Float? {
     val push = -input.move.dot(hold.normal)
     val threshold = c.ledgeTuning.stickThreshold
+    c.leaveAside(push, threshold)
     val up = upClip(c, hold.kind)
     val upRise = up.at(c.time + dt).y - up.at(c.time).y
     val backRise = up.at(c.time - dt).y - up.at(c.time).y
@@ -59,6 +60,9 @@ private const val MIN_CYCLE = 0.05f
 /** Metres. */
 private const val GROUND_REACH = 0.05f
 
+/** Radians a second: he turns to a wall that turns. */
+private const val SIDE_TURN = 2f
+
 private fun TraversalStep.upClip(c: TraversalComponent, kind: ClimbKind) = when (kind) {
     ClimbKind.LADDER -> clipOf(c, TraversalState.LADDER.name, MoveClips.LADDER)
     ClimbKind.POLE -> clipOf(c, TraversalState.POLE.name, MoveClips.POLE)
@@ -67,8 +71,8 @@ private fun TraversalStep.upClip(c: TraversalComponent, kind: ClimbKind) = when 
 
 /**
  * The up clip's rise sets the pace; a ladder climbs down on its up clip backward. Reaching the ground ends the
- * climb. Where the wall ends under the hands it goes onto the top if there is room to stand; a pole's top has none, and
- * there he steps onto a deck in front of it.
+ * climb. With the stick sideways he goes along a wall. Where the wall ends under the hands it goes onto the top if
+ * there is room to stand; a pole's top has none, and there he steps onto a deck in front of it.
  */
 internal fun TraversalStep.onWall(
     c: TraversalComponent, body: TraversalBody, input: TraversalInput, dt: Float,
@@ -94,8 +98,11 @@ private fun TraversalStep.climbOn(
     c: TraversalComponent, body: TraversalBody, hold: ClimbHold, input: TraversalInput, dt: Float,
 ): TraversalEvent {
     val t = c.climbTuning
-    val rise = climbRise(c, hold, input, dt)
+    hold.stray.zero()
+    val aside = climbAside(c, hold, input, dt)
+    val rise = aside?.y ?: climbRise(c, hold, input, dt)
     val next = hold.up(rise ?: 0f)
+    if (aside != null) next.fma(aside.x, hold.right)
     val ground = if (rise != null && rise < 0f) groundBelow(hold, next, input) else null
     when {
         ground != null -> return finish(c, body, Vector3f(hold.feet.x, ground, hold.feet.z), Vector3f())
@@ -104,12 +111,10 @@ private fun TraversalStep.climbOn(
             if (!offTop(c, body, hold, next, input, dt)) holdStill(c, body, hold, dt)
         }
         else -> {
-            val slides = c.pose == TraversalComponent.POLE_SLIDE
-            hold.pole?.advance(rise, slides, dt)
-            val backward = rise < 0f && hold.kind != ClimbKind.WALL
-            if (!slides) c.time += if (backward) -dt else dt
-            hold.feet.set(next)
+            passTime(c, hold, rise, dt)
+            hold.feet.set(if (aside == null) next else SideWall(hold, t, probeOf(input)).along(next, SIDE_TURN * dt))
             moveTo(c, body, hold.feet, dt)
+            if (aside != null) body.face(hold.yaw)
         }
     }
     return TraversalEvent.MOVING

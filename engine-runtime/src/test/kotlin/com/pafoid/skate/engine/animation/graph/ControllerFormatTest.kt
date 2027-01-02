@@ -83,11 +83,17 @@ class ControllerFormatTest {
         assertTrue(skater.parameters.isEmpty() && skater.layout.isEmpty())
         val flips = listOf("kickflip", "heelflip", "shove_it", "fs_shove_it", "shove_it_360", "fs_shove_it_360")
         val steps = listOf("throw_down", "step_off").flatMap { listOf(it, "${it}_walk", "${it}_run") }
+        val landings = listOf("soft", "hard", "sketchy").flatMap { listOf("land_$it", "land_${it}_low") }
+        val bails = listOf("", "_toe", "_heel")
+            .flatMap { way -> listOf("", "_walk", "_run").map { "bail_run$way$it" } } +
+            listOf("bail_fall", "get_up_front", "get_up_back")
+        val manuals = listOf("manual", "nose_manual").flatMap { listOf(it, "${it}_flat", "${it}_steep") }
+        val grinds = listOf("grind", "five_o", "nosegrind", "boardslide", "boardslide_back")
         assertEquals(listOf("ride", "ride_low", "carve_toe", "carve_heel").map(::skateClip) +
             listOf("push", "push_start", "push_mongo", "push_mongo_start").map(::skateClip) +
             listOf("brake_in", "brake", "brake_out", "ollie", "crouch", "crouch_low").map(::skateClip) +
             (listOf("ollie_pop") + flips + flips.map { "late_$it" }).map(::skateClip) +
-            (listOf("land", "land_low") + steps + "air").map(::skateClip) +
+            (listOf("land", "land_low") + steps + "air" + landings + bails + grinds + manuals).map(::skateClip) +
             listOf("swim_tread", "swim_surface", "swim_under_idle", "swim_under", "swim_dive_in").map { "engine:Animations/Swim/Mixamo/$it.skanim" } +
             "engine:Animations/Parkour/Mixamo/parkour_climb_up.skanim" +
             listOf("idle", "walk").map { "engine:Animations/Parkour/parkour_crouch_$it.skanim" } +
@@ -97,7 +103,11 @@ class ControllerFormatTest {
         val inferred = ControllerParameters.effective(skater)
         assertTrue(inferred.isNotEmpty())
         val floats = inferred.filter { it.type == ParameterType.FLOAT }.map { it.name }.toSet()
-        assertEquals(setOf("speed", "carve", "swimSpeed", "footSpeed", "swimPitch", "spinLead", "backward"), floats)
+        val asked = setOf(
+            "speed", "carve", "swimSpeed", "footSpeed", "manualBalance", "swimPitch", "spinLead", "backward",
+            "landImpact", "landCrooked", "bailSide",
+        )
+        assertEquals(asked, floats)
         assertTrue(inferred.filter { it.type != ParameterType.FLOAT }.all { it.type == ParameterType.BOOL }, "every skater condition is '<state> TRUE'")
         assertTrue(skater.warnings().isEmpty(), "nothing declared, every state has a clip: no warnings")
     }

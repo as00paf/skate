@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import kotlin.random.Random
 
 class DestructionSystemTest {
     private val events = EventSystem()
@@ -117,6 +118,16 @@ class DestructionSystemTest {
         system.fixedUpdate(dt)
 
         assertEquals(setOf(a, b), damaged.map { it.target }.toSet())
+    }
+
+    @Test
+    fun propsHitInOneStep_TakeTheirDamageInTheOrderOfTheContacts() {
+        val crates = List(32) { prop("Crate $it") }.shuffled(Random(1))
+
+        crates.forEach { hit(it, 250f) }
+        system.fixedUpdate(dt)
+
+        assertEquals(crates.map { it.name }, damaged.map { it.target.name })
     }
 
     @Test

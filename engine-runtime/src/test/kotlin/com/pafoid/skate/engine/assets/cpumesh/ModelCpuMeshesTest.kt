@@ -117,6 +117,16 @@ class ModelCpuMeshesTest {
     }
 
     @Test
+    fun Editor_ReadsAProjectModelByItsPath_WithoutSearchingTheProject() {
+        val registry = AssetRegistry(dir)
+        val model = cube()
+        ModelCpuMeshes.source = CpuMeshSource.forRegistry(registry, projectPaths())
+
+        assertNotNull(ModelCpuMeshes.get(model.absolutePath), "${ModelCpuMeshes.failure(model.absolutePath)}")
+        assertEquals(0, registry.size, "a search reads every file of the project while the game waits")
+    }
+
+    @Test
     fun Editor_ReadsAnEngineDefaultAProjectReferences_ByReferenceAndByTheFileALoadedSceneHolds() {
         val paths = projectPaths()
         ModelCpuMeshes.source = CpuMeshSource.forRegistry(AssetRegistry(dir), paths)

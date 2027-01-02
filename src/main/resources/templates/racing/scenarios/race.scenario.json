@@ -1,0 +1,21 @@
+{
+  "name": "Racing race: against four cars, they leave the grid when the countdown ends, whatever the player does, and the fifth stays out",
+  "scene": "Racing",
+  "frames": 780,
+  "input": [
+    {"frame": 10, "action": "ui.down", "tap": true},
+    {"frame": 16, "action": "ui.down", "tap": true},
+    {"frame": 22, "action": "ui.confirm", "tap": true}
+  ],
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "Car": {"at": [-3, 0.88, 66], "within": [0.3, 0.2, 0.5]},
+      "Car_Blue": {"min": [-6, 0.6, 150], "max": [6, 1.2, 360]},
+      "Car_Green": {"min": [-6, 0.6, 150], "max": [6, 1.2, 360]},
+      "Car_White": {"min": [-6, 0.6, 150], "max": [6, 1.2, 360]},
+      "Car_Purple": {"min": [-6, 0.6, 150], "max": [6, 1.2, 360]},
+      "Car_Red": {"at": [-3, 1.1, 66], "within": 0.5}
+    }
+  }
+}

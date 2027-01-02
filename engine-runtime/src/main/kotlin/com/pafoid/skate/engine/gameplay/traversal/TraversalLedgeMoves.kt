@@ -5,8 +5,8 @@ import org.joml.Vector3f
 import kotlin.math.abs
 
 /**
- * On a ledge. The stick away, or crouch, lets go; with a jump it is a jump back. A jump or the stick toward the wall
- * climbs up, the stick sideways shimmies.
+ * On a ledge. The stick away, or crouch, lets go; with a jump it is a jump back. A jump hops to a ledge in reach above,
+ * or beside with the stick sideways. Else a jump or the stick toward the wall climbs up, the stick sideways shimmies.
  */
 internal fun TraversalStep.hanging(
     c: TraversalComponent, body: TraversalBody, input: TraversalInput, dt: Float,
@@ -16,23 +16,31 @@ internal fun TraversalStep.hanging(
     c.keptWay = c.keptWay?.after(input.stick, threshold)
     val strafe = strafe(c, hold, input)
     val push = if (strafe == null) -input.move.dot(hold.normal) else 0f
+    val along = strafe ?: input.move.dot(hold.right)
+    val way = if (input.jumpPressed) hopWay(along, push, threshold) else null
     return when {
         input.dropPressed || push <= -threshold && !input.jumpPressed -> letGo(c, body, hold, dt)
-        leaves(c, body, hold, push, input, dt) -> TraversalEvent.MOVING
+        leaves(c, body, hold, push, way, input, dt) -> TraversalEvent.MOVING
         input.jumpPressed -> stay(c, body, hold, dt, TraversalEvent.REFUSED)
-        else -> shimmy(c, body, strafe ?: input.move.dot(hold.right), input, dt)
+        else -> shimmy(c, body, along, input, dt)
     }
 }
 
-/** Jumps back or climbs up, as the stick asks with [push], more than 0 into the wall. */
+/** Jumps back, hops the [way] a jump press asks for or climbs up. The stick pushes with [push], + = into the wall. */
 @Suppress("LongParameterList")
 private fun TraversalStep.leaves(
-    c: TraversalComponent, body: TraversalBody, hold: LedgeHold, push: Float, input: TraversalInput, dt: Float,
+    c: TraversalComponent, body: TraversalBody, hold: LedgeHold, push: Float, way: HopWay?, input: TraversalInput,
+    dt: Float,
 ): Boolean {
     val threshold = c.ledgeTuning.stickThreshold
     return when {
         push <= -threshold -> jumpBack(c, body, input, dt)
-        input.jumpPressed || push >= threshold -> climbUp(c, body, hold, input, dt)
+        way != null && hop(c, body, hold, way, input) -> true.also { grabbing(c, body, input, dt) }
+        way == HopWay.RIGHT || way == HopWay.LEFT -> {
+            c.refuse(TraversalState.HOP, MoveRefusalReason.OUT_OF_REACH, input)
+            false
+        }
+        way != null || push >= threshold -> climbUp(c, body, hold, input, dt)
         else -> false
     }
 }

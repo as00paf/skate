@@ -131,6 +131,8 @@ class Climb:
     step = (0., 0., 0.)
     # Whose weights the clip has for the engine's IK.
     limbs = ("Hand",)
+    # Those weights as (time, weight), for a move that needs longer fades than its holds give; empty: from the holds.
+    weights = ()
     # What the engine's IK leaves as the clip has it.
     own = ()
 
@@ -241,7 +243,7 @@ class Wrapped(Climb):
         super().__init__(move.edge, move.shoes)
         self.move, self.name, self.duration, self.loop, self.marks = move, name, move.duration, move.loop, move.marks
         self.flip, self.moved = flip, np.array(moved, float)
-        self.limbs, self.own = move.limbs, move.own
+        self.limbs, self.own, self.weights = move.limbs, move.own, move.weights
         self.held, self.step = {self.bones(b): t for b, t in move.held.items()}, flip @ np.array(move.step, float)
 
     def bones(self, bone):

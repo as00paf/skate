@@ -13,6 +13,7 @@ import com.pafoid.skate.editor.imgui.PlayModeIndicator
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.components.InspectorLabels
 import com.pafoid.skate.editor.imgui.components.MultiEdit
+import com.pafoid.skate.editor.imgui.components.drivingPathPoint
 import com.pafoid.skate.editor.imgui.components.imgui
 import com.pafoid.skate.editor.imgui.components.wrappedHint
 import com.pafoid.skate.editor.imgui.data.Icons
@@ -161,6 +162,7 @@ class PropertiesWindow(
         ImGui.spacing()
         nameField.render(go)
         tagField.render(go)
+        drivingPathPoint(engine, go)
     }
 
     private fun multiSelection(selection: List<GameObject>) {

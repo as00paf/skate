@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.ecs.systems
 
+import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.CapsuleCollider3D
 import com.pafoid.skate.engine.ecs.components.CharacterBody3D
@@ -7,6 +8,7 @@ import com.pafoid.skate.engine.ecs.components.GroundStateComponent
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.gameplay.CharacterBodies
+import com.pafoid.skate.engine.gameplay.ground.GrindEdge
 import com.pafoid.skate.engine.gameplay.ground.GroundDetector
 import com.pafoid.skate.engine.gameplay.ground.GroundQueries
 import com.pafoid.skate.engine.getComponent
@@ -66,17 +68,48 @@ class GroundProbeSystem(private val queries: GroundQueries) : System() {
         val landingHeight = rider?.let { it.hoverHeight + config.groundedDistance }
         state.landingIn = landingHeight?.takeIf { !state.ground.found || state.ground.distance > it }
             ?.let { FallProbe(queries, mask, body).seconds(feet, CharacterBodies.velocity(body), it) } ?: Float.NaN
-        val underfoot = queries.sphereCast(
-            maxOf(config.sampleRadius, TAG_MIN_RADIUS),
-            Vector3f(feet).add(0f, config.probeStartHeight + TAG_MIN_RADIUS, 0f),
-            Vector3f(feet).sub(0f, config.snapDistance, 0f),
-            mask, body,
-        )?.takeIf { it.normal.y > TAG_MIN_NORMAL_Y }?.gameObject
-        state.groundTag = underfoot?.tag?.takeIf { it.isNotEmpty() }
+        val underfoot = touch(state, feet, body, mask, rider != null)
         state.groundSurface = (underfoot ?: mountGround?.on)?.takeIf { it.getComponent<TerrainComponent>() == null }
             ?.let { SurfaceQueries.surfaceOfMesh(it).id }
 
         return feet
+    }
+
+    /** What he stands on, a thin rail too; a grindable one is measured for a board. */
+    private fun touch(
+        state: GroundStateComponent,
+        feet: Vector3f,
+        body: IPhysicsBody3D,
+        mask: Int,
+        rides: Boolean,
+    ): GameObject? {
+        val config = state.config
+        val radius = maxOf(config.sampleRadius, TAG_MIN_RADIUS)
+        val from = Vector3f(feet).add(0f, config.probeStartHeight + TAG_MIN_RADIUS, 0f)
+        val to = Vector3f(feet).sub(0f, config.snapDistance, 0f)
+        val touched = queries.sphereCast(
+            radius, from, to,
+            mask, body,
+        )?.takeIf { it.normal.y > TAG_MIN_NORMAL_Y }
+        val underfoot = touched?.gameObject
+        state.groundTag = underfoot?.tag?.takeIf { it.isNotEmpty() }
+        state.grindEdge = touched?.takeIf { rides && state.groundTag == PrefabsGenerator.GRINDABLE_TAG }
+            ?.let { grindEdge(feet, Vector3f(from).lerp(to, it.fraction).fma(-radius, it.normal), body, mask) }
+        return underfoot
+    }
+
+    /** [GrindEdge.narrow] and [GrindEdge.fitsDeck] look for something under the wheels on both sides. */
+    private fun grindEdge(feet: Vector3f, touch: Vector3f, body: IPhysicsBody3D, mask: Int): GrindEdge {
+        val velocity = CharacterBodies.velocity(body)
+        val side = Vector3f(velocity.z, 0f, -velocity.x)
+        if (side.length() > 0f) side.normalize()
+        fun free(reach: Float) = listOf(-reach, reach).all { offset ->
+            val from = Vector3f(side).mul(offset).add(touch)
+            val above = Vector3f(from).add(0f, GRIND_CLEARANCE, 0f)
+            queries.raycast(above, from.sub(0f, GRIND_CLEARANCE, 0f), mask, body) == null
+        }
+        val aside = Vector3f(touch).sub(feet).setComponent(1, 0f)
+        return GrindEdge(aside, feet.y - touch.y, free(WHEEL_SIDE), free(TRUCK_INSIDE))
     }
 }
 
@@ -84,6 +117,13 @@ class GroundProbeSystem(private val queries: GroundQueries) : System() {
 private const val RISING_SPEED = 0.1f
 
 private const val TAG_MIN_RADIUS = 0.05f
+
+/** Metres above and below a bar that have to be empty beside it. */
+private const val GRIND_CLEARANCE = 0.12f
+
+/** Metres from the middle of a board to the middle of its wheels, and along it to the inside of its trucks. */
+private const val WHEEL_SIDE = 0.08f
+private const val TRUCK_INSIDE = 0.19f
 
 /** Only a surface hit from above counts as underfoot, not the side of a ledge brushed in passing. */
 private const val TAG_MIN_NORMAL_Y = 0.5f

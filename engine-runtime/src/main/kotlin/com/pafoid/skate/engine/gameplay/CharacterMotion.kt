@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.gameplay
 
 import com.pafoid.skate.engine.animation.RootAxes
+import com.pafoid.skate.engine.gameplay.ground.GrindEdge
 import com.pafoid.skate.engine.utils.WORLD_UP
 import org.joml.Vector2f
 import org.joml.Vector3f
@@ -40,12 +41,16 @@ data class CharacterInput(
     /** Share of its speed the body loses per second by itself. */
     val linearDamping: Float = 0f,
     val groundTag: String? = null,
+    /** What a rider can grind under his feet. */
+    val grindEdge: GrindEdge? = null,
     /** Seconds until a rider in the air comes down; NaN when unknown or on the ground. */
     val landingIn: Float = Float.NaN,
     /** NaN when (almost) standing still. */
     val velocityYaw: Float = Float.NaN,
     /** Radians, 0 = +Z. */
     val yaw: Float = 0f,
+    /** World space, at the feet. */
+    val feet: Vector3f = Vector3f(),
     val cameraForward: Vector3f = Vector3f(0f, 0f, -1f),
     val cameraRight: Vector3f = Vector3f(1f, 0f, 0f),
     /** A first-person aim; NaN faces the move. */

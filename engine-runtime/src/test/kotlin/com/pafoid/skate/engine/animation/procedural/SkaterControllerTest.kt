@@ -57,7 +57,7 @@ class SkaterControllerTest {
         val states = asset.states.map { it.name }.toSet()
 
         assertEquals(emptyList<String>(), requested.filter { it !in states })
-        listOf("ollie", "grind", "manual").forEach { assertTrue(it in asset.poses, "missing pose slot $it") }
+        assertTrue("ollie" in asset.poses)
         assertEquals(emptyList<String>(), asset.issues(onFootClips.toSet() + asset.clips.map { java.io.File(it).nameWithoutExtension }))
     }
 

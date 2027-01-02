@@ -223,7 +223,31 @@
     },
     {
       "name": "grind",
-      "motion": "grind",
+      "motion": "skate_grind",
+      "loop": true,
+      "mirrorBy": "goofy"
+    },
+    {
+      "name": "five_o",
+      "motion": "skate_five_o",
+      "loop": true,
+      "mirrorBy": "goofy"
+    },
+    {
+      "name": "nosegrind",
+      "motion": "skate_nosegrind",
+      "loop": true,
+      "mirrorBy": "goofy"
+    },
+    {
+      "name": "boardslide",
+      "motion": "skate_boardslide",
+      "loop": true,
+      "mirrorBy": "goofy"
+    },
+    {
+      "name": "boardslide_back",
+      "motion": "skate_boardslide_back",
       "loop": true,
       "mirrorBy": "goofy"
     },
@@ -234,9 +258,39 @@
       "mirrorBy": "goofy"
     },
     {
+      "name": "nose_manual",
+      "motion": "nose_manual",
+      "loop": true,
+      "mirrorBy": "goofy"
+    },
+    {
       "name": "bail",
       "motion": "falling idle",
       "loop": true,
+      "mirrorBy": "goofy"
+    },
+    {
+      "name": "bail_run",
+      "motion": "bailing",
+      "loop": false,
+      "mirrorBy": "goofy"
+    },
+    {
+      "name": "bail_fall",
+      "motion": "skate_bail_fall",
+      "loop": true,
+      "mirrorBy": "goofy"
+    },
+    {
+      "name": "get_up_front",
+      "motion": "skate_get_up_front",
+      "loop": false,
+      "mirrorBy": "goofy"
+    },
+    {
+      "name": "get_up_back",
+      "motion": "skate_get_up_back",
+      "loop": false,
       "mirrorBy": "goofy"
     },
     {
@@ -2116,10 +2170,65 @@
     },
     {
       "from": null,
+      "to": "five_o",
+      "conditions": [
+        {
+          "parameter": "five_o",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.2
+    },
+    {
+      "from": null,
+      "to": "nosegrind",
+      "conditions": [
+        {
+          "parameter": "nosegrind",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.2
+    },
+    {
+      "from": null,
+      "to": "boardslide",
+      "conditions": [
+        {
+          "parameter": "boardslide",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.2
+    },
+    {
+      "from": null,
+      "to": "boardslide_back",
+      "conditions": [
+        {
+          "parameter": "boardslide_back",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.2
+    },
+    {
+      "from": null,
       "to": "manual",
       "conditions": [
         {
           "parameter": "manual",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.2
+    },
+    {
+      "from": null,
+      "to": "nose_manual",
+      "conditions": [
+        {
+          "parameter": "nose_manual",
           "op": "TRUE"
         }
       ],
@@ -2135,6 +2244,50 @@
         }
       ],
       "duration": 0.15
+    },
+    {
+      "from": null,
+      "to": "bail_run",
+      "conditions": [
+        {
+          "parameter": "bail_run",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.12
+    },
+    {
+      "from": null,
+      "to": "bail_fall",
+      "conditions": [
+        {
+          "parameter": "bail_fall",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.1
+    },
+    {
+      "from": null,
+      "to": "get_up_front",
+      "conditions": [
+        {
+          "parameter": "get_up_front",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.0
+    },
+    {
+      "from": null,
+      "to": "get_up_back",
+      "conditions": [
+        {
+          "parameter": "get_up_back",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.0
     },
     {
       "from": null,
@@ -2394,52 +2547,6 @@
           }
         }
       ]
-    },
-    "grind": {
-      "keys": [
-        {
-          "time": 0,
-          "pose": {
-            "hipDrop": 0.18,
-            "leanDeg": 12,
-            "armDownDeg": 30,
-            "armFrontDeg": 20,
-            "frontFoot": {
-              "along": 0.3,
-              "side": 0,
-              "up": 0
-            },
-            "backFoot": {
-              "along": -0.3,
-              "side": 0,
-              "up": 0
-            }
-          }
-        }
-      ]
-    },
-    "manual": {
-      "keys": [
-        {
-          "time": 0,
-          "pose": {
-            "hipDrop": 0.1,
-            "hipShift": -0.12,
-            "leanDeg": 4,
-            "armDownDeg": 25,
-            "frontFoot": {
-              "along": 0.3,
-              "side": 0,
-              "up": 0.1
-            },
-            "backFoot": {
-              "along": -0.3,
-              "side": 0,
-              "up": 0
-            }
-          }
-        }
-      ]
     }
   },
   "clips": [
@@ -2479,6 +2586,35 @@
     "engine:Animations/Skate/skate_step_off_walk.skanim",
     "engine:Animations/Skate/skate_step_off_run.skanim",
     "engine:Animations/Skate/skate_air.skanim",
+    "engine:Animations/Skate/skate_land_soft.skanim",
+    "engine:Animations/Skate/skate_land_soft_low.skanim",
+    "engine:Animations/Skate/skate_land_hard.skanim",
+    "engine:Animations/Skate/skate_land_hard_low.skanim",
+    "engine:Animations/Skate/skate_land_sketchy.skanim",
+    "engine:Animations/Skate/skate_land_sketchy_low.skanim",
+    "engine:Animations/Skate/skate_bail_run.skanim",
+    "engine:Animations/Skate/skate_bail_run_walk.skanim",
+    "engine:Animations/Skate/skate_bail_run_run.skanim",
+    "engine:Animations/Skate/skate_bail_run_toe.skanim",
+    "engine:Animations/Skate/skate_bail_run_toe_walk.skanim",
+    "engine:Animations/Skate/skate_bail_run_toe_run.skanim",
+    "engine:Animations/Skate/skate_bail_run_heel.skanim",
+    "engine:Animations/Skate/skate_bail_run_heel_walk.skanim",
+    "engine:Animations/Skate/skate_bail_run_heel_run.skanim",
+    "engine:Animations/Skate/skate_bail_fall.skanim",
+    "engine:Animations/Skate/skate_get_up_front.skanim",
+    "engine:Animations/Skate/skate_get_up_back.skanim",
+    "engine:Animations/Skate/skate_grind.skanim",
+    "engine:Animations/Skate/skate_five_o.skanim",
+    "engine:Animations/Skate/skate_nosegrind.skanim",
+    "engine:Animations/Skate/skate_boardslide.skanim",
+    "engine:Animations/Skate/skate_boardslide_back.skanim",
+    "engine:Animations/Skate/skate_manual.skanim",
+    "engine:Animations/Skate/skate_manual_flat.skanim",
+    "engine:Animations/Skate/skate_manual_steep.skanim",
+    "engine:Animations/Skate/skate_nose_manual.skanim",
+    "engine:Animations/Skate/skate_nose_manual_flat.skanim",
+    "engine:Animations/Skate/skate_nose_manual_steep.skanim",
     "engine:Animations/Swim/Mixamo/swim_tread.skanim",
     "engine:Animations/Swim/Mixamo/swim_surface.skanim",
     "engine:Animations/Swim/Mixamo/swim_under_idle.skanim",
@@ -2557,20 +2693,107 @@
     },
     "landing": {
       "type": "blend1d",
-      "parameter": "speed",
+      "parameter": "landCrooked",
       "children": [
         {
-          "threshold": 1.0,
+          "threshold": 0.0,
           "motion": {
-            "type": "clip",
-            "clip": "skate_land"
+            "type": "blend1d",
+            "parameter": "landImpact",
+            "children": [
+              {
+                "threshold": 1.5,
+                "motion": {
+                  "type": "blend1d",
+                  "parameter": "speed",
+                  "children": [
+                    {
+                      "threshold": 1.0,
+                      "motion": {
+                        "type": "clip",
+                        "clip": "skate_land_soft"
+                      }
+                    },
+                    {
+                      "threshold": 7.0,
+                      "motion": {
+                        "type": "clip",
+                        "clip": "skate_land_soft_low"
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "threshold": 3.9,
+                "motion": {
+                  "type": "blend1d",
+                  "parameter": "speed",
+                  "children": [
+                    {
+                      "threshold": 1.0,
+                      "motion": {
+                        "type": "clip",
+                        "clip": "skate_land"
+                      }
+                    },
+                    {
+                      "threshold": 7.0,
+                      "motion": {
+                        "type": "clip",
+                        "clip": "skate_land_low"
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "threshold": 7.5,
+                "motion": {
+                  "type": "blend1d",
+                  "parameter": "speed",
+                  "children": [
+                    {
+                      "threshold": 1.0,
+                      "motion": {
+                        "type": "clip",
+                        "clip": "skate_land_hard"
+                      }
+                    },
+                    {
+                      "threshold": 7.0,
+                      "motion": {
+                        "type": "clip",
+                        "clip": "skate_land_hard_low"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
           }
         },
         {
-          "threshold": 7.0,
+          "threshold": 1.0,
           "motion": {
-            "type": "clip",
-            "clip": "skate_land_low"
+            "type": "blend1d",
+            "parameter": "speed",
+            "children": [
+              {
+                "threshold": 1.0,
+                "motion": {
+                  "type": "clip",
+                  "clip": "skate_land_sketchy"
+                }
+              },
+              {
+                "threshold": 7.0,
+                "motion": {
+                  "type": "clip",
+                  "clip": "skate_land_sketchy_low"
+                }
+              }
+            ]
           }
         }
       ]
@@ -2665,6 +2888,156 @@
           "motion": {
             "type": "clip",
             "clip": "skate_step_off_run"
+          }
+        }
+      ]
+    },
+    "manual": {
+      "type": "blend1d",
+      "parameter": "manualBalance",
+      "children": [
+        {
+          "threshold": -1.0,
+          "motion": {
+            "type": "clip",
+            "clip": "skate_manual_flat"
+          }
+        },
+        {
+          "threshold": 0.0,
+          "motion": {
+            "type": "clip",
+            "clip": "skate_manual"
+          }
+        },
+        {
+          "threshold": 1.0,
+          "motion": {
+            "type": "clip",
+            "clip": "skate_manual_steep"
+          }
+        }
+      ]
+    },
+    "nose_manual": {
+      "type": "blend1d",
+      "parameter": "manualBalance",
+      "children": [
+        {
+          "threshold": -1.0,
+          "motion": {
+            "type": "clip",
+            "clip": "skate_nose_manual_flat"
+          }
+        },
+        {
+          "threshold": 0.0,
+          "motion": {
+            "type": "clip",
+            "clip": "skate_nose_manual"
+          }
+        },
+        {
+          "threshold": 1.0,
+          "motion": {
+            "type": "clip",
+            "clip": "skate_nose_manual_steep"
+          }
+        }
+      ]
+    },
+    "bailing": {
+      "type": "blend1d",
+      "parameter": "bailSide",
+      "children": [
+        {
+          "threshold": -1.0,
+          "motion": {
+            "type": "blend1d",
+            "parameter": "footSpeed",
+            "children": [
+              {
+                "threshold": 0.0,
+                "motion": {
+                  "type": "clip",
+                  "clip": "skate_bail_run_heel"
+                }
+              },
+              {
+                "threshold": 2.5,
+                "motion": {
+                  "type": "clip",
+                  "clip": "skate_bail_run_heel_walk"
+                }
+              },
+              {
+                "threshold": 7.0,
+                "motion": {
+                  "type": "clip",
+                  "clip": "skate_bail_run_heel_run"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "threshold": 0.0,
+          "motion": {
+            "type": "blend1d",
+            "parameter": "footSpeed",
+            "children": [
+              {
+                "threshold": 0.0,
+                "motion": {
+                  "type": "clip",
+                  "clip": "skate_bail_run"
+                }
+              },
+              {
+                "threshold": 2.5,
+                "motion": {
+                  "type": "clip",
+                  "clip": "skate_bail_run_walk"
+                }
+              },
+              {
+                "threshold": 7.0,
+                "motion": {
+                  "type": "clip",
+                  "clip": "skate_bail_run_run"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "threshold": 1.0,
+          "motion": {
+            "type": "blend1d",
+            "parameter": "footSpeed",
+            "children": [
+              {
+                "threshold": 0.0,
+                "motion": {
+                  "type": "clip",
+                  "clip": "skate_bail_run_toe"
+                }
+              },
+              {
+                "threshold": 2.5,
+                "motion": {
+                  "type": "clip",
+                  "clip": "skate_bail_run_toe_walk"
+                }
+              },
+              {
+                "threshold": 7.0,
+                "motion": {
+                  "type": "clip",
+                  "clip": "skate_bail_run_toe_run"
+                }
+              }
+            ]
           }
         }
       ]
@@ -2768,7 +3141,8 @@
       "push_mongo",
       "push_mongo_start",
       "brake_in",
-      "step_off"
+      "step_off",
+      "bail_run"
     ],
     "keeping": [
       "ride_idle",
@@ -2793,7 +3167,13 @@
       "skate_crouch",
       "land",
       "grind",
-      "manual"
+      "five_o",
+      "nosegrind",
+      "boardslide",
+      "boardslide_back",
+      "manual",
+      "nose_manual",
+      "bail_fall"
     ]
   }
 }

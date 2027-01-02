@@ -56,5 +56,12 @@ internal fun TraversalComponent.withoutHeldStick(input: TraversalInput): Travers
     return if (heldStick == null) input else input.copy(move = Vector3f())
 }
 
+/** [input] without what he held as he got down, until he lets go of it. */
+internal fun TraversalComponent.withoutHeldKeys(input: TraversalInput): TraversalInput {
+    val without = heldKeys?.without(input, ledgeTuning.stickThreshold)
+    if (without == null) heldKeys = null
+    return without ?: input
+}
+
 /** Cosine of 60 degrees. */
 private const val STICK_TURNED = 0.5f

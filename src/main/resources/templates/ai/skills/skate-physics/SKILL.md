@@ -135,6 +135,12 @@ help, air control); scripts set the same inputs. `handBrake` with `steering` sta
   `DrivingPathComponent`, or the one its `drivingPath` names: an entity whose children, in order, are the points of the road's
   middle line (`loop`, `halfWidth`). It brakes for bends, follows or passes other cars, and gets itself back on the road
   when stuck. Put points in every bend, and the first one on the start line. From a script: `ScriptVehicleDriver`.
+  `path.create` makes the path with all its points in one call; `path.addPoint` adds one after the point it names:
+
+```jsonl
+{"op": "path.create", "args": {"scene": "MainScene", "name": "Road", "points": "20,0,0;0,0,-30;-20,0,0;0,0,30", "halfWidth": 4}}
+{"op": "path.addPoint", "args": {"scene": "MainScene", "entity": "Road/Point_00"}}
+```
 
 Without `surfaceGrip`, wheels on a terrain take its surface's friction and rolling resistance (splat layer, snow cover,
 water) on Bullet (the default backend), so a car slips on ice and drags in mud; Jolt's native car uses a fixed 0.6. On
