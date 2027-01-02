@@ -631,6 +631,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: found in SMP-99, on master since batch 107 (REN-162, REN-163), so in every game at High or Ultra. With 2 samples a one-pixel line brighter than both sides stands where a solid edge has water behind it: the front edges of the showcase's floors and the whole city quay (overview and surfaces, frame 40; crops in /tmp/ren-164-crops.png, old above new). Floor (140,114,142), water (32,82,126), line (183,171,185). Suspected, not checked: shore foam or refraction reads the resolved depth, one sample, so a water sample beside a solid one counts as very shallow. Look at every other pass that reads the scene's depth while it draws with several samples (soft particles, decals, fog, clouds) for the same fault, on OpenGL, GL ES and Vulkan (VK-30 resolves sample 0 too). Two smaller differences to explain: a red spot among the figures on the rose floor (105,114) and a brighter haze left of the mountain in surfaces (53,50).
   - Done when: a GPU test in which a solid edge over water at 2 and 4 samples gives no pixel brighter than both sides, failing before the fix, on OpenGL and Vulkan; real shore foam unchanged; the two differences explained or fixed.
   - Deps: REN-162
+- [x] **REN-165** `P3` A character tint can colour more than one material
+  - Do: the red Rushers of the FPS arena keep a few small blue marks today, as the tint colours one material only.
+  - Done when: a tint reaches the materials chosen for it; the Rushers have no blue marks.
 
 ## Asset management — `AST` (`skate-assets`)
 
@@ -1142,6 +1145,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **AST-139** `P1` A vehicle driver's path is taken for a file name
   - Do: batch 109 is red: SampleExportTest (tools:cli) finds the file '[Vehicle] Track' missing from the exported Feature Showcase. VehicleDriverComponent.path holds an object's name, but 'path' is in AssetPaths.PATH_KEYS, so saving, the path rewriter, MissingAssets and the export take it for a file. Rename the saved field (drivingPath) in the component, the templates, strings, tests and docs; the scripts' ScriptVehicleDriver.path may stay. No support for the old key (rule 8).
   - Done when: SampleExportTest passes; a guard test fails when a @GameObjectRef field has a name in PATH_KEYS or GUID_KEYS.
+- [x] **AST-140** `P2` A scene change freezes the exported game for about 2 s with everything preloaded
+  - Do: found by skate-gamedev in CB-44 (../crashbang docs/testing/CB-38.md; repro: python3 Tools/start_time.py <empty folder under /mnt/c> 9514e3b 3 in ../crashbang). From the Title to Bluebird Bowl (879 entities, 2.5 MB scene file) in the exported game: 0.7 to 2.1 s to open the scene, then 1.1 to 1.4 s until its scripts have started, though riders and sleds were loaded ahead. Profile first and say where the time goes (reading the scene, physics bodies, script compile or class loading, first draw), then fix what is largest. Also: preloading 20 rider prefabs gave frames of 21 to 29 ms where 8 ms is the target (AST-133).
+  - Done when: the time per step before and after is in the report; the two steps together take at most half of today's time on the same PC in three paired runs, or the report says what stops that; ctx.scene.load with a loading screen keeps drawing where the work allows it.
 
 ## ECS — `ECS` (`skate-ecs`)
 
@@ -2365,6 +2371,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: ANI-91 note, proposed task 6: soft, hard and sketchy landing; bails that step off, run out or fall while the board shoots away (ragdoll with skate-physics if he falls).
   - Done when: strips for each; he never stands on the board waving after a bail.
   - Deps: ANI-100
+- [x] **ANI-105** `P3` Skate grabs: left hand, right hand, both
+  - Do: INP-44 note, question 3: LT grabs with the left hand, RT with the right, both for a double grab, held in the air and let go before landing (Skate 3 manual, page 4). Clips for each, regular and goofy, front and back of the board, with the rules (points, bail when still holding at the landing) by skate-gameplay in the same task.
+  - Done when: strips; fingers on the board's edge; overlap check passes; tests for the rules.
+  - Deps: ANI-100, INP-44
 
 ## Audio — `AUD` (`skate-audio`)
 
@@ -3386,6 +3396,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: across a 4 m wide wall both ways, then onto its top; a hand or foot that holds stays within 3 cm. Proof as in section 5: planner rules, the course station on Bullet and Jolt, a ParkourFlowCourses run within ANI-90's targets, one strip on Jimbo.
   - Lead, 2027-01-01: clip ready (ANI-113, 671bd0411): a loop of 0.5 m at 0.6 m/s, right and left.
   - Deps: GPL-167
+- [x] **GPL-172** `P2` Eleven parkour stations end differently on Jolt than on Bullet
+  - Do: found in SMP-97, all 12 rows played once on Jolt: 2.3, 2.6, 3.14, 4.11, 6.16, 7.13, 8.6, 10.6, 11.4, 11.10 and 11.11 (list in docs/design/SMP-94.md). Find the cause of each in the character or traversal code; a cause in the Jolt backend goes to skate-physics as NEEDS PHY with a small test. Windows may block joltjni.dll here: then CI runs the Jolt tests.
+  - Done when: the same result on both backends, or a reason per station; ParkourLabHoldsOnJoltTest plays the rows that are equal, without known differences.
+  - Deps: GPL-162
 
 ## In-game UI — `GUI` (`skate-gameui`)
 
@@ -4015,6 +4029,12 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: tests per language host; the docs example runs; CrashBang! can use it in CB-38's or a follow-up's next install.
   - Lead, 2027-01-01: AST-133's call is engine.preloads.preload(references): Preload with progress 0..1, isReady, onReady, failures, isCancelled. A scene change cancels what is still loading; what is loaded stays. Sounds, UI images and scripts of a prefab are not preloaded: say so in the docs.
   - Deps: AST-133
+- [x] **SCR-98** `P3` A script that swaps a model already loaded shows it in the same frame
+  - Do: setModel shows an already loaded model a frame or more later, and several parts do not change together, so CrashBang! keeps its hidden sled parts (it would save 180 of 879 objects and 0.2 to 0.3 ms a frame).
+  - Done when: an already loaded model shows in the frame of the call, several parts together; a headless test.
+- [x] **SCR-99** `P3` Scripts can fill a UI Progress Bar
+  - Do: a script cannot set a Progress Bar's value; the loading screen example uses a slider today.
+  - Done when: scripts read and set it; the loading screen example uses it.
 
 ## Networking & platform — `NET` (`skate-online`)
 
@@ -5601,6 +5621,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: found in EDT-394. Animations: Preview Animation (and clicking the tile) says 'not yet implemented': open the clip where the editor already plays clips (clip editor/animation preview), or remove the entry and the click if nothing fits. Sounds: Add to GameObject does nothing: reuse the drop of a sound on an object, for all selected objects in one undo step. Textures: Refresh reloads nothing: reload the texture, or remove it if the file watcher already does. Animations, Textures, Sounds, Prefabs: Properties only logs: show the details where the other asset kinds show them, or remove the entry. Textures: Apply to Selected handles one object and stays enabled with nothing suitable selected: all selected objects in one undo step, disabled with a tooltip otherwise. Reuse existing windows and operations; build no new window. Prefer removing an entry over a second way to do the same thing.
   - Done when: no Asset Browser menu entry or tile click only logs; the two apply actions are one undo step for several objects (test); screenshots of each menu; steps in docs/testing.
   - Deps: EDT-394
+- [x] **EDT-396** `P3` Surface lists show the name of the project's own surfaces
+  - Do: the Surface lists of materials and terrain layers show a raw text key for a surface the project made.
+  - Done when: they show its name, in English and French.
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -6423,6 +6446,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **TLG-206** `P2` prune.sh clears our tests' leftovers in the Windows temp folder
   - Do: 8.9 GB in AppData/Local/Temp on 2027-01-01, much of it from our test JVMs (skate-copy*, skate-assets*, skate-engine-defaults*, script-hosts*). Let prune.sh remove folders with our own known prefixes that are older than a day and not in use; never anything else there. List the prefixes from the tests that make them, and say which tests leave them behind and why. Also an option to keep the Gradle build cache under a size (26.7 GB now).
   - Done when: --dry-run names what would go; offline test on a fake temp folder; README line.
+- [x] **TLG-207** `P2` land.sh runs the tests that read the changed files as text
+  - Do: batch 110 turned red on InspectorDispatchTest: it reads the sources in editor/imgui/components as text, so the landing's list of affected tests (by class references) did not pick it, for the slice nor for its fix. When a changed file lies in a folder that a test reads as text, add that test. Keep it small: find the folder from the test's own source if that is simple, else a short list next to the picker.
+  - Done when: a new or changed file in editor/imgui/components picks InspectorDispatchTest; a tooling test covers the pick; a landing does not get slower otherwise.
 
 ## Quality — `QA` (`skate-qa`)
 
