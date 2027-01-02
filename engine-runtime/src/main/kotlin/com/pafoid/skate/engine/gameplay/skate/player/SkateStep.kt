@@ -87,8 +87,12 @@ class SkateStep {
 
     /** A landed trick, then the grind or manual it led into, or a flat landing. */
     private fun changed(s: SkateStateComponent, combo: ComboTracker, from: SkateState, to: SkateState) {
+        if (to == SkateState.BAIL) s.bailing.cause = causeOf(s, from)
         if (from == SkateState.AIR) {
             s.landingImpact = s.fallSpeed
+            s.bailing.impact = s.fallSpeed
+            s.landingCrooked = ((s.straightErrorDeg - STRAIGHT) / (CROOKED - STRAIGHT)).coerceIn(0f, 1f)
+            s.skidding = s.landingCrooked > 0f && to != SkateState.BAIL && to != SkateState.GRIND
             land(s, combo, to)
         }
         when (to) {
@@ -102,6 +106,17 @@ class SkateStep {
                 if (from == SkateState.AIR || from == SkateState.MANUAL) combo.touchedFlat()
             SkateState.AIR, SkateState.THROW_DOWN -> {}
         }
+    }
+
+    /** Before [land] forgets the trick. */
+    private fun causeOf(s: SkateStateComponent, from: SkateState): BailCause = when {
+        from == SkateState.GRIND -> BailCause.STALLED
+        from == SkateState.MANUAL && (s.manualAngle > 0f) == (s.manualType == ManualType.MANUAL) -> BailCause.FELL_BACK
+        from == SkateState.MANUAL -> BailCause.FELL_FORWARD
+        from != SkateState.AIR -> BailCause.KNOCKED_OFF
+        s.softenedImpact >= s.air.bailImpactSpeed -> BailCause.LANDED_HARD
+        s.trickUnfinished -> BailCause.TRICK_MISSED
+        else -> BailCause.LANDED_SIDEWAYS
     }
 
     /**
@@ -220,16 +235,18 @@ class SkateStep {
 
         return when (state) {
             SkateState.IDLE, SkateState.PUSH, SkateState.RIDE, SkateState.MANUAL -> {
-                val yaw = turned(if (state == SkateState.IDLE) 0f else -s.move.x * turnRate * dt)
+                val carved = turned(if (state == SkateState.IDLE) 0f else -s.move.x * turnRate * dt)
+                val skid = skid(s, input, carved + travelOffset, dt)
+                val yaw = carved + skid
                 val signed = rolled(s, input, yaw + travelOffset, dt)
                 val newSpeed = undamped(SkateSurfaceResponse.roll(abs(signed), surface, response, dt), input, dt)
+                val ahead = yaw + travelOffset
                 if (signed < 0f) {
                     s.fakie = !s.fakie
-                    rolling(newSpeed, yaw, yaw + travelOffset + PI.toFloat())
+                    rolling(newSpeed, yaw, ahead + PI.toFloat())
                 } else {
-                    val ahead = yaw + travelOffset
-                    val travel = SkateSurfaceResponse.travelYaw(ahead, input.velocityYaw, surface, response, dt)
-                    rolling(newSpeed, yaw, travel)
+                    val grips = SkateSurfaceResponse.travelYaw(ahead, input.velocityYaw, surface, response, dt)
+                    rolling(newSpeed, yaw, if (s.skidding) input.velocityYaw - skid else grips)
                 }
             }
             SkateState.GRIND -> {
@@ -263,6 +280,14 @@ class SkateStep {
                 rolling(MotionMath.approach(speed, 0f, s.bail.drag * dt), input.yaw)
             }
         }
+    }
+
+    /** Radians the board turns now toward where he goes; he comes as far toward the board. */
+    private fun skid(s: SkateStateComponent, input: CharacterInput, ahead: Float, dt: Float): Float {
+        if (!s.skidding) return 0f
+        val off = MotionMath.wrapAngle(input.velocityYaw - ahead)
+        s.skidding = input.grounded && !onSteep(input) && abs(off) > SQUARE && abs(off) < PI / 2
+        return if (s.skidding) off * (SKID_RATE * dt).coerceAtMost(HALF) else 0f
     }
 
     /** Off the end of a boardslide the board turns back along his way; popped off it, turning is up to him. */
@@ -403,6 +428,17 @@ class SkateStep {
 
     private companion object {
         const val TRICK = "TRICK"
+
+        /** Degrees between the board and his way: no wobble yet, and all of it. */
+        const val STRAIGHT = 12f
+        const val CROOKED = 35f
+
+        /** 1/s. */
+        const val SKID_RATE = 6f
+        const val HALF = 0.5f
+
+        /** Radians. */
+        const val SQUARE = 0.03f
 
         /** Upward share of the impulse that drops off a grind. */
         const val DROP_OFF_LIFT = 0.7f

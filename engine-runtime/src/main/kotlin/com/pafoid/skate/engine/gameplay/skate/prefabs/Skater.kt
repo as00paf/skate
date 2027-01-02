@@ -19,6 +19,7 @@ import com.pafoid.skate.engine.ecs.components.IkSetup
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.InventoryComponent
 import com.pafoid.skate.engine.ecs.components.PlayerController
+import com.pafoid.skate.engine.ecs.components.RagdollComponent
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.SkateStateComponent
@@ -97,6 +98,7 @@ class Skater(
         addComponent(SkateTrickInputComponent())
         addComponent(CharacterAnimationComponent(config.blendTimes))
         addComponent(FootIkComponent())
+        addComponent(RagdollComponent(bonesOnlyWhenLimp = true))
         addComponent(skaterIkSetup())
         addComponent(InventoryComponent())
         addComponent(TrailWriterComponent(feet = true))

@@ -729,7 +729,7 @@ class PhysicsSystem(
         var live = 0
         ragdolls.forEach { go ->
             val ragdoll = go.getComponent<RagdollComponent>() ?: return@forEach
-            if (!ragdoll.bonesBuilt && !buildRagdoll(go, ragdoll)) return@forEach
+            if (ragdoll.sleeps || !ragdoll.bonesBuilt && !buildRagdoll(go, ragdoll)) return@forEach
             live++
             attachBones(go, ragdoll)
             letCharactersThrough(ragdoll)
@@ -743,7 +743,7 @@ class PhysicsSystem(
                 ragdoll.state = RagdollState.RAGDOLL
             }
             if (ragdoll.state == RagdollState.RAGDOLL || ragdoll.state == RagdollState.POWERED) {
-                ragdoll.boneBodies.values.forEach { if (it.isKinematic) it.isKinematic = false }
+                ragdoll.goLimp(fixedDt)
             }
             driveRagdollMotors(ragdoll)
         }
@@ -794,6 +794,7 @@ class PhysicsSystem(
             val skeletonComponent = go.getComponent<SkeletonComponent>() ?: return false
             val rootMatrix = go.worldMatrix()
             if (!RagdollBuilder.buildInto(world, skeletonComponent.pose.skeleton, ragdoll, ragdoll.totalMass, rootMatrix)) return false
+            if (ragdoll.bonesOnlyWhenLimp) ragdoll.placeBones(skeletonComponent.pose, rootMatrix)
             restoreParkedPose(ragdoll, rootMatrix)
         }
         ragdoll.bonesBuilt = true
@@ -819,12 +820,12 @@ class PhysicsSystem(
     }
 
     private fun removeStaleRagdolls() {
-        val liveSet = ragdolls.entities.mapNotNull { it.getComponent<RagdollComponent>() }
+        val liveSet = ragdolls.entities.mapNotNull { it.getComponent<RagdollComponent>() }.filterNot { it.sleeps }
         activeRagdolls.filter { r -> liveSet.none { it === r } }.forEach { ragdoll ->
             if (ragdoll.gameObject?.isActiveInHierarchy() == false) parkPose(ragdoll)
             ragdoll.joints.forEach { world.removeConstraint(it) }
             ragdoll.boneBodies.values.forEach { world.removeRigidBody(it) }
-            if (ragdoll.parkedPose.isNotEmpty()) ragdoll.forgetBones()
+            if (ragdoll.parkedPose.isNotEmpty() || ragdoll.bonesOnlyWhenLimp) ragdoll.forgetBones()
             activeRagdolls.remove(ragdoll)
         }
     }

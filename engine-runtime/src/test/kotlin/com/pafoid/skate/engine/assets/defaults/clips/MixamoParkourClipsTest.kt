@@ -264,12 +264,16 @@ class MixamoParkourClipsTest {
     private companion object {
         val FLIPS = listOf("kickflip", "heelflip", "shove_it", "fs_shove_it", "shove_it_360", "fs_shove_it_360")
         val STEPS = listOf("throw_down", "step_off").flatMap { listOf(it, "${it}_walk", "${it}_run") }
+        val LANDINGS = listOf("land", "land_soft", "land_hard", "land_sketchy").flatMap { listOf(it, "${it}_low") }
+        val BAILS = listOf("", "_toe", "_heel")
+            .flatMap { way -> listOf("", "_walk", "_run").map { "bail_run$way$it" } } +
+            listOf("bail_fall", "get_up_front", "get_up_back")
         val MANUALS = listOf("manual", "nose_manual").flatMap { listOf(it, "${it}_flat", "${it}_steep") }
         val GRINDS = listOf("grind", "five_o", "nosegrind", "boardslide", "boardslide_back")
         val SKATE_CLIPS = (listOf(
             "ride", "ride_low", "carve_toe", "carve_heel", "push", "push_start", "push_mongo", "push_mongo_start",
-            "brake_in", "brake", "brake_out", "crouch", "crouch_low", "ollie_pop", "land", "land_low", "air",
-        ) + FLIPS + FLIPS.map { "late_$it" } + STEPS + GRINDS + MANUALS)
+            "brake_in", "brake", "brake_out", "crouch", "crouch_low", "ollie_pop", "air",
+        ) + LANDINGS + BAILS + FLIPS + FLIPS.map { "late_$it" } + STEPS + GRINDS + MANUALS)
             .map { "engine:Animations/Skate/skate_$it.skanim" }
     }
 }

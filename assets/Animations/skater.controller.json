@@ -270,6 +270,30 @@
       "mirrorBy": "goofy"
     },
     {
+      "name": "bail_run",
+      "motion": "bailing",
+      "loop": false,
+      "mirrorBy": "goofy"
+    },
+    {
+      "name": "bail_fall",
+      "motion": "skate_bail_fall",
+      "loop": true,
+      "mirrorBy": "goofy"
+    },
+    {
+      "name": "get_up_front",
+      "motion": "skate_get_up_front",
+      "loop": false,
+      "mirrorBy": "goofy"
+    },
+    {
+      "name": "get_up_back",
+      "motion": "skate_get_up_back",
+      "loop": false,
+      "mirrorBy": "goofy"
+    },
+    {
       "name": "swim_tread",
       "motion": "swim_at_surface",
       "loop": true,
@@ -2223,6 +2247,50 @@
     },
     {
       "from": null,
+      "to": "bail_run",
+      "conditions": [
+        {
+          "parameter": "bail_run",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.12
+    },
+    {
+      "from": null,
+      "to": "bail_fall",
+      "conditions": [
+        {
+          "parameter": "bail_fall",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.1
+    },
+    {
+      "from": null,
+      "to": "get_up_front",
+      "conditions": [
+        {
+          "parameter": "get_up_front",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.0
+    },
+    {
+      "from": null,
+      "to": "get_up_back",
+      "conditions": [
+        {
+          "parameter": "get_up_back",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.0
+    },
+    {
+      "from": null,
       "to": "swim_tread",
       "conditions": [
         {
@@ -2518,6 +2586,24 @@
     "engine:Animations/Skate/skate_step_off_walk.skanim",
     "engine:Animations/Skate/skate_step_off_run.skanim",
     "engine:Animations/Skate/skate_air.skanim",
+    "engine:Animations/Skate/skate_land_soft.skanim",
+    "engine:Animations/Skate/skate_land_soft_low.skanim",
+    "engine:Animations/Skate/skate_land_hard.skanim",
+    "engine:Animations/Skate/skate_land_hard_low.skanim",
+    "engine:Animations/Skate/skate_land_sketchy.skanim",
+    "engine:Animations/Skate/skate_land_sketchy_low.skanim",
+    "engine:Animations/Skate/skate_bail_run.skanim",
+    "engine:Animations/Skate/skate_bail_run_walk.skanim",
+    "engine:Animations/Skate/skate_bail_run_run.skanim",
+    "engine:Animations/Skate/skate_bail_run_toe.skanim",
+    "engine:Animations/Skate/skate_bail_run_toe_walk.skanim",
+    "engine:Animations/Skate/skate_bail_run_toe_run.skanim",
+    "engine:Animations/Skate/skate_bail_run_heel.skanim",
+    "engine:Animations/Skate/skate_bail_run_heel_walk.skanim",
+    "engine:Animations/Skate/skate_bail_run_heel_run.skanim",
+    "engine:Animations/Skate/skate_bail_fall.skanim",
+    "engine:Animations/Skate/skate_get_up_front.skanim",
+    "engine:Animations/Skate/skate_get_up_back.skanim",
     "engine:Animations/Skate/skate_grind.skanim",
     "engine:Animations/Skate/skate_five_o.skanim",
     "engine:Animations/Skate/skate_nosegrind.skanim",
@@ -2607,20 +2693,107 @@
     },
     "landing": {
       "type": "blend1d",
-      "parameter": "speed",
+      "parameter": "landCrooked",
       "children": [
         {
-          "threshold": 1.0,
+          "threshold": 0.0,
           "motion": {
-            "type": "clip",
-            "clip": "skate_land"
+            "type": "blend1d",
+            "parameter": "landImpact",
+            "children": [
+              {
+                "threshold": 1.5,
+                "motion": {
+                  "type": "blend1d",
+                  "parameter": "speed",
+                  "children": [
+                    {
+                      "threshold": 1.0,
+                      "motion": {
+                        "type": "clip",
+                        "clip": "skate_land_soft"
+                      }
+                    },
+                    {
+                      "threshold": 7.0,
+                      "motion": {
+                        "type": "clip",
+                        "clip": "skate_land_soft_low"
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "threshold": 3.9,
+                "motion": {
+                  "type": "blend1d",
+                  "parameter": "speed",
+                  "children": [
+                    {
+                      "threshold": 1.0,
+                      "motion": {
+                        "type": "clip",
+                        "clip": "skate_land"
+                      }
+                    },
+                    {
+                      "threshold": 7.0,
+                      "motion": {
+                        "type": "clip",
+                        "clip": "skate_land_low"
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "threshold": 7.5,
+                "motion": {
+                  "type": "blend1d",
+                  "parameter": "speed",
+                  "children": [
+                    {
+                      "threshold": 1.0,
+                      "motion": {
+                        "type": "clip",
+                        "clip": "skate_land_hard"
+                      }
+                    },
+                    {
+                      "threshold": 7.0,
+                      "motion": {
+                        "type": "clip",
+                        "clip": "skate_land_hard_low"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
           }
         },
         {
-          "threshold": 7.0,
+          "threshold": 1.0,
           "motion": {
-            "type": "clip",
-            "clip": "skate_land_low"
+            "type": "blend1d",
+            "parameter": "speed",
+            "children": [
+              {
+                "threshold": 1.0,
+                "motion": {
+                  "type": "clip",
+                  "clip": "skate_land_sketchy"
+                }
+              },
+              {
+                "threshold": 7.0,
+                "motion": {
+                  "type": "clip",
+                  "clip": "skate_land_sketchy_low"
+                }
+              }
+            ]
           }
         }
       ]
@@ -2772,6 +2945,102 @@
           }
         }
       ]
+    },
+    "bailing": {
+      "type": "blend1d",
+      "parameter": "bailSide",
+      "children": [
+        {
+          "threshold": -1.0,
+          "motion": {
+            "type": "blend1d",
+            "parameter": "footSpeed",
+            "children": [
+              {
+                "threshold": 0.0,
+                "motion": {
+                  "type": "clip",
+                  "clip": "skate_bail_run_heel"
+                }
+              },
+              {
+                "threshold": 2.5,
+                "motion": {
+                  "type": "clip",
+                  "clip": "skate_bail_run_heel_walk"
+                }
+              },
+              {
+                "threshold": 7.0,
+                "motion": {
+                  "type": "clip",
+                  "clip": "skate_bail_run_heel_run"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "threshold": 0.0,
+          "motion": {
+            "type": "blend1d",
+            "parameter": "footSpeed",
+            "children": [
+              {
+                "threshold": 0.0,
+                "motion": {
+                  "type": "clip",
+                  "clip": "skate_bail_run"
+                }
+              },
+              {
+                "threshold": 2.5,
+                "motion": {
+                  "type": "clip",
+                  "clip": "skate_bail_run_walk"
+                }
+              },
+              {
+                "threshold": 7.0,
+                "motion": {
+                  "type": "clip",
+                  "clip": "skate_bail_run_run"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "threshold": 1.0,
+          "motion": {
+            "type": "blend1d",
+            "parameter": "footSpeed",
+            "children": [
+              {
+                "threshold": 0.0,
+                "motion": {
+                  "type": "clip",
+                  "clip": "skate_bail_run_toe"
+                }
+              },
+              {
+                "threshold": 2.5,
+                "motion": {
+                  "type": "clip",
+                  "clip": "skate_bail_run_toe_walk"
+                }
+              },
+              {
+                "threshold": 7.0,
+                "motion": {
+                  "type": "clip",
+                  "clip": "skate_bail_run_toe_run"
+                }
+              }
+            ]
+          }
+        }
+      ]
     }
   },
   "tilts": [
@@ -2872,7 +3141,8 @@
       "push_mongo",
       "push_mongo_start",
       "brake_in",
-      "step_off"
+      "step_off",
+      "bail_run"
     ],
     "keeping": [
       "ride_idle",
@@ -2902,7 +3172,8 @@
       "boardslide",
       "boardslide_back",
       "manual",
-      "nose_manual"
+      "nose_manual",
+      "bail_fall"
     ]
   }
 }

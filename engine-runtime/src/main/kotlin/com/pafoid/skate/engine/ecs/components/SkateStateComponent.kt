@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.gameplay.camera.SpotCameraTuning
 import com.pafoid.skate.engine.gameplay.skate.customize.LookPreviewTuning
 import com.pafoid.skate.engine.gameplay.skate.input.SkateIntent
 import com.pafoid.skate.engine.gameplay.skate.player.AirTuning
+import com.pafoid.skate.engine.gameplay.skate.player.Bail
 import com.pafoid.skate.engine.gameplay.skate.player.BailTuning
 import com.pafoid.skate.engine.gameplay.skate.player.DEFAULT_SKATE_ANIMATIONS
 import com.pafoid.skate.engine.gameplay.skate.player.GrindTuning
@@ -97,6 +98,14 @@ class SkateStateComponent(
     @Transient var throwStep: Float = 0f
 
     @Transient val stepOff: StepOff = StepOff()
+
+    @Transient val bailing: Bail = Bail()
+
+    /** How crooked the last landing was: 0 straight, 1 just not a bail. */
+    @Transient var landingCrooked: Float = 0f
+
+    /** After a crooked landing, until the board points where he goes. */
+    @Transient var skidding: Boolean = false
 
     @Transient var pushHeld: Boolean = false
 
@@ -222,6 +231,9 @@ class SkateStateComponent(
         throwClipTime = Float.NaN
         throwStep = 0f
         stepOff.stop()
+        bailing.reset()
+        landingCrooked = 0f
+        skidding = false
         pushHeld = false
         stroke.reset()
         brakeHeld = false
@@ -269,6 +281,8 @@ class SkateStateComponent(
         const val P_BACKWARD = "backward"
         const val P_SPIN_LEAD = "spinLead"
         const val P_FOOT_SPEED = "footSpeed"
+        const val P_LAND_CROOKED = "landCrooked"
+        const val P_BAIL_SIDE = "bailSide"
 
         /** A bool: riding states with this as `mirrorBy` play mirrored for a goofy rider. */
         const val P_GOOFY = "goofy"
@@ -276,12 +290,13 @@ class SkateStateComponent(
         /**
          * Units: `speed`, `verticalSpeed` (+ up) and `landImpact` in m/s, `airTime` in s, `manualBalance`, `turn` and
          * `carve` (+ toe side) -1..1, `backward` 0..1 and `spinLead` (+ left) -1..1 as in [SkateFacing],
-         * `footSpeed` the m/s over the ground at which he gets on or off.
+         * `footSpeed` the m/s over the ground at which he gets on or off, `landCrooked` 0..1, `bailSide` -1..1 (the way
+         * he leaves the board: 0 over an end, + over his toes).
          */
         val ANIMATION_PARAMETERS: List<ParameterDef> =
             listOf(
                 P_SPEED, P_VERTICAL_SPEED, P_AIR_TIME, P_LAND_IMPACT, P_MANUAL_BALANCE, P_TURN, P_CARVE, P_BACKWARD,
-                P_SPIN_LEAD, P_FOOT_SPEED,
+                P_SPIN_LEAD, P_FOOT_SPEED, P_LAND_CROOKED, P_BAIL_SIDE,
             ).map { ParameterDef(it, ParameterType.FLOAT) }
 
         /** Copies: editing the component leaves [config] alone. */

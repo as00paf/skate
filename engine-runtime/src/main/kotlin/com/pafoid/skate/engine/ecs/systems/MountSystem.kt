@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.events.MountRecalled
 import com.pafoid.skate.engine.gameplay.MotionMath
+import com.pafoid.skate.engine.gameplay.MountLaunch
 import com.pafoid.skate.engine.gameplay.MountMath
 import com.pafoid.skate.engine.gameplay.MountRequest
 import com.pafoid.skate.engine.gameplay.ThrowTiming
@@ -78,7 +79,7 @@ class MountSystem(
     }
 
     private fun recalls(input: InputStateComponent, rider: MountRiderComponent, distance: Float): Boolean =
-        MountMath.recall(
+        !rider.down && MountMath.recall(
             input.recallPressed, rider.mounted, rider.carried, input.mountPressed, distance, rider.range,
         )
 
@@ -129,7 +130,8 @@ class MountSystem(
         if (mount.collisionMask != state.collisionMask) mount.collisionMask = state.collisionMask
         mount.rawBody?.takeIf { it.isKinematic != state.kinematic }?.let {
             it.isKinematic = state.kinematic
-            if (!state.kinematic) rollOn(mount, character)
+            if (!state.kinematic) release(mount, character, rider.launch)
+            rider.launch = null
         }
         if (!rider.mounted) rider.tilt.level()
         if (rider.carried) {
@@ -148,6 +150,19 @@ class MountSystem(
         rider.flight.underFeet(pose.position, pose.rotation, feet, yaw)
         MountCarry.place(mount, pose.position, pose.rotation)
     }
+}
+
+/** From where it is drawn under its rider, so that a board in the middle of a flip flies on from there. */
+private fun release(mount: RigidBody3D, character: RigidBody3D, launch: MountLaunch?) {
+    if (launch == null) return rollOn(mount, character)
+    val drawn = mount.gameObject
+    val rider = character.gameObject
+    if (drawn != null && rider != null) {
+        val ahead = character.getWorldPosition().sub(rider.worldPosition)
+        MountCarry.place(mount, ahead.add(drawn.worldPosition), drawn.worldRotation)
+    }
+    mount.linearVelocity = launch.velocity
+    mount.angularVelocity = launch.spin
 }
 
 /** Without its rider, at the speed of the ride. */

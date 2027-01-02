@@ -12,6 +12,7 @@ import kotlinx.serialization.Transient
 import org.joml.Matrix3f
 import org.joml.Matrix4f
 import org.joml.Quaternionf
+import org.joml.Vector3f
 
 /**
  * Bones and joints are runtime objects; an empty component gets them built from the object's skeleton and [profile] in
@@ -38,6 +39,11 @@ data class RagdollComponent(
      * The `*.ragdoll.json` asset "Save" writes to (project-relative); not saved, the scene keeps the profile itself.
      */
     @Transient var profileRef: String = "",
+    /**
+     * The bones are in the physics world only while it is limp, for a character that seldom falls: while it is animated
+     * nothing can hit or touch them.
+     */
+    var bonesOnlyWhenLimp: Boolean = false,
 ) : Component() {
     /** Resolved once, so per-frame sync does no name searches. [bodyFromBone] is in the bone's unscaled frame. */
     class BoneBinding(val name: String, val boneIndex: Int, val bodyFromBone: Matrix4f, val boneFromBody: Matrix4f)
@@ -66,6 +72,20 @@ data class RagdollComponent(
     /** The bones let characters through ([IPhysics3D.setPassable]). */
     @Transient
     internal var bonesPassable = false
+
+    /** Given to the bones when they go limp, once. */
+    @Transient
+    var launch: RagdollLaunch? = null
+
+    /** Layer bits that limp bones pass through. */
+    @Transient
+    var ignoredLayers: Int = 0
+
+    @Transient
+    var blendSeconds: Float = DEFAULT_RAGDOLL_BLEND
+
+    @Transient
+    internal var blend: RagdollBlend? = null
 
     /** True once the bones exist (built by the physics system, or supplied by code). */
     @Transient
@@ -112,10 +132,25 @@ data class RagdollComponent(
         boneOwner = null
         bonesPassable = false
         bonesBuilt = false
+        blend = null
         boundBodyCount = -1
         boundJointCount = -1
         motorsActive = false
     }
 }
 
+/** The bones fly on at [velocity] and turn with [spin] (rad/s) about [pivot], all in world space. */
+class RagdollLaunch(val velocity: Vector3f, val spin: Vector3f = Vector3f(), val pivot: Vector3f = Vector3f()) {
+    fun at(point: Vector3f): Vector3f = Vector3f(spin).cross(Vector3f(point).sub(pivot)).add(velocity)
+}
+
+/** How each bone lay under its parent when the blend began; the topmost ones in world space. */
+internal class RagdollBlend(val lay: Array<Matrix4f?>) {
+    var seconds = 0f
+
+    /** Where each bone went last. */
+    val towards = arrayOfNulls<Quaternionf>(lay.size)
+}
+
 const val DEFAULT_RAGDOLL_MASS = 70f
+const val DEFAULT_RAGDOLL_BLEND = 0.4f

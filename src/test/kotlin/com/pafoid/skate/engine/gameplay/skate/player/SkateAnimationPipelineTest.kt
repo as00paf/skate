@@ -72,8 +72,8 @@ class SkateAnimationPipelineTest {
         assertEquals("manual", r.ride(on(4f, manual = true), frames = 5))
         assertEquals("ride", r.ride(on(4f)))
         assertEquals("grind", r.ride(on(4f, rail = true)))
-        assertEquals("bail", r.ride(on(0.3f, rail = true), frames = 5))
-        assertEquals("ride_idle", r.ride(on(0f), frames = (cfg.bail.recoverySec / dt).toInt() + 30))
+        assertEquals("bail_run", r.ride(on(0.3f, rail = true), frames = 5))
+        assertEquals("idle", r.ride(on(0f), frames = 90))
     }
 
     @Test
@@ -83,7 +83,7 @@ class SkateAnimationPipelineTest {
         r.ride(on(4f, jump = true), frames = 1)
         r.ride(air(4f, -(cfg.air.bailImpactSpeed + 1f)), frames = 20)
 
-        assertEquals("bail", r.ride(on(4f), frames = 3))
+        assertEquals("bail_run", r.ride(on(4f), frames = 3))
     }
 
     @Test

@@ -21,6 +21,7 @@ import com.pafoid.skate.engine.ecs.systems.GroundProbeSystem
 import com.pafoid.skate.engine.ecs.systems.MountFollowSystem
 import com.pafoid.skate.engine.ecs.systems.PhysicsFrameSystem
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
+import com.pafoid.skate.engine.ecs.systems.RagdollSystem
 import com.pafoid.skate.engine.ecs.systems.TransformSystem
 import com.pafoid.skate.engine.gameplay.skate.input.SkateIntent
 import com.pafoid.skate.engine.gameplay.skate.input.SkateTrickInput
@@ -55,7 +56,7 @@ class SkateClipStage(
     private val chain = CharacterSystemsChain(cameras).init(scene)
     private val afterwards = listOf(
         PhysicsFrameSystem(physics), AnimationSystem(), MountFollowSystem(), TransformSystem(),
-        FootIkSystem(physics.groundQueries),
+        FootIkSystem(physics.groundQueries), RagdollSystem(),
     ).onEach { it.init(scene) }
 
     val skate = skater.requireComponent<SkateStateComponent>()
@@ -79,7 +80,8 @@ class SkateClipStage(
         scene.isRunning = true
         checkNotNull(animator.stateMachine) { "the skater has no controller" }
         val down = Quaternionf().rotationX(Math.toRadians(slopeDegrees.toDouble()).toFloat())
-        world.createRigidBody(ColliderShape.Box(Vector3f(5f, 0.5f, 60f)), 0f).apply {
+        world.createRigidBody(ColliderShape.Box(Vector3f(30f, 0.5f, 60f)), 0f).apply {
+            collisionMask = -1
             setRotation(down)
             setLocation(Vector3f(PLANE).add(down.transform(Vector3f(0f, -0.5f, 0f))))
         }
@@ -120,6 +122,10 @@ class SkateClipStage(
         IkSolvers.globalOf(parents, pose.localTransforms, pose.skeleton.getBoneByName(name).orFail().index)
 
     fun at(name: String): Vector3f = bone(name).getTranslation(Vector3f())
+
+    fun drawn(name: String): Vector3f = Matrix4f(model)
+        .mul(pose.globalTransforms[pose.skeleton.getBoneByName(name).orFail().index])
+        .getTranslation(Vector3f()).sub(PLANE)
 
     fun toBoard(): Matrix4f = Matrix4f(board).invert().mul(model)
 
