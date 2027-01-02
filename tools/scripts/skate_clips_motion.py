@@ -56,6 +56,8 @@ class Move:
     """
     name, duration, loop = "", 1., False
     marks = {}
+    # Share of the usual slack of the keys; less where a hand has to stay on the board.
+    SLACK = 1.
 
     def wear(self, shoes, deck):
         """{side: skate_clips_skin.Shoe} and the skate_clips_skin.Deck they stand on. Before any pose."""
@@ -172,7 +174,7 @@ def bake(move, skeleton, start=0., end=None, name=None, loop=None, marks=None):
             if path == "TRANSLATION" and bone not in ("Hips", "Mount"):
                 rows, at = rows[:1], [0]
             else:
-                at = thin(times, rows, slack)
+                at = thin(times, rows, slack * move.SLACK)
                 at = at[:1] if np.ptp(rows, axis=0).max() < 1e-6 else at
             keys = [{"time": round(float(times[i]), 5), "value": [round(float(v), 5) + 0. for v in rows[i]]} for i in at]
             out.append({"bone": bone, "path": path, "interpolation": "LINEAR", "keys": keys})

@@ -1,11 +1,11 @@
 """Builds James's skate clips: the .skanim files from the keys in skate_clips_moves.py,
-skate_clips_tricks.py, skate_clips_turns.py, skate_clips_balance.py, skate_clips_feet.py and
-skate_clips_landings.py, and pictures of them.
+skate_clips_tricks.py, skate_clips_turns.py, skate_clips_balance.py, skate_clips_feet.py,
+skate_clips_landings.py and skate_clips_grabs.py, and pictures of them.
 
 The board is a part of each clip, as the track `Mount`.
 
 Usage: (needs numpy and skate_clips_rig.py, skate_clips_motion.py, skate_clips_moves.py, skate_clips_tricks.py,
-skate_clips_turns.py, skate_clips_balance.py, skate_clips_feet.py, skate_clips_landings.py, skate_clips_skin.py; Blender 5.2 and skate_clips_pictures.py for pictures)
+skate_clips_turns.py, skate_clips_balance.py, skate_clips_feet.py, skate_clips_landings.py, skate_clips_grabs.py, skate_clips_skin.py; Blender 5.2 and skate_clips_pictures.py for pictures)
 
     blender --background --factory-startup --python-exit-code 1 --python tools/scripts/skate_clips.py -- [names]
         [--out DIR] [--pictures DIR] [--every SECONDS] [--from T] [--to T] [--views side,front,feet]
@@ -26,6 +26,7 @@ import numpy as np
 
 import skate_clips_balance as balance
 import skate_clips_feet as feet
+import skate_clips_grabs as grabs
 import skate_clips_landings as landings
 import skate_clips_motion as motion
 import skate_clips_moves as moves
@@ -45,7 +46,7 @@ NAMES = {"skate_push": "push"}
 # skate_ollie is the older clip, without a board; the tricks that turn the board by code still use it.
 FILES = {"ollie": "ollie_pop"}
 ENDS = {"ollie": "", "low": "_low"}
-MOVES = moves.MOVES | tricks.TRICKS | turns.TURNS | balance.MOVES | feet.MOVES | landings.MOVES
+MOVES = moves.MOVES | tricks.TRICKS | turns.TURNS | balance.MOVES | feet.MOVES | landings.MOVES | grabs.MOVES
 
 
 def check(move, skeleton):
@@ -55,6 +56,8 @@ def check(move, skeleton):
         move.pose(body, t)
         if body.short > .001:
             print(f"{move.name} {t:.3f} s: a leg is {body.short * 100:.1f} cm too short")
+        if body.short_arm > .001 or body.twist > 100:
+            print(f"{move.name} {t:.3f} s: an arm is {body.short_arm * 100:.1f} cm too short, turned {body.twist:.0f} degrees")
 
 
 def write(move, skeleton, out):

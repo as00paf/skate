@@ -11,7 +11,7 @@ import kotlin.math.sign
 /** [speed] over the ground and [impact] down, in m/s. */
 internal fun BailCause.falls(speed: Float, impact: Float, tuning: BailTuning): Boolean = when (this) {
     BailCause.LANDED_HARD, BailCause.KNOCKED_OFF -> true
-    BailCause.LANDED_SIDEWAYS -> speed >= tuning.sidewaysFallSpeed || impact >= tuning.fallImpact
+    BailCause.LANDED_SIDEWAYS, BailCause.HELD_ON -> speed >= tuning.sidewaysFallSpeed || impact >= tuning.fallImpact
     BailCause.TRICK_MISSED -> speed >= tuning.fallSpeed || impact >= tuning.fallImpact
     BailCause.FELL_BACK, BailCause.FELL_FORWARD -> speed >= tuning.fallSpeed
     BailCause.STALLED -> false

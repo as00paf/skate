@@ -29,7 +29,7 @@ Add the skate components from **Properties > Add Component**, group **Gameplay**
 
 | Component | What it holds |
 |---|---|
-| `SkateStateComponent` (Skate State) | the riding state machine and its tuning, in sections: Input, Push, Ride, Air, Grind, Manual, Bail, Tricks, Network Prediction, Animations |
+| `SkateStateComponent` (Skate State) | the riding state machine and its tuning, in sections: Input, Push, Ride, Air, Grab, Grind, Manual, Bail, Tricks, Network Prediction, Animations |
 | `SkateComboComponent` (Skate Combo) | the combo link window and the running combo |
 | `SkateTrickInputComponent` (Skate Trick Input) | trick stick and button reading for the chosen control scheme |
 
@@ -99,7 +99,8 @@ The tuning lives in data, not in code:
 
 ## Taking the new skate clips into an older project
 
-A project made before ANI-104 has its own copy of the skater's controller, without the throw-down and the step-off; one from
+A project made before ANI-105 has its own copy of the skater's controller, without the grabs; one from before ANI-104 also lacks
+the throw-down and the step-off; one from
 before ANI-101 also lacks the shove-its, the late tricks and the
 look of fakie; one from before ANI-100 plays the old ollie for every trick. One
 from before ANI-99 also has the old riding stance, without the mongo push, the lean into a turn or the foot brake. To take the
@@ -114,7 +115,9 @@ new ones:
 4. Add the shove-its: `SHOVE_IT` with `shove_it`, `FRONTSIDE_SHOVE_IT` with `fs_shove_it`, `THREE_SIXTY_SHOVE_IT` with
    `shove_it_360` and `FRONTSIDE_THREE_SIXTY_SHOVE_IT` with `fs_shove_it_360`. For the tricks asked for in the air add the
    six again with `LATE_` and `late_` in front: `LATE_KICKFLIP` with `late_kickflip`, and so on.
-5. Change `THROW_DOWN` to `throw_down` and add `STEP_OFF` with `step_off`. Save the scene.
+5. Change `THROW_DOWN` to `throw_down` and add `STEP_OFF` with `step_off`.
+6. Add the grabs: `GRAB_MELON` with `grab_melon`, `GRAB_INDY` with `grab_indy`, `GRAB_DOUBLE` with `grab_double`, `GRAB_NOSE` with `grab_nose`,
+   `GRAB_TAIL` with `grab_tail`, `GRAB_ROCKET` with `grab_rocket` and `GRAB_LET_GO` with `grab_let_go`. Save the scene.
 
 The clips are the engine's (`engine:Animations/Skate/`); nothing else to copy. `Assets/Animations/skate riding.fbx` is no
 longer used: delete it once no scene names it. The formats and marks are in
@@ -124,9 +127,9 @@ longer used: delete it once no scene names it. The formats and marks are in
 
 The engine has no skate HUD. Game code reads the skate events and components and draws its own:
 
-- `TrickCompleted` (`trick.completed`): a trick landed, with its name, score and style;
+- `TrickCompleted` (`trick.completed`): a trick or a grab landed, with its name, score and style;
 - `SkateComboComponent.lastResult` and `resultCount`: the last combo and how many have ended;
-- `SkateStateComponent`: the current state, speed, trick and fakie stance (the **Runtime** section in Properties).
+- `SkateStateComponent`: the current state, speed, trick, grab (`grabbing`) and fakie stance (the **Runtime** section in Properties).
 
 ```kotlin
 engine.eventSystem.subscribe(TrickCompleted::class) { e -> showScore(e.trickName, e.score) }

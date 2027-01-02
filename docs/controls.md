@@ -49,6 +49,8 @@ always flicked over the toes.
 | Grind | Land on a rail; right stick half back / half forward while landing: 5-0 / nosegrind; land across: boardslide |
 | Leave a grind | A flick pops out; **B** drops off, to the side of the left stick, else in front of the rider |
 | Pop out of a manual | A flick |
+| Grab, in the air | **LT** (hold): left hand, **RT** (hold): right hand, both: double grab. Let go before landing |
+| Grab the nose / the tail | Right stick up / down while grabbing |
 | Get off, or call the board from afar | **Y** |
 | Camera | Mouse; the right stick is the trick stick |
 
@@ -59,13 +61,14 @@ second, which a normal thumb flick reaches.
 the middle nearer the centre and is a flip. A half pull manuals once it stays between 0.25 and 0.6 of the way for
 0.12 s, so a fast pull to the pop does not.
 
-Not in the game: nollie tricks, the 360 flip, powerslides, the bail on purpose, grabs (ANI-105).
+Not in the game: nollie tricks, the 360 flip, powerslides, the bail on purpose.
 
 ## Tricks
 
 A flip or shove-it needs air time to finish: land before the board is round (0.4 s flip, 0.3 s shove-it, 0.5 s 360
 shove-it) and you bail. Landed tricks score points (ollie 100, shove-it 300, flip 500, 360 shove-it 800), and each landed
-trick publishes a `TrickCompleted` event (the engine shows no skate HUD: a game builds its own, GPL-92). After a trick the stick must come back to the centre before the next one. Times and points are in the
+trick publishes a `TrickCompleted` event (the engine shows no skate HUD: a game builds its own, GPL-92). A grab scores 100, and 500 more for
+each second it is held, once you land. Still holding at the landing is a bail. After a trick the stick must come back to the centre before the next one. Times and points are in the
 skater config under `tricks`: `Assets/Data/skater.character.json` in a project (edit it in the Properties window),
 else the engine default `engine:Data/skater.character.json`. The gestures (window, manual band, the rim's
 radius, the speeds of a slow and a full pop) are under `controls.flick_it`, the crouch is a clip (`CROUCH` under `animations`), the

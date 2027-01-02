@@ -139,7 +139,8 @@ data class AnimationControllerAsset(
             state.events.filter { it.time !in 0f..1f }.forEach { problems += "State '${state.name}' event '${it.name}' time ${it.time} is outside 0..1" }
         }
         tilts.flatMap { it.states }.filter { it !in states.map { s -> s.name } }.forEach { problems += "Tilt uses unknown state '$it'" }
-        turnAround?.let { it.turning + it.keeping }.orEmpty().filter { name -> states.none { it.name == name } }
+        turnAround?.let { it.turning + it.keeping + it.holding }.orEmpty()
+            .filter { name -> states.none { it.name == name } }
             .forEach { problems += "Turn around uses unknown state '$it'" }
         for (layer in layers) {
             for (state in layer.states) {

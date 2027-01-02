@@ -105,6 +105,12 @@ class SkateCharacter(
             (skate.manualAngle / skate.manual.bailAngleDeg).coerceIn(-1f, 1f)
         } else null
 
+    /** In the air, from the moment he reaches for the board. */
+    val grab: GrabType? get() = skate.grabbing.type?.takeIf { mounted && skate.state == SkateState.AIR }
+
+    /** Points so far of the [grab] he holds; they count once he lands. */
+    val grabPoints: Int get() = if (grab == null) 0 else skate.grabbing.points(skate.grab)
+
     /** Degrees, + = nose up too far. Stick forward corrects it. */
     val manualAngle: Float get() = skate.manualAngle
 
@@ -209,6 +215,8 @@ class SkateCharacter(
         rider.sinkDepth = if (mounted) sink + skate.ontoRail(input, dt) else 0f
         footIk?.sinkDepth = if (mounted) 0f else sink
         val clip = skate.trickClip
+        skate.grabbing.turned = animator?.stateMachine?.turned == true
+        comboState.landedGrabs.clear()
         val rode = mounted
         val motion = move(input, dt)
         if (rode && !mounted) request = MountRequest.DISMOUNT
@@ -267,6 +275,7 @@ class SkateCharacter(
         fakie = false
         spinTurn = 0f
         spinning = false
+        grabbing.reset()
         combo.reset()
         bails.end()
         ragdoll?.takeIf { it.state == RagdollState.BLENDING }?.state = RagdollState.ANIMATED

@@ -15,7 +15,7 @@ enum class SkateState { IDLE, PUSH, RIDE, AIR, GRIND, MANUAL, BAIL, THROW_DOWN }
 /**
  * The state requests of configs/skater.controller.json. A [TrickType] name is the clip of a trick that has its own and
  * turns the board itself, with `LATE_` in front when it is asked in the air; `TRICK` is the look of every other one,
- * over the board that the game turns.
+ * over the board that the game turns. A `GRAB_` name is that of a [GrabType].
  */
 val DEFAULT_SKATE_ANIMATIONS: Map<String, String> = mapOf(
     "IDLE" to "ride_idle",
@@ -38,6 +38,13 @@ val DEFAULT_SKATE_ANIMATIONS: Map<String, String> = mapOf(
     "LATE_THREE_SIXTY_SHOVE_IT" to "late_shove_it_360",
     "LATE_FRONTSIDE_THREE_SIXTY_SHOVE_IT" to "late_fs_shove_it_360",
     "TRICK" to "ollie",
+    "GRAB_MELON" to "grab_melon",
+    "GRAB_INDY" to "grab_indy",
+    "GRAB_DOUBLE" to "grab_double",
+    "GRAB_NOSE" to "grab_nose",
+    "GRAB_TAIL" to "grab_tail",
+    "GRAB_ROCKET" to "grab_rocket",
+    "GRAB_LET_GO" to "grab_let_go",
     "GRIND" to "grind",
     "FIVE_O" to "five_o",
     "NOSEGRIND" to "nosegrind",
@@ -75,6 +82,13 @@ val DEFAULT_SKATE_BLEND_TIMES: Map<String, Float> = mapOf(
     "late_shove_it_360" to 0.1f,
     "late_fs_shove_it_360" to 0.1f,
     "ollie" to 0.05f,
+    "grab_melon" to 0.16f,
+    "grab_indy" to 0.16f,
+    "grab_double" to 0.16f,
+    "grab_nose" to 0.16f,
+    "grab_tail" to 0.16f,
+    "grab_rocket" to 0.16f,
+    "grab_let_go" to 0.15f,
     "skate_crouch" to 0.1f,
     "throw_down" to 0.1f,
     "grind" to 0.15f,
@@ -109,6 +123,7 @@ data class SkateControllerConfig(
     val manual: ManualTuning = ManualTuning(),
     val bail: BailTuning = BailTuning(),
     val tricks: TrickTuning = TrickTuning(),
+    val grab: GrabTuning = GrabTuning(),
     val combo: ComboTuning = ComboTuning(),
     /** Decides which way a body spin is frontside, and the hand that carries the board: left when regular. */
     val preferredStance: PreferredStance = PreferredStance.REGULAR,
@@ -273,7 +288,7 @@ data class BailTuning(
     var drag: Float = 4f,
     /** m/s from which he falls instead of running it out when he misses a trick or loses his balance. */
     @Range(min = 0.0) var fallSpeed: Float = 5f,
-    /** m/s from which he falls when he lands sideways. */
+    /** m/s from which he falls when he lands sideways or with a hand on the board. */
     @Range(min = 0.0) var sidewaysFallSpeed: Float = 3.5f,
     /** m/s down from which he falls whenever a landing goes wrong. */
     @Range(min = 0.0) var fallImpact: Float = 6f,

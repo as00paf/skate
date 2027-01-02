@@ -54,13 +54,19 @@ object ControlSchemes {
         SkateActions.PUSH to listOf(GamepadButton(Pad.BUTTON_X)),
     )
 
+    private val grabHands = mapOf(
+        SkateActions.GRAB_LEFT to listOf(GamepadAxis(Pad.AXIS_LEFT_TRIGGER)),
+        SkateActions.GRAB_RIGHT to listOf(GamepadAxis(Pad.AXIS_RIGHT_TRIGGER)),
+    )
+
     /**
      * The scheme of the game, EA's Skate: the left stick steers, the right stick crouches, pops every trick, manuals
-     * half pulled and balances; A and X push, B brakes and drops off a grind.
+     * half pulled and balances; A and X push, B brakes and drops off a grind, a trigger grabs with the
+     * hand of its side.
      */
     val FLICK_IT = ControlScheme(
         id = "flick_it", style = TrickStyle.FLICK_IT,
-        bindings = pushBrake + pushFeet + trickStick + steerStick,
+        bindings = pushBrake + pushFeet + trickStick + steerStick + grabHands,
         mirrorGoofy = true,
         tricks = TrickInputSettings(flick = FlickSettings(windowSec = 0.45f)),
         gestures = mapOf(

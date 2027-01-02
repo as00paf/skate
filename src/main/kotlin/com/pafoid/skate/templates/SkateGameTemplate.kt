@@ -95,6 +95,11 @@ object SkateGameTemplate : ProjectTemplate {
                 "manual", listOf(SkateActions.MANUAL), "manual (hold and balance)", "manual (maintenir en équilibre)",
             ),
             InstructionLine(
+                "grab", listOf(SkateActions.GRAB_LEFT, SkateActions.GRAB_RIGHT),
+                "in the air: grab with the left / right hand (let go to land)",
+                "en l'air : attraper de la main gauche / droite (lâcher pour atterrir)",
+            ),
+            InstructionLine(
                 "pickup", listOf(Interaction.ACTION),
                 "pick up the hat or glasses (on the stand at the start)",
                 "ramasser chapeau ou lunettes (sur le socle au départ)",
