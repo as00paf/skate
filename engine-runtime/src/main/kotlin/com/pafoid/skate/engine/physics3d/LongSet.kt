@@ -38,6 +38,20 @@ internal class LongSet(initialCapacity: Int = 16) {
         for (key in table) if (key != 0L) action(key)
     }
 
+    /** [forEach] depends on the order the keys came in, this does not. */
+    fun sorted(): LongArray = missingIn(null)
+
+    /** The keys [other] does not have, in ascending order; allocates only when there are some. */
+    fun missingIn(other: LongSet?): LongArray {
+        var count = 0
+        forEach { if (other?.contains(it) != true) count++ }
+        if (count == 0) return NO_KEYS
+        val out = LongArray(count)
+        var next = 0
+        forEach { if (other?.contains(it) != true) out[next++] = it }
+        return out.apply { sort() }
+    }
+
     /** Keeps only keys matching [predicate]; allocates, so only use it on rare paths. */
     fun retainWhere(predicate: (Long) -> Boolean) {
         val kept = table.filter { it != 0L && predicate(it) }
@@ -54,3 +68,5 @@ internal class LongSet(initialCapacity: Int = 16) {
         for (key in old) if (key != 0L) add(key)
     }
 }
+
+private val NO_KEYS = LongArray(0)

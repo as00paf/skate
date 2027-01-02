@@ -71,6 +71,7 @@ import java.util.IdentityHashMap
 
 /**
  * The world follows the project's backend (rebuilt at the next scene load or edit-mode frame, never mid-play).
+ * Each play gets a new world ([prepareForPlay]), so it goes like the one before.
  * A null [debugRenderer] runs headless (CLI, MCP, tests): no GL context, and debug drawing stays off.
  *
  * An inactive object (disabled, or under a disabled parent) is out of the simulation: its body, character, joints and
@@ -110,6 +111,7 @@ class PhysicsSystem(
     /** Child bodies start at their world pose; a simulated dynamic child writes its Transform back parent-relative. */
     private val bodies = ActiveQuery(query(RigidBody3D::class, topLevelOnly = false))
     private val activeJoints = IdentityHashMap<JointComponent, ActiveJoint>()
+    private var jointsMade = 0L
 
     /** Static world anchors created for joints with no connected body; removed with their joint. */
     private val jointAnchors = IdentityHashMap<JointComponent, IRigidBodyHandle>()
@@ -131,7 +133,7 @@ class PhysicsSystem(
 
     /** Chassis objects whose vehicle the backend simulates natively, for read-back and removal. */
     private val nativeVehicles = LinkedHashSet<GameObject>()
-    private val activeRagdolls: MutableSet<RagdollComponent> = Collections.newSetFromMap(IdentityHashMap())
+    private val activeRagdolls = ArrayList<RagdollComponent>()
     private val waters = query(WaterComponent::class, Transform::class)
     private val buoyancy = BuoyancySystem(eventSystem)
     private val terrains = ActiveQuery(query(TerrainComponent::class, Transform::class))
@@ -230,6 +232,7 @@ class PhysicsSystem(
         characterSync.sync(characterObjects(), followEdits = false)
         characters.forEach { characterSync.teleport(it) }
         simulating = false
+        prepared = false
         publishCollisionMeshFailures()
 
         scene.getComponent<ScenePhysicsComponent>()?.let { component ->
@@ -309,6 +312,7 @@ class PhysicsSystem(
 
     /** [connected] is null for a joint to the world. A body that was removed or rebuilt no longer has its handle. */
     private class ActiveJoint(
+        val order: Long,
         val constraint: IPhysicsConstraint,
         val body: RigidBody3D,
         val connected: RigidBody3D?,
@@ -335,9 +339,7 @@ class PhysicsSystem(
         seenSwitchOff = SwitchOffs.latest
         val anySwitched = seenSwitchOff != since
         if (anySwitched) stateList.filter { it.go.switchedOffInHierarchyAt() > since }.forEach { restart(it.go) }
-        if (activeJoints.values.any { it.isBroken }) {
-            activeJoints.filterValues { it.isBroken }.keys.forEach(::releaseJoint)
-        }
+        if (activeJoints.values.any { it.isBroken }) releaseJoints { _, active -> active.isBroken }
         characterSync.releaseInactive()
         if (anySwitched) characterSync.restartSwitched(since)
         if (activeRagdolls.any { it.gameObject?.isActiveInHierarchy() == false }) removeStaleRagdolls()
@@ -394,7 +396,11 @@ class PhysicsSystem(
         applyCollisionLayers()
         if (!scene.isRunning) {
             simulating = false
-            if (worldOutdated()) rebuildWorld()
+            prepared = false
+            if (worldOutdated()) {
+                rebuildWorld()
+                forgetRefusals()
+            }
             syncEditedTransforms()
         }
         world.debugEnabled = isDebugEnabled()
@@ -423,7 +429,7 @@ class PhysicsSystem(
 
     private fun stepVehicles(fixedDt: Float) {
         val native = world.supportsNativeVehicles
-        val driven = HashSet<GameObject>()
+        val driven = LinkedHashSet<GameObject>()
         vehicles.forEach { go ->
             val vehicle = go.getComponent<VehicleComponent>() ?: return@forEach
             val body = go.getComponent<RigidBody3D>() ?: return@forEach
@@ -447,6 +453,9 @@ class PhysicsSystem(
     }
 
     private var simulating = false
+
+    /** Whether this play has had its [prepareForPlay]. */
+    private var prepared = false
 
     private fun worldOutdated(): Boolean = worldBackend.let { it != null && it != Physics3DFactory.defaultBackend }
 
@@ -497,7 +506,26 @@ class PhysicsSystem(
         vehicleSolver = RaycastVehicleSolver(fresh)
         nativeVehicles.clear()
         simulating = false
-        forgetRefusals()
+    }
+
+    /**
+     * Once per play, before anything acts on a body: a new world with the scene's bodies in the scene's order. What an
+     * earlier play or the editor left in the old one (contacts, freed body slots, the order of edits) changes how
+     * contacts are solved.
+     */
+    fun prepareForPlay() {
+        if (!scene.isRunning || simulating || prepared) return
+        prepared = true
+        if (worldBackend != null) rebuildWorld()
+        applyGravity()
+        syncEditedTransforms()
+    }
+
+    private fun applyGravity() {
+        val gravity = scene.getComponent<ScenePhysicsComponent>()?.gravity ?: return
+        if (appliedGravity == gravity) return
+        appliedGravity.set(gravity)
+        world.setGravity(gravity)
     }
 
     private fun forgetRefusals() {
@@ -659,6 +687,7 @@ class PhysicsSystem(
     override fun fixedUpdate(fixedDt: Float) {
         if (!scene.isRunning) {
             simulating = false
+            prepared = false
             oceanMaskAwaited = false
             freezer.releaseAll()
             return
@@ -683,12 +712,7 @@ class PhysicsSystem(
         characterSync.afterStep()
         readNativeVehicles()
 
-        scene.getComponent<ScenePhysicsComponent>()?.let { component ->
-            if (appliedGravity != component.gravity) {
-                appliedGravity.set(component.gravity)
-                world.setGravity(component.gravity)
-            }
-        }
+        applyGravity()
 
         val stamp = ++stepStamp
         var liveCount = 0
@@ -733,7 +757,8 @@ class PhysicsSystem(
             live++
             attachBones(go, ragdoll)
             letCharactersThrough(ragdoll)
-            if (activeRagdolls.add(ragdoll)) {
+            if (activeRagdolls.none { it === ragdoll }) {
+                activeRagdolls += ragdoll
                 ragdoll.joints.forEach { world.addConstraint(it) }
                 ragdoll.playTime = 0f
             }
@@ -821,12 +846,13 @@ class PhysicsSystem(
 
     private fun removeStaleRagdolls() {
         val liveSet = ragdolls.entities.mapNotNull { it.getComponent<RagdollComponent>() }.filterNot { it.sleeps }
-        activeRagdolls.filter { r -> liveSet.none { it === r } }.forEach { ragdoll ->
+        val stale = activeRagdolls.filter { r -> liveSet.none { it === r } }
+        activeRagdolls.removeAll { r -> stale.any { it === r } }
+        stale.forEach { ragdoll ->
             if (ragdoll.gameObject?.isActiveInHierarchy() == false) parkPose(ragdoll)
             ragdoll.joints.forEach { world.removeConstraint(it) }
             ragdoll.boneBodies.values.forEach { world.removeRigidBody(it) }
             if (ragdoll.parkedPose.isNotEmpty() || ragdoll.bonesOnlyWhenLimp) ragdoll.forgetBones()
-            activeRagdolls.remove(ragdoll)
         }
     }
 
@@ -861,7 +887,13 @@ class PhysicsSystem(
 
     private fun removeStaleJoints() {
         val live = bodies.entities.mapNotNull { it.getComponent<JointComponent>() }
-        activeJoints.keys.filter { joint -> live.none { it === joint } }.forEach(::releaseJoint)
+        releaseJoints { joint, _ -> live.none { it === joint } }
+    }
+
+    /** In the order they were made: the world solves the joints that stay in an order that depends on it. */
+    private fun releaseJoints(which: (JointComponent, ActiveJoint) -> Boolean) {
+        activeJoints.entries.filter { which(it.key, it.value) }.sortedBy { it.value.order }.map { it.key }
+            .forEach(::releaseJoint)
     }
 
     private fun releaseJoint(joint: JointComponent) {
@@ -887,7 +919,7 @@ class PhysicsSystem(
         val constraint = joint.createConstraint(bodyA, bodyB)
         world.addConstraint(constraint)
         joint.constraint = constraint
-        activeJoints[joint] = ActiveJoint(constraint, body, connected)
+        activeJoints[joint] = ActiveJoint(jointsMade++, constraint, body, connected)
     }
 
     /** The scene's [ScenePhysicsComponent] is the source of truth, so toolbar, saves and a re-[init] agree. */
@@ -918,7 +950,10 @@ class PhysicsFrameSystem(private val physicsSystem: PhysicsSystem) : System(), F
 
     override val runsAfter = listOf(CharacterMotionSystem::class)
 
-    override fun beginFrame() = physicsSystem.followEdits()
+    override fun beginFrame() {
+        physicsSystem.prepareForPlay()
+        physicsSystem.followEdits()
+    }
 
     override fun update(dt: Float) = physicsSystem.onFrame(dt, fixedStepAlpha)
 
