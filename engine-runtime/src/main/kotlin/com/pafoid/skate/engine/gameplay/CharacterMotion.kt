@@ -89,6 +89,8 @@ data class CharacterMotion(
     val bodyMoves: RootAxes = RootAxes.NONE,
     /** Seconds to fade to [animation] when the character's own blend times have none for it; NaN: the default. */
     val blendTime: Float = Float.NaN,
+    /** Left and right are alike in [animation]: it may be played mirrored, when his other foot is the nearer one. */
+    val eitherFoot: Boolean = false,
 )
 
 const val STANDARD_GRAVITY = 9.81f

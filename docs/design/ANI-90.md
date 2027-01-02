@@ -57,7 +57,8 @@ and the kick after a vault from 48 to 28.
 8. **GPL, then ANI:** a push-off for the jump, and no falling pose on the ground (12). **Done (GPL-157)**: strips and what is
    left in `docs/testing/GPL-157.md`.
 9. **ANI:** enter and leave moves on the nearest foot, with mirrored clips (14). After task 7.
-10. **ANI:** a limit on how fast the head turns (13). Small.
+   **Done (ANI-97)**: numbers and what is left in `docs/testing/ANI-97.md`.
+10. **ANI:** a limit on how fast the head turns (13). Small. **Done (ANI-97)**.
 
 **Checking them:** `ParkourFlowTest` holds today's numbers for pop, head, camera and time lost in seven moves as
 ceilings; each task lowers its own and adds a measure where one is missing (feet, hover, presses). `ParkourFlowCourses`

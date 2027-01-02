@@ -80,6 +80,23 @@ class ParkourFlowTest {
         assertTrue(lowest >= -7f, "$lowest cm")
     }
 
+    private fun fromEachStep(name: String) = (0 until 8).map { half ->
+        val run = ParkourFlowCourses.singles.first { it.name == name }
+        flow.record(FlowRun("$name-$half", run.boxes, run.frames, Vector3f(0f, 0.05f, half / 2f), drive = run.drive))
+    }
+
+    @Test
+    fun Slide_FromAnyStep_DoesNotPop() {
+        val pops = fromEachStep("slide").map { FlowMetrics.pop(it) }
+        assertTrue(pops.all { it <= 9f }, "cm: $pops")
+    }
+
+    @Test
+    fun WallRun_FromAnyStep_HisFeetDoNotCrossOver() {
+        val travels = fromEachStep("wallrun-0").map { FlowMetrics.feetTravelCm(it, "WALL_RUN") }
+        assertTrue(travels.all { it <= 60f }, "cm: $travels")
+    }
+
     @Test
     fun SideWallRun_TheClipNeverStartsOverOnTheWall() {
         for (name in listOf("side", "side-left")) {
@@ -422,15 +439,15 @@ class ParkourFlowTest {
         )
 
         val CEILINGS = listOf(
-            Ceiling("jump-run", 8.2f, Fade(8.2f, 23f, 5f), 14.4f, 0.01f, 0.01f),
-            Ceiling("vault-run-0", 25f, Fade(17.5f, 26f, 9f), 135f, 0.03f, 0.01f),
+            Ceiling("jump-run", 8.2f, Fade(8.2f, 23f, 5f), 10f, 0.01f, 0.01f),
+            Ceiling("vault-run-0", 25f, Fade(17.5f, 26f, 9f), 10.5f, 0.03f, 0.01f),
             Ceiling("slide", 9f, Fade(9f, 19f, 4.2f), 8.1f, 0.21f, 0.03f),
-            Ceiling("ledge-run", 36f, Fade(13.7f, 41f, 15.6f), 102f, 0.06f, 1.3f),
-            Ceiling("wallrun-0", 9.1f, Fade(9f, 27.1f, 7.6f), 139f, 0.03f, 1.34f),
-            Ceiling("ladder-run", 36f, Fade(16f, 44f, 15.6f), 99f, 0.06f, 2.86f),
-            Ceiling("swing", 12.9f, Fade(12f, 21.5f, 7f), 25f, 0.05f, 1.07f),
-            Ceiling("bars", 14f, Fade(9f, 20f, 6.6f), 27.5f, 0.05f, 1.33f),
-            Ceiling("step-run", 9f, Fade(9f, 23f, 5f), 73f, 0.02f, 0.01f),
+            Ceiling("ledge-run", 36f, Fade(13.7f, 41f, 15.6f), 10f, 0.06f, 1.3f),
+            Ceiling("wallrun-0", 9.1f, Fade(9f, 27.1f, 7.6f), 10f, 0.03f, 1.34f),
+            Ceiling("ladder-run", 36f, Fade(16f, 44f, 15.6f), 10f, 0.06f, 2.86f),
+            Ceiling("swing", 12.9f, Fade(12f, 21.5f, 7f), 10f, 0.05f, 1.07f),
+            Ceiling("bars", 14f, Fade(9f, 20f, 6.6f), 10f, 0.05f, 1.33f),
+            Ceiling("step-run", 9f, Fade(9f, 23f, 5f), 10f, 0.02f, 0.01f),
         )
     }
 }

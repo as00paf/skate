@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.LocomotionComponent
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.gameplay.LocomotionState
+import com.pafoid.skate.engine.gameplay.gait.LeadingFoot
 import com.pafoid.skate.engine.gameplay.gait.StepIn
 import com.pafoid.skate.engine.gameplay.gait.StrideFit
 import com.pafoid.skate.engine.getComponent
@@ -46,6 +47,18 @@ internal class ClipStrides {
         entry?.let {
             animator.currentTime = it.timeFor(movement, animator.playbackSpeed, animator.blendDuration)
         }
+    }
+
+    /** Mirrors the clip [animator] was just given when that takes the feet less far. */
+    fun lead(go: GameObject, animator: Animator) {
+        val clip = animator.currentAnimation?.takeIf { animator.stateMachine == null } ?: return
+        val skeleton = go.getComponent<SkeletonComponent>()?.pose?.skeleton
+        val movement = animator.movement
+        if (skeleton == null || movement == null) return
+        val start = animator.clipTime.takeUnless { it.isNaN() } ?: animator.currentTime
+        animator.keepKnees(skeleton)
+        val met = start + animator.blendDuration * animator.playbackSpeed
+        animator.mirrored = LeadingFoot.mirrored(clip, met, movement.shown, skeleton)
     }
 
     /** The clip [animator] plays when it is the character's walk or run. */

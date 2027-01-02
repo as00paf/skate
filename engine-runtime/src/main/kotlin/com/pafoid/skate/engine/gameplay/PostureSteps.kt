@@ -119,6 +119,7 @@ internal object PostureSteps {
             animation = c.animations[state],
             verticalVelocity = verticalVelocity,
             crouch = true,
+            eitherFoot = true,
         )
     }
 }

@@ -30,6 +30,13 @@ class TraversalLookTest {
     }
 
     @Test
+    fun Look_LeavesALandingOrAnObstacleHeHasReached() {
+        val ahead = Vector3f(0f, c.headLook.eyeHeight - c.headLook.dropAhead, c.headLook.distance)
+        c.lastReading = TraversalResult(TraversalMove.VAULT, Vector3f(0f, 1f, 0.5f), Vector3f(0f, 0f, -1f), 1f, 0.5f)
+        near(ahead, TraversalLook.target(feet, north, c))
+    }
+
+    @Test
     fun Look_WhileHanging_AtTheHands_AndClimbing_UpTheWall() {
         c.state = TraversalState.HANG
         c.hold = LedgeHold(Vector3f(0f, 2f, 1f), Vector3f(0f, 0f, -1f), Vector3f(-1f, 0f, 0f), -5f, 5f, 2f,

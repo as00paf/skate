@@ -63,7 +63,9 @@ class LookAtConstraint(
     var space: IkSpace = IkSpace.WORLD,
     val axis: Vector3f = Vector3f(0f, 0f, 1f),
     var maxAngleDegrees: Float = 70f,
-)
+) {
+    internal val turn = LookTurn()
+}
 
 /** FABRIK. [falloff] under 1 keeps the bones near the root stiffer. */
 class ChainIkConstraint(
@@ -102,7 +104,8 @@ class IkRig {
     val sourcePose: Array<Matrix4f>? get() = basePose
 
     val isActive: Boolean
-        get() = twoBone.any { it.weight > 0f } || lookAt.any { it.weight > 0f } || boneOffsets.any { it.weight > 0f } ||
+        get() = twoBone.any { it.weight > 0f } || boneOffsets.any { it.weight > 0f } ||
+            lookAt.any { it.weight > 0f || it.turn.shows } ||
             chains.any { it.weight > 0f } || lookSpreads.any { it.weight > 0f }
 
     fun addTwoBone(constraint: TwoBoneIkConstraint) = constraint.also { twoBone += it }
