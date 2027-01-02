@@ -1,6 +1,6 @@
 id: SCR-99
 title: Scripts can fill a UI Progress Bar
-status: doing
+status: done
 priority: P3
 assignee: skate-scripting
 deps: 
