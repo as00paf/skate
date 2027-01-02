@@ -2357,6 +2357,14 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: lead's look at ANI-99's strips: while he only rolls he stands upright and stiff, arms held off the sides, chest and head square to the board's side. Real riders (and EA Skate's) stand with soft knees, hips low, the front shoulder and the head turned the way they go, arms loose, small shifts of weight at speed and over bumps. New rolling stance with a slow idle and a lower one at speed, for regular, goofy (mirror) and fakie (head looks where he goes). References to look at only: the clips of ANI-91. Also from ANI-99: from the new stance the front foot shifts about 15 cm along the deck when he crouches: start the crouch from where the feet are.
   - Done when: strips from the front, side and game camera at 0, 3 and 8 m/s; feet stay on the deck (overlap tool under 0.5 cm); no pop into push, carve, brake and crouch; the front foot moves at most 5 cm into the crouch.
   - Deps: ANI-99
+- [x] **ANI-102** `P2` Skate grinds and manuals with lifted wheels
+  - Do: ANI-91 note, proposed task 5: 50-50, 5-0, nosegrind, boardslide, manual and nose manual with two wheels really up and small balance moves.
+  - Done when: strips; wheels up in both manuals; board on the rail, feet on the board; overlap check passes.
+  - Deps: ANI-100
+- [x] **ANI-103** `P2` Skate landings and bails that leave the board
+  - Do: ANI-91 note, proposed task 6: soft, hard and sketchy landing; bails that step off, run out or fall while the board shoots away (ragdoll with skate-physics if he falls).
+  - Done when: strips for each; he never stands on the board waving after a bail.
+  - Deps: ANI-100
 
 ## Audio — `AUD` (`skate-audio`)
 
@@ -3351,6 +3359,33 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: docs/design/ANI-92.md (approved 2026-12-31, on agents/gameplay side branch 73491c66a until it lands) task 3. Step off at the end, cross gaps between bars up to 0.6 m, step onto a deck at a pole's top. Not beside GPL-162 (same files).
   - Done when: 7.7 and 7.8 cross; line B needs no press at the bars' end; a 3 m pole to a deck 1 m away; over a pit he holds on. Proof as in section 5: planner rules, the course station on Bullet and Jolt, a ParkourFlowCourses run within ANI-90's targets, one strip on Jimbo.
   - Deps: GPL-165, SMP-97
+- [x] **GPL-151** `P3` Computer-driven cars follow a circuit
+  - Do: human, 2026-12-31: it would be nice to race against other cars. Design note first (docs/design), short: a driver component for VehicleDriveComponent that follows a path of points or gates, brakes before bends from the path's curve, avoids or passes the car ahead, recovers when stuck or turned over, with a skill setting; usable from the editor, prefabs and scripts, on Bullet and Jolt. Check first what NavAgent, AiComponent and splines already give.
+  - Done when: the note is approved; tests: a driver finishes three laps of the Racing circuit on both backends without leaving the road, four drivers finish together without a pile-up, a stuck car gets back; a higher skill is faster.
+  - Lead, 2027-01-01: note approved (docs/design/GPL-151.md, 8a578795a), slices a, b, c, d as commits of this task, each landed by itself. Questions: no rubber-banding, and reverse first then put back on the road, both as recommended; the human may still change the first.
+  - Lead, 2027-01-01: slice 151a accepted (31eae3627); 151b next, then c and d.
+  - Lead, 2027-01-01: slice 151b accepted (ba84459dd).
+  - Lead, 2027-01-01: 151b landed; 151c (scripts, demo) started.
+  - Lead, 2027-01-01: slice c accepted (d0129ebb1). Left: slice d (editor, path.create).
+- [x] **GPL-168** `P2` Parkour: hop to a ledge above or beside
+  - Do: docs/design/ANI-92.md (approved 2026-12-31, on agents/gameplay side branch 73491c66a until it lands) task 4. Up to 1.8 m above, up to 1.5 m beside.
+  - Done when: 5.8, 5.9 and 5.11 reach the other ledge; two hops in a row without a stop; with no ledge in reach jump climbs up as today. Proof as in section 5: planner rules, the course station on Bullet and Jolt, a ParkourFlowCourses run within ANI-90's targets, one strip on Jimbo.
+  - Lead, 2027-01-01: clips ready (ANI-111, f07f44f37; docs/testing/ANI-111.md has marks and hand times). Hop beside is our own clip, not braced_hop_right; the unused Mixamo clip goes when nothing else plays it.
+  - Deps: GPL-166
+- [x] **GPL-169** `P2` Parkour: get down onto a ledge, ladder or wall from the top
+  - Do: docs/design/ANI-92.md (approved 2026-12-31, on agents/gameplay side branch 73491c66a until it lands) task 5. Crouch within 0.6 m of an edge with a drop of at least 1.8 m and something to hold under it, below 3 m/s.
+  - Done when: 6.11 climbs down; from a 2.2 and a 3 m wall he hangs; crouch in the open and slides are unchanged. Proof as in section 5: planner rules, the course station on Bullet and Jolt, a ParkourFlowCourses run within ANI-90's targets, one strip on Jimbo.
+  - Lead, 2027-01-01: clips ready (ANI-112, 13136c147; docs/testing/ANI-112.md). The ladder version ends with the left foot 27 cm from parkour_ladder's start (that clip puts its feet through the ladder): needs a short fade there.
+  - Deps: GPL-168, SMP-97
+- [x] **GPL-158** `P2` Parkour: climb onto a wall whose top slopes away, and run up stairs met at 45 degrees
+  - Do: found by the Parkour test area (SMP-94 step 1). (1) Station 4.11: he grabs a wall whose top rises 10 degrees away from him but cannot climb onto it, because Ledge.climb finds no room for his body; measure the room along the slope of the top. (2) Station 1.10: running up stairs met at 45 degrees throws him into the air; he keeps his feet on the steps.
+  - Done when: station 4.11 expects him on top and passes for 10 and 20 degrees; station 1.10 is run as well as walked, feet never more than 0.15 m above the step under them; the other stations still pass.
+  - Deps: SMP-94, GPL-155
+- [x] **GPL-170** `P2` Parkour: climb sideways on a wall
+  - Do: docs/design/ANI-92.md (approved 2026-12-31, on agents/gameplay side branch 73491c66a until it lands) task 6. Sideways and diagonal at 0.6 m/s, stops at the wall's ends. Not beside GPL-162.
+  - Done when: across a 4 m wide wall both ways, then onto its top; a hand or foot that holds stays within 3 cm. Proof as in section 5: planner rules, the course station on Bullet and Jolt, a ParkourFlowCourses run within ANI-90's targets, one strip on Jimbo.
+  - Lead, 2027-01-01: clip ready (ANI-113, 671bd0411): a loop of 0.5 m at 0.6 m/s, right and left.
+  - Deps: GPL-167
 
 ## In-game UI — `GUI` (`skate-gameui`)
 
@@ -7844,6 +7879,11 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: CaptureThenHeadlessGpuTest passes; the two pictures are the only change.
   - Lead, 2027-01-01: first give '[Animation] Head attachment' in the Feature Showcase BoneAttachment(scale = 0.05): since ANI-107 it is a red ball 1 m in radius (found in REN-164). The orange toy car of GPL-151 is new in the Vehicle area, so the overview may show it. Done by skate-render, which has the context.
   - Deps: REN-164
+- [x] **SMP-96** `P3` Racing: race against other cars
+  - Do: human, 2026-12-31. The race against the clock stays; the player chooses at the start between time trial and a race against three to five computer-driven cars (GPL-151) with their own colours, a start grid, positions on the HUD and a result at the end. EN and FR, gamepad too.
+  - Done when: scenarios cover both modes on Bullet and Jolt; the race can be won and lost; 60 fps at 1080p with all cars; docs/samples.md and the instructions are right.
+  - Lead, 2027-01-01: GPL-151 found that four cars cost about 3.1 ms per physics step on Jolt, 0.15 ms on Bullet (the tyre callback per wheel is suspected). Measure 60 fps on both; if Jolt misses it, report NEEDS PHY.
+  - Deps: GPL-151, SMP-92
 
 ## CrashBang! game (separate repo, built as an engine user) — `CB` (`skate-gamedev`)
 
