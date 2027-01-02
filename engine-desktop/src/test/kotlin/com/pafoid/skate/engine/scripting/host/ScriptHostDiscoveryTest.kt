@@ -8,8 +8,9 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.ScriptingSystem
+import org.junit.jupiter.api.io.TempDir
 import java.net.URLClassLoader
-import java.nio.file.Files
+import java.nio.file.Path
 import java.util.concurrent.Executor
 import kotlin.io.path.createDirectories
 import kotlin.io.path.readText
@@ -49,8 +50,7 @@ class ScriptHostDiscoveryTest {
     }
 
     @Test
-    fun RegisterDiscovered_SkipsAndReportsABrokenEntry_KeepsTheOthers() {
-        val dir = Files.createTempDirectory("script-hosts")
+    fun RegisterDiscovered_SkipsAndReportsABrokenEntry_KeepsTheOthers(@TempDir dir: Path) {
         dir.resolve("META-INF/services").createDirectories()
             .resolve(ScriptHost::class.java.name)
             .writeText("com.example.MissingScriptHost\n${DiscoveredFakeHost::class.java.name}\n")

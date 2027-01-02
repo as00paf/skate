@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.scripting.host
 
 import java.io.File
 import java.nio.file.Files
+import kotlin.script.experimental.api.ScriptCompilationConfiguration
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -69,7 +70,7 @@ class SharedScriptCacheTest {
         val b = SharedScriptCache(shared, "api-b")
 
         assertNotEquals(a.jarFor(source.text), b.jarFor(source.text))
-        assertNull(b.get(source.text))
+        assertNull(b.get(source.text, ScriptCompilationConfiguration()))
     }
 
     @Test
