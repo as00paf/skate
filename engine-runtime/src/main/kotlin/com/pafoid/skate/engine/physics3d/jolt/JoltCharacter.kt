@@ -19,6 +19,7 @@ import com.pafoid.skate.engine.physics3d.ICharacterHandle
 import com.pafoid.skate.engine.physics3d.IPhysics3D
 import com.pafoid.skate.engine.physics3d.IRigidBodyHandle
 import com.pafoid.skate.engine.physics3d.ShapePart
+import com.pafoid.skate.engine.physics3d.SlopeHold
 import com.pafoid.skate.engine.physics3d.SqueezeLimit
 import org.joml.Quaternionf
 import org.joml.Vector3f
@@ -50,6 +51,7 @@ internal class JoltCharacter private constructor(
     private val bodyFilter = IgnoreMultipleBodiesFilter()
     private val shapeFilter = ShapeFilter()
     private val floor = JoltFloorHold(space.world, owner, desc)
+    private val slope = SlopeHold(space.world, owner, desc)
     private val tempR = RVec3()
     private val tempV = Vec3()
     val carry = GroundCarry(desc.mass)
@@ -165,6 +167,9 @@ internal class JoltCharacter private constructor(
         val leaving = velocity.y >= MOVING_AWAY_SPEED
         if (!leaving && standing && !guided) velocity.y = 0f
         val g = gravityScale
+        if (standing && !guided) {
+            slope.hold(getPosition(scratch), velocity, groundNormal(Vector3f()), Vector3f(gravity).mul(g), dt)
+        }
         velocity.fma(g * dt, gravity)
         squeeze.start(getPosition(scratch), velocity, dt)
         if (carried) {
