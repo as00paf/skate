@@ -272,10 +272,8 @@ class FootIkBinder {
             if (resolved == null) {
                 logger.warning("Foot IK: leg ${leg.rootBone} > ${leg.midBone} > ${leg.endBone} not found in the rig; that foot is not planted")
             }
-            state += stateOf(resolved, skeleton)
-            legs += resolved?.let {
-                rig.addTwoBone(TwoBoneIkConstraint(it.rootBone, it.midBone, it.endBone, space = IkSpace.WORLD, relative = true, softness = LEG_SOFTNESS))
-            }
+            val bound = stateOf(resolved, skeleton).also { state += it }
+            legs += resolved?.let { rig.addTwoBone(standing(it, bound.lift)) }
         }
         state.forEach { leg ->
             deck += leg.resolved?.let {
@@ -286,6 +284,11 @@ class FootIkBinder {
         FootIkLegs.boneName(skeleton, pelvisBone)?.let { bindPelvis(rig, it) }
         return true
     }
+
+    private fun standing(leg: LegIk, lift: LegLift?) = TwoBoneIkConstraint(
+        leg.rootBone, leg.midBone, leg.endBone,
+        space = IkSpace.WORLD, relative = true, softness = LEG_SOFTNESS,
+    ).apply { bend = lift?.let { it::kneeAt } }
 
     private fun bindPelvis(rig: IkRig, bone: String) {
         pelvis = rig.addBoneOffset(BoneOffsetConstraint(bone, space = IkSpace.WORLD))

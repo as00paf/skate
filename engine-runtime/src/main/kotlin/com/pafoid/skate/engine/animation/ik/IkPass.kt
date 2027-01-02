@@ -165,7 +165,7 @@ object IkPass {
         } else {
             toModel(c.target, c.space, worldToModel)
         }
-        val pole = c.pole?.let { toModel(it, c.space, worldToModel) }
+        val pole = c.pole?.let { toModel(it, c.space, worldToModel) } ?: c.bend?.invoke(parents, locals, target)
         val rotation = c.endRotation?.let { toModel(it, c.space, worldToModel) }
         val solved = IkSolvers.solveTwoBone(
             parents, locals, root, mid, end, target, pole, c.weight, rotation, c.endRotationWeight, c.softness,
