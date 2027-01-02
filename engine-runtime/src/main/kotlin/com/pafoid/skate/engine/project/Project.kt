@@ -52,7 +52,7 @@ data class Project(
     var vsync: Boolean = true,
     /** At least one is required. */
     var supportedLanguages: List<String> = listOf("en"),
-    /** Must be one of [supportedLanguages]. */
+    /** One of [supportedLanguages]; blank starts the game in the player's system language when it is one of them. */
     var startupLanguage: String = "en",
     /** A project file or an `engine:` reference; blank uses the engine default. */
     var splashPath: String = "",

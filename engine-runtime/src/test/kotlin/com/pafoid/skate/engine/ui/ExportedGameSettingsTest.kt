@@ -5,8 +5,8 @@ import com.pafoid.skate.engine.project.Project
 import org.joml.Vector2i
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
 import java.io.File
-import kotlin.io.path.createTempDirectory
 
 /**
  * The exported game reads the project's window and runtime settings.
@@ -16,7 +16,9 @@ import kotlin.io.path.createTempDirectory
 class ExportedGameSettingsTest {
 
     private val logger = LoggerService().apply { consoleSink = { _, _ -> } }
-    private val dir = createTempDirectory("gui15").toFile()
+
+    @TempDir
+    lateinit var dir: File
 
     @Test
     fun Resolution_BecomesWindowInitialSize() {

@@ -11,11 +11,17 @@ import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.render.rhi.GraphicsBackend
+import com.pafoid.skate.engine.ui.GameSettingsStore
+import com.pafoid.skate.engine.ui.gameSettingsFileIn
+import com.pafoid.skate.engine.utils.ExportOptions
+import com.pafoid.skate.engine.utils.ExportTarget
+import com.pafoid.skate.engine.utils.ProjectExporter
 import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import java.io.File
 import java.nio.file.Files
+import java.util.Locale
 import java.util.Properties
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -96,9 +102,23 @@ class ProjectCreatorTest {
             fun texts(file: String) = Properties()
                 .also { File(ProjectLayout.assetsDir(projectDir), file).takeIf(File::isFile)?.reader()?.use(it::load) }
                 .entries.associate { (key, text) -> "$key" to values("$text") }
-            val english = texts(ProjectLayout.STRINGS_FILE) - "project.name"
+            val english = texts(ProjectLayout.STRINGS_FILE)
             assertEquals(english, texts(Instructions.FR_STRINGS_FILE), template.id)
         }
+    }
+
+    @Test
+    fun ProjectCreator_ANewProject_ExportsAGameThatStartsInThePlayersLanguage() {
+        create()
+        val project = read(File(dir, "Game"), "Game")
+
+        val result = ProjectExporter(mockk(relaxed = true)).export(project, ExportOptions(ExportTarget.PACK_ONLY))
+
+        assertTrue(result.success, "$result")
+        val game = GameSettingsStore(gameSettingsFileIn(result.outputDir), mockk(relaxed = true)).settings
+        assertEquals(listOf("en", "fr"), game.supportedLanguages)
+        assertEquals("fr", game.startLocale(game.supportedLanguages, Locale.CANADA_FRENCH))
+        assertEquals("en", game.startLocale(game.supportedLanguages, Locale.JAPAN))
     }
 
     private fun values(text: String) = Regex("%s|\\{action:[^}]+\\}").findAll(text).map { it.value }.sorted().toList()

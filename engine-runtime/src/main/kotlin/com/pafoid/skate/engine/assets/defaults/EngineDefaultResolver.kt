@@ -3,8 +3,8 @@ package com.pafoid.skate.engine.assets.defaults
 import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.utils.Hashing
+import com.pafoid.skate.engine.utils.TemporaryFolders
 import java.io.File
-import java.nio.file.Files
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -25,7 +25,7 @@ class EngineDefaultResolver(
     @Volatile
     private var indexedRoot: File? = null
     private val extracted = ConcurrentHashMap<String, File>()
-    private val extractDir: File by lazy { Files.createTempDirectory("skate-engine-defaults").toFile().also { it.deleteOnExit() } }
+    private val extractDir: File by lazy { TemporaryFolders.create("skate-engine-defaults") }
 
     val engineAssetsDir: File get() = File(engineRoot, EngineDefaults.REPO_ASSETS_DIR)
 
@@ -113,7 +113,6 @@ class EngineDefaultResolver(
         val target = File(extractDir, resource.trimStart('/'))
         target.parentFile.mkdirs()
         target.writeBytes(bytes)
-        target.deleteOnExit()
         extracted[resource] = target
         return target
     }

@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.assets.serialization.writeAtomically
 import com.pafoid.skate.engine.core.JobSystem
 import com.pafoid.skate.engine.render.ui.SdfGenerator
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.isActive
 import java.io.File
 import java.nio.file.Files
 import java.security.MessageDigest
@@ -27,7 +28,7 @@ import java.util.concurrent.ConcurrentHashMap
  *
  * Thread-safe. Index changes stay in memory until [flush] (also run by [sweep] and after each cook in [getOrCook]).
  * Several processes may use one project's cache: each file is replaced whole, the last index written wins, and a cook
- * that cannot be stored is still returned.
+ * that cannot be stored is still returned. Nothing is written for a project whose folder is gone.
  */
 class ImportCache(
     val projectRoot: File,
@@ -106,6 +107,7 @@ class ImportCache(
 
     /** Atomic: readers see the old entry or the whole new one. */
     fun write(kind: Kind, key: String, bytes: ByteArray, suffix: String = kind.suffix) {
+        if (!projectRoot.isDirectory) return
         writeAtomically(entryFile(kind, key, suffix), bytes)
         synchronized(this) { index.touch(entryId(kind, key), clock()) }
     }
@@ -166,7 +168,9 @@ class ImportCache(
 
     /** Writes the index if it changed since the last flush. Never throws: a failed write is tried again next time. */
     @Synchronized
-    fun flush() = index.flush()
+    fun flush() {
+        if (projectRoot.isDirectory) index.flush()
+    }
 
     /** The bytes of every entry file now on disk. */
     val sizeOnDisk: Long get() = entryFiles(root).sumOf { it.length() }
@@ -197,7 +201,7 @@ class ImportCache(
                 freed += bytes
             }
         }
-        index.flush()
+        flush()
         return freed
     }
 
@@ -269,8 +273,13 @@ class ImportCache(
  * [ImportCache.sweep] on a [JobSystem] worker, never the calling thread: the editor and the CLI start it after a
  * project opens. [maxBytes] is the budget (the editor passes its setting). The JobSystem logs a
  * failure.
+ *
+ * To stop it, cancel the job, then call [ImportCache.flush]: that waits for a sweep that runs, and one that has not
+ * begun does nothing. Joining the job would also wait for a free worker.
  */
-fun ImportCache.sweepAsync(jobs: JobSystem, maxBytes: Long = this.maxBytes): Job = jobs.runIO { sweep(maxBytes) }
+fun ImportCache.sweepAsync(jobs: JobSystem, maxBytes: Long = this.maxBytes): Job = jobs.runIO {
+    synchronized(this@sweepAsync) { if (isActive) sweep(maxBytes) }
+}
 
 /**
  * Deletes [source]'s entry, found from its content now, so its next lookup cooks it again even when its size and mtime

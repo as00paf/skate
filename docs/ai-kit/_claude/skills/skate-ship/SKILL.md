@@ -52,7 +52,7 @@ The export validates first and stops on errors, so a failed export usually means
 | Fullscreen or windowed, vsync | `project.setDisplay --fullscreen true --vsync true` (either one alone keeps the other) |
 | Letterbox to a fixed aspect | `project.setDisplayAspect --mode FIXED --aspect 16:9` |
 | Frame cap, graphics defaults | `project.setTargetFps`, `project.setGraphicsQuality`, `project.setGraphicsBackend` (skate-project) |
-| Languages offered and the start language | `project.setLanguages --languages en,fr --startup en` (skate-game-ui) |
+| Languages offered and the start language | `project.setLanguages --languages en,fr --startup system` (skate-game-ui) |
 
 ## Android
 
@@ -87,12 +87,12 @@ computers (skate-online, Testing).
 ## Worked example
 
 Gives the game its identity and Android and Steam settings in one batch (`skate batch . ship.jsonl`); the two images
-and `Assets/strings_fr.properties` (skate-game-ui) must exist first.
+must exist first.
 
 ```jsonl
 {"op": "project.setIcon", "args": {"path": "Assets/Textures/icon.png"}}
 {"op": "project.setSplash", "args": {"path": "Assets/Textures/splash.png", "seconds": 1.5}}
-{"op": "project.setLanguages", "args": {"languages": "en,fr", "startup": "en"}}
+{"op": "project.setLanguages", "args": {"languages": "en,fr", "startup": "system"}}
 {"op": "project.setDisplay", "args": {"fullscreen": true, "vsync": true}}
 {"op": "project.setAndroidSettings", "args": {"settings": {"packageId": "com.example.mygame", "keystorePath": "", "keyAlias": ""}}}
 {"op": "project.setSteamSettings", "args": {"settings": {"enabled": false, "appId": 0, "achievements": [{"id": "FIRST_WIN", "note": "Win the first level"}]}}}

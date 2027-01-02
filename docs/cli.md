@@ -1429,7 +1429,7 @@ Languages the exported game offers (supportedLanguages) and the one it starts in
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
 | `--languages` | string | yes | Comma-separated language codes, e.g. en,fr or pt-BR |
-| `--startup` | string | no | Start language, one of 'languages'; default: the current one when still offered, else the first |
+| `--startup` | string | no | Start language, one of 'languages', or 'system' for the language of the player's PC; default: the current one when still offered, else the first |
 
 #### `project.setLod` (edit)
 
