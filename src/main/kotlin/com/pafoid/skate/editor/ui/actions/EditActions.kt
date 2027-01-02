@@ -4,6 +4,7 @@ import com.pafoid.skate.editor.data.EditorShortcuts
 import com.pafoid.skate.editor.data.PrimitiveType
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.operations.EntityOps
+import com.pafoid.skate.editor.operations.PathOps
 import com.pafoid.skate.editor.operations.PrefabOps
 import com.pafoid.skate.editor.systems.PlayMode
 import com.pafoid.skate.editor.systems.PlayModeGuards
@@ -22,6 +23,13 @@ import com.pafoid.skate.engine.render.text.WorldTextComponent
 import com.pafoid.skate.engine.ui.UiActions
 import com.pafoid.skate.engine.ui.UiKind
 import org.joml.Vector3f
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
+
+private const val OVAL_POINTS = 8
+private const val OVAL_HALF_WIDTH = 20f
+private const val OVAL_HALF_LENGTH = 30f
 
 internal object EditActions {
     private val hasSelection: (ActionContext) -> Boolean = { it.selectedOrNull != null }
@@ -178,6 +186,7 @@ internal object EditActions {
     private val primitiveWords = listOf("create", "primitive", "cube", "box", "3d", "object")
     private val textWords = listOf("create", "3d", "text", "label", "sign", "world", "object")
     private val lightWords = listOf("create", "light", "directional", "point", "spot", "lamp")
+    private val pathWords = listOf("create", "driving", "path", "road", "race", "circuit", "car", "driver")
     private val prefabWords = listOf("spawn", "prefab", "ledge", "rail", "kicker", "ramp", "obstacle")
 
     val create: List<EditorAction> = buildList {
@@ -243,6 +252,12 @@ internal object EditActions {
                 it.session.run(EntityOps.create, EntityOps.Create(it.sceneRef(), listOf(camera)))
             },
         )
+        add(
+            EditorAction(
+                EditorActions.CREATE_DRIVING_PATH, "context.viewport.create_driving_path", Icons.ROUTE,
+                keywords = pathWords, descriptionKey = "search.action.create_driving_path.desc", enabled = hasScene,
+            ) { it.session.run(PathOps.create, PathOps.Create(it.sceneRef(), oval(it.place ?: Vector3f()))) },
+        )
         PrefabCategory.entries.filter { it != PrefabCategory.PLAYER }.forEach { category ->
             PrefabCatalog.inCategory(category).forEach { entry -> add(prefab(category, entry.type)) }
         }
@@ -260,6 +275,11 @@ internal object EditActions {
 
     private fun at(ctx: ActionContext, made: GameObject): GameObject = made.also {
         ctx.place?.let { place -> it.getComponent<Transform>()?.translation?.add(place) }
+    }
+
+    private fun oval(center: Vector3f): List<Vector3f> = List(OVAL_POINTS) { i ->
+        val angle = 2.0 * PI * i / OVAL_POINTS
+        Vector3f(OVAL_HALF_WIDTH * cos(angle).toFloat(), 0f, -OVAL_HALF_LENGTH * sin(angle).toFloat()).add(center)
     }
 
     private fun emptyObject() = GameObject("GameObject").addComponent(Transform())
@@ -289,6 +309,7 @@ internal object EditActions {
         create.associate { action ->
             action.id to when {
                 action.id == EditorActions.CREATE_3D_TEXT -> EntityOps.create.id
+                action.id == EditorActions.CREATE_DRIVING_PATH -> PathOps.create.id
                 action.id.startsWith("${EditorActions.GROUP_3D}.") -> EntityOps.createPrimitive.id
                 action.id.startsWith("${EditorActions.GROUP_LIGHT}.") -> EntityOps.createLight.id
                 action.id.startsWith("${EditorActions.GROUP_UI}.") -> EntityOps.createUi.id

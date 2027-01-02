@@ -15,7 +15,7 @@ class DrivingPathComponent(
     /** From the line to the edge of the road, in metres. */
     @Range(min = 0.5, max = 100.0, step = 0.1) var halfWidth: Float = 5f,
 ) : Component() {
-    /** Null before Play and with too few points. */
+    /** As of the last [refresh]; null before the first one and with too few points. */
     @Transient @JvmTransient
     var line: DrivingLine? = null
         private set
@@ -24,7 +24,7 @@ class DrivingPathComponent(
     private var points: List<Vector3f> = emptyList()
 
     /** Makes [line] again when a point or [loop] has changed. */
-    internal fun refresh() {
+    fun refresh() {
         val path = gameObject ?: return
         val origin = WorldPose.of(path)
         val pose = WorldPose()

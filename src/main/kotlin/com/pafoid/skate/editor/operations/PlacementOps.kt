@@ -124,7 +124,7 @@ object PlacementOps {
         }
     }
 
-    private fun points(value: JsonElement): List<Vector3f> = when (value) {
+    internal fun points(value: JsonElement): List<Vector3f> = when (value) {
         is JsonArray -> value.map { EntityOps.vector(it, "points") }
         is JsonPrimitive -> value.content.split(';').map { it.trim() }.filter { it.isNotEmpty() }
             .map { EntityOps.vector(JsonPrimitive(it), "points") }

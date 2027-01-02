@@ -20,6 +20,8 @@ class SelectionGizmo(
 
     var fallbackPick: (() -> GameObject?)? = null
 
+    var markerPick: (() -> GameObject?)? = null
+
     fun iconUnderMouse(scene: Scene): GameObject? = if (scene.isRunning) null else fallbackPick?.invoke()
 
     var hoveredGameObjectUid: Int = -1
@@ -35,7 +37,9 @@ class SelectionGizmo(
         if (inputProvider.isInsideViewport()) {
             val mousePos = inputProvider.getNormalizedMousePos()
 
-            val hovered = getHoveredObject(scene, mousePos.x, mousePos.y) ?: fallbackPick?.invoke()
+            val hovered = markerPick?.invoke()
+                ?: getHoveredObject(scene, mousePos.x, mousePos.y)
+                ?: fallbackPick?.invoke()
             scene.hoveredGameObject = hovered
             hoveredGameObjectUid = hovered?.uId ?: -1
 

@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.ui.windows.viewport
 
 import com.pafoid.skate.editor.gizmos.EditorCamera
+import com.pafoid.skate.editor.gizmos.ViewportFraming
 import com.pafoid.skate.editor.gizmos.WorldTextBounds
 import com.pafoid.skate.editor.operations.EditorService
 import com.pafoid.skate.editor.systems.GizmoSystem
@@ -49,7 +50,10 @@ class SceneViewport(
 
     override fun focusSelected() {
         val selected = sceneManager.currentScene?.selectedGameObject ?: return
-        if (!frameText(selected)) {
+        val path = ViewportFraming.pathBounds(selected)
+        if (path != null) {
+            editorCamera.frame(path)
+        } else if (!frameText(selected)) {
             val pos = selected.getComponent<Transform>()?.worldMatrix?.getTranslation(Vector3f()) ?: return
             editorCamera.transform.translation.set(Vector3f(pos).add(FOCUS_OFFSET, FOCUS_OFFSET, FOCUS_OFFSET))
             editorCamera.transform.lookAt(pos)

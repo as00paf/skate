@@ -22,6 +22,7 @@ import com.pafoid.skate.engine.ecs.components.CustomCollider3D
 import com.pafoid.skate.engine.ecs.components.CutsceneComponent
 import com.pafoid.skate.engine.ecs.components.DestructibleComponent
 import com.pafoid.skate.engine.ecs.components.DirectionalLightComponent
+import com.pafoid.skate.engine.ecs.components.DrivingPathComponent
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.EquipmentComponent
 import com.pafoid.skate.engine.ecs.components.FoliageComponent
@@ -140,6 +141,7 @@ private fun Component.dispatchInspector(engine: Engine) {
 }
 
 private fun Component.genericInspector(engine: Engine) = when {
+    this is DrivingPathComponent -> imgui(engine)
     isUiComponent() -> uiImgui(engine)
     ModuleComponents.isModule(javaClass) -> moduleImgui(engine)
     else -> reflectedImgui(engine)
@@ -158,6 +160,7 @@ private val CUSTOM_INSPECTORS: List<Class<*>> = listOf(
     HealthComponent::class.java, InventoryComponent::class.java, EquipmentComponent::class.java,
     NavigationComponent::class.java, AiComponent::class.java,
     WorldTextComponent::class.java, MissingComponent::class.java, ClothComponent::class.java,
+    DrivingPathComponent::class.java,
 )
 
 fun usesReflectedInspector(type: Class<*>): Boolean =
