@@ -1,6 +1,6 @@
 id: AUD-47
 title: The sounds of a scene's vehicles are loaded before they first play
-status: doing
+status: done
 priority: P2
 assignee: skate-audio
 deps: 
