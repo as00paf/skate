@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.input.PlayerBindingStore
 import com.pafoid.skate.engine.render.rhi.GraphicsBackend
 import kotlinx.serialization.Serializable
 import java.io.File
+import java.util.Locale
 import java.util.concurrent.CopyOnWriteArrayList
 
 /** The player's settings for the running game; separate from the editor's settings. */
@@ -41,7 +42,10 @@ data class GameSettings(
     val hiddenEntries: Set<String> = emptySet(),
     /** Supported locales for the exported game; written from [Project.supportedLanguages]. */
     val supportedLanguages: List<String> = emptyList(),
-    /** The export writes the editor's game language here, so the game starts in the language editor Play shows. */
+    /**
+     * The export writes the game language chosen in the editor here, else the project's start language. Blank starts
+     * the game in the player's system language.
+     */
     val startupLanguage: String = DEFAULT_GAME_LOCALE,
     /** True once [locale] was picked (pause menu Language, Project Settings): from then on it wins over [startupLanguage]. */
     val localeChosen: Boolean = false,
@@ -52,22 +56,26 @@ data class GameSettings(
     /** The bindings the player changed, by action id; the project's bindings stay the defaults. */
     val bindings: Map<String, List<ActionBinding>> = emptyMap(),
 ) {
-    /** The player's own choice when they made one, else [startupLanguage], else the first of [supported]. */
-    fun startLocale(supported: List<String>): String {
+    /**
+     * The player's own choice when they made one, else [startupLanguage], else the one of [supported] the player's
+     * [system] speaks, else the first of [supported].
+     */
+    fun startLocale(supported: List<String>, system: Locale = Locale.getDefault(Locale.Category.DISPLAY)): String {
         val languages = supported.ifEmpty { listOf(DEFAULT_GAME_LOCALE) }
         return when {
             localeChosen && locale in languages -> locale
             startupLanguage in languages -> startupLanguage
-            else -> languages.first()
+            else -> languageFor(system, languages) ?: languages.first()
         }
     }
 
     /**
      * [editor] is the project's `game.settings.json`: options the player never set take the values chosen in editor
-     * Play, so the exported pause menu starts as editor Play's does.
+     * Play, so the exported pause menu starts as editor Play's does. A language nobody chose there is not one:
+     * [fallbackStartup] applies.
      */
     fun withEditorChoices(editor: GameSettings, supported: List<String>, fallbackStartup: String): GameSettings = copy(
-        startupLanguage = editor.locale.takeIf { it in supported } ?: fallbackStartup,
+        startupLanguage = editor.locale.takeIf { editor.localeChosen && it in supported } ?: fallbackStartup,
         options = editor.options + options,
     ).withHiddenRowsOf(editor)
 
@@ -80,6 +88,12 @@ data class GameSettings(
 
     fun withOptionShown(id: String, shown: Boolean): GameSettings =
         copy(hiddenOptions = if (shown) hiddenOptions - id else hiddenOptions + id)
+}
+
+private fun languageFor(system: Locale, languages: List<String>): String? {
+    val tags = languages.associateWith { Locale.forLanguageTag(it.replace('_', '-')) }
+    return languages.firstOrNull { tags[it] == system }
+        ?: languages.firstOrNull { tags[it]?.language == system.language }
 }
 
 const val DEFAULT_GAME_LOCALE = "en"

@@ -580,7 +580,11 @@ object ProjectSettingsOps {
         "project.setLanguages", "Languages the exported game offers (supportedLanguages) and the one it starts in", OpKind.EDIT,
         listOf(
             required("languages", OpParamType.STRING, "Comma-separated language codes, e.g. en,fr or pt-BR"),
-            OpParam("startup", OpParamType.STRING, required = false, doc = "Start language, one of 'languages'; default: the current one when still offered, else the first"),
+            OpParam(
+                "startup", OpParamType.STRING, required = false,
+                doc = "Start language, one of 'languages', or 'system' for the language of the player's PC; " +
+                    "default: the current one when still offered, else the first",
+            ),
         ),
     ) {
         override fun parse(args: OpArgs): Languages {
@@ -591,16 +595,22 @@ object ProjectSettingsOps {
                 val names = invalid.joinToString { "'$it'" }
                 throw OpFailure("'languages': not a language code: $names (use codes such as en, fr or pt-BR)")
             }
-            val startup = args.optString("startup")?.trim()
-            if (startup != null && startup !in languages) throw OpFailure("'startup' must be one of ${languages.joinToString()}")
+            val startup = args.optString("startup")?.trim()?.let { if (it == SYSTEM_LANGUAGE) "" else it }
+            if (!startup.isNullOrEmpty() && startup !in languages) {
+                throw OpFailure("'startup' must be one of ${languages.joinToString()}, or $SYSTEM_LANGUAGE")
+            }
             return Languages(languages, startup)
         }
         override fun run(session: EditorSession, args: Languages): OpResult {
             val project = session.project
-            val startup = args.startup ?: project.startupLanguage.takeIf { it in args.languages } ?: args.languages.first()
+            val startup = args.startup
+                ?: project.startupLanguage.takeIf { it.isEmpty() || it in args.languages }
+                ?: args.languages.first()
             return session.edit(SetProjectLanguagesCommand(project, args.languages, startup).takeUnless { it.isNoOp })
         }
     }
+
+    private const val SYSTEM_LANGUAGE = "system"
 
     private val MSAA_CHOICES = listOf(0, 1, 2, 4, 8)
 

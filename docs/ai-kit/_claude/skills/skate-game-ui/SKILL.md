@@ -45,13 +45,16 @@ It draws on top of the game camera's view, in the exported game and in editor Pl
 - `args` fill the `%s` placeholders in order (an arg `@items.sword` is that key's text); so do a button's `labelArgs`.
   `quantity` picks a plural form: the key is a base of `.one`, `.other`, `.few`... variants; the count is the first arg.
 - `\n` in a string starts a new line, aligned on its own by `alignX`. Long text does not wrap: break it yourself.
-- New projects already have `Assets/strings.properties`. `text.set --key hud.score --text "Score  %s"` writes one text
-  (add `--language fr` for a translation, after the default text), or edit the files with your file tools.
+- New projects already have `Assets/strings.properties` and `Assets/strings_fr.properties`.
+  `text.set --key hud.score --text "Score  %s"` writes one text (add `--language fr` for a translation, after the
+  default text), or edit the files with your file tools.
   A missing key draws `!!key!!`. `text.list --missing true` names the keys that currencies, shops, quests, skills,
   achievements and weapons use and that have no text yet.
-- `project.setLanguages --languages en,fr --startup en` sets the languages the game offers and the one it starts
-  in. Offer a language only once its `strings_<lang>.properties` exists. `project.setGameLanguage --locale fr`
-  switches the game's current language in `game.settings.json`, to preview a translation.
+- A new project offers English and French, and the exported game starts in the language of the player's PC when it is
+  offered, else in the first one. `project.setLanguages --languages en,fr,de` changes the languages (only once each
+  `strings_<lang>.properties` exists); `--startup en` always starts in that one, `--startup system` goes back to the
+  PC's. `project.setGameLanguage --locale fr` switches the game's current language in `game.settings.json`; the
+  exported game then starts in it too.
 - `{action:<id>}` in a text is the action's current key or button, by the device in use and after a rebind:
   `hint.jump=Press {action:jump}` reads "Press Space" or "Press A". An unknown id stays as written.
   When the whole sentence differs on a gamepad, add a second string with the suffix `.gamepad`
@@ -186,14 +189,13 @@ Each pause request (Escape, Start, Android back, going to the background) also s
 
 ## Worked example
 
-A score in the top-right corner and a centred title, in English and French. First add the lines
-`hud.score=Score  %s` and `menu.title=My Game` to `Assets/strings.properties`.
-
-Then add the French strings, offer both languages and build the UI in one batch (`skate batch . hud.jsonl`):
+A score in the top-right corner and a centred title, in English and French, in one batch (`skate batch . hud.jsonl`):
 
 ```jsonl
-{"op": "file.create", "args": {"path": "Assets/strings_fr.properties", "content": "hud.score=Score  %s\nmenu.title=Mon jeu\n"}}
-{"op": "project.setLanguages", "args": {"languages": "en,fr", "startup": "en"}}
+{"op": "text.set", "args": {"key": "hud.score", "text": "Score  %s"}}
+{"op": "text.set", "args": {"key": "hud.score", "text": "Score  %s", "language": "fr"}}
+{"op": "text.set", "args": {"key": "menu.title", "text": "My Game"}}
+{"op": "text.set", "args": {"key": "menu.title", "text": "Mon jeu", "language": "fr"}}
 {"op": "entity.createUi", "args": {"scene": "MainScene", "kind": "TEXT"}}
 {"op": "entity.rename", "args": {"scene": "MainScene", "entity": "Canvas/Text", "name": "ScoreText"}}
 {"op": "entity.setUiRect", "args": {"scene": "MainScene", "entity": "Canvas/ScoreText", "anchorMinX": 1, "anchorMinY": 0, "anchorMaxX": 1, "anchorMaxY": 0, "pivotX": 1, "pivotY": 0, "x": -40, "y": 30, "width": 360, "height": 56}}
