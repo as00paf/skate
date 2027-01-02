@@ -3,8 +3,6 @@ package com.pafoid.skate.templates
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.data.Texture
-import com.pafoid.skate.engine.assets.data.models.`3dModel`
-import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.prefab.MaterialType
 import com.pafoid.skate.engine.assets.prefab.PrefabStore
@@ -15,14 +13,17 @@ import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.SceneSun
+import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.CameraComponent
+import com.pafoid.skate.engine.ecs.components.DestructibleComponent
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.FreeFlyCameraComponent
 import com.pafoid.skate.engine.ecs.components.OceanComponent
-import com.pafoid.skate.engine.ecs.components.RenderComponent
+import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.ScenePhysicsComponent
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.ShoreMask
+import com.pafoid.skate.engine.ecs.components.StreamingFocus
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.TerrainStreaming
 import com.pafoid.skate.engine.ecs.components.Transform
@@ -30,9 +31,11 @@ import com.pafoid.skate.engine.ecs.components.focusTargetLookingAt
 import com.pafoid.skate.engine.ecs.prefab.PrefabService
 import com.pafoid.skate.engine.input.ProjectActionSet
 import com.pafoid.skate.engine.input.listeners.GamepadConstants
+import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.procedural.FractalKind
 import com.pafoid.skate.engine.procedural.NoiseSettings
 import com.pafoid.skate.engine.project.Project
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.terrain.Biome
 import com.pafoid.skate.engine.terrain.BiomeClimate
 import com.pafoid.skate.engine.terrain.BiomePresets
@@ -82,6 +85,10 @@ object BigIslandTemplate : ProjectTemplate {
     const val CRATE = "BreakableCrate"
     const val CRATE_PREFAB_ID = "bigisland.crate"
     const val CRATE_PREFAB = "Assets/Prefabs/$CRATE.prefab"
+    const val SMASHED_CRATE = "SmashedCrate"
+    const val SMASHED_CRATE_PREFAB_ID = "bigisland.smashedCrate"
+    const val SMASHED_CRATE_PREFAB = "Assets/Prefabs/$SMASHED_CRATE.prefab"
+    const val CRATE_GROUND = "CrateGround"
     const val CRATE_RULE = "breakableCrates"
     const val CRATE_SIZE = 1f
     const val CRATES_PER_BIOME = 16
@@ -132,7 +139,8 @@ object BigIslandTemplate : ProjectTemplate {
         ),
         scale = 0.85f,
     )
-    override val ownFiles = listOf("Assets/Scripts/$SCRIPT_FILE", CRATE_PREFAB, ProjectActionSet.DEFAULT_PATH)
+    override val ownFiles = listOf("Assets/Scripts/$SCRIPT_FILE", CRATE_PREFAB, SMASHED_CRATE_PREFAB, ProjectActionSet.DEFAULT_PATH) +
+        FpsArenaModels.CRATE_PATHS
 
     override val inputActions = ProjectActionSet(
         actions = listOf(
@@ -168,8 +176,14 @@ object BigIslandTemplate : ProjectTemplate {
         val input = BigIslandTemplate::class.java.getResourceAsStream(SCRIPT_RESOURCE) ?: error("Missing resource $SCRIPT_RESOURCE")
         input.use { source -> File(scripts, SCRIPT_FILE).outputStream().use { source.copyTo(it) } }
         val serializer = Serializer(AssetPaths().apply { projectRoot = ctx.projectDir })
-        PrefabStore(serializer).save(PrefabService(serializer).createAsset(CRATE_PREFAB_ID, crate()),
-            File(ctx.projectDir, CRATE_PREFAB).also { it.parentFile.mkdirs() })
+        FpsArenaModels.writeCrate(ctx.assetsDir)
+        val assets = ctx.assetsDir.absolutePath + File.separator
+        File(ctx.assetsDir, "Prefabs").mkdirs()
+        val service = PrefabService(serializer)
+        val store = PrefabStore(serializer)
+        store.save(service.createAsset(CRATE_PREFAB_ID, crate(assets)), File(ctx.projectDir, CRATE_PREFAB))
+        val smashed = service.createAsset(SMASHED_CRATE_PREFAB_ID, smashedCrate(FpsArenaProps(assets)))
+        store.save(smashed, File(ctx.projectDir, SMASHED_CRATE_PREFAB))
         TemplateStrings.write(ctx.assetsDir, strings)
     }
 
@@ -184,10 +198,18 @@ object BigIslandTemplate : ProjectTemplate {
     fun startView() = focusTargetLookingAt("start", Vector3f(PLATEAU_X + 8f, PLATEAU_HEIGHT + 5f, PLATEAU_Z + 44f),
         Vector3f(PLATEAU_X + 0.4f, PLATEAU_HEIGHT + CRATE_SIZE / 2f, PLATEAU_Z + 24.4f))
 
-    fun crate(): GameObject = GameObject(CRATE).addComponent(Transform()).also { root ->
+    private fun crate(assetsPrefix: String): GameObject = GameObject(CRATE).addComponent(Transform()).also { root ->
         root.addChild(GameObject("Box").addComponent(Transform(Vector3f(0f, CRATE_SIZE / 2f, 0f), Vector3f(CRATE_SIZE / 2f)))
-            .addComponent(RenderComponent(`3dModel`(EngineDefaults.Models.CUBE),
-                Material(baseColor = Vector4f(0.62f, 0.42f, 0.22f, 1f), roughnessFactor = 0.8f))))
+            .addComponent(FpsArenaModels.crateLook(assetsPrefix)))
+    }
+
+    private fun smashedCrate(props: FpsArenaProps): GameObject = props.crate(SMASHED_CRATE, Vector3f()).also {
+        it.requireComponent<DestructibleComponent>().apply {
+            integrity = 1f
+            impactThreshold = 0f
+        }
+        it.addChild(GameObject("Anvil").addComponent(Transform(Vector3f(0f, -1f, 0f)))
+            .addComponent(RigidBody3D(0f, BodyType.Static)).addComponent(BoxCollider3D(Vector3f(1f, 0.02f, 1f))))
     }
 
     fun crateRule(biome: Int) = ScatterRule(
@@ -297,6 +319,8 @@ object BigIslandTemplate : ProjectTemplate {
             scene.addChild(prefabs.spawn(type, Vector3f(PLATEAU_X + x, PLATEAU_HEIGHT, PLATEAU_Z + z), material)
                 .apply { name = "Park_${type.name.lowercase()}" })
         }
+        scene.addChild(GameObject(CRATE_GROUND).addComponent(Transform()).addComponent(StreamingFocus(radiusScale = 0.1f))
+            .also { it.isEnabled = false })
         scene.addChild(hud())
         if (scriptPath != null) scene.addChild(GameObject(CONTROLLER).addComponent(ScriptComponent(scriptPath)))
         return scene

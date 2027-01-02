@@ -2,12 +2,14 @@
 // Attach to one entity of the BigIsland scene. It needs the free-fly "Camera", the scattered "BreakableCrate" entities,
 // and the texts "StatusText" (aim help) and "MessageText" (short confirmations).
 // Controls are the project's input actions (Project Settings > Input); the camera itself flies with the free-fly camera:
-//   bigisland.break  break the crate under the crosshair: it stays gone when its chunk reloads and in saves
+//   bigisland.break  break the crate under the crosshair into pieces: it stays gone when its chunk reloads and in saves
 //   bigisland.throw  throw it forward (the way the camera faces): it flies in an arc and lands on the ground, where it
 //                    stays when its chunk unloads
 //   bigisland.save   save the game in slot "bigisland",  bigisland.load  load it
-// Throwing moves the crate by script along a ballistic arc: scattered entities live under the terrain, where the
-// physics world does not simulate them.
+// The scattered crates have no physics body, so they cost next to nothing. Throwing moves one by script along a
+// ballistic arc; breaking one puts the prefab SMASHED, a solid crate with a Destructible, in its place and drives it
+// down onto the prefab's own "Anvil", where it shatters: a prop takes no damage from hitting a terrain. A streamed terrain is solid only round a Streaming Focus: "CrateGround" carries one and
+// follows the aimed or flying crate, and is off the rest of the time.
 
 import org.joml.Vector3f
 import kotlin.math.cos
@@ -20,22 +22,28 @@ val SAVE = "bigisland.save"
 val LOAD = "bigisland.load"
 
 val CRATE = "BreakableCrate"
+val SMASHED = "Assets/Prefabs/SmashedCrate.prefab"
 val SLOT = "bigisland"
 val REACH = 60f          // metres along the view a crate can be aimed at
 val AIM_RADIUS = 1.5f    // metres from the view ray to the crate's centre
 val CRATE_HALF = 0.5f
+/** Metres per second a broken crate comes down with. */
+val SMASH_SPEED = 10f
 val THROW_SPEED = 16f
 val THROW_LIFT = 6f
 val GRAVITY = 9.81f
 val SPIN = 360f          // degrees per second while flying
 val MAX_FLIGHT = 8f      // seconds; a crate thrown off the island stops after this
 val MESSAGE_SECONDS = 2.5f
+/** How long the ground stays solid after the last crate was aimed at or flew, for the pieces to come to rest (s). */
+val SOLID_SECONDS = 10f
 
 /** A thrown crate in flight: its entity, velocity and time in the air. */
 class Flight(val crate: ScriptEntity, val velocity: Vector3f, var time: Float = 0f)
 
 val flights = mutableListOf<Flight>()
 var messageTimer = 0f
+var solidTimer = 0f
 var aimed: ScriptEntity? = null
 
 /** The camera's view direction for its Euler rotation in degrees (the free-fly camera's convention). */
@@ -95,9 +103,32 @@ fun fly(ctx: ScriptContext, dt: Float) {
     }
 }
 
+/** Keeps the ground solid round [crate], or lets it go [SOLID_SECONDS] after the last one. */
+fun holdGround(ctx: ScriptContext, crate: ScriptEntity?, dt: Float) {
+    val ground = ctx.scene.find("CrateGround") ?: return
+    solidTimer = if (crate != null) SOLID_SECONDS else solidTimer - dt
+    if (crate != null) ground.transform.position.set(crate.transform.position)
+    ground.active = solidTimer > 0f
+}
+
+/** Takes the terrain's crate away for good and shatters a solid one in its place. */
+fun smash(ctx: ScriptContext, crate: ScriptEntity) {
+    val scale = Vector3f(crate.transform.scale)
+    val place = Vector3f(crate.transform.position).add(0f, CRATE_HALF * scale.y, 0f)
+    val rotation = Vector3f(crate.transform.rotation)
+    if (!ctx.scene.destroy(crate)) return
+    ctx.scene.spawn(SMASHED, place)?.let {
+        it.transform.rotation.set(rotation)
+        it.transform.scale.mul(scale)
+        it.getComponent(ScriptRigidBody::class)?.linearVelocity = Vector3f(0f, -SMASH_SPEED, 0f)
+    }
+    message(ctx, "bigisland.broken")
+}
+
 onCreate { ctx ->
     flights.clear()
     messageTimer = 0f
+    solidTimer = 0f
     aimed = null
 }
 
@@ -109,6 +140,7 @@ onUpdate { ctx, dt ->
     fly(ctx, dt)
     val target = aim(ctx, eye, dir)
     aimed = target
+    holdGround(ctx, flights.lastOrNull()?.crate ?: target, dt)
     text(ctx, "StatusText")?.let { status ->
         if (target == null) { status.key = "bigisland.aim.none"; status.args = emptyList() }
         else {
@@ -121,7 +153,7 @@ onUpdate { ctx, dt ->
     val breakPressed = ctx.input.wasActionPressed(BREAK)
     val throwPressed = ctx.input.wasActionPressed(THROW)
     if (target != null && breakPressed) {
-        if (ctx.scene.destroy(target)) message(ctx, "bigisland.broken")
+        smash(ctx, target)
     } else if (target != null && throwPressed) {
         // Forward along the ground in the view's heading, with some lift
         val yaw = Math.toRadians(camera.transform.rotation.y.toDouble())
@@ -133,9 +165,11 @@ onUpdate { ctx, dt ->
         if (ctx.saves.save(SLOT)) message(ctx, "bigisland.saved")
     }
     if (ctx.input.wasActionPressed(LOAD)) {
-        // The loaded state respawns every crate: the ones in flight belong to the old state
+        // The loaded state respawns every crate: the ones in flight and the broken ones belong to the old state
         flights.clear()
-        message(ctx, if (ctx.saves.load(SLOT)) "bigisland.loaded" else "bigisland.nosave")
+        val loaded = ctx.saves.load(SLOT)
+        if (loaded) ctx.scene.findAll("SmashedCrate").forEach { ctx.scene.destroy(it) }
+        message(ctx, if (loaded) "bigisland.loaded" else "bigisland.nosave")
     }
 
     if (messageTimer > 0f) {
