@@ -11,6 +11,7 @@ import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.pack.PackedImportSettings
 import com.pafoid.skate.engine.ecs.prefab.PrefabOverrideKey
 import com.pafoid.skate.engine.render.rhi.BlockFormat
+import com.pafoid.skate.engine.render.rhi.RhiCaps
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.utils.AssetsResolver
 import kotlinx.serialization.json.JsonArray
@@ -43,6 +44,7 @@ class AssetPaths {
         set(value) {
             field = value
             references = null
+            located.clear()
             engineDefaults.invalidate()
         }
 
@@ -52,6 +54,10 @@ class AssetPaths {
 
     @Volatile
     var pack: AssetsResolver? = null
+        set(value) {
+            field = value
+            located.clear()
+        }
 
     @Volatile
     private var references: Pair<Any?, ReferenceResolver>? = null
@@ -72,6 +78,12 @@ class AssetPaths {
     internal var readSidecar: (File) -> AssetMeta? = AssetMeta::read
 
     private val extracted = ConcurrentHashMap<String, File>()
+    private val folders = ConcurrentHashMap<File, Boolean>()
+
+    /** An answer of [localPath] for a file of the [pack]. [caps] chose the cooked version that was taken out too. */
+    private class Located(val caps: RhiCaps?, val file: String)
+
+    private val located = ConcurrentHashMap<String, Located>()
     private val packedPaths = ConcurrentHashMap<String, String>()
     private val cacheDir: File by lazy { Files.createTempDirectory("skate-assets").toFile().also { it.deleteOnExit() } }
 
@@ -253,28 +265,60 @@ class AssetPaths {
      * Packed assets are extracted once to a temporary folder. The result may not exist. A packed entry (it may be the
      * project's override) wins over the engine's own copy. The files a loader looks for next to it are extracted too:
      * import settings, cooked versions, model companions (`.mtl`, `.bin`, textures) and what a `.gltf` references in
-     * subfolders.
+     * subfolders. A model packed with its cooked version stays in the pack: [packedModel] reads that version,
+     * [isThere] says whether the model exists, and [sourcePath] extracts the model itself.
      */
     fun localPath(path: String): String {
         if (path.isBlank()) return path
+        val caps = RhiContext.caps
+        return located[path]?.takeIf { it.caps === caps }?.file ?: locate(path, caps)
+    }
+
+    /** [localPath] for what reads the file of a model itself, never its cooked version. */
+    fun sourcePath(path: String): String {
+        val local = localPath(path)
+        packedPaths[local]?.takeIf(::packed)?.let(::extract)
+        return local
+    }
+
+    private fun locate(path: String, caps: RhiCaps?): String {
         val resolved = pathOf(path) ?: path
-        val engineDefault = EngineDefaults.isReference(resolved)
-        if (engineDefault && !packed(resolved)) return engineDefaults.resolve(resolved)?.path ?: resolved
-        val local = if (engineDefault) "" else absolute(resolved)
-        if (local.isNotEmpty() && File(local).isFile) return local
-        if (!packed(resolved)) return cookedTextureOnly(resolved) ?: local
-        val target = extract(resolved)
-        PackedImportSettings.sidecarPath(resolved).takeIf(::packed)?.let(::extract)
-        if (CookedModelFormat.isCookable(resolved)) {
-            CookedModelFormat.cookedPath(resolved).takeIf(::packed)?.let(::extract)
+        return outsidePack(resolved) ?: takeOut(resolved).also { located[path] = Located(caps, it) }
+    }
+
+    /** Null when the [pack]'s copy is the one to use. */
+    private fun outsidePack(resolved: String): String? {
+        if (EngineDefaults.isReference(resolved)) {
+            return if (packed(resolved)) null else engineDefaults.resolve(resolved)?.path ?: resolved
         }
+        val local = absolute(resolved)
+        return when {
+            local.isNotEmpty() && File(local).isFile -> local
+            packed(resolved) -> null
+            else -> cookedTextureOnly(resolved) ?: local
+        }
+    }
+
+    private fun takeOut(resolved: String): String {
+        val target = if (cookedModelInPack(resolved) == null) extract(resolved) else targetOf(resolved)
+        PackedImportSettings.sidecarPath(resolved).takeIf(::packed)?.let(::extract)
         CookedFontFormat.cookedPath(resolved).takeIf(::packed)?.let(::extract)
         cookedForDevice(resolved)?.let(::extract)
         val extension = resolved.substringAfterLast('.').lowercase()
         if (extension in MODEL_EXTENSIONS) siblingsInPack(resolved).forEach(::extract)
-        if (extension == "gltf") gltfReferencesInPack(resolved, target).forEach(::extract)
+        if (extension == "gltf") gltfReferencesInPack(resolved).forEach(::extract)
         return target.path
     }
+
+    /** The cooked version, in the pack, of the model [localPath] gave [local] for. */
+    fun packedModel(local: String): ByteArray? =
+        packedPaths[local]?.let(::cookedModelInPack)?.let { pack?.resolveBytes(it) }
+
+    /** Whether the file [localPath] gave [local] for exists, on the disk or in the pack. */
+    fun isThere(local: String): Boolean = File(local).isFile || packedPaths[local]?.let(::cookedModelInPack) != null
+
+    private fun cookedModelInPack(path: String): String? =
+        if (CookedModelFormat.isCookable(path)) CookedModelFormat.cookedPath(path).takeIf(::packed) else null
 
     /** The cooked version of the image at [path] the GPU takes as it is; null on a desktop GPU, which takes none. */
     private fun cookedForDevice(path: String): String? {
@@ -302,22 +346,20 @@ class AssetPaths {
     /** Atomic: a worker and the main thread may ask for one file at once, and neither may read half of it. */
     private fun extract(path: String): File = extracted.computeIfAbsent(path) {
         val target = targetOf(path)
-        target.parentFile.mkdirs()
+        folders.computeIfAbsent(target.parentFile) { it.mkdirs() }
         target.writeBytes(pack?.resolveBytes(path) ?: ByteArray(0))
         target.deleteOnExit()
         target
     }
 
-    private fun gltfReferencesInPack(gltf: String, extracted: File): List<String> =
-        GltfReferences.uris(extracted.readText())
+    private fun gltfReferencesInPack(gltf: String): List<String> =
+        GltfReferences.uris(readText(gltf).orEmpty())
             .mapNotNull { GltfReferences.resolve(gltf, it) }
             .filter { packed(it) }
 
     private fun siblingsInPack(path: String): List<String> {
-        val dir = path.replace('\\', '/').substringBeforeLast('/', "")
         val resolver = pack ?: return emptyList()
-        return resolver.assetsAtlas.values.flatten().map { it.path }
-            .filter { it.replace('\\', '/').substringBeforeLast('/', "") == dir && it != path }
+        return resolver.folderOf(path).filter { it != path && !isModel(it) }
     }
 
     companion object {
@@ -462,3 +504,7 @@ private fun rewriteKeys(element: JsonElement, keys: Set<String>, map: (String) -
         is JsonArray -> JsonArray(element.map { rewriteKeys(it, keys, map) })
         else -> element
     }
+
+/** Cooked or not: no model needs another one beside it. */
+private fun isModel(path: String): Boolean =
+    CookedModelFormat.isCookable(path) || path.endsWith(".${CookedModelFormat.EXTENSION}", ignoreCase = true)

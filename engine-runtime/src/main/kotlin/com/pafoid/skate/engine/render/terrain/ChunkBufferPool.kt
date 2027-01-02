@@ -20,8 +20,12 @@ class ChunkBufferPool(
     class Slot(val stream: RhiBuffer, val inputs: List<RhiVertexInput>)
 
     val grid: RhiBuffer = device.createBuffer(BufferUsage.VERTEX, BufferUpdate.STATIC, mesh.gridVertices())
-    val lodIndices: List<RhiBuffer> = List(mesh.lodCount) { device.createBuffer(BufferUsage.INDEX, BufferUpdate.STATIC, mesh.lodIndices(it)) }
-    val lodIndexCounts: IntArray = IntArray(mesh.lodCount) { mesh.lodIndices(it).size }
+    val lodIndexCounts: IntArray = IntArray(mesh.lodCount)
+    val lodIndices: List<RhiBuffer> = List(mesh.lodCount) { lod ->
+        val indices = mesh.lodIndices(lod)
+        lodIndexCounts[lod] = indices.size
+        device.createBuffer(BufferUsage.INDEX, BufferUpdate.STATIC, indices)
+    }
 
     private val free = ArrayDeque<Slot>()
     private val all = ArrayList<Slot>()

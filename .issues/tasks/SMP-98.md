@@ -1,10 +1,10 @@
 id: SMP-98
 title: Music and Effects rows in the Feature Showcase settings
-status: blocked
+status: todo
 priority: P3
 assignee: 
 deps: SCR-95
-note: polish list (docs/polish.md): waits until the human picks it
+note: 
 created: 2026-12-31
 updated: 2027-01-01
 ---

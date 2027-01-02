@@ -140,8 +140,12 @@ private fun Component.dispatchInspector(engine: Engine) {
     }
 }
 
-private fun Component.genericInspector(engine: Engine) = when {
-    this is DrivingPathComponent -> imgui(engine)
+private fun Component.genericInspector(engine: Engine) = when (this) {
+    is DrivingPathComponent -> this.imgui(engine)
+    else -> sharedInspector(engine)
+}
+
+private fun Component.sharedInspector(engine: Engine) = when {
     isUiComponent() -> uiImgui(engine)
     ModuleComponents.isModule(javaClass) -> moduleImgui(engine)
     else -> reflectedImgui(engine)

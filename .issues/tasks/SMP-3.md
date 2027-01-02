@@ -4,7 +4,7 @@ status: blocked
 priority: P3
 assignee: skate-samples
 deps: GPL-86, GPL-87, GPL-88, GPL-89, GPL-90, ANI-62, GPL-97
-note: waits for ANI-103 and ANI-105 (the Skate sample's last animations); every other task of the overhaul is done
+note: waits for SMP-93 (the last task of its note); ANI-103 and ANI-105 are done
 created: 2026-12-14
 updated: 2027-01-01
 ---

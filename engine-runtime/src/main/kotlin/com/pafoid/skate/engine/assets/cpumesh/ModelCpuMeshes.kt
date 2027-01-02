@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.assets.cpumesh
 import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.assets.pack.PackedGuids
 import com.pafoid.skate.engine.assets.project.AssetPaths
+import java.io.File
 
 fun interface CpuMeshSource {
     fun load(reference: String): CpuMesh?
@@ -21,14 +22,15 @@ fun interface CpuMeshSource {
         fun forRegistry(registry: AssetRegistry, paths: AssetPaths): CpuMeshSource = of(
             resolve = { reference ->
                 val key = paths.relativize(reference)
-                registry.resolve(key) ?: registry.scan().let { registry.resolve(key) }
+                registry.resolve(key) ?: key.takeIf { File(registry.root, it).isFile }
+                    ?: registry.scan().let { registry.resolve(key) }
             },
-            localPath = paths::localPath,
+            localPath = paths::sourcePath,
         )
 
         fun forPack(paths: AssetPaths): CpuMeshSource {
             val table by lazy { PackedGuids.read(paths) }
-            return of(resolve = { PackedGuids.resolve(table, it) }, localPath = paths::localPath)
+            return of(resolve = { PackedGuids.resolve(table, it) }, localPath = paths::sourcePath)
         }
     }
 }

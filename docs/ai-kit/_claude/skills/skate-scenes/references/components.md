@@ -533,6 +533,7 @@ default shown.
 |-------|------|---------|-------------|
 | `skinMaterial` | String | `""` | Name of the body material to colour, as in the model file: the skin (Ch06_body for the James skater) or the accent (jimbo_accent for Jimbo). Skin Tint and tattoos change this material. Empty: no change. |
 | `skinTint` | Vector4f | `(1, 1, 1, 1)` | Colour multiplied into the skin material (skin tone); white keeps the model's own colour. A material whose name ends in _accent takes this colour as it is. |
+| `alsoTinted` | List<String> | `[]` | More materials of the body that take Skin Tint, by their names in the model file (jimbo_accent beside jimbo_body colours all of Jimbo). Tattoos stay on the skin material. |
 | `tattoos` | List<String> | `[]` | Tattoo files (*.tattoo.json), each an image placed on the skin material's texture (or on the material it names). A later tattoo is drawn over an earlier one. Changes show at once, in Play too. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"AppearanceComponent"` |  |
@@ -910,7 +911,7 @@ default shown.
 | `hop` | HopTuning |  | From a ledge he hangs on, jump hops to another ledge above, or beside with the stick that way. |
 | `getDown` | GetDownTuning |  | Crouch at an edge takes him down onto it, or onto a ladder or climbing wall under it. |
 | `sideWallRun` | SideWallRunTuning |  | In the air beside a wall near parallel to the run, the character runs along it. Jump kicks off, crouch drops. On with Wall Run. |
-| `climb` | Boolean | `true` | Climb walls and ladders that have a Climbable component: jump at them (or walk into a ladder). Stick toward it climbs up, away climbs down, crouch lets go. |
+| `climb` | Boolean | `true` | Climb walls and ladders that have a Climbable component: jump at them (or walk into a ladder). Stick toward it climbs up, away climbs down, sideways climbs along a wall, crouch lets go. |
 | `climbTuning` | ClimbTuning |  | How step-ups, wall runs and climbing move the body: heights, speeds, reach, the gap to the wall and how far a clip may bend. |
 | `overheadTuning` | OverheadTuning |  | Monkey bars and swing bars (Climbable Bars and Swing), caught in the air with Climb on. |
 | `climbOut` | Boolean | `true` | A swimmer (Swim component) climbs out of the water onto an edge with a jump at the surface. Works with Ledges off. |

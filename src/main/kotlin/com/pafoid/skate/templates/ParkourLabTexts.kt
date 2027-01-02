@@ -152,9 +152,6 @@ internal object ParkourLabTexts {
         "expect.stops_low" to TemplateText("no headroom: stops", "pas assez de hauteur : s'arrête"),
         "expect.stops_pit" to TemplateText("nowhere to land: stops", "pas de sol derrière : s'arrête"),
         "expect.stops_sloped" to TemplateText("too steep to hold: stops", "sommet trop incliné : s'arrête"),
-        "expect.hangs_sloped" to TemplateText(
-            "no room on the slope: hangs", "pas de place sur la pente : reste accroché",
-        ),
         "expect.hangs_roof" to TemplateText("no headroom: hangs", "pas assez de hauteur : reste accroché"),
         "expect.stops_narrow" to TemplateText(
             "too narrow for both hands: stops",
@@ -193,8 +190,9 @@ internal object ParkourLabTexts {
         "expect.gets_down" to TemplateText(
             "crouch at the edge: gets down and hangs", "accroupi au bord : descend et s'accroche",
         ),
-        "expect.climbs_straight" to TemplateText(
-            "for now: climbs only straight up", "pour l'instant : grimpe seulement tout droit",
+        "expect.climbs_aside" to TemplateText(
+            "right or left held: climbs along it, then onto it",
+            "droite ou gauche tenu : grimpe de côté, puis dessus",
         ),
         "expect.holds_roof" to TemplateText("climbs, holds on under the roof", "grimpe, s'arrête sous le toit"),
         "expect.climbs_ladder_down" to TemplateText(

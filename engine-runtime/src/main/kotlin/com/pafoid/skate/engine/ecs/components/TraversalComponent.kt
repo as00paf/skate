@@ -82,7 +82,8 @@ class TraversalComponent(
      * Animation clip (controller state request) per move state name, and per variant (the defaults hold the states with
      * a shipped clip; the [UNCLIPPED] ones keep the current clip until mapped here): SHIMMY_LEFT (shimmying left),
      * HANG_BRACED, SHIMMY_BRACED and SHIMMY_BRACED_LEFT (the same with wall under the feet, which are on it),
-     * WALL_CLIMB_DOWN (climbing a wall down), POLE_SLIDE (sliding down a pole), WALL_RUN_SIDE_LEFT (the wall on the
+     * WALL_CLIMB_DOWN (climbing a wall down), WALL_SIDE and WALL_SIDE_LEFT (along it, to the right and left),
+     * POLE_SLIDE (sliding down a pole), WALL_RUN_SIDE_LEFT (the wall on the
      * left), HOP_UP, HOP_RIGHT and HOP_LEFT (to a ledge above, and to one beside), GET_DOWN_LADDER (from the
      * top onto a ladder). On a pole IK places the hands and feet, and the clip only poses the rest.
      */
@@ -234,6 +235,8 @@ class TraversalComponent(
             TraversalState.STEP_UP.name to "step_up",
             TraversalState.WALL_CLIMB.name to "wall_up",
             WALL_CLIMB_DOWN to "wall_down",
+            WALL_SIDE to "wall_side_right",
+            WALL_SIDE_LEFT to "wall_side_left",
             TraversalState.LADDER.name to "ladder",
             TraversalState.WALL_RUN.name to "wall_run_climb",
             TraversalState.WALL_RUN_SIDE.name to "wall_run_right",
@@ -256,6 +259,8 @@ class TraversalComponent(
         const val SHIMMY_BRACED = "SHIMMY_BRACED"
         const val SHIMMY_BRACED_LEFT = "SHIMMY_BRACED_LEFT"
         const val WALL_CLIMB_DOWN = "WALL_CLIMB_DOWN"
+        const val WALL_SIDE = "WALL_SIDE"
+        const val WALL_SIDE_LEFT = "WALL_SIDE_LEFT"
         const val POLE_SLIDE = "POLE_SLIDE"
         const val WALL_RUN_SIDE_LEFT = "WALL_RUN_SIDE_LEFT"
         const val HOP_UP = "HOP_UP"

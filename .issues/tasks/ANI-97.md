@@ -1,10 +1,10 @@
 id: ANI-97
 title: Moves start and end on the nearest foot
-status: blocked
+status: todo
 priority: P3
 assignee: 
 deps: ANI-96
-note: polish list (docs/polish.md): waits until the human picks it
+note: 
 created: 2026-12-31
 updated: 2027-01-01
 ---

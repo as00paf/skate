@@ -8,6 +8,8 @@ import com.pafoid.skate.engine.animation.ik.CarrySide
 import com.pafoid.skate.engine.animation.ik.IkSolvers
 import com.pafoid.skate.engine.animation.retarget.HumanoidBone
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
+import com.pafoid.skate.engine.ecs.components.ClimbKind
+import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
@@ -223,4 +225,12 @@ object PoleGrip {
     private const val WRAP_OUT = -40f
     private const val WRAP_PITCH = 50f
     private const val WRAP_ROLL = 20f
+}
+
+/** Only a wall has a clip for the way down; on a ladder or pole the up clip goes backward. */
+internal fun passTime(c: TraversalComponent, hold: ClimbHold, rise: Float, dt: Float) {
+    val slides = c.pose == TraversalComponent.POLE_SLIDE
+    hold.pole?.advance(rise, slides, dt)
+    val backward = rise < 0f && hold.kind != ClimbKind.WALL
+    if (!slides) c.time += if (backward) -dt else dt
 }

@@ -54,13 +54,16 @@ internal object ParkourLabClimbs {
         poleToLedge(1.5f, LabLimit.WITHIN),
         poleToLedge(3f, LabLimit.AT),
         LabStation(
-            "climb_wide", listOf(metres(WIDE)), "climbs_straight",
-            listOf(labBox(0f, DEPTH, 0f, 3f, LabLimit.PAST, -WIDE / 2f, WIDE / 2f).climbs(ClimbKind.WALL)),
-            labGoal(0f, DEPTH + 1f, 2.95f, side = 0.5f),
-            listOf(LabDrive(720) {
-                near(TOUCHING); jump(TOUCHING); walk(200, from = TOUCHING)
-                right(205, 325); left(330, 570); walk(710, from = 575)
-            }),
+            "climb_wide", listOf(metres(WIDE)), "climbs_aside",
+            listOf(labBox(0f, DEPTH, 0f, 3f, LabLimit.WITHIN, -WIDE / 2f, WIDE / 2f).climbs(ClimbKind.WALL)),
+            labBox(0f, DEPTH + 1f, 2.95f, 3.6f, LabLimit.PLAIN, -WIDE / 2f, -0.5f),
+            listOf(
+                LabDrive(820) {
+                    near(TOUCHING); jump(TOUCHING); walk(200, from = TOUCHING)
+                    right(205, 365); left(370, 680); walk(790, from = 685)
+                },
+                LabDrive(360) { near(TOUCHING); jump(TOUCHING); walk(335, from = TOUCHING); left(140, 245) },
+            ),
         ),
         LabStation(
             "pole_deck", listOf(metres(1f)), "steps_deck",

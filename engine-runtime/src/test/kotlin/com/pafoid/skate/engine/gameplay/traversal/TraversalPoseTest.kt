@@ -38,16 +38,19 @@ class TraversalPoseTest {
     fun AHand_HoldsItsPlace_ReachesOn_AndHoldsAgain() {
         val world = BoxWorld().also { it.box("Wall", Vector3f(-3f, 0f, 1f), Vector3f(3f, 3f, 2f)) }
         val hold = ClimbHold(ClimbKind.WALL, Vector3f(0f, 0f, -1f), Vector3f(0f, 0f, 0.7f), null)
+        val shoulder = Vector3f()
+        var arm = 5f
         fun frames(count: Int, from: Vector3f, step: Vector3f): TraversalGoal {
             var goal: TraversalGoal? = null
             repeat(count) {
                 from.add(step)
-                val limbs = mapOf(TraversalGoals.LEFT_HAND to from)
+                val limbs = mapOf(TraversalGoals.LEFT_HAND to LimbPlace(from, shoulder, arm))
                 goal = ClimbPlanner.grips(hold, limbs, dt, ClimbPlanner.gripProbe(hold, world, -1, null)).single()
             }
             return goal.orFail()
         }
         val hand = Vector3f(0.2f, 1.5f, 0.8f)
+        shoulder.set(hand)
         val holding = frames(20, hand, Vector3f(0f, 0.002f, 0f))
         assertEquals(1f, holding.weight)
         assertEquals(0.95f, holding.position.z, 1e-3f, "on the wall")
@@ -60,6 +63,11 @@ class TraversalPoseTest {
         assertEquals(1f, again.weight)
         assertEquals(hand.y, again.position.y, 1e-3f, "holds where it stopped, in the air or not")
 
+        shoulder.set(0.2f, hand.y + 0.5f, 0.95f)
+        arm = 0.45f
+        assertEquals(0f, frames(12, hand, Vector3f()).weight, "out of reach it lets go")
+
+        arm = 5f
         val overTheTop = frames(30, Vector3f(0.2f, 3.4f, 0.8f), Vector3f())
         assertEquals(0f, overTheTop.weight, "no wall there")
     }

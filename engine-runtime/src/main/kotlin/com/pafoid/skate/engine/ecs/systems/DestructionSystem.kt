@@ -88,7 +88,7 @@ class DestructionSystem(
     /** Velocities a swapped-in broken prefab gets once [PhysicsSystem] has created its body. */
     private class Inherited(val linear: Vector3f, val angular: Vector3f, var stepsLeft: Int)
 
-    private val impacts = IdentityHashMap<GameObject, Impact>()
+    private val impacts = LinkedHashMap<GameObject, Impact>()
     private val queue = ArrayDeque<PendingBreak>()
     private val queued = IdentityHashMap<GameObject, Unit>()
     private val inherited = IdentityHashMap<GameObject, Inherited>()
