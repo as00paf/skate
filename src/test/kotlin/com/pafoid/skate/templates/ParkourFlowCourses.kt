@@ -212,6 +212,70 @@ object ParkourFlowCourses {
         ),
     )
 
+    private fun FlowPilot.hangs() {
+        if (framesIn(TraversalState.HANG) == 0) hold(CharacterActions.MOVE_Y, if (z > -4.4f) 1f else 0f)
+        tapOnce(jump, whenever = z < -4.4f)
+    }
+
+    private fun FlowPilot.hopsTwice() {
+        tapOnce(jump, "first", framesIn(TraversalState.HANG) + framesIn(TraversalState.SHIMMY) > HANG_FRAMES + 20)
+        tapOnce(jump, "second", framesIn(TraversalState.HOP) > 15)
+    }
+
+    private fun above(name: String, back: Float, step: Float) = FlowRun(
+        "hop-up-$name", (0..2).map { block("Ledge $it", -9f..-5f - back * it, 0f..2f + step * it) }, 420,
+    ) {
+        hangs()
+        hopsTwice()
+    }
+
+    private fun beside(gap: Float, to: String, side: Float) = FlowRun(
+        "hop-$to-$gap", (0..2).map {
+            val near = if (it == 0) -0.5f else 0.5f + gap + (it - 1) * (0.6f + gap)
+            val far = if (it == 0) 0.5f else near + 0.6f
+            block("Ledge $it", minOf(near * side, far * side), maxOf(near * side, far * side), -7f..-5f)
+        }, 420,
+    ) {
+        hangs()
+        hopsTwice()
+        val hopped = framesIn(TraversalState.HOP)
+        hold(CharacterActions.MOVE_X, if (framesIn(TraversalState.HANG) > HANG_FRAMES && hopped < 40) side else 0f)
+    }
+
+    private const val HANG_FRAMES = 60
+
+    val hops = listOf(above("far", 0.3f, 1.8f), above("near", 0.35f, 1.4f)) +
+        listOf(0.5f, 1.4f).flatMap { listOf(beside(it, "right", 1f), beside(it, "left", -1f)) }
+
+    private fun down(name: String, under: Boxes = emptyList(), drive: FlowPilot.() -> Unit) =
+        FlowRun("down-$name", listOf(block("Deck", -5f..3f, 0f..4f)) + under, 420, Vector3f(0f, 4.05f, 0f), drive)
+
+    private fun FlowPilot.toTheEdge() {
+        hold(CharacterActions.MOVE_Y, if (z > -4.5f) 1f else 0f)
+        tapOnce(crouch, whenever = framesSince(-4.5f) > 20)
+    }
+
+    private fun FlowPilot.turnsAtTheEdge(action: String, value: Float) {
+        val there = framesSince(-4.7f)
+        if (there == 0) walk()
+        if (there == 1) hold(CharacterActions.MOVE_Y, 0f)
+        if (there > 1) hold(action, if (there in 20..27) value else 0f)
+        tapOnce(crouch, whenever = there > 40)
+    }
+
+    val downs = listOf(
+        down("stands") { toTheEdge() },
+        down("walks") {
+            walk()
+            tapOnce(crouch, whenever = z < -4.5f)
+        },
+        down("away") { turnsAtTheEdge(CharacterActions.MOVE_Y, -1f) },
+        down("right") { turnsAtTheEdge(CharacterActions.MOVE_X, 1f) },
+        down("left") { turnsAtTheEdge(CharacterActions.MOVE_X, -1f) },
+        down("ladder", listOf(block("Ladder", -5.1f..-5f, 0f..4f, ClimbKind.LADDER))) { toTheEdge() },
+        down("wall", listOf(block("Wall", -5.1f..-5f, 0f..4f, ClimbKind.WALL))) { toTheEdge() },
+    )
+
     private fun held(name: String, from: Float, drive: FlowPilot.() -> Unit) = FlowRun(name, emptyList(), 200) {
         drive()
         hold(jump, if (z <= from && now.index > 30) 1f else 0f)

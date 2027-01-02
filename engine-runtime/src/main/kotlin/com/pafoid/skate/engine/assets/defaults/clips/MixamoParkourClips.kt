@@ -29,12 +29,6 @@ object MixamoParkourClips {
     const val BRACED_SHIMMY_RIGHT = "engine:Animations/Parkour/parkour_braced_shimmy_right.skanim"
     const val BRACED_SHIMMY_LEFT = "engine:Animations/Parkour/parkour_braced_shimmy_left.skanim"
 
-    /** Our own clips by the state or pose that plays them, beside [STATE_CLIPS]. */
-    val OWN_STATE_CLIPS: Map<String, String> = mapOf(
-        "JUMP_BACK" to JUMP_BACK, "HANG_BRACED" to BRACED_HANG, "SHIMMY_BRACED" to BRACED_SHIMMY_RIGHT,
-        "SHIMMY_BRACED_LEFT" to BRACED_SHIMMY_LEFT,
-    )
-
     /**
      * From the hang on one edge to the hang on the next, by the same script: 1.8 m up, or 1.2 m beside. Their marks are
      * `push`, `off` (the last foot leaves the wall) and `catch` (the first hand is on the next edge).
@@ -49,6 +43,13 @@ object MixamoParkourClips {
      */
     const val GET_DOWN = "engine:Animations/Parkour/parkour_get_down.skanim"
     const val GET_DOWN_LADDER = "engine:Animations/Parkour/parkour_get_down_ladder.skanim"
+
+    /** Our own clips by the state or pose that plays them, beside [STATE_CLIPS]. */
+    val OWN_STATE_CLIPS: Map<String, String> = mapOf(
+        "JUMP_BACK" to JUMP_BACK, "HANG_BRACED" to BRACED_HANG, "SHIMMY_BRACED" to BRACED_SHIMMY_RIGHT,
+        "SHIMMY_BRACED_LEFT" to BRACED_SHIMMY_LEFT, "HOP_UP" to HOP_UP, "HOP_RIGHT" to HOP_BESIDE_RIGHT,
+        "HOP_LEFT" to HOP_BESIDE_LEFT, "GET_DOWN" to GET_DOWN, "GET_DOWN_LADDER" to GET_DOWN_LADDER,
+    )
 
     /** By the same script: along a climbing wall, a loop of 0.5 m at 0.6 m/s. */
     const val WALL_SIDE_RIGHT = "engine:Animations/Parkour/parkour_wall_side_right.skanim"
@@ -150,8 +151,6 @@ object MixamoParkourClips {
             curves = mapOf(LEFT_HAND to keys(0f to 1f, 0.6f to 1f, 0.75f to 0f), RIGHT_HAND to keys(0f to 1f, 0.6f to 1f, 0.75f to 0f),
                 LEFT_FOOT to keys(0f to 0f, 0.85f to 0f, 0.95f to 1f), RIGHT_FOOT to keys(0f to 0f, 0.85f to 0f, 0.95f to 1f)),
         ),
-        Spec("Braced Hang Hop Right.fbx", "parkour_braced_hop_right.skanim", loop = true,
-            windows = listOf(SkWarpWindow(SIDE, 0f, 1f, yaw = false)), curves = mapOf(LEFT_HAND to HOLDING, RIGHT_HAND to HOLDING)),
         Spec("Braced Hang Drop.fbx", "parkour_ledge_drop.skanim", state = "DROP",
             windows = listOf(SkWarpWindow(LAND, 0.3f, 0.6f, vertical = true)),
             curves = mapOf(LEFT_HAND to keys(0f to 1f, 0.25f to 1f, 0.35f to 0f), RIGHT_HAND to keys(0f to 1f, 0.25f to 1f, 0.35f to 0f))),

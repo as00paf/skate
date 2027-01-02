@@ -55,19 +55,16 @@ class MoveClip(
     /** Radians about +Y the clip has turned, at evenly spaced times; empty when it does not turn. */
     internal var headings: List<Float> = emptyList()
 
+    /** Metres to the side the clip has gone, at evenly spaced times, which [path] leaves out; empty: none. */
+    internal var sides: List<Float> = emptyList()
+
     /** It ends facing another way than it starts. */
     val turns: Boolean get() = abs(headings.lastOrNull() ?: 0f) > MIN_TURN
 
     fun mark(name: String): Float? = marks[name]
 
     /** How far the clip has turned its hips from its start, in radians about +Y; whole turns count. */
-    fun heading(time: Float): Float {
-        val last = headings.size - 1
-        if (last < 1 || duration <= 0f) return 0f
-        val at = (time / duration).coerceIn(0f, 1f) * last
-        val i = at.toInt().coerceAtMost(last - 1)
-        return headings[i] + (headings[i + 1] - headings[i]) * (at - i)
-    }
+    fun heading(time: Float): Float = sampled(headings, time)
 
     init {
         require(path.isNotEmpty()) { "a move clip needs a path" }
@@ -139,6 +136,17 @@ class MoveClip(
         /** Radians: less is the sway of the hips. */
         const val MIN_TURN = 1.5f
     }
+}
+
+/** Metres to the side from its start, + = to his left. */
+internal fun MoveClip.side(time: Float): Float = sampled(sides, time)
+
+private fun MoveClip.sampled(values: List<Float>, time: Float): Float {
+    val last = values.size - 1
+    if (last < 1 || duration <= 0f) return 0f
+    val at = (time / duration).coerceIn(0f, 1f) * last
+    val i = at.toInt().coerceAtMost(last - 1)
+    return values[i] + (values[i + 1] - values[i]) * (at - i)
 }
 
 fun interface MoveClipSource {
@@ -278,6 +286,15 @@ object MoveClips {
     /** A mark: the last foot leaves the wall. */
     const val OFF = "off"
 
+    /** A mark: the first hand is on the next edge. */
+    const val CATCH = "catch"
+
+    /** A mark: both hands hold the edge he gets down from. */
+    const val HOLD = "hold"
+
+    /** A mark: he hangs under it. */
+    const val DOWN = "down"
+
     const val POINTS = 48
 
     /**
@@ -290,18 +307,19 @@ object MoveClips {
         val settings = RootMotionSettings(enabled = true, horizontal = true, vertical = true, yaw = true)
         val delta = RootDelta()
         val headings = ArrayList<Float>()
-        var side = 0f
+        val sides = ArrayList<Float>()
         val path = (0..points).map { i ->
             val t = clip.duration * i / points
             RootMotion.extract(track, root, settings, 0f, t, false, delta)
             val p = Vector3f(delta.translation).mul(scale)
-            side = p.x
+            sides += p.x
             val before = headings.lastOrNull() ?: 0f
             headings += before + MotionMath.wrapAngle(delta.yaw - before)
             if (planar) WarpPoint(t, p.setComponent(0, 0f)) else WarpPoint(t, p, delta.yaw)
         }
-        return MoveClip(clip.name, clip.duration, path, clip.warpWindows, loop, side).also {
+        return MoveClip(clip.name, clip.duration, path, clip.warpWindows, loop, sides.last()).also {
             it.headings = headings
+            it.sides = sides
             it.hipsStart = hipsStart(track, root).mul(scale)
             it.marks = clip.marks.associate { mark -> mark.name to mark.time }
         }
@@ -373,6 +391,35 @@ object MoveClips {
     /** Seconds. */
     internal const val JUMP_BACK_OFF = 0.2f
     private const val JUMP_BACK_TURNED = 0.56f
+
+    /** From a hang to a hang in 0.5 s. */
+    internal fun hop(name: String, up: Float = 0f, side: Float = 0f): MoveClip {
+        val end = 0.5f
+        fun share(i: Int) = MotionWarp.progress(HOP_OFF / 2f, HOP_CATCH, end * i / POINTS)
+        val path = (0..POINTS).map { WarpPoint(end * it / POINTS, v(0f, up * share(it), 0f)) }
+        return MoveClip(name, end, path, emptyList()).also { clip -> clip.sides = (0..POINTS).map { side * share(it) } }
+    }
+
+    /** Seconds. */
+    internal const val HOP_OFF = 0.18f
+    internal const val HOP_CATCH = 0.4f
+
+    /** From standing 0.35 m before an edge to a hang under it, turned half round to the right; 0.8 s. */
+    internal val GET_DOWN: MoveClip get() = getDown("get_down", 2f)
+    internal val GET_DOWN_LADDER: MoveClip get() = getDown("get_down_ladder", 1.84f)
+
+    private fun getDown(name: String, drop: Float): MoveClip {
+        val end = v(0f, -drop, 0.65f)
+        val keys = listOf(0f to v(0f, 0f, 0f), 0.46f to v(0f, -0.3f, 0.1f), 0.95f to end, 1f to end)
+        return keyed(name, 0.8f, keys).also { clip ->
+            val half = -Math.PI.toFloat()
+            clip.headings = clip.path.map { half * MotionWarp.ease(it.time / DOWN_HOLD) }
+        }
+    }
+
+    /** Seconds. */
+    internal const val DOWN_HOLD = 0.367f
+    internal const val DOWN_END = 0.76f
 
     /** 1.15 m per 2 s cycle. */
     val WALL_UP: MoveClip get() = keyed("wall_up", 2f, listOf(0f to v(0f, 0f, 0f), 1f to v(0f, 1.15f, 0f)), loop = true)

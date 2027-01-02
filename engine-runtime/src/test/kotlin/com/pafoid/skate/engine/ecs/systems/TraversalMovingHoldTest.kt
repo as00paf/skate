@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.ecs.components.CapsuleCollider3D
 import com.pafoid.skate.engine.ecs.components.CharacterBody3D
 import com.pafoid.skate.engine.ecs.components.ClimbKind
 import com.pafoid.skate.engine.ecs.components.ClimbableComponent
+import com.pafoid.skate.engine.ecs.components.CompoundHullCollider3D
 import com.pafoid.skate.engine.ecs.components.GroundStateComponent
 import com.pafoid.skate.engine.ecs.components.InputSource
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
@@ -53,10 +54,13 @@ class TraversalMovingHoldTest {
     class Keys(val move: Vector3f = Vector3f(), val jump: Boolean = false, val drop: Boolean = false)
 
     /** He faces +Z from the origin; the object is a box from [low] to [high]. */
+    @Suppress("LongParameterList")
     enum class Move(
         val low: Vector3f, val high: Vector3f, val kind: ClimbKind?, val from: Vector3f,
         val states: Set<TraversalState>,
         val keys: (frame: Int) -> Keys,
+        /** A taller part of the object, behind it. */
+        val behind: Pair<Vector3f, Vector3f>? = null,
     ) {
         HANG(
             LEDGE_LOW, LEDGE_HIGH, null, Vector3f(0f, 0f, 0.6f), setOf(TraversalState.HANG), { Keys() },
@@ -100,6 +104,14 @@ class TraversalMovingHoldTest {
         JUMP_BACK(
             LEDGE_LOW, LEDGE_HIGH, null, Vector3f(0f, 0f, 0.6f), setOf(TraversalState.DROP, TraversalState.JUMP_BACK),
             { Keys(if (it in 60..66) Vector3f(0f, 0f, -1f) else Vector3f(), jump = it == 66) },
+        ),
+        HOP(
+            LEDGE_LOW, Vector3f(5f, 2f, 1.3f), null, Vector3f(0f, 0f, 0.6f), setOf(TraversalState.HOP),
+            { Keys(jump = it == 40) }, Vector3f(-5f, 0.02f, 1.3f) to Vector3f(5f, 3.6f, 3f),
+        ),
+        GET_DOWN(
+            Vector3f(-5f, 0.02f, -3f), Vector3f(5f, 3f, 0.4f), null, Vector3f(0f, 3f, 0f),
+            setOf(TraversalState.GET_DOWN, TraversalState.HANG), { Keys() },
         ),
         VAULT(
             Vector3f(-3f, 0.02f, 3f), Vector3f(3f, 1f, 3.4f), null, Vector3f(),
@@ -147,13 +159,26 @@ class TraversalMovingHoldTest {
         private val held = GameObject("Held")
             .addComponent(Transform(Vector3f(move.low).add(move.high).mul(0.5f)))
             .addComponent(RigidBody3D(1e5f, BodyType.Kinematic))
-            .addComponent(BoxCollider3D(Vector3f(move.high).sub(move.low).mul(0.5f)))
+            .addComponent(move.behind
+                ?.let { CompoundHullCollider3D(listOf(corners(move.low to move.high), corners(it))) }
+                ?: BoxCollider3D(Vector3f(move.high).sub(move.low).mul(0.5f)))
             .also { go -> move.kind?.let { go.addComponent(ClimbableComponent(it)) } }
         val handle: IRigidBodyHandle get() = held.requireComponent<RigidBody3D>().rawBody.orFail()
         val body: IPhysicsBody3D get() = CharacterBodies.of(walker).orFail()
         val feet: Vector3f
             get() = body.getWorldPosition().sub(0f, if (body is RigidBody3D) ground.footOffset else 0f, 0f)
         private val ground = GroundStateComponent()
+
+        private fun corners(box: Pair<Vector3f, Vector3f>): List<Vector3f> {
+            val middle = Vector3f(move.low).add(move.high).mul(0.5f)
+            val (low, high) = box
+            return (0..7).map { i ->
+                Vector3f(
+                    if (i and 1 == 0) low.x else high.x, if (i and 2 == 0) low.y else high.y,
+                    if (i and 4 == 0) low.z else high.z,
+                ).sub(middle)
+            }
+        }
 
         init {
             if (rigidBody) {
@@ -205,7 +230,8 @@ class TraversalMovingHoldTest {
 
         private fun approach(frame: Int) {
             press(move.keys(-1))
-            input.jumpPressed = move != Move.VAULT && frame > 2
+            input.jumpPressed = move != Move.VAULT && move != Move.GET_DOWN && frame > 2
+            input.crouchPressed = move == Move.GET_DOWN && frame > 2
             manager.update(motion.dt)
         }
 

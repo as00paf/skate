@@ -146,7 +146,7 @@ def bake(move, skeleton):
     clip["tracks"] = [t for t in clip["tracks"] if t["bone"] != "Mount"]
     limbs = [side + limb for limb in move.limbs for side in rig.SIDES]
     for limb in limbs:
-        keys = [(0., 1.), (move.duration, 1.)] if move.loop else ik_keys(move.held[limb], move.duration)
+        keys = [(0., 1.), (move.duration, 1.)] if move.loop else move.weights or ik_keys(move.held[limb], move.duration)
         clip["ikCurves"].append({"chain": limb[:-4] + " " + limb[-4:].lower(), "smooth": True, "keys": [{"time": round(float(t), 5), "weight": w} for t, w in keys]})
     clip["ikCurves"] += [{"chain": n, "smooth": True, "keys": [{"time": t, "weight": 0.} for t in (0., move.duration)]} for n in move.own]
     return clip

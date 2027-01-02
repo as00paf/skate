@@ -55,6 +55,10 @@ internal class EdgeHands {
         }
     }
 
+    /** From [places], by goal name, to where the hands were last. */
+    fun off(places: Map<String, Vector3f>): Map<String, Vector3f> =
+        places.mapNotNull { (name, at) -> last[name]?.let { name to Vector3f(it).sub(at) } }.toMap()
+
     fun clear() {
         last.clear()
         behind.clear()

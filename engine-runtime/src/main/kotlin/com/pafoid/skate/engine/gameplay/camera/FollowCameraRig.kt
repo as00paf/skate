@@ -78,6 +78,8 @@ private fun wantedAim(camera: FollowCameraComponent, target: FollowTarget): Vect
 }
 
 object FollowCameraRig {
+    /** Degrees a second, round to behind him when he hangs the other way. */
+    private const val MAX_CORNER_TURN = 170f
 
     /** Degrees, [Transform.lookAt] convention. */
     fun yawBehind(targetYaw: Float): Float = 180f - Math.toDegrees(targetYaw.toDouble()).toFloat()
@@ -214,7 +216,8 @@ object FollowCameraRig {
         val stays = target.speed < camera.autoAlignMinSpeed || abs(behind) > camera.autoAlignMaxAngle
         if (stays && !target.behindCorner) return
         val k = CameraMotion.smoothing(camera.autoAlignSharpness, dt)
-        s.yaw += behind * k
+        val farthest = if (target.behindCorner) MAX_CORNER_TURN * dt else Float.POSITIVE_INFINITY
+        s.yaw += (behind * k).coerceIn(-farthest, farthest)
         s.pitch += (camera.clampPitch(camera.pitch) - s.pitch) * k
     }
 }

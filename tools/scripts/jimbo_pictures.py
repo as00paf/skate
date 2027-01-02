@@ -12,7 +12,7 @@ SUN = 13.6
 BLUE = (.10, .42, .95)
 WHO = {"James": "engine:Models/james.glb", "Jimbo": "Assets/Models/jimbo.glb"}
 CLIPS = "Assets/Animations/"
-CHECKED = [f"Parkour/Mixamo/parkour_{n}.skanim" for n in ("balance", "braced_hop_right", "climb_up", "crawl", "hang", "jump_down", "ladder", "ledge_drop", "ledge_grab", "monkey_bars", "roll_to_run", "rope_swing",
+CHECKED = [f"Parkour/Mixamo/parkour_{n}.skanim" for n in ("balance", "climb_up", "crawl", "hang", "jump_down", "ladder", "ledge_drop", "ledge_grab", "monkey_bars", "roll_to_run", "rope_swing",
            "run_and_swing", "run_slide", "shimmy_left", "shimmy_right", "step_up", "vault", "vault_2", "wall_down", "wall_run_climb", "wall_run_left", "wall_run_right", "wall_up")]
 CHECKED += [f"Parkour/{n}.skanim" for n in ("ParkourClimbUp1m", "ParkourIdle", "ParkourJumpLand", "ParkourJumpLoop", "ParkourJumpStart", "ParkourRoll", "parkour_crouch_idle", "parkour_crouch_walk")]
 CHECKED += [f"Combat/combat_{n}.skanim" for n in ("aim_down", "aim_neutral", "aim_up", "death", "fire", "hit", "melee")]

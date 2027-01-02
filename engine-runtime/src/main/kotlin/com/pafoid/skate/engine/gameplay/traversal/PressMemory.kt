@@ -14,9 +14,13 @@ class PressMemory {
 
     private var crouchHeld = false
 
+    /** Crouch went down in this frame. */
+    var crouched = false
+        private set
+
     /** A press counts for [keep] seconds. While [state] has its own use for the buttons, nothing is kept. */
     fun note(state: TraversalState, input: TraversalInput, keep: Float, dt: Float) {
-        val crouched = input.dropPressed && !crouchHeld
+        crouched = input.dropPressed && !crouchHeld
         crouchHeld = input.dropPressed
         if (state in HOLDS) {
             jump = 0f

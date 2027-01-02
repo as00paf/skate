@@ -20,6 +20,8 @@ class HopUp(climb.Climb):
     marks = {"push": COILED, "off": OFF, "catch": CATCH}
     held = {"RightHand": [(0, RIGHT_OFF), (CATCH, duration)], "LeftHand": [(0, LEFT_OFF), (CATCH, duration)],
             "RightFoot": [(0, .15)], "LeftFoot": [(0, OFF)]}
+    # The next edge may be 1.4 m up, and then he hangs so low that his hands have 0.6 m to go to it.
+    weights = ((0., 1.), (7 / FPS, 1.), (15 / FPS, 0.), (17 / FPS, 0.), (25 / FPS, 1.), (duration, 1.))
     step = (0., 1.8, 0.)
 
     def __init__(self, edge, shoes):

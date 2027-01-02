@@ -335,8 +335,10 @@ class TraversalClimbTest {
     @Test
     fun `every move state and variant asks for a clip`() {
         val c = TraversalComponent()
-        TraversalState.entries.filter { it != TraversalState.NONE && it.name !in TraversalComponent.UNCLIPPED }
+        val onlyVariants = setOf(TraversalState.NONE, TraversalState.HOP)
+        TraversalState.entries.filter { it !in onlyVariants && it.name !in TraversalComponent.UNCLIPPED }
             .forEach { assertTrue(c.animationOf(it.name) != null, "$it") }
+        HopWay.entries.forEach { assertTrue(c.animationOf(it.pose) != null, "$it") }
         TraversalComponent.UNCLIPPED.forEach { assertNull(c.animationOf(it), "$it waits for its clip") }
         listOf(TraversalComponent.SHIMMY_LEFT, TraversalComponent.WALL_CLIMB_DOWN).forEach { assertTrue(c.animationOf(it) != null, it) }
         val old = TraversalComponent(animations = mapOf("VAULT" to "my_vault"))

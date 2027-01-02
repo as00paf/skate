@@ -907,6 +907,8 @@ default shown.
 | `stepUp` | Boolean | `true` | Walking into a knee-high step steps up onto it (between Step Up Min Height and the sensor's step height). |
 | `wallRun` | Boolean | `true` | A jump at a ledge while running (Wall Run Speed or faster) runs up the wall onto its top instead of grabbing it. |
 | `jumpBack` | JumpBackTuning |  | Jump off a ledge (with the stick away from it), a climbing wall or a ladder (whatever the stick does): away from it, turning round in the air, onto whatever is behind. |
+| `hop` | HopTuning |  | From a ledge he hangs on, jump hops to another ledge above, or beside with the stick that way. |
+| `getDown` | GetDownTuning |  | Crouch at an edge takes him down onto it, or onto a ladder or climbing wall under it. |
 | `sideWallRun` | SideWallRunTuning |  | In the air beside a wall near parallel to the run, the character runs along it. Jump kicks off, crouch drops. On with Wall Run. |
 | `climb` | Boolean | `true` | Climb walls and ladders that have a Climbable component: jump at them (or walk into a ladder). Stick toward it climbs up, away climbs down, crouch lets go. |
 | `climbTuning` | ClimbTuning |  | How step-ups, wall runs and climbing move the body: heights, speeds, reach, the gap to the wall and how far a clip may bend. |
