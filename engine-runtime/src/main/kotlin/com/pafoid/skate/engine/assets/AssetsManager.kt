@@ -628,6 +628,9 @@ class AssetsManager(
         return models[File(paths.localPath(path)).absolutePath]
     }
 
+    /** [getModel] without taking anything out of the pack, so cheap enough for the middle of a frame. */
+    fun loadedModel(path: String): `3dModel`? = models[File(paths.loadedPath(path)).absolutePath]
+
     /** The clip called [clip] of the file, else its first one. */
     fun loadAnimationSync(requested: String, clip: String = ""): Animation = loadAnimations(requested).named(clip)
 

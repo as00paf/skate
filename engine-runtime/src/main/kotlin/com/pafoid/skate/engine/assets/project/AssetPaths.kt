@@ -310,6 +310,12 @@ class AssetPaths {
         return target.path
     }
 
+    /** What [localPath] gives for a model, without taking anything out of the pack. */
+    fun loadedPath(path: String): String {
+        val resolved = pathOf(path) ?: path
+        return outsidePack(resolved) ?: targetOf(resolved).path
+    }
+
     /** The cooked version, in the pack, of the model [localPath] gave [local] for. */
     fun packedModel(local: String): ByteArray? =
         packedPaths[local]?.let(::cookedModelInPack)?.let { pack?.resolveBytes(it) }

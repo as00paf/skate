@@ -23,6 +23,8 @@ import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -113,6 +115,20 @@ class ExportedCookedModelTest {
         assertEquals(local, paths.sourcePath(local))
         assertArrayEquals(File("assets/Models/Foliage/tree_pine_lod0.glb").readBytes(), File(local).readBytes())
         assertNotNull(paths.cookedModels().read(local), "the cooked version is still read")
+    }
+
+    @Test
+    fun ExportedGame_FindsALoadedCookedModel_LeftInThePack() {
+        val exported = export()
+        val assets = AssetsManager(Serializer(gamePaths(exported)), mockk<LoggerService>(relaxed = true))
+        assets.assetsResolver.initialize(exported.atlas, exported.bin, exported.header)
+        val path = "Assets/Models/tree.glb"
+        assertNull(assets.loadedModel(path))
+
+        val model = assets.loadModel(path)
+
+        assertSame(model, assets.loadedModel(path))
+        assertFalse(File(model.path).exists(), "still in the pack")
     }
 
     @Test

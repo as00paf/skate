@@ -855,6 +855,7 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
         val scene = sceneManager.currentScene ?: return
         resumeOnlineGame()
         systemManager.update(dt)
+        looks.showLoaded()
         scene.isRunning = runtimePlaying
         inputProvider.endFrame()
         while (afterFrame.isNotEmpty()) afterFrame.removeFirst().invoke()
@@ -867,6 +868,7 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
         sceneManager.currentScene?.let { scene ->
             resumeOnlineGame()
             systemManager.update(dt)
+            looks.showLoaded()
             scene.isRunning = runtimePlaying
 
             systemManager.render()

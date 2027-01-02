@@ -105,6 +105,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptTime
 import com.pafoid.skate.engine.scripting.api.ScriptTransform
 import com.pafoid.skate.engine.scripting.api.ScriptUiButton
 import com.pafoid.skate.engine.scripting.api.ScriptUiElement
+import com.pafoid.skate.engine.scripting.api.ScriptUiProgressBar
 import com.pafoid.skate.engine.scripting.api.ScriptUiSlider
 import com.pafoid.skate.engine.scripting.api.ScriptUiText
 import com.pafoid.skate.engine.scripting.api.ScriptUiTextInput
@@ -115,6 +116,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptWorldText
 import com.pafoid.skate.engine.ui.UIButtonComponent
 import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
+import com.pafoid.skate.engine.ui.UIProgressBarComponent
 import com.pafoid.skate.engine.ui.UISliderComponent
 import com.pafoid.skate.engine.ui.UITextComponent
 import com.pafoid.skate.engine.ui.UITextInputComponent
@@ -270,6 +272,11 @@ object ScriptFacades {
 
         register(ScriptUiSlider::class) { go -> go.getComponent<UISliderComponent>()?.let { UiSliderFacade(it) } }
         registerName("UiSlider", ScriptUiSlider::class)
+
+        register(ScriptUiProgressBar::class) { go ->
+            go.getComponent<UIProgressBarComponent>()?.let { UiProgressBarFacade(it) }
+        }
+        registerName("UiProgressBar", ScriptUiProgressBar::class)
 
         register(ScriptUiElement::class) { go ->
             val element = go.getComponent<UIElementComponent>()
@@ -530,6 +537,12 @@ private class UiSliderFacade(private val slider: UISliderComponent) : ScriptUiSl
         value = slider.value
         return true
     }
+}
+
+private class UiProgressBarFacade(private val bar: UIProgressBarComponent) : ScriptUiProgressBar {
+    override var value: Float
+        get() = bar.value
+        set(value) { if (!value.isNaN()) bar.value = value.coerceIn(0f, 1f) }
 }
 
 /** A script's write goes through [UITextInputComponent.setTextFromUser]'s clipping but does not call `onChanged`. */
