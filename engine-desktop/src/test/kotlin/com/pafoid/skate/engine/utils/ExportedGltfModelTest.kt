@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.utils
 
 import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.loaders.AssimpLoader
 import com.pafoid.skate.engine.assets.loaders.GltfFixture
@@ -68,16 +69,22 @@ class ExportedGltfModelTest {
     @Test
     fun ExportedGame_LoadsTheModelTexturedFromThePack() {
         val (paths, _) = export()
-        val local = File(paths.localPath("Assets/Store/polyhaven/table/table.gltf"))
+        val table = "Assets/Store/polyhaven/table/table.gltf"
+        val local = File(paths.localPath(table))
         assertTrue(File(local.parentFile, "textures/table_diff_1k.png").isFile, "subfolder texture extracted next to the model")
+        val assets = AssetsManager(Serializer(paths), mockk<LoggerService>(relaxed = true))
 
         val previous = RhiContext.device
         RhiContext.device = FakeRhiDevice()
         try {
-            val part = AssimpLoader(TextureLoader(), VAOLoader()).loadModel(local.absolutePath).mesh.single()
-            assertEquals(GltfFixture.TEXTURE_SIZE, part.material.baseColorTexture?.width)
-            assertEquals("table_part", part.name, "part name survives export (AST-33)")
-            assertEquals("table_material", part.material.name, "material name survives export (AST-33)")
+            val played = assets.tryLoadModel(table).getOrThrow()
+            val source = AssimpLoader(TextureLoader(), VAOLoader()).loadModel(paths.sourcePath(table))
+            for (model in listOf(played, source)) {
+                val part = model.mesh.single()
+                assertEquals(GltfFixture.TEXTURE_SIZE, part.material.baseColorTexture?.width)
+                assertEquals("table_part", part.name)
+                assertEquals("table_material", part.material.name)
+            }
         } finally {
             RhiContext.device = previous
         }

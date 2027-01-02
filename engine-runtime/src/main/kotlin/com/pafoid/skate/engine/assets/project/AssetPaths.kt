@@ -270,7 +270,7 @@ class AssetPaths {
      */
     fun localPath(path: String): String {
         if (path.isBlank()) return path
-        val caps = RhiContext.caps
+        val caps = if (pack == null) null else RhiContext.caps
         return located[path]?.takeIf { it.caps === caps }?.file ?: locate(path, caps)
     }
 
