@@ -30,9 +30,14 @@ object IkPass {
 
     /**
      * When [sourceFresh] is false the locals still hold last frame's IK result, so the saved pre-IK pose is restored
-     * first; this keeps partial weights from compounding on a static pose.
+     * first; this keeps partial weights from compounding on a static pose. A head turns only as far as it can
+     * in the [dt] seconds since the last pose; without them this is that pose again.
      */
-    fun run(rig: IkRig, skeleton: Skeleton, locals: Array<Matrix4f>, worldToModel: Matrix4f?, sourceFresh: Boolean): Int {
+    @Suppress("LongParameterList")
+    fun run(
+        rig: IkRig, skeleton: Skeleton, locals: Array<Matrix4f>, worldToModel: Matrix4f?, sourceFresh: Boolean,
+        dt: Float = Float.NaN,
+    ): Int {
         val saved = rig.basePose
         if (!sourceFresh && saved != null && saved.size == locals.size) {
             for (i in locals.indices) locals[i].set(saved[i])
@@ -44,50 +49,64 @@ object IkPass {
         val base = saved?.takeIf { it.size == locals.size } ?: Array(locals.size) { Matrix4f() }
         for (i in locals.indices) base[i].set(locals[i])
         rig.basePose = base
-        return apply(rig, skeleton, locals, worldToModel)
+        return apply(rig, skeleton, locals, worldToModel, dt)
     }
 
     /** [worldToModel] null is identity. Returns the number of constraints solved. */
-    fun apply(rig: IkRig, skeleton: Skeleton, locals: Array<Matrix4f>, worldToModel: Matrix4f? = null): Int {
+    fun apply(
+        rig: IkRig, skeleton: Skeleton, locals: Array<Matrix4f>, worldToModel: Matrix4f? = null,
+        dt: Float = Float.NaN,
+    ): Int {
         if (!rig.isActive) return 0
         val parents = parentsOf(skeleton)
-        var solved = 0
-
         for (c in rig.twoBone) {
             if (!c.relative || c.weight <= 0f) continue
             val end = skeleton.getBoneByName(c.endBone)?.index ?: continue
             IkSolvers.globalOf(parents, locals, end).getTranslation(c.sourceEnd)
         }
+        return rig.boneOffsets.count { moveBone(it, skeleton, parents, locals, worldToModel) } +
+            rig.chains.count { solveChain(it, skeleton, parents, locals, worldToModel) } +
+            rig.twoBone.count { solveTwoBone(it, skeleton, parents, locals, worldToModel) } +
+            rig.lookAt.count { look(it, skeleton, parents, locals, worldToModel, dt) } +
+            rig.lookSpreads.count { solveSpread(it, skeleton, parents, locals, worldToModel) }
+    }
 
-        for (c in rig.boneOffsets) if (moveBone(c, skeleton, parents, locals, worldToModel)) solved++
+    private fun solveChain(
+        c: ChainIkConstraint, skeleton: Skeleton, parents: IntArray, locals: Array<Matrix4f>, worldToModel: Matrix4f?,
+    ): Boolean {
+        val bones = c.bones.map { skeleton.getBoneByName(it)?.index ?: -1 }
+        val connected = bones.size >= 2 && -1 !in bones && bones.zipWithNext().all { (a, b) -> parents[b] == a }
+        if (c.weight <= 0f || !connected) return false
+        val target = toModel(c.target, c.space, worldToModel)
+        return IkSolvers.solveChain(
+            parents, locals, bones.toIntArray(), target, c.weight, radians(c.maxBendDegrees), c.falloff, c.iterations,
+        )
+    }
 
-        for (c in rig.chains) {
-            if (c.weight <= 0f) continue
-            val bones = c.bones.map { skeleton.getBoneByName(it)?.index ?: return@map -1 }
-            if (bones.size < 2 || -1 in bones || bones.zipWithNext().any { (a, b) -> parents[b] != a }) continue
-            val maxBend = Math.toRadians(c.maxBendDegrees.toDouble()).toFloat().coerceIn(0f, PI.toFloat())
-            if (IkSolvers.solveChain(parents, locals, bones.toIntArray(), toModel(c.target, c.space, worldToModel), c.weight, maxBend, c.falloff, c.iterations)) solved++
-        }
-
-        for (c in rig.twoBone) if (solveTwoBone(c, skeleton, parents, locals, worldToModel)) solved++
-
-        for (c in rig.lookAt) {
-            if (c.weight <= 0f) continue
-            val bone = skeleton.getBoneByName(c.bone)?.index ?: continue
-            val target = toModel(c.target, c.space, worldToModel)
-            val maxAngle = Math.toRadians(c.maxAngleDegrees.toDouble()).toFloat().coerceIn(0f, PI.toFloat())
-            if (IkSolvers.solveLookAt(parents, locals, bone, c.axis, target, c.weight, maxAngle)) solved++
-        }
-
-        for (c in rig.lookSpreads) {
-            if (c.weight <= 0f) continue
-            val bones = c.bones.map { skeleton.getBoneByName(it)?.index ?: -1 }
-            if (bones.isEmpty() || -1 in bones) continue
-            val maxAngle = Math.toRadians(c.maxAngleDegrees.toDouble()).toFloat().coerceIn(0f, PI.toFloat())
-            val target = toModel(c.target, c.space, worldToModel)
-            if (IkSolvers.solveLookSpread(parents, locals, bones.toIntArray(), c.shares.toFloatArray(), c.axis, target, c.weight, maxAngle)) solved++
-        }
+    @Suppress("LongParameterList")
+    private fun look(
+        c: LookAtConstraint, skeleton: Skeleton, parents: IntArray, locals: Array<Matrix4f>, worldToModel: Matrix4f?,
+        dt: Float,
+    ): Boolean {
+        val bone = skeleton.getBoneByName(c.bone)?.index?.takeIf { c.weight > 0f || c.turn.shows } ?: return false
+        val target = toModel(c.target, c.space, worldToModel)
+        val own = Matrix4f(locals[bone])
+        val solved = IkSolvers.solveLookAt(parents, locals, bone, c.axis, target, c.weight, radians(c.maxAngleDegrees))
+        c.turn.follow(own, locals[bone], dt)
         return solved
+    }
+
+    private fun solveSpread(
+        c: LookSpreadConstraint, skeleton: Skeleton, parents: IntArray, locals: Array<Matrix4f>,
+        worldToModel: Matrix4f?,
+    ): Boolean {
+        val bones = c.bones.map { skeleton.getBoneByName(it)?.index ?: -1 }
+        if (c.weight <= 0f || bones.isEmpty() || -1 in bones) return false
+        val target = toModel(c.target, c.space, worldToModel)
+        val shares = c.shares.toFloatArray()
+        return IkSolvers.solveLookSpread(
+            parents, locals, bones.toIntArray(), shares, c.axis, target, c.weight, radians(c.maxAngleDegrees),
+        )
     }
 
     private fun moveBone(
@@ -155,7 +174,7 @@ object IkPass {
             val up = c.endUp?.let { IkSolvers.globalOf(parents, locals, end).transformDirection(Vector3f(it)) }
                 ?: toModelDirection(WORLD_UP, c.space, worldToModel)
             val normal = toModelDirection(n, c.space, worldToModel)
-            val maxRoll = Math.toRadians(c.maxRollDegrees.toDouble()).toFloat().coerceIn(0f, PI.toFloat())
+            val maxRoll = radians(c.maxRollDegrees)
             IkSolvers.solveFootRoll(parents, locals, end, up, normal, c.weight * c.endNormalWeight, maxRoll)
         }
         return solved
@@ -165,15 +184,19 @@ object IkPass {
     private fun jointsOf(c: TwoBoneIkConstraint, skeleton: Skeleton, parents: IntArray): List<Int>? =
         listOf(c.rootBone, c.midBone, c.endBone).mapNotNull { skeleton.getBoneByName(it)?.index }
             .takeIf { it.size == 3 && it.zipWithNext().all { (parent, bone) -> parents[bone] == parent } }
-
-    private fun toModel(p: Vector3f, space: IkSpace, worldToModel: Matrix4f?): Vector3f =
-        if (space == IkSpace.WORLD && worldToModel != null) worldToModel.transformPosition(Vector3f(p)) else Vector3f(p)
-
-    private fun toModelDirection(d: Vector3fc, space: IkSpace, worldToModel: Matrix4f?): Vector3f =
-        if (space == IkSpace.WORLD && worldToModel != null) worldToModel.transformDirection(Vector3f(d)) else Vector3f(d)
-
-    private fun toModel(q: Quaternionf, space: IkSpace, worldToModel: Matrix4f?): Quaternionf =
-        if (space == IkSpace.WORLD && worldToModel != null) {
-            worldToModel.getUnnormalizedRotation(Quaternionf()).normalize().mul(q).normalize()
-        } else Quaternionf(q)
 }
+
+private fun radians(degrees: Float) = Math.toRadians(degrees.toDouble()).toFloat().coerceIn(0f, PI.toFloat())
+
+private fun toModel(p: Vector3f, space: IkSpace, worldToModel: Matrix4f?): Vector3f =
+    if (space == IkSpace.WORLD && worldToModel != null) worldToModel.transformPosition(Vector3f(p)) else Vector3f(p)
+
+private fun toModelDirection(d: Vector3fc, space: IkSpace, worldToModel: Matrix4f?): Vector3f =
+    if (space == IkSpace.WORLD && worldToModel != null) worldToModel.transformDirection(Vector3f(d)) else Vector3f(d)
+
+private fun toModel(q: Quaternionf, space: IkSpace, worldToModel: Matrix4f?): Quaternionf =
+    if (space == IkSpace.WORLD && worldToModel != null) {
+        worldToModel.getUnnormalizedRotation(Quaternionf()).normalize().mul(q).normalize()
+    } else {
+        Quaternionf(q)
+    }

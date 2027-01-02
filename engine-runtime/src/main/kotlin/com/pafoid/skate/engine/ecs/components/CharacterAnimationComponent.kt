@@ -74,6 +74,10 @@ class CharacterAnimationComponent(
     @Transient
     var blendTime: Float = Float.NaN
 
+    /** See [CharacterMotion.eitherFoot]. */
+    @Transient
+    var eitherFoot: Boolean = false
+
     /** Also clears last frame's parameters and rates. */
     fun request(motion: CharacterMotion) {
         requestedState = motion.state
@@ -82,6 +86,7 @@ class CharacterAnimationComponent(
         clipTime = motion.animationTime
         bodyMoves = motion.bodyMoves
         blendTime = motion.blendTime
+        eitherFoot = motion.eitherFoot
         floats.clear()
         rates.clear()
         rates.putAll(motion.otherRates)
@@ -112,6 +117,7 @@ class CharacterAnimationComponent(
         nextBlend = Float.NaN
         bodyMoves = RootAxes.NONE
         blendTime = Float.NaN
+        eitherFoot = false
         floats.clear()
         rates.clear()
         bools.clear()

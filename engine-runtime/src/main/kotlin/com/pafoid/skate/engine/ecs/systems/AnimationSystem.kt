@@ -151,7 +151,7 @@ class AnimationSystem(
     private fun solveIkOnHeldPose(ago: AnimatedGameObject) {
         ago.animator.posed = true
         ago.animator.applyPose(ago.skeleton)
-        applyIk(ago, sourceFresh = true)
+        applyIk(ago, sourceFresh = true, Float.POSITIVE_INFINITY)
         SkeletonMath.buildSkinMatrices(ago.skeleton.pose, ago.skeleton.matrixPalette)
         ago.skeleton.markPaletteDirty()
     }
@@ -203,12 +203,12 @@ class AnimationSystem(
         CarryArm.apply(pose.skeleton, pose.localTransforms, animator.carrySide, animator.carryWeight)
     }
 
-    private fun applyIk(ago: AnimatedGameObject, sourceFresh: Boolean) {
+    private fun applyIk(ago: AnimatedGameObject, sourceFresh: Boolean, dt: Float) {
         val rig = ago.animator.ik
         if (!rig.isActive && rig.basePose == null) return
         val worldToModel = ago.skeleton.gameObject?.let { tmpWorldToModel.set(it.worldMatrix()).invert() }
         val pose = ago.skeleton.pose
-        IkPass.run(rig, pose.skeleton, pose.localTransforms, worldToModel, sourceFresh)
+        IkPass.run(rig, pose.skeleton, pose.localTransforms, worldToModel, sourceFresh, dt)
         HandGrips.apply(rig, pose.skeleton, pose.localTransforms)
     }
 
@@ -278,7 +278,7 @@ class AnimationSystem(
                 BoneTilts.apply(tilts, machine.parameters, skeleton, pose.localTransforms) { machine.stateWeight(it.states) }
             }
             if (!editMode) applyHolds(ago, dt)
-            applyIk(ago, sourceFresh = true)
+            applyIk(ago, sourceFresh = true, if (animator.starting) Float.POSITIVE_INFINITY else dt)
             SkeletonMath.buildSkinMatrices(pose, ago.skeleton.matrixPalette)
             ago.skeleton.markPaletteDirty()
             return
@@ -313,7 +313,7 @@ class AnimationSystem(
         }
 
         if (sourceFresh && !editMode) applyHolds(ago, dt)
-        applyIk(ago, sourceFresh)
+        applyIk(ago, sourceFresh, if (animator.starting) Float.POSITIVE_INFINITY else dt)
 
         SkeletonMath.buildSkinMatrices(pose, ago.skeleton.matrixPalette)
         ago.skeleton.markPaletteDirty()

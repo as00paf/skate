@@ -25,6 +25,9 @@ internal fun slowDown(t: Float): Float = t * (1f - t) * (1f - t) * (1f - t)
  * It sees the pose before IK, which would otherwise be applied twice. Nothing is allocated after construction.
  */
 class PoseFade(val boneCount: Int) {
+    /** At most two; they do not bend backward in the next fade. */
+    internal var knees: List<Knee> = emptyList()
+
     private var shown = Array(boneCount) { Matrix4f() }
     private var before = Array(boneCount) { Matrix4f() }
 
@@ -47,6 +50,10 @@ class PoseFade(val boneCount: Int) {
     /** Nine values per bone: move, turn (axis times radians, in the parent's frame) and scale. */
     private val off = FloatArray(boneCount * STRIDE)
     private val speed = FloatArray(boneCount * STRIDE)
+
+    /** By knee: the bend the fade started with. */
+    private val bends = FloatArray(2)
+    private val goals = FloatArray(2)
 
     private class Trs {
         val move = Vector3f()
@@ -130,7 +137,7 @@ class PoseFade(val boneCount: Int) {
         }
         starting = false
         this.clip = clip
-        if (phase != Phase.NONE) addOffset(pose)
+        if (phase != Phase.NONE) addOffset(pose, dt)
         remember(pose, dt)
     }
 
@@ -140,6 +147,7 @@ class PoseFade(val boneCount: Int) {
         length = left
         phase = Phase.FIRST
         speed.fill(0f)
+        knees.forEachIndexed { i, knee -> bends[i] = knee.bend(shown) }
         for (bone in 0 until boneCount) {
             readOffset(bone, pose[bone], dt)
             turnOf(spin, near.zero(), vector)
@@ -191,10 +199,11 @@ class PoseFade(val boneCount: Int) {
         now.turn.mul(last.turn.set(goal.turn).conjugate(), spin)
     }
 
-    private fun addOffset(pose: Array<Matrix4f>) {
+    private fun addOffset(pose: Array<Matrix4f>, dt: Float) {
         val stay = fadeOut((time / length).coerceIn(0f, 1f))
         val go = length * slowDown((time / length).coerceIn(0f, 1f))
         fun at(i: Int) = off[i] * stay + speed[i] * go
+        for (i in knees.indices) goals[i] = knees[i].bend(pose)
         for (bone in 0 until boneCount) {
             val o = bone * STRIDE
             goal.read(pose[bone])
@@ -204,6 +213,8 @@ class PoseFade(val boneCount: Int) {
             goal.scale.add(off[o + SCALE] * stay, off[o + SCALE + 1] * stay, off[o + SCALE + 2] * stay)
             pose[bone].translationRotateScale(goal.move, goal.turn, goal.scale)
         }
+        if (dt <= 0f) return
+        for ((i, knee) in knees.withIndex()) knee.keep(pose, stay, bends[i], goals[i], knee.bend(shown), dt)
     }
 
     private fun remember(pose: Array<Matrix4f>, dt: Float) {

@@ -17,6 +17,7 @@ import kotlin.math.tan
 object FlowMetrics {
     private const val RUN_SPEED = 8f
     private const val FPS = 60f
+    private const val FEET_ARRIVE = 12
     private const val SETTLED = 40
     private const val JOLT_FRAMES = 5
     private const val STEADY = 6
@@ -69,6 +70,13 @@ object FlowMetrics {
         frames.drop(SETTLED).zipWithNext().maxOf { (a, b) -> bones.maxOf { turn(a, b, it) } }
 
     fun footHeight(frame: FlowFrame): Float = FEET.minOf { frame.bones.getValue(it).y - frame.feet.y } * 100f
+
+    fun feetTravelCm(frames: List<FlowFrame>, shown: String): Float {
+        val start = frames.indexOfFirst { it.shown == shown }
+        fun at(i: Int, foot: HumanoidBone) = Vector3f(frames[i].clipBones.getValue(foot)).sub(frames[i].feet)
+        val feet = listOf(HumanoidBone.LEFT_FOOT, HumanoidBone.RIGHT_FOOT)
+        return feet.maxOf { at(start + FEET_ARRIVE, it).distance(at(start - 1, it)) } * 100f
+    }
 
     fun hipsOffBody(frames: List<FlowFrame>): Float = frames.maxOf {
         val hips = it.bones.getValue(HumanoidBone.HIPS)

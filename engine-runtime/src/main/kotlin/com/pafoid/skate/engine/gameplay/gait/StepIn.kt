@@ -137,7 +137,7 @@ internal class StepIn private constructor(
         private const val PHASES = 64
 
         /** Phases the whole fade is played from. */
-        private const val TRIES = 4
+        private const val TRIES = 8
         private const val FRAME = 1f / 60f
 
         /** Metres per second. */

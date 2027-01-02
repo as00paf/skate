@@ -167,6 +167,7 @@ class TraversalSystem(
                 c.hold != null -> EDGE_PUSH_FADE
                 else -> PUSH_FADE
             },
+            eitherFoot = c.state in RUN_INTO,
         ))
         if (c.bodyTurned != 0f) go.getComponent<Animator>()?.bodyTurned(c.bodyTurned)
         c.bodyTurned = 0f
@@ -350,6 +351,9 @@ class TraversalSystem(
             TraversalState.WALL_CLIMB, TraversalState.LADDER, TraversalState.WALL_RUN_SIDE,
             TraversalState.JUMP_BACK,
         )
+
+        /** Moves from a step of his walk or run, which lead with either foot. */
+        private val RUN_INTO = setOf(TraversalState.VAULT, TraversalState.WALL_RUN, TraversalState.STEP_UP)
 
         /** He stands on what he climbed, which may move: his speed on it is what counts. */
         private val ONTO_IT = setOf(TraversalState.CLIMB_UP, TraversalState.STEP_UP, TraversalState.WALL_RUN)

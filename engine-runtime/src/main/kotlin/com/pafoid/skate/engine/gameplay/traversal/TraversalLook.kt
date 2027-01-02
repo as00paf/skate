@@ -30,17 +30,22 @@ object TraversalLook {
         val bar = c.barHold
         val climb = c.climbHold
         val reading = c.lastReading
+        fun before(point: Vector3f) = Vector3f(point).sub(feet).dot(forward) > PASSED
         return when {
-            plan != null -> out.set(plan.landing).add(0f, t.eyeHeight - t.dropAhead, 0f)
+            plan != null && before(plan.landing) -> out.set(plan.landing).add(0f, t.eyeHeight - t.dropAhead, 0f)
             hold != null -> hold.point(out)
             bar != null -> out.set(bar.hands).fma(t.distance / 2f, bar.along)
             climb != null -> out.set(climb.feet).add(0f, climbLook(c, climb), 0f)
                 .fma(-c.climbTuning.wallGap, climb.normal)
-            !c.active && reading.move != TraversalMove.NONE && reading.edge.distance(feet) <= t.distance ->
+            !c.active && reading.move != TraversalMove.NONE && reading.edge.distance(feet) <= t.distance &&
+                before(reading.edge) ->
                 out.set(reading.edge)
             else -> out.set(feet).fma(t.distance, forward).add(0f, t.eyeHeight - t.dropAhead, 0f)
         }
     }
+
+    /** Metres ahead of his feet. What is closer is as good as passed: he would look down, then back at it. */
+    private const val PASSED = 1f
 
     /** Over the feet: up the climb, or down past the feet in a slide. */
     private fun climbLook(c: TraversalComponent, climb: ClimbHold): Float {
